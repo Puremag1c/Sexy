@@ -90,4 +90,27 @@ defmodule Sexy.TDL.BackendTest do
     assert {:reply, {:error, :no_port}, _} =
              Backend.handle_call({:transmit, "cmd"}, self(), %Backend{name: "b", port: nil})
   end
+
+  test "crash report shows the transmit payload size, never its content" do
+    # A request carries 2FA passwords / login codes as plain text. Drive the
+    # real OTP terminate path (not a direct format_status call) so the test
+    # proves what actually lands in the log.
+    secret = ~s({"@type":"checkAuthenticationPassword","password":"hunter2"})
+    port = Port.open({:spawn, "cat"}, [:binary])
+    Port.close(port)
+    state = %Backend{name: "b", port: port, buffer: ""}
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        pid = :proc_lib.spawn(fn -> :gen_server.enter_loop(Backend, [], state) end)
+        ref = Process.monitor(pid)
+        assert {:error, :no_port} = GenServer.call(pid, {:transmit, secret})
+        assert_receive {:DOWN, ^ref, :process, _, {:port_exited, :closed}}
+        Logger.flush()
+      end)
+
+    assert log =~ "terminating"
+    assert log =~ "{:transmit, {:redacted, #{byte_size(secret)}}}"
+    refute log =~ "hunter2"
+  end
 end

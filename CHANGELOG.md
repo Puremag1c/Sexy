@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.1
+
+TDLib requests no longer reach crash logs as plain text.
+
+### Fixed
+
+- `Sexy.TDL.transmit/2` carries the request to the backend as an encoded JSON string — 2FA passwords and login codes in plain text, invisible to field-level log redaction. Two failure paths printed it whole: the `Sexy.TDL.Backend` crash report (`Last message: {:transmit, "..."}`) and the caller's exit reason when the call timed out (tdlib stopped reading) or the backend died mid-call. Both now show `{:transmit, {:redacted, <byte_size>}}`. The caller's exit keeps its reason and `{GenServer, :call, [pid, request, timeout]}` shape, so code matching `{:timeout, _}` is unaffected.
+- `Sexy.TDL.transmit/2` with a map: a string that is not valid UTF-8 raised `Jason.EncodeError` quoting the raw bytes (`invalid byte 0xFF in <<...>>`) — a password among them. Still `Jason.EncodeError`, now naming only the request `@type`, value redacted.
+
 ## 0.12.0
 
 `Sexy.Bot`: any Bot API send parameter via `Object.params`; unknown Object keys fail loudly; uploads from disk via `file: {:path, path}`.

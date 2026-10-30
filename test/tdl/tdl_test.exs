@@ -101,6 +101,31 @@ defmodule Sexy.TDLTest do
     assert :ok = TDL.close("t4")
   end
 
+  test "transmit exit (timeout / backend death mid-call) keeps its shape, drops the payload" do
+    secret = ~s({"@type":"checkAuthenticationPassword","password":"hunter2"})
+    Registry.set("t10", %Registry{name: "t10"})
+    dying = spawn(fn -> receive do: ({:"$gen_call", _, _} -> exit(:boom)) end)
+    Registry.update("t10", backend_pid: dying)
+
+    reason = catch_exit(TDL.transmit("t10", secret))
+
+    assert {:boom, {GenServer, :call, [^dying, {:transmit, {:redacted, size}}, 5000]}} = reason
+    assert size == byte_size(secret)
+    refute inspect(reason) =~ "hunter2"
+  end
+
+  test "a non-encodable request raises without quoting the value" do
+    # Jason's own message would print the password as <<255, 104, 117, ...>>.
+    error =
+      assert_raise Jason.EncodeError, fn ->
+        TDL.transmit("t11", %TDL.Method.CheckAuthenticationPassword{password: <<0xFF, "hunter2">>})
+      end
+
+    assert error.message ==
+             ~s("checkAuthenticationPassword" request is not JSON-encodable ) <>
+               "(invalid UTF-8 or duplicate key; value redacted)"
+  end
+
   test "session supervisor death auto-drops the registry entry" do
     assert {:ok, pid} = TDL.open("t5", %{}, app_pid: self())
     wait_until(fn -> Registry.get("t5", :supervisor_pid) == pid end)

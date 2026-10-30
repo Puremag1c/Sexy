@@ -102,7 +102,7 @@ defmodule Sexy.TDL do
 
   use Supervisor
 
-  alias Sexy.TDL.{Registry, Riser}
+  alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
   @doc "Default TDLib configuration. Set :api_id and :api_hash before use."
@@ -209,12 +209,24 @@ defmodule Sexy.TDL do
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do
-    json =
-      msg
-      |> Utils.strip()
-      |> Jason.encode!()
+    stripped = Utils.strip(msg)
 
-    transmit(session_name, json)
+    case Jason.encode(stripped) do
+      {:ok, json} ->
+        transmit(session_name, json)
+
+      # Jason's message quotes the offending string — for invalid UTF-8 that is
+      # the raw bytes of a password. Same exception, value left out. Built from
+      # scratch, not by trimming Jason's text, so a format change can't leak.
+      {:error, %Jason.EncodeError{}} ->
+        raise Jason.EncodeError,
+          message:
+            "#{inspect(stripped[:"@type"])} request is not JSON-encodable " <>
+              "(invalid UTF-8 or duplicate key; value redacted)"
+
+      {:error, error} ->
+        raise error
+    end
   end
 
   def transmit(session_name, json) when is_binary(json) do
@@ -225,7 +237,15 @@ defmodule Sexy.TDL do
         catch
           # The registry entry can briefly hold a dead pid during a restart —
           # same condition as a missing pid, same answer.
-          :exit, {:noproc, _} -> {:error, :no_backend}
+          :exit, {:noproc, _} ->
+            {:error, :no_backend}
+
+          # Timeout (tdlib stopped reading) or backend death mid-call: the exit
+          # reason carries the request — plain-text passwords included — into
+          # the caller's crash report. Same exit, payload replaced.
+          :exit, {reason, {GenServer, :call, [server, request, timeout]}} ->
+            redacted = {reason, {GenServer, :call, [server, Backend.redact(request), timeout]}}
+            :erlang.raise(:exit, redacted, __STACKTRACE__)
         end
 
       _ ->

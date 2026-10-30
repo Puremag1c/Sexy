@@ -118,6 +118,24 @@ defmodule Sexy.TDL.Backend do
 
   def terminate(_reason, _state), do: :ok
 
+  # Crash reports print the last message, and a {:transmit, json} carries the
+  # request as plain text — 2FA passwords and login codes included. Field-level
+  # log redaction can't see inside an encoded string, so the payload is
+  # replaced here, before OTP formats the report. Must never raise: a crashing
+  # format_status swaps the whole report for a stub.
+  # For a handle_call crash OTP passes the bare request as :message (the
+  # caller goes separately into the report), so redact/1 sees {:transmit, _}.
+  def format_status(%{message: message} = status), do: %{status | message: redact(message)}
+
+  def format_status(status), do: status
+
+  @doc false
+  # Placeholder for a transmit payload in anything that may reach a log.
+  def redact({:transmit, json}) when is_binary(json),
+    do: {:transmit, {:redacted, byte_size(json)}}
+
+  def redact(request), do: request
+
   # Private
 
   defp open_port(name, proxy) do
