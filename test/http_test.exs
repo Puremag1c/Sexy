@@ -393,6 +393,29 @@ defmodule Sexy.HTTPTest do
 
       assert log =~ "restarted"
     end
+
+    # The exit's reason quotes the queued #request{}: URL with the bot token,
+    # body. Only a fixed tag may come back.
+    test "a caller queued at a manager that dies gets a fixed error, not the request", %{
+      port: port
+    } do
+      :ok = HTTP.start_profile()
+      manager = Process.whereis(:httpc_sexy)
+      :ok = :sys.suspend(manager)
+      url = "http://localhost:#{port}/bot1:SECRET-TOKEN/sendMessage"
+
+      task =
+        Task.async(fn -> HTTP.post(url, "application/json", ~s({"text":"PRIVATE"}), 5_000) end)
+
+      wait_until(fn -> elem(Process.info(manager, :message_queue_len), 1) >= 1 end)
+
+      capture_log(fn ->
+        Process.exit(manager, :kill)
+        result = Task.await(task)
+        assert result == {:error, :httpc_manager_down}
+        refute inspect(result) =~ ~r/SECRET-TOKEN|PRIVATE/
+      end)
+    end
   end
 
   # httpc's own behaviour, pinned so the docs stay true: a request in flight on

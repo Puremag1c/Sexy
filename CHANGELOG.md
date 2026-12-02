@@ -35,7 +35,7 @@ See [UPGRADING.md](UPGRADING.md).
 
   Now the connect timeout bounds it.
 - Two more cases that blocked the caller forever now fail with `:timeout`:
-  - an upload to a peer that stopped reading; once the call has returned, no more of the body is sent;
+  - an upload to a peer that stopped reading. Once the call has returned, no more of the body is read or queued; bytes already in the socket buffers may still arrive;
   - a response whose headers or chunked body trickle in. A trickling `Content-Length` body was already cut off by hackney's `recv_timeout`.
 - A CR/LF in a multipart filename could silently alter the uploaded file's content as Telegram parsed it. The filename is now encoded.
 - A CR/LF in the `method` given to `Sexy.Bot.Api.request/2` split the HTTP request, and on a pooled connection it could shift responses between later calls. It is now rejected with `%{"ok" => false, ...}` before anything is sent.

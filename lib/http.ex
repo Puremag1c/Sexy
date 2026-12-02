@@ -263,9 +263,10 @@ defmodule Sexy.HTTP do
   # The file part goes out through httpc's body generator in @chunk_size
   # pieces, in-memory content and files alike: each write waits for the
   # socket, so send_timeout applies, and once the caller has returned (stop
-  # flag set, file closed) nothing more of the body is sent — not by the
-  # handler, and not by an httpc re-send of the request. httpc computes no
-  # Content-Length for a generator, so it is set here, exactly.
+  # flag set, file closed) no more of the body is read or queued — not by the
+  # handler, and not by an httpc re-send of the request. Bytes already in the
+  # socket buffers (at most a piece plus the kernel's) still go out. httpc
+  # computes no Content-Length for a generator, so it is set here, exactly.
   defp with_body(file, head, tail, send) do
     with {:ok, source, size} <- open_source(file) do
       stop = :atomics.new(1, [])
