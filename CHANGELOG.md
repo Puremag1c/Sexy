@@ -7,23 +7,25 @@ See [UPGRADING.md](UPGRADING.md).
 
 ### Changed
 
-- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profile. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison itself must now declare it. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or hackney 1 now resolve together with Sexy.
-- **Breaking:** `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` no longer route Bot API traffic; HTTPoison used to pick them up implicitly. A warning is logged at start when one of them is set. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is unchanged.
+- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profiles. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison itself must now declare it. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or HTTPoison 2.x now resolve together with Sexy.
+- **Breaking:** `HTTPS_PROXY` / `ALL_PROXY` (either case) no longer route Bot API traffic; HTTPoison/hackney used to pick them up implicitly. `HTTP_PROXY` never applied: Bot API URLs are https. A warning is logged at start when `HTTPS_PROXY` or `ALL_PROXY` is set. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is unchanged.
+- **Breaking:** on IPv6-only hosts Bot API calls fail with `{:failed_connect, ...}`: `:httpc` connects over IPv4, where hackney 1.25 fell back to IPv6.
 - **Breaking:** transport error descriptions change shape. For example, `"HTTP error: :econnrefused"` becomes `"HTTP error: {:failed_connect, [...]}"`. `get_updates/1` returns `{:error, reason}` with the httpc reason.
-- TLS trust comes from castore's Mozilla bundle (≥ 1.0.22). Before, it came from certifi 2.15, which hackney 1.x froze and which still trusted emSign ECC Root CA - G3, whose intermediates had compromised keys (GHSA-6q48-6c7w-9gw2). The TDLib binary download uses the same options; it used the host's CA store before, so it now also works on images without `ca-certificates`.
+- TLS trust comes from castore's Mozilla bundle (≥ 1.0.22). Before, it came from certifi 2.15, which hackney 1.x froze and which still trusted emSign ECC Root CA - G3, whose intermediates had compromised keys (GHSA-6q48-6c7w-9gw2). The TDLib binary download uses the same options. It used the host's CA store before, so it now also works on images without `ca-certificates`, but fails with `unknown_ca` behind TLS inspection whose root CA is only in the host store (see UPGRADING.md).
 - Timeouts are deadlines for the whole request, not idle timers:
   - JSON calls and `get_me`: 5 s;
   - `get_updates`: 10 s;
   - uploads: 20 s + 1 ms per 128 bytes.
 
-  Connecting, TCP plus TLS, takes at most 8 s of that.
+  Connecting, TCP plus TLS, takes at most 8 s of that. This holds on OTP 27.2+ (and 26.2.5.21+, 25.3.2.21+); older patches start the clock only once the request is sent (see UPGRADING.md).
 - Multipart uploads:
+  - each runs on a connection of its own and is sent in 64 KiB pieces with an exact `Content-Length`; `{:path, p}` files stream from disk with flat memory use;
   - `name` and `filename` are quoted, and `%`, `"`, `\`, CR and LF are percent-encoded (Telegram decodes them back);
   - a `;` no longer cuts a filename short;
-  - a `nil` filename is sent as `""` instead of the literal `nil`;
-  - `{:path, p}` files stream from disk with flat memory use.
+  - a `nil` filename is sent as `""` instead of the literal `nil`.
 - Requests carry `User-Agent: sexy/<version>`.
-- On OTP < 28.4, `:httpc` re-sends a request answered `503` + `Retry-After` by itself, and there is no switch to turn this off, so a send may be delivered twice. Sexy logs a warning at start on such OTP versions. OTP ≥ 28.4 is recommended.
+- A call in flight on a reused keep-alive connection that is closed before any response byte arrives is sent once more by `:httpc` on a new connection, on every OTP. If Telegram had already executed it, the send arrives twice and the caller sees a single `ok: true`; 0.12.x returned an error for the same event.
+- On OTP < 28.4, `:httpc` also re-sends a request answered `503` + `Retry-After` by itself, and there is no switch to turn this off, so a send may be delivered twice. Sexy logs a warning at start on such OTP versions. OTP ≥ 28.4 is recommended.
 
 ### Fixed
 
@@ -32,7 +34,9 @@ See [UPGRADING.md](UPGRADING.md).
   - Each stuck call held a slot of hackney's VM-wide pool, so 50 of them broke every HTTPoison call in the app.
 
   Now the connect timeout bounds it.
-- Two more cases that blocked the caller forever now fail with `:timeout`: an upload to a peer that stopped reading, and a response that trickles in.
+- Two more cases that blocked the caller forever now fail with `:timeout`:
+  - an upload to a peer that stopped reading; once the call has returned, no more of the body is sent;
+  - a response whose headers or chunked body trickle in. A trickling `Content-Length` body was already cut off by hackney's `recv_timeout`.
 - A CR/LF in a multipart filename could silently alter the uploaded file's content as Telegram parsed it. The filename is now encoded.
 - A CR/LF in the `method` given to `Sexy.Bot.Api.request/2` split the HTTP request, and on a pooled connection it could shift responses between later calls. It is now rejected with `%{"ok" => false, ...}` before anything is sent.
 - An empty `HTTPS_PROXY=''` or `ALL_PROXY=''` raised in every call and took `Sexy.Bot` down.
@@ -43,7 +47,7 @@ See [UPGRADING.md](UPGRADING.md).
 - CI:
   - `mix hex.audit` is blocking. It was `continue-on-error`, which showed a failing audit as green.
   - It runs with `--check-unused-ignores` on Hex pinned to 2.7.0.
-  - There is a weekly scheduled run.
+  - A weekly scheduled audit runs in its own workflow (`audit.yml`). GitHub pauses scheduled workflows of a public repository after 60 days without activity, so re-enable it after a quiet stretch.
 - The Hex advisories of the old runtime tree are gone with the packages:
   - hackney: EEF-CVE-2026-115693, 47069, 47071, 47075, 47076;
   - idna: EEF-CVE-2026-117678;

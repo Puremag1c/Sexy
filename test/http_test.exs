@@ -34,8 +34,9 @@ defmodule Sexy.HTTPTest do
     end
   end
 
-  # Answers with headers promising 100 kB, then sends one byte per 100 ms:
-  # every read makes progress, so only a whole-request deadline ends it.
+  # Answers a status line, then one header byte per 100 ms: every read returns
+  # data, so a per-read idle timer (hackney 1.x recv_timeout, which hung on
+  # this) never fires; only the whole-request deadline ends it.
   defp dripping_peer do
     {:ok, listen} =
       :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
@@ -46,7 +47,7 @@ defmodule Sexy.HTTPTest do
       spawn(fn ->
         {:ok, socket} = :gen_tcp.accept(listen)
         {:ok, _request} = :gen_tcp.recv(socket, 0, 5_000)
-        :ok = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\ncontent-length: 100000\r\n\r\n{")
+        :ok = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\nx-slow: ")
         drip(socket)
       end)
 
@@ -57,7 +58,57 @@ defmodule Sexy.HTTPTest do
 
   defp drip(socket) do
     Process.sleep(100)
-    if :gen_tcp.send(socket, " ") == :ok, do: drip(socket)
+    if :gen_tcp.send(socket, "a") == :ok, do: drip(socket)
+  end
+
+  # Keep-alive server. Connection 1 answers its first request, then reads the
+  # second and closes without answering; later connections answer everything.
+  # Reports {connection, body} for every request it reads.
+  defp dropping_peer do
+    {:ok, listen} =
+      :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
+
+    {:ok, port} = :inet.port(listen)
+    test = self()
+    pid = spawn(fn -> accept_loop(listen, test, 1) end)
+    :ok = :gen_tcp.controlling_process(listen, pid)
+    on_exit(fn -> Process.exit(pid, :kill) end)
+    port
+  end
+
+  defp accept_loop(listen, test, n) do
+    {:ok, socket} = :gen_tcp.accept(listen)
+    serve(socket, test, n, 1, "")
+    accept_loop(listen, test, n + 1)
+  end
+
+  defp serve(socket, test, conn, nth, buffer) do
+    with {:ok, body, rest} <- read_request(socket, buffer) do
+      send(test, {:request, conn, body})
+
+      if conn == 1 and nth == 2 do
+        :gen_tcp.close(socket)
+      else
+        :ok = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok")
+        serve(socket, test, conn, nth + 1, rest)
+      end
+    end
+  end
+
+  defp read_request(socket, buffer) do
+    with [head, rest] <- :binary.split(buffer, "\r\n\r\n"),
+         [_, size] <- Regex.run(~r/content-length: *(\d+)/i, head),
+         size = String.to_integer(size),
+         true <- byte_size(rest) >= size do
+      <<body::binary-size(size), more::binary>> = rest
+      {:ok, body, more}
+    else
+      _incomplete ->
+        case :gen_tcp.recv(socket, 0, 5_000) do
+          {:ok, data} -> read_request(socket, buffer <> data)
+          {:error, _} = error -> error
+        end
+    end
   end
 
   defp elapsed_ms(fun) do
@@ -66,7 +117,43 @@ defmodule Sexy.HTTPTest do
     {System.monotonic_time(:millisecond) - t0, result}
   end
 
-  test "a peer that never answers the TLS handshake fails the call within connect_timeout" do
+  defp wait_until(fun, tries \\ 200) do
+    cond do
+      fun.() ->
+        :ok
+
+      tries == 0 ->
+        flunk("condition not reached in 2 s")
+
+      true ->
+        Process.sleep(10)
+        wait_until(fun, tries - 1)
+    end
+  end
+
+  # httpc's idle keep-alive handler on 127.0.0.1:port (#session.id is
+  # {{Host, Port}, HandlerPid}).
+  defp idle_handler(profile, port) do
+    {sessions, _, _} = :httpc.which_sessions(profile)
+
+    case for(s <- sessions, match?({{_, ^port}, _}, elem(s, 1)), do: elem(elem(s, 1), 1)) do
+      [pid] -> pid
+      _none_yet -> nil
+    end
+  end
+
+  # Kills a profile's manager. httpc_profile_sup restarts it in place, under
+  # the same name and with httpc's default options.
+  defp restart_manager(profile) do
+    name = :"httpc_#{profile}"
+    old = Process.whereis(name)
+    ref = Process.monitor(old)
+    Process.exit(old, :kill)
+    assert_receive {:DOWN, ^ref, _, _, _}
+    wait_until(fn -> Process.whereis(name) not in [nil, old] end)
+  end
+
+  test "a peer that never answers the TLS handshake fails the call by its deadline" do
     port = silent_peer()
 
     {ms, result} =
@@ -93,6 +180,28 @@ defmodule Sexy.HTTPTest do
           "http://127.0.0.1:#{port}/x",
           [],
           {"document", "f.bin", {:path, tmp}},
+          300
+        )
+      end)
+
+    assert {:error, reason} = result
+    assert inspect(reason) =~ "timeout"
+    assert ms < 10_000
+  end
+
+  test "an in-memory upload to a peer that stops reading fails via send_timeout too" do
+    port = silent_peer(recbuf: 4_096)
+    content = :binary.copy(<<0>>, 16 * 1024 * 1024)
+
+    # Written as one send, a binary body sits in the port's queue where
+    # send_timeout never arms, so the call waited out its ~131 s deadline and
+    # the queued body kept going out after the error.
+    {ms, result} =
+      elapsed_ms(fn ->
+        HTTP.post_multipart(
+          "http://127.0.0.1:#{port}/x",
+          [],
+          {"document", "f.bin", content},
           300
         )
       end)
@@ -161,25 +270,219 @@ defmodule Sexy.HTTPTest do
     assert {:error, :timeout} = :gen_tcp.accept(listen, 200)
   end
 
-  test "a request starts the :sexy profile when nothing else did" do
-    _ = :inets.stop(:httpc, :sexy)
+  # Sexy.Bot (Config) starts the profiles; a consumer test that only sets the
+  # api_url doesn't.
+  test "a request starts the profiles when nothing else did" do
+    for profile <- [:sexy, :sexy_upload] do
+      _ = :inets.stop(:httpc, profile)
+      :persistent_term.erase({HTTP, profile})
+    end
+
     bypass = Bypass.open()
     Bypass.expect_once(bypass, "GET", "/x", &Plug.Conn.resp(&1, 200, "up"))
 
-    assert {:ok, 200, "up"} = HTTP.get("http://localhost:#{bypass.port}/x", [], 5_000)
+    log =
+      capture_log(fn ->
+        assert {:ok, 200, "up"} = HTTP.get("http://localhost:#{bypass.port}/x", [], 5_000)
+      end)
+
+    refute log =~ "restarted"
+    assert {:ok, [max_keep_alive_length: 0]} = :httpc.get_options([:max_keep_alive_length], :sexy)
+    assert {:ok, [socket_opts: [_ | _]]} = :httpc.get_options([:socket_opts], :sexy_upload)
   end
 
-  test "a non-empty proxy variable is reported: Bot API requests don't use it" do
-    System.put_env("HTTPS_PROXY", "http://127.0.0.1:9")
-    System.put_env("ALL_PROXY", "")
+  describe "proxy variables" do
+    setup do
+      names = ~w(HTTPS_PROXY https_proxy HTTP_PROXY http_proxy ALL_PROXY all_proxy)
+      saved = Map.new(names, &{&1, System.get_env(&1)})
+      Enum.each(names, &System.delete_env/1)
 
-    on_exit(fn ->
-      System.delete_env("HTTPS_PROXY")
-      System.delete_env("ALL_PROXY")
-    end)
+      on_exit(fn ->
+        Enum.each(saved, fn
+          {name, nil} -> System.delete_env(name)
+          {name, value} -> System.put_env(name, value)
+        end)
+      end)
+    end
 
-    log = capture_log(fn -> assert :ok = HTTP.start_profile() end)
-    assert log =~ "HTTPS_PROXY is set"
-    refute log =~ "ALL_PROXY"
+    test "a non-empty HTTPS/ALL proxy variable is reported: Bot API requests don't use it" do
+      System.put_env("HTTPS_PROXY", "http://127.0.0.1:9")
+      System.put_env("ALL_PROXY", "")
+
+      log = capture_log(fn -> assert :ok = HTTP.start_profile() end)
+      assert log =~ "HTTPS_PROXY is set"
+      refute log =~ "ALL_PROXY"
+    end
+
+    # Bot API URLs are https: HTTP_PROXY never routed them, before 0.13 either.
+    test "HTTP_PROXY alone is not reported" do
+      System.put_env("HTTP_PROXY", "http://127.0.0.1:9")
+      System.put_env("http_proxy", "http://127.0.0.1:9")
+
+      log = capture_log(fn -> assert :ok = HTTP.start_profile() end)
+      refute log =~ "is set"
+    end
+  end
+
+  describe "profile managers" do
+    setup do
+      bypass = Bypass.open()
+      Bypass.stub(bypass, "POST", "/x", &Plug.Conn.resp(&1, 200, "ok"))
+      %{url: "http://localhost:#{bypass.port}/x", port: bypass.port}
+    end
+
+    test "a manager restarted in place gets Sexy's options back on the next request", %{
+      url: url
+    } do
+      :ok = HTTP.start_profile()
+      keys = [:max_sessions, :max_keep_alive_length, :keep_alive_timeout]
+
+      log =
+        capture_log(fn ->
+          restart_manager(:sexy)
+
+          assert {:ok, [max_sessions: 2, max_keep_alive_length: 5, keep_alive_timeout: 120_000]} =
+                   :httpc.get_options(keys, :sexy)
+
+          assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
+
+          assert {:ok, [max_sessions: 16, max_keep_alive_length: 0, keep_alive_timeout: 20_000]} =
+                   :httpc.get_options(keys, :sexy)
+
+          restart_manager(:sexy_upload)
+          assert {:ok, [socket_opts: []]} = :httpc.get_options([:socket_opts], :sexy_upload)
+          assert {:ok, 200, "ok"} = HTTP.post_multipart(url, [], {"document", "f", "x"}, 5_000)
+
+          assert {:ok, [socket_opts: [send_timeout: 20_000, send_timeout_close: true]]} =
+                   :httpc.get_options([:socket_opts], :sexy_upload)
+        end)
+
+      assert log =~ "httpc manager of profile :sexy restarted"
+      assert log =~ "httpc manager of profile :sexy_upload restarted"
+    end
+
+    test "a manager that crashes during a call yields {:error, _}, not a raise", %{
+      url: url,
+      port: port
+    } do
+      assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
+      wait_until(fn -> idle_handler(:sexy, port) end)
+      handler = idle_handler(:sexy, port)
+      manager = Process.whereis(:httpc_sexy)
+
+      # The natural trigger, ordered: the reused handler stops on a socket
+      # error while the manager hands it the next request. The manager then
+      # crashes inside its call, and :httpc.request raises a case_clause on
+      # the reply; callers already queued behind it exit.
+      :ok = :sys.suspend(handler)
+      send(handler, {:tcp_error, :injected, :econnreset})
+
+      log =
+        capture_log(fn ->
+          task = Task.async(fn -> HTTP.post(url, "application/json", "{}", 5_000) end)
+
+          wait_until(fn ->
+            Process.info(manager, :current_function) == {:current_function, {:gen, :do_call, 4}}
+          end)
+
+          :ok = :sys.resume(handler)
+          assert {:error, :httpc_manager_down} = Task.await(task)
+          # The restarted manager is picked up like any other restart.
+          assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
+        end)
+
+      assert log =~ "restarted"
+    end
+  end
+
+  # httpc's own behaviour, pinned so the docs stay true: a request in flight on
+  # a reused keep-alive connection that closes before any response byte is
+  # sent once more on a new connection. A Bot API send can arrive twice.
+  test "a JSON call on a reused connection that the server drops is re-sent once" do
+    port = dropping_peer()
+    url = "http://127.0.0.1:#{port}/x"
+
+    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "first", 5_000)
+    wait_until(fn -> idle_handler(:sexy, port) end)
+    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "second", 5_000)
+
+    assert_received {:request, 1, "first"}
+    assert_received {:request, 1, "second"}
+    assert_received {:request, 2, "second"}
+  end
+
+  # Runs fun in a task whose :httpc.request/5 call is traced; returns the task
+  # and the call's arguments as soon as httpc is called.
+  defp traced(fun) do
+    task = Task.async(fn -> receive(do: (:go -> fun.())) end)
+    1 = :erlang.trace(task.pid, true, [:call, {:tracer, self()}])
+    send(task.pid, :go)
+    assert_receive {:trace, _, :call, {:httpc, :request, args}}, 5_000
+    {task, args}
+  end
+
+  defp drain(fun, acc, chunks \\ []) do
+    case fun.(acc) do
+      :eof -> Enum.reverse(chunks)
+      {:ok, data, acc} -> drain(fun, acc, [data | chunks])
+    end
+  end
+
+  describe "what reaches :httpc" do
+    setup do
+      {:module, :httpc} = Code.ensure_loaded(:httpc)
+      :erlang.trace_pattern({:httpc, :request, 5}, true, [:global])
+      on_exit(fn -> :erlang.trace_pattern({:httpc, :request, 5}, false, [:global]) end)
+    end
+
+    # The outcome tests above can't tell these apart from their alternatives:
+    # with a 300 ms deadline connect_timeout collapses into it, and a peer
+    # with a self-signed root is rejected by the host store as well.
+    test "Bot API calls: profile :sexy, castore trust, connect capped at 8 s" do
+      bypass = Bypass.open()
+      Bypass.expect_once(bypass, "POST", "/x", &Plug.Conn.resp(&1, 200, "ok"))
+      url = "http://localhost:#{bypass.port}/x"
+
+      {task, [:post, _request, http_opts, _opts, profile]} =
+        traced(fn -> HTTP.post(url, "application/json", "{}", 20_000) end)
+
+      assert profile == :sexy
+      assert http_opts[:timeout] == 20_000
+      assert http_opts[:connect_timeout] == 8_000
+      assert http_opts[:ssl] == HTTP.ssl_opts()
+      assert {:ok, 200, "ok"} = Task.await(task)
+    end
+
+    test "uploads: profile :sexy_upload, own connection, sent in 64 KiB pieces" do
+      # Never reads, so each upload stays in flight while its body generator
+      # is driven here (preads by offset, from this process).
+      port = silent_peer()
+      url = "http://127.0.0.1:#{port}/x"
+      content = :crypto.strong_rand_bytes(300_000)
+      tmp = Path.join(System.tmp_dir!(), "sexy_chunks_#{System.unique_integer([:positive])}")
+      File.write!(tmp, content)
+      on_exit(fn -> File.rm(tmp) end)
+
+      for file <- [{:path, tmp}, content] do
+        {task, [:post, {_url, headers, _type, {fun, acc}}, http_opts, opts, profile]} =
+          traced(fn ->
+            HTTP.post_multipart(url, [{"chat_id", "1"}], {"document", "f", file}, 5_000)
+          end)
+
+        assert profile == :sexy_upload
+        assert {~c"connection", ~c"close"} in headers
+        assert opts[:socket_opts] == [send_timeout: 5_000, send_timeout_close: true]
+        {~c"content-length", length} = List.keyfind(headers, ~c"content-length", 0)
+        length = List.to_integer(length)
+        assert http_opts[:timeout] == 5_000 + div(length, 128)
+
+        chunks = drain(fun, acc)
+        assert Enum.all?(chunks, &(IO.iodata_length(&1) <= 65_536))
+        assert IO.iodata_length(chunks) == length
+        assert IO.iodata_to_binary(chunks) =~ content
+
+        Task.shutdown(task, :brutal_kill)
+      end
+    end
   end
 end

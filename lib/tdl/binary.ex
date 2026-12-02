@@ -135,8 +135,12 @@ defmodule Sexy.TDL.Binary do
       {:ok, {{_, status, _}, _headers, _body}} ->
         {:error, "download failed: HTTP #{status} for #{url}"}
 
+      # Includes unknown_ca behind TLS inspection: trust is castore's bundle,
+      # not the host's CA store (Sexy.HTTP.ssl_opts/0).
       {:error, reason} ->
-        {:error, "download failed: #{inspect(reason)} for #{url}"}
+        {:error,
+         "download failed: #{inspect(reason)} for #{url}; set config :sexy, :tdlib_binary " <>
+           "or SEXY_TDLIB_PATH to a binary you fetched yourself"}
     end
   end
 

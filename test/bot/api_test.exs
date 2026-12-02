@@ -350,7 +350,8 @@ defmodule Sexy.Bot.ApiTest do
                  "x\r\n--#{boundary}--\r\n"
     end
 
-    test "{:path, p} streams the file with an exact Content-Length on its own connection", %{
+    # Piece-by-piece streaming is pinned in test/http_test.exs ("what reaches :httpc").
+    test "{:path, p} sends the file with an exact Content-Length on its own connection", %{
       bypass: bypass
     } do
       tmp = Path.join(System.tmp_dir!(), "sexy_stream_#{System.unique_integer([:positive])}.bin")

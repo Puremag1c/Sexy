@@ -5,10 +5,6 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-  # Advisories get published against an unchanged lock; without a schedule
-  # they surface only on the next push.
-  schedule:
-    - cron: "0 6 * * 1"
 
 jobs:
   lint:

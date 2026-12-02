@@ -13,12 +13,21 @@ defmodule Sexy.Bot.Api do
 
   ## Timeouts
 
-  Each is a deadline for the whole request (OTP `:httpc` `timeout`), not an
-  idle timer; connecting (TCP + TLS) gets at most 8 seconds of it.
+  Each is a deadline for the whole request (connect, send, response), not an
+  idle timer; connecting (TCP + TLS) gets at most 8 seconds of it. That needs
+  OTP 27.2+ (26.2.5.21+, 25.3.2.21+): older `:httpc` starts the clock only
+  once the request is sent (see UPGRADING.md).
 
     * JSON requests: 5 seconds
     * Multipart uploads: 20 seconds + 1 ms per 128 bytes of body (~1 Mbit/s floor)
     * Polling (`get_updates`): 10 seconds
+
+  ## Delivery
+
+  A call in flight on a reused keep-alive connection that closes before any
+  response byte arrives is sent once more by `:httpc`: a send can reach the
+  chat twice while the caller sees one `ok: true`. Make effects that must not
+  repeat (payments, invoices) idempotent.
 
   ## Return values
 
