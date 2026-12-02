@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "0.12.1"
+  @version "0.13.0"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -25,7 +25,8 @@ defmodule Sexy.MixProject do
 
   def application do
     [
-      extra_applications: [:logger]
+      # inets + ssl: the HTTP client (OTP :httpc). Listed so releases bundle them.
+      extra_applications: [:logger, :inets, :ssl]
     ]
   end
 
@@ -89,9 +90,12 @@ defmodule Sexy.MixProject do
 
   defp deps do
     [
-      {:httpoison, "~> 1.8"},
       {:jason, "~> 1.2"},
       {:base62, "~> 1.2"},
+      # Trust store for every HTTPS call (Sexy.HTTP.ssl_opts/0). >= 1.0.22 drops
+      # emSign ECC Root CA - G3, whose intermediates had compromised keys
+      # (GHSA-6q48-6c7w-9gw2).
+      {:castore, "~> 1.0 and >= 1.0.22"},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

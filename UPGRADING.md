@@ -1,3 +1,70 @@
+# Upgrading to 0.13.0
+
+0.13.0 replaces the Bot API HTTP client: HTTPoison/hackney 1.x is gone, OTP
+`:httpc` takes its place. Function signatures and the error-map contract are
+unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
+(see below).
+
+## HTTPoison is no longer pulled in
+
+* **Before:** Sexy brought HTTPoison 1.8 and hackney 1.25 into your app and
+  pinned them. Libraries that need hackney 4 (ex_aws ≥ 2.8.3,
+  stripity_stripe, aws) could not resolve together with Sexy.
+* **Now:** Sexy's runtime dependencies are jason, base62 and castore.
+* **Do:** if your code calls `HTTPoison` or `:hackney` directly, add it to
+  your own deps (it compiled before only because Sexy brought it). Then run
+  `mix deps.unlock --unused`.
+
+## Proxy environment variables are ignored
+
+* **Before:** Bot API requests went through `HTTPS_PROXY` / `HTTP_PROXY` /
+  `ALL_PROXY` when one was set (and an empty value crashed every call).
+* **Now:** Bot API requests always connect to api.telegram.org directly.
+  Sexy logs a warning at start if one of those variables is set.
+* **Do:** if your bot can reach Telegram only through a proxy, stay on
+  0.12.x and open an issue. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is
+  unaffected.
+
+## Timeouts are deadlines
+
+* **Before:** an idle timer per read. Connecting and the TLS handshake had no
+  limit, so a peer that went silent blocked the call (and the Poller) forever.
+* **Now:** each call has a total deadline:
+  - JSON calls and `get_me`: 5 s;
+  - `get_updates`: 10 s;
+  - uploads: 20 s + 1 ms per 128 bytes. A 50 MB file gets about 7 minutes,
+    which assumes an uplink of roughly 1 Mbit/s or faster.
+
+  Connecting takes at most 8 s of the deadline.
+* **Do:** nothing, unless you upload over links slower than about 1 Mbit/s.
+
+## Error descriptions
+
+* **Now:** transport errors read like
+  `"HTTP error: {:failed_connect, [{:to_address, {~c\"api.telegram.org\", 443}}, {:inet, [:inet], :econnrefused}]}"`
+  instead of `"HTTP error: :econnrefused"`. `get_updates/1` returns
+  `{:error, reason}` with the httpc reason.
+* **Do:** if you match on these strings, match on `"ok" => false` instead.
+
+## Trust store
+
+* **Now:** HTTPS is verified against castore's CA bundle (≥ 1.0.22), not
+  against certifi 2.15. hackney 1.x froze certifi 2.15, and that bundle still
+  trusted emSign ECC Root CA - G3, whose intermediates had compromised keys.
+  The host's CA store is not used (the TDLib binary download used it before),
+  so images without `ca-certificates` work.
+
+## OTP
+
+* OTP ≥ 28.4 is recommended. Older `:httpc` re-sends a request answered
+  `503` with `Retry-After` by itself, so a send could be delivered twice.
+  Sexy logs a warning at start on older OTP.
+* Keep OTP on a current patch release (27.3.4.20+, 28.5.0.9+, 29.1.3+).
+  Earlier ones have critical TLS-client CVEs (CVE-2026-124286,
+  CVE-2026-89422, CVE-2026-55953), whichever HTTP client you use.
+* IPv6-only hosts: `:httpc` connects over IPv4. hackney fell back between
+  IPv6 and IPv4.
+
 # Upgrading to 0.12.0
 
 0.12.0 makes `Sexy.Bot.build/1` strict and adds `params` for extra Bot API

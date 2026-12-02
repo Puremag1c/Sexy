@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.13.0
+
+The Bot API client moves from HTTPoison/hackney 1.x to OTP `:httpc`: no more silent hangs, and Sexy no longer pins your app to hackney 1.x.
+See [UPGRADING.md](UPGRADING.md).
+
+### Changed
+
+- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profile. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison itself must now declare it. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or hackney 1 now resolve together with Sexy.
+- **Breaking:** `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` no longer route Bot API traffic; HTTPoison used to pick them up implicitly. A warning is logged at start when one of them is set. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is unchanged.
+- **Breaking:** transport error descriptions change shape. For example, `"HTTP error: :econnrefused"` becomes `"HTTP error: {:failed_connect, [...]}"`. `get_updates/1` returns `{:error, reason}` with the httpc reason.
+- TLS trust comes from castore's Mozilla bundle (≥ 1.0.22). Before, it came from certifi 2.15, which hackney 1.x froze and which still trusted emSign ECC Root CA - G3, whose intermediates had compromised keys (GHSA-6q48-6c7w-9gw2). The TDLib binary download uses the same options; it used the host's CA store before, so it now also works on images without `ca-certificates`.
+- Timeouts are deadlines for the whole request, not idle timers:
+  - JSON calls and `get_me`: 5 s;
+  - `get_updates`: 10 s;
+  - uploads: 20 s + 1 ms per 128 bytes.
+
+  Connecting, TCP plus TLS, takes at most 8 s of that.
+- Multipart uploads:
+  - `name` and `filename` are quoted, and `%`, `"`, `\`, CR and LF are percent-encoded (Telegram decodes them back);
+  - a `;` no longer cuts a filename short;
+  - a `nil` filename is sent as `""` instead of the literal `nil`;
+  - `{:path, p}` files stream from disk with flat memory use.
+- Requests carry `User-Agent: sexy/<version>`.
+- On OTP < 28.4, `:httpc` re-sends a request answered `503` + `Retry-After` by itself, and there is no switch to turn this off, so a send may be delivered twice. Sexy logs a warning at start on such OTP versions. OTP ≥ 28.4 is recommended.
+
+### Fixed
+
+- A peer that accepted the connection but never answered the TLS handshake blocked the call forever, because hackney ≥ 1.22 calls `ssl:connect/2` without a timeout.
+  - The Poller froze with no log.
+  - Each stuck call held a slot of hackney's VM-wide pool, so 50 of them broke every HTTPoison call in the app.
+
+  Now the connect timeout bounds it.
+- Two more cases that blocked the caller forever now fail with `:timeout`: an upload to a peer that stopped reading, and a response that trickles in.
+- A CR/LF in a multipart filename could silently alter the uploaded file's content as Telegram parsed it. The filename is now encoded.
+- A CR/LF in the `method` given to `Sexy.Bot.Api.request/2` split the HTTP request, and on a pooled connection it could shift responses between later calls. It is now rejected with `%{"ok" => false, ...}` before anything is sent.
+- An empty `HTTPS_PROXY=''` or `ALL_PROXY=''` raised in every call and took `Sexy.Bot` down.
+- `:inets` and `:ssl` are declared in `extra_applications`, so releases bundle them. The TDLib binary download needed `:inets` without declaring it.
+
+### Internal
+
+- CI:
+  - `mix hex.audit` is blocking. It was `continue-on-error`, which showed a failing audit as green.
+  - It runs with `--check-unused-ignores` on Hex pinned to 2.7.0.
+  - There is a weekly scheduled run.
+- The Hex advisories of the old runtime tree are gone with the packages:
+  - hackney: EEF-CVE-2026-115693, 47069, 47071, 47075, 47076;
+  - idna: EEF-CVE-2026-117678;
+  - ssl_verify_fun: EEF-CVE-2026-117666.
+- Test-only deps bumped: cowboy 2.21, cowlib 2.22, plug 1.20.4, plug_crypto 2.2.1. The test stack needs OTP 27+.
+
 ## 0.12.1
 
 TDLib requests no longer reach crash logs as plain text.

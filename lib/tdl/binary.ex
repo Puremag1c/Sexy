@@ -124,15 +124,9 @@ defmodule Sexy.TDL.Binary do
     {:ok, _} = Application.ensure_all_started(:inets)
     {:ok, _} = Application.ensure_all_started(:ssl)
 
-    ssl_opts = [
-      verify: :verify_peer,
-      cacerts: :public_key.cacerts_get(),
-      depth: 3,
-      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
-    ]
-
     request = {String.to_charlist(url), []}
-    http_opts = [ssl: ssl_opts, timeout: 120_000]
+    # Default profile and autoredirect on: GitHub release assets redirect.
+    http_opts = [ssl: Sexy.HTTP.ssl_opts(), timeout: 120_000]
 
     case :httpc.request(:get, request, http_opts, body_format: :binary) do
       {:ok, {{_, 200, _}, _headers, body}} ->

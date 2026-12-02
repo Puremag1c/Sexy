@@ -315,4 +315,103 @@ defmodule Sexy.Bot.ApiTest do
       assert result["description"] =~ "chat not found"
     end
   end
+
+  # ── Transport (OTP :httpc) ──────────────────────────────────
+
+  @inets_vsn :inets
+             |> Application.spec(:vsn)
+             |> to_string()
+             |> String.split(".")
+             |> Enum.map(&String.to_integer/1)
+
+  describe "transport" do
+    test "multipart: quoted name/filename, raw UTF-8, % \" \\ CR LF percent-encoded", %{
+      bypass: bypass
+    } do
+      test_pid = self()
+
+      Bypass.expect_once(bypass, "POST", "/sendDocument", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:req, Plug.Conn.get_req_header(conn, "content-type"), body})
+        Plug.Conn.resp(conn, 200, ~s({"ok":true}))
+      end)
+
+      filename = "отчёт \"Q1\" 100%\\a\r\n.pdf"
+      fields = %{chat_id: 1}
+
+      assert %{"ok" => true} =
+               Api.request_multipart("sendDocument", {"document", "x", filename}, fields)
+
+      assert_received {:req, ["multipart/form-data; boundary=" <> boundary], body}
+      assert String.starts_with?(body, "--#{boundary}\r\n")
+
+      assert body =~
+               ~s(name="document"; filename="отчёт %22Q1%22 100%25%5Ca%0D%0A.pdf"\r\n\r\n) <>
+                 "x\r\n--#{boundary}--\r\n"
+    end
+
+    test "{:path, p} streams the file with an exact Content-Length on its own connection", %{
+      bypass: bypass
+    } do
+      tmp = Path.join(System.tmp_dir!(), "sexy_stream_#{System.unique_integer([:positive])}.bin")
+      content = :crypto.strong_rand_bytes(3 * 1024 * 1024 + 7)
+      File.write!(tmp, content)
+      on_exit(fn -> File.rm(tmp) end)
+      test_pid = self()
+
+      Bypass.expect_once(bypass, "POST", "/sendDocument", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn, length: 16_000_000)
+
+        headers =
+          for h <- ~w(content-length transfer-encoding connection),
+              do: Plug.Conn.get_req_header(conn, h)
+
+        send(test_pid, {:req, headers, body})
+        Plug.Conn.resp(conn, 200, ~s({"ok":true}))
+      end)
+
+      upload = {"document", {:path, tmp}, "big.bin"}
+      assert %{"ok" => true} = Api.request_multipart("sendDocument", upload, %{chat_id: 1})
+
+      assert_received {:req, [[length], [], ["close"]], body}
+      assert String.to_integer(length) == byte_size(body)
+      [_head, file_and_tail] = :binary.split(body, ~s(filename="big.bin"\r\n\r\n))
+      assert binary_part(file_and_tail, 0, byte_size(content)) == content
+    end
+
+    test "requests carry a User-Agent (httpc sends none by default)", %{bypass: bypass} do
+      Bypass.expect_once(bypass, "POST", "/sendMessage", fn conn ->
+        assert ["sexy/" <> _version] = Plug.Conn.get_req_header(conn, "user-agent")
+        Plug.Conn.resp(conn, 200, ~s({"ok":true}))
+      end)
+
+      assert %{"ok" => true} = Api.send_message(1, "hi")
+    end
+
+    test "a redirect is returned, not followed", %{bypass: bypass} do
+      Bypass.expect_once(bypass, "POST", "/sendMessage", fn conn ->
+        conn |> Plug.Conn.put_resp_header("location", "/elsewhere") |> Plug.Conn.resp(302, "")
+      end)
+
+      assert %{"ok" => false, "description" => "HTTP 302: non-JSON response"} =
+               Api.send_message(1, "hi")
+    end
+
+    # httpc < 9.6 (OTP < 28.4) re-sends a 503 carrying Retry-After by itself
+    # and has no switch to turn that off — documented, not testable there.
+    @tag skip: @inets_vsn < [9, 6] && "httpc < 9.6 cannot disable its 503 auto-retry"
+    test "a 503 with Retry-After is returned, never re-sent by the client", %{bypass: bypass} do
+      {:ok, counter} = Agent.start_link(fn -> 0 end)
+
+      Bypass.expect(bypass, "POST", "/sendMessage", fn conn ->
+        Agent.update(counter, &(&1 + 1))
+        conn |> Plug.Conn.put_resp_header("retry-after", "0") |> Plug.Conn.resp(503, "busy")
+      end)
+
+      assert %{"ok" => false, "description" => "HTTP 503: non-JSON response"} =
+               Api.send_message(1, "hi")
+
+      assert Agent.get(counter, & &1) == 1
+    end
+  end
 end
