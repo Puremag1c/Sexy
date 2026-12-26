@@ -172,12 +172,25 @@ defmodule Sexy.HTTPTest do
     end
   end
 
-  # httpc's idle keep-alive handler on 127.0.0.1:port (#session.id is
-  # {{Host, Port}, HandlerPid}).
+  # unique_integer alone repeats between test runs that share a machine.
+  defp tmp_path(name) do
+    unique = "#{System.pid()}_#{System.unique_integer([:positive])}"
+    Path.join(System.tmp_dir!(), "sexy_#{name}_#{unique}")
+  end
+
+  # httpc's idle keep-alive handler on 127.0.0.1:port. #session{} is {:session,
+  # {{Host, Port}, HandlerPid}, _, _, _, _, queue_length, _, available}. httpc
+  # lists a session first and marks it idle only after the caller has its answer.
   defp idle_handler(profile, port) do
     {sessions, _, _} = :httpc.which_sessions(profile)
 
-    case for(s <- sessions, match?({{_, ^port}, _}, elem(s, 1)), do: elem(elem(s, 1), 1)) do
+    idle =
+      for s <- sessions,
+          {{_host, ^port}, pid} <- [elem(s, 1)],
+          elem(s, 6) == 0 and elem(s, 8),
+          do: pid
+
+    case idle do
       [pid] -> pid
       _none_yet -> nil
     end
@@ -209,7 +222,7 @@ defmodule Sexy.HTTPTest do
 
   test "a peer that stops reading an upload fails it via send_timeout" do
     port = silent_peer(recbuf: 4_096)
-    tmp = Path.join(System.tmp_dir!(), "sexy_http_#{System.unique_integer([:positive])}.bin")
+    tmp = tmp_path("http")
     File.write!(tmp, :binary.copy(<<0>>, 16 * 1024 * 1024))
     on_exit(fn -> File.rm(tmp) end)
 
@@ -378,6 +391,9 @@ defmodule Sexy.HTTPTest do
     assert opts[:verify] == :verify_peer
     assert opts[:cacertfile] == String.to_charlist(CAStore.file_path())
     refute Keyword.has_key?(opts, :cacerts)
+    # Telegram's and GitHub's certificates are signed by an intermediate, and
+    # some chains add a cross-signed root.
+    assert opts[:depth] >= 2
     # Wildcard certificates (GitHub's download hosts) need the HTTPS rules.
     assert [match_fun: match] = opts[:customize_hostname_check]
     assert match.({:dns_id, ~c"a.example.com"}, {:dNSName, ~c"*.example.com"})
@@ -394,6 +410,21 @@ defmodule Sexy.HTTPTest do
 
     assert description =~ "invalid_uri"
     assert {:error, :timeout} = :gen_tcp.accept(listen, 200)
+  end
+
+  # A node that can't start them must fail at boot, not at the first message.
+  test "Sexy.Bot starts the profiles before any call" do
+    on_exit(fn -> HTTP.start_profile() end)
+
+    for profile <- [:sexy, :sexy_upload] do
+      _ = :inets.stop(:httpc, profile)
+      :persistent_term.erase({HTTP, profile})
+    end
+
+    start_supervised!({Sexy.Bot.Config, token: "1:FAKE", session: __MODULE__})
+
+    for profile <- [:sexy, :sexy_upload],
+        do: assert(Process.alive?(:persistent_term.get({HTTP, profile})))
   end
 
   # Sexy.Bot (Config) starts the profiles; a consumer test that only sets the
@@ -415,6 +446,60 @@ defmodule Sexy.HTTPTest do
     refute log =~ "restarted"
     assert {:ok, [max_keep_alive_length: 0]} = :httpc.get_options([:max_keep_alive_length], :sexy)
     assert {:ok, [socket_opts: [_ | _]]} = :httpc.get_options([:socket_opts], :sexy_upload)
+  end
+
+  # The managers' supervisor learns of a crash a moment after the callers do.
+  # Unlinked, this manager dies without the supervisor ever knowing.
+  test "a call in the middle of a manager crash gets an error, not an exception" do
+    :ok = HTTP.start_profile()
+    manager = Process.whereis(:httpc_sexy)
+
+    on_exit(fn ->
+      _ = :inets.stop(:httpc, :sexy)
+      HTTP.start_profile()
+    end)
+
+    :sys.replace_state(manager, fn state ->
+      true = Process.unlink(Process.whereis(:httpc_profile_sup))
+      state
+    end)
+
+    ref = Process.monitor(manager)
+    Process.exit(manager, :kill)
+    assert_receive {:DOWN, ^ref, _, _, _}
+
+    capture_log(fn ->
+      assert HTTP.get("http://127.0.0.1:1/x", [], 1_000) == {:error, :httpc_manager_down}
+    end)
+  end
+
+  test "a manager that is gone by the time of the call is started again, and the send goes out" do
+    port = scripted_peer(fn _conn, _nth -> @ok_response end)
+    :ok = HTTP.start_profile()
+    :ok = :inets.stop(:httpc, :sexy)
+    # Looks alive to the check before the call, so only the call finds out.
+    :persistent_term.put({HTTP, :sexy}, self())
+
+    url = "http://127.0.0.1:#{port}/x"
+    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "message", 5_000)
+    assert whole_requests() == ["message"]
+  end
+
+  # An open file lives in a process that monitors its owner, the caller. Left
+  # open, each upload of a long-lived caller (a dispatcher partition) keeps one.
+  test "an upload closes its file, whether it succeeds or not" do
+    tmp = tmp_path("close")
+    File.write!(tmp, "content")
+    on_exit(fn -> File.rm(tmp) end)
+    {:monitored_by, before} = Process.info(self(), :monitored_by)
+
+    ok = scripted_peer(fn _conn, _nth -> @ok_response end)
+
+    for {port, expected} <- [{ok, {:ok, 200, "ok"}}, {silent_peer(), {:error, :timeout}}] do
+      url = "http://127.0.0.1:#{port}/x"
+      assert HTTP.post_multipart(url, [], {"document", "f", {:path, tmp}}, 300) == expected
+      wait_until(fn -> Process.info(self(), :monitored_by) == {:monitored_by, before} end)
+    end
   end
 
   describe "proxy variables" do
@@ -765,6 +850,37 @@ defmodule Sexy.HTTPTest do
       assert_redacted([redacted])
     end
 
+    # A supervisor's report quotes the request its dead connection started with.
+    # The filter knows httpc's processes by their initial call.
+    test "httpc's supervisors" do
+      :ok = HTTP.start_profile()
+      request = List.to_tuple([:request | List.duplicate("SECRET-TOKEN", 16)])
+      child = {:httpc_handler, :start_link, [request]}
+      details = [reason: :econnreset, offender: [mfargs: child]]
+      report = %{label: {:supervisor, :child_terminated}, report: details}
+
+      for name <- [:httpc_handler_sup, :httpc_profile_sup] do
+        {:dictionary, dictionary} = Process.info(Process.whereis(name), :dictionary)
+
+        task =
+          Task.async(fn ->
+            Process.put(:"$initial_call", dictionary[:"$initial_call"])
+            HTTP.redact_log(%{level: :error, msg: {:report, report}, meta: %{}}, [])
+          end)
+
+        assert %{msg: {:report, redacted}} = Task.await(task)
+        assert_redacted([redacted])
+      end
+    end
+
+    # An app that restarts Logger or replaces the primary filters drops it.
+    test "the filter is put back before the next request" do
+      :ok = HTTP.start_profile()
+      :ok = :logger.remove_primary_filter(:sexy_httpc)
+      assert {:error, _reason} = HTTP.get("http://127.0.0.1:1/x", [], 1_000)
+      assert List.keymember?(:logger.get_primary_config().filters, :sexy_httpc, 0)
+    end
+
     # :ignore leaves the event as it is, for the other filters to decide; the
     # event itself would let it past an app's `filter_default: :stop`.
     test "events of other processes are none of its business" do
@@ -876,7 +992,7 @@ defmodule Sexy.HTTPTest do
       port = silent_peer()
       url = "http://127.0.0.1:#{port}/x"
       content = :crypto.strong_rand_bytes(300_000)
-      tmp = Path.join(System.tmp_dir!(), "sexy_chunks_#{System.unique_integer([:positive])}")
+      tmp = tmp_path("chunks")
       File.write!(tmp, content)
       on_exit(fn -> File.rm(tmp) end)
 
@@ -924,7 +1040,7 @@ defmodule Sexy.HTTPTest do
       :ok = HTTP.start_profile()
       :ok = :sys.suspend(:httpc_sexy_upload)
       on_exit(fn -> :sys.resume(:httpc_sexy_upload) end)
-      tmp = Path.join(System.tmp_dir!(), "sexy_shrink_#{System.unique_integer([:positive])}")
+      tmp = tmp_path("shrink")
       File.write!(tmp, :binary.copy("x", 200_000))
       on_exit(fn -> File.rm(tmp) end)
 

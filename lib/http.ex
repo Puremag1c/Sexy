@@ -90,10 +90,18 @@ defmodule Sexy.HTTP do
   end
 
   # set_options is a cast, so it reaches the manager before this process's
-  # next request does.
+  # next request does. A manager that has just crashed can still be listed by
+  # its supervisor. set_options then finds nobody: OTP 29 returns an error,
+  # older ones raise. No request has been sent at this point.
   defp configure(profile, manager) do
-    :ok = :httpc.set_options(Keyword.fetch!(@profiles, profile), profile)
-    :persistent_term.put({__MODULE__, profile}, manager)
+    case :httpc.set_options(Keyword.fetch!(@profiles, profile), profile) do
+      :ok -> :persistent_term.put({__MODULE__, profile}, manager)
+      {:error, :inets_not_started} -> {:error, :httpc_manager_down}
+    end
+  rescue
+    MatchError -> {:error, :httpc_manager_down}
+  catch
+    :exit, {_reason, {:gen_server, :call, _args}} -> {:error, :httpc_manager_down}
   end
 
   # A manager that is no longer the one Sexy configured (restarted in place
@@ -106,7 +114,7 @@ defmodule Sexy.HTTP do
 
       manager ->
         if Process.alive?(manager) do
-          :ok
+          redact_crash_reports()
         else
           Logger.warning(
             "Sexy.HTTP: httpc manager of profile #{inspect(profile)} restarted " <>
@@ -123,10 +131,15 @@ defmodule Sexy.HTTP do
   # (getUpdates: other people's messages). This logger filter takes those out
   # and leaves the rest, the crash reason included. A primary filter sees every
   # event in the VM, so it touches only reports logged by httpc's processes.
+  # Checked before every request: restarting Logger drops the filter.
   defp redact_crash_reports do
-    case :logger.add_primary_filter(:sexy_httpc, {&__MODULE__.redact_log/2, []}) do
-      :ok -> :ok
-      {:error, {:already_exist, _id}} -> :ok
+    if List.keymember?(:logger.get_primary_config().filters, :sexy_httpc, 0) do
+      :ok
+    else
+      case :logger.add_primary_filter(:sexy_httpc, {&__MODULE__.redact_log/2, []}) do
+        :ok -> :ok
+        {:error, {:already_exist, _id}} -> :ok
+      end
     end
   end
 

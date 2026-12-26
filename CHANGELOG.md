@@ -7,9 +7,10 @@ See [UPGRADING.md](UPGRADING.md).
 
 ### Changed
 
-- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profiles. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison itself must now declare it. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or HTTPoison 2.x now resolve together with Sexy.
+- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profiles. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison or hackney must now declare it, and so must an app whose other libraries use hackney without requiring it (ex_aws, swoosh, sentry): see UPGRADING.md before you run `mix deps.unlock --unused`. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or HTTPoison 2.x now resolve together with Sexy.
 - **Breaking:** `HTTPS_PROXY` / `ALL_PROXY` (either case) no longer route Bot API traffic; HTTPoison/hackney used to pick them up implicitly. `HTTP_PROXY` never applied: Bot API URLs are https. A warning is logged at start when `HTTPS_PROXY` or `ALL_PROXY` is set. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is unchanged.
-- **Breaking:** on IPv6-only hosts Bot API calls fail with `{:failed_connect, ...}`: `:httpc` connects over IPv4, where hackney 1.25 fell back to IPv6.
+- **Breaking:** Bot API calls connect over IPv4 only; hackney 1.25 tried IPv6 first. A host that reaches Telegram only over IPv6 (no IPv4, or IPv4 to Telegram blocked) gets `{:failed_connect, ...}`.
+- **Breaking:** Bot API calls fail inside an escript (`mix escript.build`): castore's CA bundle has to be a file on disk. certifi had it compiled in. Releases are fine.
 - **Breaking:** transport error descriptions change shape. For example, `"HTTP error: :econnrefused"` becomes `"HTTP error: {:failed_connect, [...]}"`. `get_updates/1` returns `{:error, reason}` with the httpc reason.
 - TLS trust comes from castore's Mozilla bundle (≥ 1.0.22). Before, it came from certifi 2.15, which hackney 1.x froze and which still trusted emSign ECC Root CA - G3, whose intermediates had compromised keys (GHSA-6q48-6c7w-9gw2). The TDLib binary download uses the same options. It used the host's CA store before, so it now also works on images without `ca-certificates`, but fails with `unknown_ca` behind TLS inspection whose root CA is only in the host store (see UPGRADING.md).
 - Timeouts are deadlines for the whole request, not idle timers:
@@ -17,7 +18,8 @@ See [UPGRADING.md](UPGRADING.md).
   - `get_updates`: 10 s;
   - uploads: 20 s + 1 ms per 128 bytes.
 
-  Connecting, TCP plus TLS, takes at most 8 s of that. This holds on OTP 27.2+ (and 26.2.5.21+, 25.3.2.21+); older patches start the clock only once the request is sent (see UPGRADING.md).
+  Within that, the TCP connect and the TLS handshake get at most 8 s each. The deadline holds on OTP 27.2+ (and 26.2.5.4+, 25.3.2.15+); older patches start the clock only once the request is sent (see UPGRADING.md).
+- Parallel calls are no longer limited to 50 at a time, hackney's pool size. Each call that finds no idle connection opens its own, kept for 20 s after the answer. An app that sends to a thousand chats at once needs a limit of its own (see UPGRADING.md).
 - Multipart uploads:
   - each runs on a connection of its own and is sent in 64 KiB pieces with an exact `Content-Length`; `{:path, p}` files stream from disk with flat memory use;
   - `name` and `filename` are quoted, and `%`, `"`, `\`, CR and LF are percent-encoded (Telegram decodes them back);

@@ -8,13 +8,20 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 ## HTTPoison is no longer pulled in
 
 * **Before:** Sexy brought HTTPoison 1.8 and hackney 1.25 into your app and
-  pinned them. Libraries that need hackney 4 (ex_aws ≥ 2.8.3,
-  stripity_stripe, aws) or HTTPoison 2.x could not resolve together with
-  Sexy.
+  pinned them. Libraries that need hackney 4 (ex_aws ≥ 2.7, stripity_stripe,
+  aws) or HTTPoison 2.x could not resolve together with Sexy.
 * **Now:** Sexy's runtime dependencies are jason, base62 and castore.
-* **Do:** if your code calls `HTTPoison` or `:hackney` directly, add it to
-  your own deps (it compiled before only because Sexy brought it). Then run
-  `mix deps.unlock --unused`.
+* **Do:**
+  - If your code calls `HTTPoison` or `:hackney`, add it to your own deps: it
+    compiled before only because Sexy brought it.
+  - If another library in your app uses hackney without requiring it (ex_aws,
+    swoosh and sentry do by default), add `{:hackney, "~> 1.25"}`, or the
+    version that library asks for. Nothing warns you otherwise: the app
+    compiles, then swoosh and sentry stop it at boot, and ex_aws raises at
+    its first request.
+  - If castore is already in your lock (Req, Finch and Mint use it), run
+    `mix deps.update sexy castore`: Sexy needs castore 1.0.22 or newer.
+  - Then run `mix deps.unlock --unused`.
 
 ## Proxy environment variables are ignored
 
@@ -27,6 +34,28 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   0.12.x and open an issue; 0.12.x keeps the silent hangs and the certifi
   2.15 trust store this release removes. TDLib proxy mode
   (`Sexy.TDL.open/3` `:proxy`) is unaffected.
+
+## IPv4 only
+
+* **Before:** hackney 1.25 tried IPv6 first, then IPv4.
+* **Now:** Bot API calls connect over IPv4 only.
+* **Do:** on the host that runs the bot, try
+  `curl -4 https://api.telegram.org` before you upgrade. Where Telegram is
+  reachable only over IPv6 (no IPv4, or IPv4 to Telegram blocked), calls fail
+  with `{:failed_connect, ...}`: stay on 0.12.x and open an issue, at the cost
+  noted in the section above.
+
+## Parallel calls are not limited
+
+* **Before:** hackney ran at most 50 calls at a time; the others waited for a
+  slot and failed after 8 s.
+* **Now:** every call starts at once. One that finds no idle connection opens
+  its own, which stays open for 20 s after the answer.
+* **Do:** nothing for normal use. If you send to many chats with a process per
+  chat, set a limit, e.g.
+  `Task.async_stream(chats, &notify/1, max_concurrency: 30, timeout: :infinity)`.
+  About 1000 sends at once use up the usual limit of 1024 open files; until
+  those connections close, every new socket of your app fails too.
 
 ## Timeouts are deadlines
 
@@ -43,11 +72,11 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
     which assumes an uplink of roughly 1 Mbit/s or faster. An upload whose
     peer stops reading for 20 s fails at once.
 
-  Connecting takes at most 8 s of the deadline. This needs OTP 27.2+ (or
-  26.2.5.21+, 25.3.2.21+; the patch levels under OTP below are all newer).
-  Older `:httpc` starts the deadline only once the request is sent:
-  connecting (up to 5 s for JSON calls, 8 s otherwise) comes on top, and an
-  upload's send phase is bounded only by the 20 s stall guard.
+  Within it, the TCP connect and the TLS handshake get at most 8 s each. The
+  deadline needs OTP 27.2+ (or 26.2.5.4+, 25.3.2.15+; the patch levels under
+  OTP below are all newer). Older `:httpc` starts it only once the request is
+  sent: connecting (up to 10 s for JSON calls, 16 s otherwise) comes on top,
+  and an upload's send phase is bounded only by the 20 s stall guard.
 * **Do:** nothing, unless you upload over links slower than about 1 Mbit/s.
   As with any client, a call that timed out may still have reached
   Telegram.
@@ -78,8 +107,12 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   against certifi 2.15. hackney 1.x froze certifi 2.15, and that bundle still
   trusted emSign ECC Root CA - G3, whose intermediates had compromised keys.
   The host's CA store is not used (the TDLib binary download used it before),
-  so images without `ca-certificates` work.
-* **Do:** on a host behind TLS inspection whose private root CA is only in
+  so images without `ca-certificates` work. An escript has no files on disk,
+  so the bundle can't be read there and every Bot API call fails with
+  `{:options, {:cacertfile, ...}}`.
+* **Do (escript):** ship the bot as a release (`mix release`), or stay on
+  0.12.x.
+* **Do (TLS inspection):** on a host whose private root CA is only in
   the OS store, the TDLib binary download now fails with `unknown_ca` when
   the cache is empty: `Sexy.TDL` fails at start, and so does
   `mix sexy.tdl.install`. Point `SEXY_TDLIB_PATH` or
@@ -106,10 +139,6 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   Earlier ones have critical TLS-client CVEs (CVE-2026-129343,
   CVE-2026-124286, CVE-2026-89422, CVE-2026-55953), whichever HTTP client you
   use.
-* IPv6-only hosts: `:httpc` connects over IPv4, where hackney 1.25 fell back
-  to IPv6, so Bot API calls there fail with `{:failed_connect, ...}`. If that
-  is your setup, stay on 0.12.x and open an issue (with the cost noted under
-  the proxy section above).
 
 # Upgrading to 0.12.0
 

@@ -371,7 +371,9 @@ defmodule Sexy.Bot.ApiTest do
     test "{:path, p} sends the file with an exact Content-Length on its own connection", %{
       bypass: bypass
     } do
-      tmp = Path.join(System.tmp_dir!(), "sexy_stream_#{System.unique_integer([:positive])}.bin")
+      # unique_integer alone repeats between test runs that share a machine.
+      unique = "#{System.pid()}_#{System.unique_integer([:positive])}"
+      tmp = Path.join(System.tmp_dir!(), "sexy_stream_#{unique}")
       content = :crypto.strong_rand_bytes(3 * 1024 * 1024 + 7)
       File.write!(tmp, content)
       on_exit(fn -> File.rm(tmp) end)

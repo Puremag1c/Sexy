@@ -32,7 +32,7 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, git: "git@github.com:Puremag1c/Sexy.git"}]
+  [{:sexy, "~> 0.13"}]
 end
 ```
 
@@ -424,7 +424,6 @@ Sexy                        Namespace module
 Sexy.Bot                    Bot API supervisor + public API
 Sexy.Bot.Api                Telegram HTTP client
 Sexy.Bot.Sender             Object -> Telegram + mid lifecycle
-Sexy.Bot.Screen             Map -> Object struct
 Sexy.Bot.Session            Behaviour: persistence + dispatch
 Sexy.Bot.Notification       Overlay/replace notifications
 Sexy.Bot.Poller             GenServer polling + routing
