@@ -20,7 +20,8 @@ defmodule Sexy.TDL.Backend do
 
   require Logger
 
-  defstruct [:name, :port, :buffer]
+  # proxy_log: steps of a proxychains line whose ending hasn't arrived yet
+  defstruct [:name, :port, :buffer, proxy_log: ""]
 
   # {:line, 512}, not bare :line: bare :line works at runtime (same 512-byte
   # chunks) but is outside OTP's open_port spec, so dialyzer concluded
@@ -71,26 +72,9 @@ defmodule Sexy.TDL.Backend do
 
   def handle_info({_from, {:data, data}}, state) do
     case data do
-      {_, "[proxychains]" <> text} ->
-        forward_proxy_event(state.name, String.trim(text))
-        {:noreply, state}
-
-      {_, "error: no valid proxy found in config"} ->
-        forward_proxy_event(state.name, "error: no valid proxy found in config")
-        {:noreply, state}
-
       {:eol, tail} ->
-        {new_state, msg} =
-          if state.buffer != "" do
-            {%{state | buffer: ""}, state.buffer <> tail}
-          else
-            {state, tail}
-          end
-
-        text = strip_ansi(msg)
-        handle_line(text, state.name)
-
-        {:noreply, new_state}
+        line = strip_ansi(state.buffer <> tail)
+        {:noreply, handle_line(line, %{state | buffer: ""})}
 
       {:noeol, part} ->
         {:noreply, %{state | buffer: state.buffer <> part}}
@@ -181,7 +165,47 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  defp handle_line(text, name) do
+  # Under proxychains the port's single pipe has two writers, and a line may
+  # belong to both: proxychains prints a connection in steps ("[proxychains]
+  # Strict chain  ...  <proxy> ", " ...  <target> ", " ...  OK\n") and waits for
+  # the network in between, so anything TDLib prints meanwhile is glued to the
+  # last step. Cut the steps off and hold them until their own ending; the rest
+  # is a line in its own right, whether JSON or a TDLib error.
+  defp handle_line(line, state) do
+    steps = proxy_steps(line)
+    rest = String.replace_prefix(line, steps, "")
+    proxy_log = state.proxy_log <> steps
+
+    cond do
+      proxy_ending?(rest) or (rest == "" and proxy_log != "") ->
+        forward_proxy_event(state.name, proxy_log <> rest)
+        %{state | proxy_log: ""}
+
+      proxy_line?(rest) ->
+        forward_proxy_event(state.name, rest)
+        %{state | proxy_log: proxy_log}
+
+      true ->
+        handle_tdlib_line(rest, state.name)
+        %{state | proxy_log: proxy_log}
+    end
+  end
+
+  # Formats are proxychains-ng's (core.c, same in 4.11-4.17). A step always
+  # carries host:port and a trailing space, an ending never does.
+  defp proxy_steps(line) do
+    [steps] = Regex.run(~r/^(?:(?:\[proxychains\] [\w ]+ chain )? \.\.\.  \S+:\S+ )*/, line)
+    steps
+  end
+
+  defp proxy_ending?(text), do: String.starts_with?(text, [" ...  ", "<--"])
+
+  defp proxy_line?(text),
+    do:
+      String.starts_with?(text, "[proxychains]") or
+        text == "error: no valid proxy found in config"
+
+  defp handle_tdlib_line(text, name) do
     handler_pid = Registry.get(name, :handler_pid)
     error = parse_tdlib_error(text)
 
@@ -208,7 +232,8 @@ defmodule Sexy.TDL.Backend do
 
   # System/proxy events go straight to the app process: the Handler added
   # nothing for them, and during restarts its registry pid can be stale.
-  defp forward_proxy_event(name, text) do
+  defp forward_proxy_event(name, line) do
+    text = line |> String.replace_prefix("[proxychains]", "") |> String.trim()
     app_pid = Registry.get(name, :app_pid)
     if is_pid(app_pid), do: send(app_pid, {:proxy_event, text})
   end

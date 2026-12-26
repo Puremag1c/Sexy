@@ -11,7 +11,7 @@ Two application-level keys (set in `config/config.exs` or via `mix sexy.tdl.setu
 ```elixir
 config :sexy,
   tdlib_binary: "/usr/local/bin/tdlib_json_cli",  # optional — omit to auto-download a prebuilt binary
-  tdlib_data_root: "/tmp/tdlib_data"              # root for per-session files (proxy.conf)
+  tdlib_data_root: "/tmp/tdlib_data"              # root for per-session files
 ```
 
 Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
@@ -38,12 +38,11 @@ Keep each account self-contained under `tdlib_data_root/<session>/`:
   my_account/
     db/            # database_directory
     files/         # files_directory
-    proxy.conf     # required only when proxy: true (see Proxy)
+    proxy.conf     # optional, passed as proxy: "<path>" (see Proxy)
 ```
 
-The `database_directory`/`files_directory` values are whatever you put in the config,
-but `proxy.conf` **must** live at exactly `<tdlib_data_root>/<session>/proxy.conf` —
-that path is hardcoded by the backend.
+This layout is a convention, not a requirement: Sexy uses exactly the paths you pass
+in the config and in `:proxy`.
 
 ## Supervision model
 
@@ -116,8 +115,14 @@ Unknown `@type`s that have no matching struct are logged and dropped.
 
 ### `{:proxy_event, text}`
 
-Output from `proxychains4` when the session was opened with `proxy: true` — connection
-chain lines, and `"error: no valid proxy found in config"` when the chain is unusable.
+Output from `proxychains4` when the session was opened with `:proxy`, one event per
+line, without the `[proxychains]` prefix:
+
+- a connection: `"Strict chain  ...  <proxy>  ...  <target>  ...  OK"`;
+- a failed one: the same line ending in `...  timeout`, `<--denied` or
+  `<--socket error or timeout!`. With several connections at once an ending may
+  arrive as an event of its own;
+- `"error: no valid proxy found in config"` when the chain is unusable.
 
 ### `{:system_event, type, details}`
 
@@ -125,9 +130,10 @@ Lifecycle signals from the backend:
 
 | `type` | `details` | Meaning |
 |---|---|---|
-| `:port_failed` | error term | The port could not be opened at startup. |
-| `:port_exited` | exit status | The `tdlib_json_cli` process exited. |
-| `:proxy_conf_missing` | path | `proxy: true` but no `proxy.conf` at the expected path. |
+| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. |
+
+A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
+`{:error, {:shutdown, {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, reason}}}}`.
 
 ## Sending commands
 
@@ -143,26 +149,27 @@ Sexy.TDL.transmit("my_account", %{"@type" => "getMe"})
 ## Proxy
 
 ```elixir
-Sexy.TDL.open("my_account", config, app_pid: self(), proxy: true)
+Sexy.TDL.open("my_account", config,
+  app_pid: self(),
+  proxy: "/etc/proxychains/my_account.conf"
+)
 ```
 
-When `proxy: true`, the binary is wrapped in `proxychains4 -f <conf> <binary>`. You must
-create the config **before** opening the session, at:
+`:proxy` is the path to a proxychains4 config, or `false` (default) for no proxy. The
+binary is then wrapped in `proxychains4 -f <path> <binary>`, so `proxychains4` must be
+installed, and the config must exist **before** you open the session.
 
-```
-<tdlib_data_root>/<session>/proxy.conf
-```
-
-`proxy.conf` is standard proxychains4 format, e.g.:
+The config is standard proxychains4 format, e.g.:
 
 ```
 [ProxyList]
 http  proxy.example.com 8080 user pass
 ```
 
-Only HTTP proxies are exercised here; SOCKS is up to your proxychains setup. If the file
-is missing you get `{:system_event, :proxy_conf_missing, path}` and proxy errors arrive
-as `{:proxy_event, "error: ..."}`.
+Only HTTP proxies are exercised here; SOCKS is up to your proxychains setup. Keep the
+proxychains log on (no `quiet_mode`): without it connections and their failures produce
+no `{:proxy_event, text}`. If the file is missing, `open/3` fails with `:proxy_conf_missing` as the
+`{:port_failed, reason}` shown above.
 
 ## Type generation
 

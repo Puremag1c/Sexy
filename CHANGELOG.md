@@ -54,6 +54,18 @@ See [UPGRADING.md](UPGRADING.md).
   - ssl_verify_fun: EEF-CVE-2026-117666.
 - Test-only deps bumped: cowboy 2.21, cowlib 2.22, plug 1.20.4, plug_crypto 2.2.1. The test stack needs OTP 27+.
 
+## 0.12.2
+
+TDLib messages are no longer lost while proxychains is connecting.
+
+### Fixed
+
+- With `proxy:`, TDLib's output and the proxychains log share one pipe, and proxychains prints a connection line in steps, waiting for the network between them. Whatever TDLib printed meanwhile was glued to the unfinished line and silently dropped: updates, responses (the caller waited out its timeout), and account errors such as `FROZEN`/`BANNED`. `Sexy.TDL.Backend` now cuts the proxychains steps off and handles the rest as a line of its own.
+- `{:proxy_event, text}` for such a connection now carries the whole proxychains line, without TDLib's JSON inside. A failure torn off its line (` ...  timeout`, `<--socket error or timeout!`) used to be invisible and now arrives as a proxy event too, so an app that counts proxy failures may see more of them. The text of unbroken lines is unchanged.
+- Docs: the README and TDLib guides still described `proxy: true` and the `:port_failed`/`:proxy_conf_missing` events, none of which exist any more. They now show `proxy: "<path>"` and the error `open/3` returns.
+
+Known limit: a proxychains step landing inside a JSON line longer than 4096 bytes (written to the pipe in several parts) still breaks that line; it is logged as `invalid JSON from backend`.
+
 ## 0.12.1
 
 TDLib requests no longer reach crash logs as plain text.
@@ -148,7 +160,7 @@ Completes two 0.10.0 fixes flagged by fix-verification, plus test coverage and a
 
 ### Internal
 
-- Regression tests for `Sexy.Bot.Config` (config erased on stop; offset ref survives a restart), boot validation, and `Sexy.TDL.Backend` line parsing.
+- Regression tests for the bot config store (config erased on stop; offset ref survives a restart), boot validation, and `Sexy.TDL.Backend` line parsing.
 - Strict CI: `mix format --check-formatted` (fails instead of auto-formatting and pushing), `credo --strict`, `dialyzer`, `deps.unlock --check-unused`, `hex.audit`, and a test matrix on the Elixir floor (1.17) and current (1.19).
 
 ## 0.10.0

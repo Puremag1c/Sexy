@@ -146,14 +146,17 @@ mix sexy.tdl.generate_types /path/to/td_api.tl
 
 ## Proxy support
 
-Open a session with proxy:
+Pass the path to a proxychains4 config file:
 
 ```elixir
-Sexy.TDL.open("my_account", config, app_pid: self(), proxy: true)
+Sexy.TDL.open("my_account", config,
+  app_pid: self(),
+  proxy: "/etc/proxychains/my_account.conf"
+)
 ```
 
-This requires a `proxy.conf` file at `<tdlib_data_root>/my_account/proxy.conf`
-(proxychains4 format).
+`proxychains4` must be installed. See [Proxy](tdl-reference.md#proxy) for the
+config format and errors.
 
 ## Running alongside Bot API
 

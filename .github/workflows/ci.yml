@@ -31,6 +31,8 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
       - run: mix credo --strict
+      # Broken references in docs/CHANGELOG otherwise surface only on publish.
+      - run: mix docs --warnings-as-errors
       # Blocking. hex.audit reads the whole lock, test-only tooling included.
       # An advisory that can't be fixed yet goes into mix.exs
       # `hex: [ignore_advisories: [...]]` with its reason and a review date;
