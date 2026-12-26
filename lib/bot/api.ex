@@ -24,17 +24,11 @@ defmodule Sexy.Bot.Api do
 
   ## Delivery
 
-  A call in flight on a reused keep-alive connection that closes before any
-  response byte arrives is sent once more by `:httpc`: a send can reach the
-  chat twice while the caller sees one `ok: true`. Make effects that must not
-  repeat (payments, invoices) idempotent.
-
-  ## Return values
-
-  All methods return decoded JSON as a map:
-
-      %{"ok" => true, "result" => %{...}}
-      %{"ok" => false, "description" => "..."}
+  A call reaches Telegram at most once. After a timeout or a dropped connection
+  the result is `%{"ok" => false, ...}` and nobody knows whether Telegram
+  executed the call, so repeating it yourself can duplicate a message. The one
+  automatic retry is on 429, where Telegram rejected the call
+  (`with_429_retry/1`).
   """
 
   alias Sexy.HTTP
@@ -105,7 +99,8 @@ defmodule Sexy.Bot.Api do
     url = api_url() <> "/getUpdates"
     body = Jason.encode!(%{offset: offset, timeout: 1})
 
-    case HTTP.post(url, "application/json", body, 10_000) do
+    # Repeating getUpdates with the same offset is harmless.
+    case HTTP.post_repeatable(url, "application/json", body, 10_000) do
       {:ok, 200, resp_body} ->
         case Jason.decode(resp_body) do
           {:ok, json} -> json |> Utils.strip() |> Map.fetch(:result)

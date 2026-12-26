@@ -399,7 +399,8 @@ defmodule Sexy.Bot.ApiTest do
     end
 
     # httpc < 9.6 (OTP < 28.4) re-sends a 503 carrying Retry-After by itself
-    # and has no switch to turn that off — documented, not testable there.
+    # and has no switch to turn that off: the caller gets a timeout there, and
+    # Sexy.HTTPTest proves that Telegram still gets the message once.
     @tag skip: @inets_vsn < [9, 6] && "httpc < 9.6 cannot disable its 503 auto-retry"
     test "a 503 with Retry-After is returned, never re-sent by the client", %{bypass: bypass} do
       {:ok, counter} = Agent.start_link(fn -> 0 end)

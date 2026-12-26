@@ -52,18 +52,16 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   As with any client, a call that timed out may still have reached
   Telegram.
 
-## A send can arrive twice
+## A dropped connection reads as a timeout
 
-* **Now:** on every OTP, `:httpc` sends a call once more, on a new
-  connection, when the reused keep-alive connection it was in flight on
-  closes before any response byte arrives (a reset, a load-balancer
-  failover). If Telegram had already executed it, the message (invoice,
-  poll, …) arrives twice and the caller sees one `ok: true` with the second
-  `message_id`. 0.12.x returned an error for the same event, and lost the
-  send when it had not reached Telegram. On OTP < 28.4 a `503` with
-  `Retry-After` is re-sent too (see OTP below).
-* **Do:** where a duplicate matters (payments, invoices), make the effect
-  idempotent, as for updates (`Sexy.Bot.Poller` delivers at-least-once).
+* **Before:** a call whose pooled connection dropped returned an error at
+  once.
+* **Now:** it returns `:timeout` at its deadline (5 s for JSON calls).
+  `:httpc` repeats such a call by itself; Sexy lets that copy go out without
+  its body, so a message, invoice or poll never arrives twice. `get_updates`
+  is repeated for real: with the same offset that is harmless.
+* **Do:** nothing. As before, an error does not tell whether Telegram executed
+  the call.
 
 ## Error descriptions
 
@@ -90,11 +88,20 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   override and a hand-placed cache file both skip Sexy's sha256 check, so
   verify the file against `priv/tdlib/manifest.json`.
 
+## Crash reports of `:httpc`
+
+* **Now:** `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`, that
+  replaces the request in crash reports of `:httpc` processes with
+  `:request_redacted`. OTP prints it whole: the URL with the bot token, and
+  the message.
+* **Do:** nothing, unless your app uses `:httpc` itself: its crash reports are
+  redacted the same way.
+
 ## OTP
 
-* OTP ≥ 28.4 is recommended. Older `:httpc` re-sends a request answered
-  `503` with `Retry-After` by itself, so a send could be delivered twice.
-  Sexy logs a warning at start on older OTP.
+* On OTP < 28.4 a call answered `503` with `Retry-After` returns `:timeout`
+  instead of `HTTP 503`: older `:httpc` repeats it by itself, and there too
+  the copy goes out without its body.
 * Keep OTP on a current patch release (27.3.4.20+, 28.5.0.9+, 29.1.3+).
   Earlier ones have critical TLS-client CVEs (CVE-2026-124286,
   CVE-2026-89422, CVE-2026-55953), whichever HTTP client you use.

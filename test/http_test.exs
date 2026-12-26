@@ -61,37 +61,54 @@ defmodule Sexy.HTTPTest do
     if :gen_tcp.send(socket, "a") == :ok, do: drip(socket)
   end
 
-  # Keep-alive server. Connection 1 answers its first request, then reads the
-  # second and closes without answering; later connections answer everything.
-  # Reports {connection, body} for every request it reads.
-  defp dropping_peer do
+  @ok_response "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok"
+  @busy_response "HTTP/1.1 503 Busy\r\nretry-after: 0\r\ncontent-length: 4\r\n\r\nbusy"
+
+  # Keep-alive server. `script.(connection, nth_request)` returns the raw
+  # response or :close. Reports {:request, connection, body} for every request
+  # that arrived whole and {:incomplete, connection} for one that did not.
+  defp scripted_peer(script) do
     {:ok, listen} =
       :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
 
     {:ok, port} = :inet.port(listen)
     test = self()
-    pid = spawn(fn -> accept_loop(listen, test, 1) end)
+    pid = spawn(fn -> accept_loop(listen, test, script, 1) end)
     :ok = :gen_tcp.controlling_process(listen, pid)
     on_exit(fn -> Process.exit(pid, :kill) end)
     port
   end
 
-  defp accept_loop(listen, test, n) do
+  # One process per connection: a half-sent request must not hold up the next.
+  defp accept_loop(listen, test, script, conn) do
     {:ok, socket} = :gen_tcp.accept(listen)
-    serve(socket, test, n, 1, "")
-    accept_loop(listen, test, n + 1)
+    pid = spawn_link(fn -> receive(do: (:go -> serve(socket, test, script, conn, 1, ""))) end)
+    :ok = :gen_tcp.controlling_process(socket, pid)
+    send(pid, :go)
+    accept_loop(listen, test, script, conn + 1)
   end
 
-  defp serve(socket, test, conn, nth, buffer) do
-    with {:ok, body, rest} <- read_request(socket, buffer) do
-      send(test, {:request, conn, body})
+  defp serve(socket, test, script, conn, nth, buffer) do
+    case read_request(socket, buffer) do
+      {:ok, body, rest} ->
+        send(test, {:request, conn, body})
 
-      if conn == 1 and nth == 2 do
-        :gen_tcp.close(socket)
-      else
-        :ok = :gen_tcp.send(socket, "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok")
-        serve(socket, test, conn, nth + 1, rest)
-      end
+        with response when is_binary(response) <- script.(conn, nth) do
+          :ok = :gen_tcp.send(socket, response)
+          serve(socket, test, script, conn, nth + 1, rest)
+        end
+
+      {:error, _closed} when buffer == "" ->
+        send(test, {:incomplete, conn})
+    end
+  end
+
+  # Bodies of the requests that reached the server whole, in order.
+  defp whole_requests(acc \\ []) do
+    receive do
+      {:request, _conn, body} -> whole_requests([body | acc])
+    after
+      100 -> Enum.reverse(acc)
     end
   end
 
@@ -335,19 +352,25 @@ defmodule Sexy.HTTPTest do
       url: url
     } do
       :ok = HTTP.start_profile()
-      keys = [:max_sessions, :max_keep_alive_length, :keep_alive_timeout]
+      keys = [:max_sessions, :max_keep_alive_length, :keep_alive_timeout, :socket_opts]
 
       log =
         capture_log(fn ->
           restart_manager(:sexy)
 
-          assert {:ok, [max_sessions: 2, max_keep_alive_length: 5, keep_alive_timeout: 120_000]} =
-                   :httpc.get_options(keys, :sexy)
+          assert {:ok, defaults} = :httpc.get_options(keys, :sexy)
+          assert defaults[:max_sessions] == 2
+          assert defaults[:socket_opts] == []
 
           assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
 
-          assert {:ok, [max_sessions: 16, max_keep_alive_length: 0, keep_alive_timeout: 20_000]} =
-                   :httpc.get_options(keys, :sexy)
+          assert {:ok, options} = :httpc.get_options(keys, :sexy)
+          assert options[:max_sessions] == 16
+          assert options[:max_keep_alive_length] == 0
+          assert options[:keep_alive_timeout] == 20_000
+          # Without nodelay every send waits an extra round trip: httpc writes
+          # headers and body separately.
+          assert options[:socket_opts] == [nodelay: true]
 
           restart_manager(:sexy_upload)
           assert {:ok, [socket_opts: []]} = :httpc.get_options([:socket_opts], :sexy_upload)
@@ -418,20 +441,172 @@ defmodule Sexy.HTTPTest do
     end
   end
 
-  # httpc's own behaviour, pinned so the docs stay true: a request in flight on
-  # a reused keep-alive connection that closes before any response byte is
-  # sent once more on a new connection. A Bot API send can arrive twice.
-  test "a JSON call on a reused connection that the server drops is re-sent once" do
-    port = dropping_peer()
+  # httpc re-sends some requests by itself. Telegram may have executed the
+  # first copy, so a second one must never arrive whole.
+  describe "a send reaches the server at most once" do
+    test "when a reused connection drops; the next send is unaffected" do
+      port =
+        scripted_peer(fn
+          1, 2 -> :close
+          _conn, _nth -> @ok_response
+        end)
+
+      url = "http://127.0.0.1:#{port}/x"
+
+      assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "first", 5_000)
+      wait_until(fn -> idle_handler(:sexy, port) end)
+      assert {:error, :timeout} = HTTP.post(url, "application/json", "second", 500)
+      assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "third", 5_000)
+
+      assert whole_requests() == ["first", "second", "third"]
+      # httpc did re-send it, without the body: the reason for all this.
+      assert_receive {:incomplete, 2}
+    end
+
+    # OTP < 28.4 re-sends these and has no switch for it, newer ones are told
+    # not to: the caller sees a timeout there and the 503 here.
+    test "when it is answered 503 + Retry-After" do
+      for send <- [
+            &HTTP.post(&1, "application/json", "message", 500),
+            &HTTP.post_multipart(&1, [], {"document", "f", "message"}, 500)
+          ] do
+        port =
+          scripted_peer(fn
+            1, 1 -> @busy_response
+            _conn, _nth -> @ok_response
+          end)
+
+        assert send.("http://127.0.0.1:#{port}/x") in [{:ok, 503, "busy"}, {:error, :timeout}]
+        assert [body] = whole_requests()
+        assert body =~ "message"
+      end
+    end
+  end
+
+  test "a repeatable call on a reused connection that drops is re-sent by httpc and answered" do
+    port =
+      scripted_peer(fn
+        1, 2 -> :close
+        _conn, _nth -> @ok_response
+      end)
+
     url = "http://127.0.0.1:#{port}/x"
 
-    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "first", 5_000)
+    assert {:ok, 200, "ok"} = HTTP.post_repeatable(url, "application/json", "first", 5_000)
     wait_until(fn -> idle_handler(:sexy, port) end)
-    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "second", 5_000)
+    assert {:ok, 200, "ok"} = HTTP.post_repeatable(url, "application/json", "second", 5_000)
+    assert whole_requests() == ["first", "second", "second"]
+  end
 
-    assert_received {:request, 1, "first"}
-    assert_received {:request, 1, "second"}
-    assert_received {:request, 2, "second"}
+  # OTP reports a crashed httpc process with the request it held: the URL with
+  # the bot token and the message.
+  describe "crash reports of httpc processes" do
+    # Every report as it leaves Sexy's filter, SASL ones included (Elixir's own
+    # filter, which drops those by default, runs later).
+    setup do
+      test = self()
+      _ = :logger.remove_primary_filter(:sexy_httpc)
+
+      :ok =
+        :logger.add_primary_filter(
+          :capture,
+          {fn event, _ -> send(test, {:log, event.msg}) && :ignore end, []}
+        )
+
+      on_exit(fn -> :logger.remove_primary_filter(:capture) end)
+      :ok = HTTP.start_profile()
+    end
+
+    defp crash_reports(acc \\ []) do
+      receive do
+        {:log, {:report, %{label: {source, _} = label} = report}}
+        when source in [:gen_server, :proc_lib, :supervisor] and label != {:supervisor, :progress} ->
+          crash_reports([report | acc])
+
+        {:log, _other} ->
+          crash_reports(acc)
+      after
+        300 -> Enum.reverse(acc)
+      end
+    end
+
+    defp assert_redacted(reports) do
+      text = inspect(reports, limit: :infinity, printable_limit: :infinity)
+      refute text =~ "SECRET-TOKEN"
+      refute text =~ "PRIVATE"
+      assert text =~ "request_redacted"
+      # The reason of the crash stays.
+      assert text =~ "econnreset"
+    end
+
+    test "a manager crash, with more requests queued behind it" do
+      port = scripted_peer(fn _conn, _nth -> @ok_response end)
+      url = "http://127.0.0.1:#{port}/bot1:SECRET-TOKEN/sendMessage"
+      post = fn -> HTTP.post(url, "application/json", ~s({"text":"PRIVATE"}), 5_000) end
+
+      capture_log(fn ->
+        assert {:ok, 200, "ok"} = post.()
+        wait_until(fn -> idle_handler(:sexy, port) end)
+        handler = idle_handler(:sexy, port)
+        manager = Process.whereis(:httpc_sexy)
+
+        :ok = :sys.suspend(handler)
+        send(handler, {:tcp_error, :injected, :econnreset})
+        first = Task.async(post)
+
+        wait_until(fn ->
+          Process.info(manager, :current_function) == {:current_function, {:gen, :do_call, 4}}
+        end)
+
+        queued = Task.async(post)
+        wait_until(fn -> elem(Process.info(manager, :message_queue_len), 1) >= 1 end)
+        :ok = :sys.resume(handler)
+        Task.await_many([first, queued])
+      end)
+
+      reports = crash_reports()
+
+      assert Enum.any?(
+               reports,
+               &match?(%{label: {:gen_server, :terminate}, name: :httpc_sexy}, &1)
+             )
+
+      assert_redacted(reports)
+    end
+
+    test "a connection that fails with a request in flight" do
+      # The second request gets no answer, so the error arrives while it waits.
+      port =
+        scripted_peer(fn
+          _conn, 1 -> @ok_response
+          _conn, _nth -> Process.sleep(:infinity)
+        end)
+
+      url = "http://127.0.0.1:#{port}/bot1:SECRET-TOKEN/sendMessage"
+      post = fn -> HTTP.post(url, "application/json", ~s({"text":"PRIVATE"}), 5_000) end
+
+      capture_log(fn ->
+        assert {:ok, 200, "ok"} = post.()
+        assert_receive {:request, 1, _first}
+        wait_until(fn -> idle_handler(:sexy, port) end)
+        handler = idle_handler(:sexy, port)
+
+        task = Task.async(post)
+        assert_receive {:request, 1, _second}
+        send(handler, {:tcp_error, :injected, :econnreset})
+        assert {:error, _reason} = Task.await(task)
+      end)
+
+      reports = crash_reports()
+      assert Enum.any?(reports, &match?(%{label: {:gen_server, :terminate}}, &1))
+      assert_redacted(reports)
+    end
+
+    test "other processes' reports pass through as they are" do
+      report = %{label: {:gen_server, :terminate}, state: {:request, "theirs"}}
+      event = %{level: :error, msg: {:report, report}, meta: %{}}
+      assert HTTP.redact_log(event, []) == event
+    end
   end
 
   # Runs fun in a task whose :httpc.request/5 call is traced; returns the task
@@ -466,7 +641,7 @@ defmodule Sexy.HTTPTest do
       Bypass.expect_once(bypass, "POST", "/x", &Plug.Conn.resp(&1, 200, "ok"))
       url = "http://localhost:#{bypass.port}/x"
 
-      {task, [:post, _request, http_opts, _opts, profile]} =
+      {task, [:post, {_url, _headers, _type, {body, start}}, http_opts, _opts, profile]} =
         traced(fn -> HTTP.post(url, "application/json", "{}", 20_000) end)
 
       assert profile == :sexy
@@ -474,11 +649,42 @@ defmodule Sexy.HTTPTest do
       assert http_opts[:connect_timeout] == 8_000
       assert http_opts[:ssl] == HTTP.ssl_opts()
       assert {:ok, 200, "ok"} = Task.await(task)
+      # A re-send by httpc starts the body over; there is nothing left to send.
+      assert body.(start) == :eof
+    end
+
+    test "Api: sends go out at most once, getUpdates may repeat" do
+      bypass = Bypass.open()
+      previous = :persistent_term.get({Sexy.Bot, :api_url}, nil)
+      :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:#{bypass.port}")
+
+      on_exit(fn ->
+        if previous,
+          do: :persistent_term.put({Sexy.Bot, :api_url}, previous),
+          else: :persistent_term.erase({Sexy.Bot, :api_url})
+      end)
+
+      Bypass.stub(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
+      Bypass.stub(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, 200, ~s({"result":[]})))
+
+      {task, [:post, {_url, _headers, _type, body} | _]} =
+        traced(fn -> Api.send_message(1, "hi") end)
+
+      assert {generator, _start} = body
+      assert is_function(generator, 1)
+      assert %{"ok" => true} = Task.await(task)
+
+      {task, [:post, {_url, _headers, _type, body} | _]} = traced(fn -> Api.get_updates(0) end)
+      assert is_binary(body)
+      assert {:ok, []} = Task.await(task)
     end
 
     test "uploads: profile :sexy_upload, own connection, sent in 64 KiB pieces" do
-      # Never reads, so each upload stays in flight while its body generator
-      # is driven here (preads by offset, from this process).
+      # The manager is suspended, so httpc never starts the body generator: it
+      # runs once, and it is driven here (preads by offset, from this process).
+      :ok = HTTP.start_profile()
+      :ok = :sys.suspend(:httpc_sexy_upload)
+      on_exit(fn -> :sys.resume(:httpc_sexy_upload) end)
       port = silent_peer()
       url = "http://127.0.0.1:#{port}/x"
       content = :crypto.strong_rand_bytes(300_000)
@@ -503,6 +709,8 @@ defmodule Sexy.HTTPTest do
         assert Enum.all?(chunks, &(IO.iodata_length(&1) <= 65_536))
         assert IO.iodata_length(chunks) == length
         assert IO.iodata_to_binary(chunks) =~ content
+        # A re-send by httpc starts the body over; there is nothing left to send.
+        assert drain(fun, acc) == []
 
         Task.shutdown(task, :brutal_kill)
       end

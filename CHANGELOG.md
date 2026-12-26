@@ -24,8 +24,8 @@ See [UPGRADING.md](UPGRADING.md).
   - a `;` no longer cuts a filename short;
   - a `nil` filename is sent as `""` instead of the literal `nil`.
 - Requests carry `User-Agent: sexy/<version>`.
-- A call in flight on a reused keep-alive connection that is closed before any response byte arrives is sent once more by `:httpc` on a new connection, on every OTP. If Telegram had already executed it, the send arrives twice and the caller sees a single `ok: true`; 0.12.x returned an error for the same event.
-- On OTP < 28.4, `:httpc` also re-sends a request answered `503` + `Retry-After` by itself, and there is no switch to turn this off, so a send may be delivered twice. Sexy logs a warning at start on such OTP versions. OTP ≥ 28.4 is recommended.
+- Sends still reach Telegram at most once. `:httpc` by itself repeats a call whose reused connection closes before any response byte (every OTP) and a call answered `503` + `Retry-After` (OTP < 28.4, no switch). Sexy hands out each request body only once, so the repeated copy is never complete and Telegram can't execute it: the caller gets an error at the call's deadline, not a duplicate message. Only `get_updates` may be repeated; with the same offset that is harmless.
+- `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP reports a crashed `:httpc` process together with the request it held: the URL with the bot token, and the message. The filter puts `:request_redacted` in its place and keeps the rest, the crash reason included. It touches only reports logged by `:httpc`'s own processes, whichever profile they serve.
 
 ### Fixed
 

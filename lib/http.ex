@@ -16,22 +16,27 @@ defmodule Sexy.HTTP do
   # a new one. During a burst httpc opens a new persistent connection per
   # concurrent request (max_sessions only limits reuse of idle ones), so
   # keep_alive_timeout is what drains them afterwards; it also drops idle
-  # connections long before Telegram does (> 330 s). A request in flight on a
-  # reused connection that closes before any response byte is re-sent once by
-  # httpc on a new one, on every OTP: Bot API calls are at-least-once.
+  # connections long before Telegram does (> 330 s). nodelay: httpc writes the
+  # headers and the body separately, and without it the body of every send
+  # waits for the headers' ACK, one more round trip.
   #
   # :sexy_upload carries multipart uploads, each on its own connection that is
   # never reused (connection: close). On a reused keep-alive connection httpc
   # writes the body from inside the profile manager's call, stalling every
   # request of that profile until the body is out. httpc's own re-send of an
-  # upload answered 503 + Retry-After (OTP < 28.4) drops the request's
-  # socket_opts: here it still finds no connection to reuse, and the profile's
-  # send_timeout (Api's default upload timeout) guards the new one.
+  # upload (see send_once/2) drops the request's socket_opts: here it still
+  # finds no connection to reuse, and the profile's send_timeout (Api's default
+  # upload timeout) guards the new one.
   #
   # Options live in each profile's manager process, which httpc restarts in
   # place, with defaults, if it crashes: ensure_started/1 re-applies them.
   @profiles [
-    sexy: [max_sessions: 16, max_keep_alive_length: 0, keep_alive_timeout: 20_000],
+    sexy: [
+      max_sessions: 16,
+      max_keep_alive_length: 0,
+      keep_alive_timeout: 20_000,
+      socket_opts: [nodelay: true]
+    ],
     sexy_upload: [socket_opts: [send_timeout: 20_000, send_timeout_close: true]]
   ]
 
@@ -43,6 +48,14 @@ defmodule Sexy.HTTP do
   # Env vars HTTPoison/hackney (Sexy < 0.13) took a proxy for Bot API traffic
   # from. Bot API URLs are https, so HTTP_PROXY never applied. httpc reads none.
   @proxy_env ~w(HTTPS_PROXY https_proxy ALL_PROXY all_proxy)
+
+  # Initial calls of the processes whose crash reports can quote a request.
+  @httpc_processes [
+    {:httpc_handler, :init, 1},
+    {:httpc_manager, :init, 1},
+    {:supervisor, :httpc_handler_sup, 1},
+    {:supervisor, :httpc_profile_sup, 1}
+  ]
 
   @type response :: {:ok, pos_integer(), binary()} | {:error, term()}
   @type upload :: {name :: String.t(), filename :: String.t(), binary() | {:path, Path.t()}}
@@ -60,7 +73,7 @@ defmodule Sexy.HTTP do
     with {:ok, _} <- Application.ensure_all_started([:inets, :ssl]),
          :ok <- start_profile(:sexy),
          :ok <- start_profile(:sexy_upload) do
-      warn_resend_on_503()
+      redact_crash_reports()
       warn_ignored_proxy_env()
       :ok
     end
@@ -103,15 +116,42 @@ defmodule Sexy.HTTP do
     end
   end
 
-  defp warn_resend_on_503 do
-    unless autoretry_switch?() do
-      Logger.warning(
-        "Sexy.HTTP: inets #{inets_vsn()} (OTP < 28.4) re-sends a request answered " <>
-          "503 + Retry-After by itself and cannot be told not to, so a Bot API send may " <>
-          "be delivered twice. OTP >= 28.4 turns that re-send off."
-      )
+  # OTP reports a crashed httpc process with the request it held: the URL with
+  # the bot token and the message. This logger filter takes the request out and
+  # leaves the rest, the crash reason included. A primary filter sees every
+  # event in the VM, so it touches only reports logged by httpc's processes.
+  defp redact_crash_reports do
+    case :logger.add_primary_filter(:sexy_httpc, {&__MODULE__.redact_log/2, []}) do
+      :ok -> :ok
+      {:error, {:already_exist, _id}} -> :ok
     end
   end
+
+  @doc false
+  # Filters run in the process that logs, so its initial call says whose
+  # report this is. Must never raise: logger drops a filter that does.
+  def redact_log(%{msg: {:report, %{label: {_, _}} = report}} = event, _extra) do
+    if Process.get(:"$initial_call") in @httpc_processes,
+      do: %{event | msg: {:report, redact_requests(report)}},
+      else: event
+  end
+
+  def redact_log(event, _extra), do: event
+
+  # #request{} of inets' httpc_internal.hrl; {:request, _} is a call to the manager.
+  defp redact_requests(record)
+       when is_tuple(record) and tuple_size(record) > 10 and elem(record, 0) == :request,
+       do: :request_redacted
+
+  defp redact_requests(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> redact_requests() |> List.to_tuple()
+
+  defp redact_requests([head | tail]), do: [redact_requests(head) | redact_requests(tail)]
+
+  defp redact_requests(map) when is_map(map),
+    do: :maps.map(fn _key, value -> redact_requests(value) end, map)
+
+  defp redact_requests(term), do: term
 
   # Before 0.13 these variables silently routed Bot API traffic through a
   # proxy; now they silently would not. Say so on every profile start.
@@ -146,8 +186,23 @@ defmodule Sexy.HTTP do
   @spec get(String.t(), [{String.t(), String.t()}], timeout()) :: response()
   def get(url, headers, timeout), do: request(:sexy, :get, url, headers, nil, timeout, [])
 
+  @doc "POST that reaches the server at most once (see send_once/2)."
   @spec post(String.t(), String.t(), iodata(), timeout()) :: response()
-  def post(url, content_type, body, timeout),
+  def post(url, content_type, body, timeout) do
+    headers = [{"content-length", Integer.to_string(IO.iodata_length(body))}]
+
+    send_once([body], fn once ->
+      request(:sexy, :post, url, headers, {content_type, once}, timeout, [])
+    end)
+  end
+
+  @doc """
+  POST for a call that is safe to repeat (getUpdates). When a reused connection
+  drops, httpc sends it again by itself and the caller gets the answer instead
+  of waiting out the deadline.
+  """
+  @spec post_repeatable(String.t(), String.t(), iodata(), timeout()) :: response()
+  def post_repeatable(url, content_type, body, timeout),
     do: request(:sexy, :post, url, [], {content_type, body}, timeout, [])
 
   @doc """
@@ -239,11 +294,11 @@ defmodule Sexy.HTTP do
   defp manager_name(:sexy), do: :httpc_sexy
   defp manager_name(:sexy_upload), do: :httpc_sexy_upload
 
-  # httpc re-sends a request answered 503 + Retry-After by itself — POST
-  # included, and even after the caller already got {:error, :timeout}. The
-  # switch exists since inets 9.6 (OTP 28.4); older httpc can't turn it off.
-  # Sexy adds no retries of its own (429: Api.with_429_retry/1); httpc's
-  # re-send on a dropped keep-alive connection is described at @profiles.
+  # httpc re-sends a request answered 503 + Retry-After by itself. With the
+  # switch, which exists since inets 9.6 (OTP 28.4), the caller sees the 503;
+  # on older OTP the copy goes out without its body (send_once/2) and the
+  # caller sees a timeout. Sexy adds no retries of its own (429:
+  # Api.with_429_retry/1).
   defp no_autoretry, do: if(autoretry_switch?(), do: [autoretry: 0], else: [])
 
   defp autoretry_switch? do
@@ -260,25 +315,46 @@ defmodule Sexy.HTTP do
     end
   end
 
-  # The file part goes out through httpc's body generator in @chunk_size
-  # pieces, in-memory content and files alike: each write waits for the
-  # socket, so send_timeout applies, and once the caller has returned (stop
-  # flag set, file closed) no more of the body is read or queued — not by the
-  # handler, and not by an httpc re-send of the request. Bytes already in the
-  # socket buffers (at most a piece plus the kernel's) still go out. httpc
-  # computes no Content-Length for a generator, so it is set here, exactly.
+  # The file part is read in @chunk_size pieces, in-memory content and files
+  # alike: each write waits for the socket, so send_timeout applies. Bytes
+  # already in the socket buffers when the caller returns (at most a piece plus
+  # the kernel's) still go out.
   defp with_body(file, head, tail, send) do
     with {:ok, source, size} <- open_source(file) do
-      stop = :atomics.new(1, [])
       length = IO.iodata_length(head) + size + IO.iodata_length(tail)
       headers = [{"content-length", Integer.to_string(length)}, {"connection", "close"}]
 
       try do
-        send.(headers, {&next_chunk/1, {stop, [head, {source, 0, size}, tail]}}, length)
+        send_once([head, {source, 0, size}, tail], &send.(headers, &1, length))
       after
-        :atomics.put(stop, 1, 1)
         close_source(source)
       end
+    end
+  end
+
+  # Runs `send` with a request body that can be read only once, and only until
+  # `send` returns. httpc re-sends some requests by itself: one in flight on a
+  # reused connection that closes before any response byte (every OTP) and one
+  # answered 503 + Retry-After (OTP < 28.4). Telegram may have executed the
+  # first copy, so the second must not be complete: a re-send starts the body
+  # over, gets nothing, and the server is left with a request short of its
+  # Content-Length, which it can't execute. The caller gets {:error, :timeout}
+  # at its deadline.
+  #
+  # The body is an httpc generator, run in the connection's handler process.
+  # httpc computes no Content-Length for one, so callers set it, exactly.
+  defp send_once(parts, send) do
+    gate = :atomics.new(1, [])
+
+    body = fn
+      :start -> if :atomics.compare_exchange(gate, 1, 0, 1) == :ok, do: next(parts), else: :eof
+      rest -> if :atomics.get(gate, 1) == 1, do: next(rest), else: :eof
+    end
+
+    try do
+      send.({body, :start})
+    after
+      :atomics.put(gate, 1, 2)
     end
   end
 
@@ -307,21 +383,15 @@ defmodule Sexy.HTTP do
   defp close_source({:file, device}), do: File.close(device)
   defp close_source({:binary, _content}), do: :ok
 
-  # httpc body generator, run in the connection's handler process: the
-  # multipart head, the file part in @chunk_size reads, the tail. Offsets live
-  # in the accumulator, so a re-send from the original accumulator starts
-  # over — unless the stop flag says the caller is gone.
-  defp next_chunk({stop, parts}) do
-    if :atomics.get(stop, 1) == 1, do: :eof, else: next_part(stop, parts)
-  end
+  # Next piece of the body: iodata as is, a {source, offset, left} in
+  # @chunk_size reads.
+  defp next([]), do: :eof
+  defp next([{_source, _offset, 0} | rest]), do: next(rest)
 
-  defp next_part(_stop, []), do: :eof
-  defp next_part(stop, [{_source, _offset, 0} | rest]), do: next_part(stop, rest)
-
-  defp next_part(stop, [{source, offset, left} | rest]) do
+  defp next([{source, offset, left} | rest]) do
     case read(source, offset, min(left, @chunk_size)) do
       {:ok, data} ->
-        {:ok, data, {stop, [{source, offset + byte_size(data), left - byte_size(data)} | rest]}}
+        {:ok, data, [{source, offset + byte_size(data), left - byte_size(data)} | rest]}
 
       # File shrank or became unreadable mid-upload. Raising here would kill
       # httpc's handler without answering the caller; stopping short of the
@@ -332,7 +402,7 @@ defmodule Sexy.HTTP do
     end
   end
 
-  defp next_part(stop, [iodata | rest]), do: {:ok, iodata, {stop, rest}}
+  defp next([iodata | rest]), do: {:ok, iodata, rest}
 
   defp read({:binary, content}, offset, size), do: {:ok, binary_part(content, offset, size)}
   defp read({:file, device}, offset, size), do: :file.pread(device, offset, size)
