@@ -342,7 +342,7 @@ defmodule Sexy.Bot.SenderTest do
 
       # entities given → no HTML parse mode (was hardcoded "HTML" before 0.12.0)
       assert form_field(body, "parse_mode") == ""
-      assert body =~ "name=photo; filename=p.jpg\r\n\r\nfake-jpeg"
+      assert body =~ ~s(name="photo"; filename="p.jpg"\r\n\r\nfake-jpeg)
     end
 
     test "{:path, p} uploads the file's content, not the path", %{bypass: bypass} do
@@ -356,7 +356,7 @@ defmodule Sexy.Bot.SenderTest do
       |> Sender.deliver(update_mid: false)
 
       assert_received {:body, body}
-      assert body =~ "name=document; filename=r.txt"
+      assert body =~ ~s(name="document"; filename="r.txt")
       assert body =~ "REAL FILE CONTENT"
       refute body =~ tmp
     end

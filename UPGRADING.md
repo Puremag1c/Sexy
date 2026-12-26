@@ -1,3 +1,145 @@
+# Upgrading to 0.13.0
+
+0.13.0 replaces the Bot API HTTP client: HTTPoison/hackney 1.x is gone, OTP
+`:httpc` takes its place. Function signatures and the error-map contract are
+unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
+(see below).
+
+## HTTPoison is no longer pulled in
+
+* **Before:** Sexy brought HTTPoison 1.8 and hackney 1.25 into your app and
+  pinned them. Libraries that need hackney 4 (ex_aws ≥ 2.7, stripity_stripe,
+  aws) or HTTPoison 2.x could not resolve together with Sexy.
+* **Now:** Sexy's runtime dependencies are jason, base62 and castore.
+* **Do:**
+  - If your code calls `HTTPoison` or `:hackney`, add it to your own deps: it
+    compiled before only because Sexy brought it.
+  - If another library in your app uses hackney without requiring it (ex_aws,
+    swoosh and sentry do by default), add `{:hackney, "~> 1.25"}`, or the
+    version that library asks for. Nothing warns you otherwise: the app
+    compiles, then swoosh and sentry stop it at boot, and ex_aws raises at
+    its first request.
+  - If castore is already in your lock (Req, Finch and Mint use it), run
+    `mix deps.update sexy castore`: Sexy needs castore 1.0.22 or newer.
+  - Then run `mix deps.unlock --unused`.
+
+## Proxy environment variables are ignored
+
+* **Before:** Bot API requests went through `HTTPS_PROXY` / `ALL_PROXY`
+  (either case) when one was set, and an empty one crashed every call.
+  `HTTP_PROXY` was never used: Bot API URLs are https.
+* **Now:** Bot API requests always connect to api.telegram.org directly.
+  Sexy logs a warning at start if `HTTPS_PROXY` or `ALL_PROXY` is set.
+* **Do:** if your bot reaches Telegram only through such a proxy, stay on
+  0.12.x and open an issue; 0.12.x keeps the silent hangs and the certifi
+  2.15 trust store this release removes. TDLib proxy mode
+  (`Sexy.TDL.open/3` `:proxy`) is unaffected.
+
+## IPv4 only
+
+* **Before:** hackney 1.25 tried IPv6 first, then IPv4.
+* **Now:** Bot API calls connect over IPv4 only.
+* **Do:** on the host that runs the bot, try
+  `curl -4 https://api.telegram.org` before you upgrade. Where Telegram is
+  reachable only over IPv6 (no IPv4, or IPv4 to Telegram blocked), calls fail
+  with `{:failed_connect, ...}`: stay on 0.12.x and open an issue, at the cost
+  noted in the section above.
+
+## Parallel calls are not limited
+
+* **Before:** hackney ran at most 50 calls at a time; the others waited for a
+  slot and failed after 8 s.
+* **Now:** every call starts at once. One that finds no idle connection opens
+  its own, which stays open for 20 s after the answer.
+* **Do:** nothing for normal use. If you send to many chats with a process per
+  chat, set a limit, e.g.
+  `Task.async_stream(chats, &notify/1, max_concurrency: 30, timeout: :infinity)`.
+  About 1000 sends at once use up the usual limit of 1024 open files; until
+  those connections close, every new socket of your app fails too.
+
+## Timeouts are deadlines
+
+* **Before:** TCP connect had hackney's 8 s default, but the TLS handshake
+  had no limit: a peer that accepted TCP and never answered the handshake
+  blocked the call (and the Poller) forever, and so did an upload to a peer
+  that stopped reading. Response headers and chunked bodies had an idle
+  timer per read, so a trickle never ended; a `Content-Length` body was read
+  under one `recv_timeout`.
+* **Now:** each call has a total deadline:
+  - JSON calls and `get_me`: 5 s;
+  - `get_updates`: 10 s;
+  - uploads: 20 s + 1 ms per 128 bytes. A 50 MB file gets about 7 minutes,
+    which assumes an uplink of roughly 1 Mbit/s or faster. An upload whose
+    peer stops reading for 20 s fails at once.
+
+  Within it, the TCP connect and the TLS handshake get at most 8 s each. The
+  deadline needs OTP 27.2+ (or 26.2.5.4+, 25.3.2.15+; the patch levels under
+  OTP below are all newer). Older `:httpc` starts it only once the request is
+  sent: connecting (up to 10 s for JSON calls, 16 s otherwise) comes on top,
+  and an upload's send phase is bounded only by the 20 s stall guard.
+* **Do:** nothing, unless you upload over links slower than about 1 Mbit/s.
+  As with any client, a call that timed out may still have reached
+  Telegram.
+
+## A dropped connection reads as a timeout
+
+* **Before:** a call whose pooled connection dropped returned an error at
+  once.
+* **Now:** it returns `:timeout` at its deadline (5 s for JSON calls).
+  `:httpc` repeats such a call by itself; Sexy lets that copy go out without
+  its body, so a message, invoice or poll never arrives twice. `get_me`
+  and `get_updates` are repeated for real: they change nothing.
+* **Do:** nothing. As before, an error does not tell whether Telegram executed
+  the call.
+
+## Error descriptions
+
+* **Now:** transport errors read like
+  `"HTTP error: {:failed_connect, [{:to_address, {~c\"api.telegram.org\", 443}}, {:inet, [...], :econnrefused}]}"`
+  instead of `"HTTP error: :econnrefused"`; a crash of `:httpc`'s profile
+  manager reads `"HTTP error: :httpc_manager_down"`. `get_updates/1` returns
+  `{:error, reason}` with the httpc reason.
+* **Do:** if you match on these strings, match on `"ok" => false` instead.
+
+## Trust store
+
+* **Now:** HTTPS is verified against castore's CA bundle (≥ 1.0.22), not
+  against certifi 2.15. hackney 1.x froze certifi 2.15, and that bundle still
+  trusted emSign ECC Root CA - G3, whose intermediates had compromised keys.
+  The host's CA store is not used (the TDLib binary download used it before),
+  so images without `ca-certificates` work. An escript has no files on disk,
+  so the bundle can't be read there and every Bot API call fails with
+  `{:options, {:cacertfile, ...}}`.
+* **Do (escript):** ship the bot as a release (`mix release`), or stay on
+  0.12.x.
+* **Do (TLS inspection):** on a host whose private root CA is only in
+  the OS store, the TDLib binary download now fails with `unknown_ca` when
+  the cache is empty: `Sexy.TDL` fails at start, and so does
+  `mix sexy.tdl.install`. Point `SEXY_TDLIB_PATH` or
+  `config :sexy, :tdlib_binary` at a binary fetched outside the inspection.
+  A cache filled by 0.11/0.12 keeps working (same TDLib 1.8.66 file). The
+  override and a hand-placed cache file both skip Sexy's sha256 check, so
+  verify the file against `priv/tdlib/manifest.json`.
+
+## Crash reports of `:httpc`
+
+* **Now:** `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP
+  prints a crashed `:httpc` process with everything it held: the request (the
+  URL with the bot token, the message) and what it had read of the answer. The
+  filter puts `:redacted_by_sexy` in their place and keeps the crash reason.
+* **Do:** nothing, unless your app uses `:httpc` itself: its crash reports are
+  redacted the same way.
+
+## OTP
+
+* On OTP < 28.4 a call answered `503` with `Retry-After` returns `:timeout`
+  instead of `HTTP 503`: older `:httpc` repeats it by itself, and there too
+  the copy goes out without its body.
+* Keep OTP on a current patch release (27.3.4.21+, 28.5.0.10+, 29.2+).
+  Earlier ones have critical TLS-client CVEs (CVE-2026-129343,
+  CVE-2026-124286, CVE-2026-89422, CVE-2026-55953), whichever HTTP client you
+  use.
+
 # Upgrading to 0.12.0
 
 0.12.0 makes `Sexy.Bot.build/1` strict and adds `params` for extra Bot API

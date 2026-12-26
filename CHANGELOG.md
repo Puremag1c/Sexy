@@ -1,5 +1,61 @@
 # Changelog
 
+## 0.13.0
+
+The Bot API client moves from HTTPoison/hackney 1.x to OTP `:httpc`: no more silent hangs, and Sexy no longer pins your app to hackney 1.x.
+See [UPGRADING.md](UPGRADING.md).
+
+### Changed
+
+- **Breaking:** HTTPoison is no longer a dependency, and with it hackney 1.25, certifi, idna, ssl_verify_fun, mimerl, metrics, parse_trans and unicode_util_compat. `Sexy.Bot.Api` uses OTP `:httpc` on its own profiles. The only new runtime dependency is `castore` (CA bundle). Code that calls HTTPoison or hackney must now declare it, and so must an app whose other libraries use hackney without requiring it (ex_aws, swoosh, sentry): see UPGRADING.md before you run `mix deps.unlock --unused`. Apps whose other dependencies need hackney 4 (ex_aws, stripity_stripe, aws, …) or HTTPoison 2.x now resolve together with Sexy.
+- **Breaking:** `HTTPS_PROXY` / `ALL_PROXY` (either case) no longer route Bot API traffic; HTTPoison/hackney used to pick them up implicitly. `HTTP_PROXY` never applied: Bot API URLs are https. A warning is logged at start when `HTTPS_PROXY` or `ALL_PROXY` is set. TDLib proxy mode (`Sexy.TDL.open/3` `:proxy`) is unchanged.
+- **Breaking:** Bot API calls connect over IPv4 only; hackney 1.25 tried IPv6 first. A host that reaches Telegram only over IPv6 (no IPv4, or IPv4 to Telegram blocked) gets `{:failed_connect, ...}`.
+- **Breaking:** Bot API calls fail inside an escript (`mix escript.build`): castore's CA bundle has to be a file on disk. certifi had it compiled in. Releases are fine.
+- **Breaking:** transport error descriptions change shape. For example, `"HTTP error: :econnrefused"` becomes `"HTTP error: {:failed_connect, [...]}"`. `get_updates/1` returns `{:error, reason}` with the httpc reason.
+- TLS trust comes from castore's Mozilla bundle (≥ 1.0.22). Before, it came from certifi 2.15, which hackney 1.x froze and which still trusted emSign ECC Root CA - G3, whose intermediates had compromised keys (GHSA-6q48-6c7w-9gw2). The TDLib binary download uses the same options. It used the host's CA store before, so it now also works on images without `ca-certificates`, but fails with `unknown_ca` behind TLS inspection whose root CA is only in the host store (see UPGRADING.md).
+- Timeouts are deadlines for the whole request, not idle timers:
+  - JSON calls and `get_me`: 5 s;
+  - `get_updates`: 10 s;
+  - uploads: 20 s + 1 ms per 128 bytes.
+
+  Within that, the TCP connect and the TLS handshake get at most 8 s each. The deadline holds on OTP 27.2+ (and 26.2.5.4+, 25.3.2.15+); older patches start the clock only once the request is sent (see UPGRADING.md).
+- Parallel calls are no longer limited to 50 at a time, hackney's pool size. Each call that finds no idle connection opens its own, kept for 20 s after the answer. An app that sends to a thousand chats at once needs a limit of its own (see UPGRADING.md).
+- Multipart uploads:
+  - each runs on a connection of its own and is sent in 64 KiB pieces with an exact `Content-Length`; `{:path, p}` files stream from disk with flat memory use;
+  - `name` and `filename` are quoted, and `%`, `"`, `\`, CR and LF are percent-encoded (Telegram decodes them back);
+  - a `;` no longer cuts a filename short;
+  - a `nil` filename is sent as `""` instead of the literal `nil`.
+- Requests carry `User-Agent: sexy/<version>`.
+- Sends still reach Telegram at most once. `:httpc` by itself repeats a call whose reused connection closes before any response byte (every OTP) and a call answered `503` + `Retry-After` (OTP < 28.4, no switch). Sexy hands out each request body only once, so the repeated copy is never complete and Telegram can't execute it: the caller gets an error at the call's deadline, not a duplicate message. Only `get_me` and `get_updates` may be repeated: they change nothing.
+- `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP reports a crashed `:httpc` process with everything it held: the request (the URL with the bot token, the message) and what it had read of the answer. The filter puts `:redacted_by_sexy` in their place and keeps the rest, the crash reason included. It touches only reports logged by `:httpc`'s own processes, whichever profile they serve.
+
+### Fixed
+
+- A peer that accepted the connection but never answered the TLS handshake blocked the call forever, because hackney ≥ 1.22 calls `ssl:connect/2` without a timeout.
+  - The Poller froze with no log.
+  - Each stuck call held a slot of hackney's VM-wide pool, so 50 of them broke every HTTPoison call in the app.
+
+  Now the connect timeout bounds it.
+- Two more cases that blocked the caller forever now fail with `:timeout`:
+  - an upload to a peer that stopped reading. Once the call has returned, no more of the body is read or queued; bytes already in the socket buffers may still arrive;
+  - a response whose headers or chunked body trickle in. A trickling `Content-Length` body was already cut off by hackney's `recv_timeout`.
+- A CR/LF in a multipart filename could silently alter the uploaded file's content as Telegram parsed it. The filename is now encoded.
+- A CR/LF in the `method` given to `Sexy.Bot.Api.request/2` split the HTTP request, and on a pooled connection it could shift responses between later calls. It is now rejected with `%{"ok" => false, ...}` before anything is sent.
+- An empty `HTTPS_PROXY=''` or `ALL_PROXY=''` raised in every call and took `Sexy.Bot` down.
+- `:inets` and `:ssl` are declared in `extra_applications`, so releases bundle them. The TDLib binary download needed `:inets` without declaring it.
+
+### Internal
+
+- CI:
+  - `mix hex.audit` is blocking. It was `continue-on-error`, which showed a failing audit as green.
+  - It runs with `--check-unused-ignores` on Hex pinned to 2.7.0.
+  - A weekly scheduled audit runs in its own workflow (`audit.yml`). GitHub pauses scheduled workflows of a public repository after 60 days without activity, so re-enable it after a quiet stretch.
+- The Hex advisories of the old runtime tree are gone with the packages:
+  - hackney: EEF-CVE-2026-115693, 47069, 47071, 47075, 47076;
+  - idna: EEF-CVE-2026-117678;
+  - ssl_verify_fun: EEF-CVE-2026-117666.
+- Test-only deps bumped: cowboy 2.21, cowlib 2.22, plug 1.21.0, plug_crypto 2.2.1. The test stack needs OTP 27+.
+
 ## 0.12.2
 
 TDLib messages are no longer lost while proxychains is connecting.

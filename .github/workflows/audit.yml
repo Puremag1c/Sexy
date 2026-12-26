@@ -1,0 +1,26 @@
+name: Audit
+
+# Advisories get published against an unchanged lock; without a schedule they
+# surface only on the next push. Kept out of ci.yml: GitHub pauses a public
+# repository's scheduled workflows after 60 days without activity, and that
+# pause should never touch push/PR CI. After a quiet stretch, re-enable it in
+# the Actions tab or with `gh workflow enable audit.yml`.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  audit:
+    name: hex.audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      # Same pin as ci.yml's lint job.
+      - run: mix local.hex 2.7.0 --force
+      - run: mix deps.get
+      - run: mix hex.audit --check-unused-ignores

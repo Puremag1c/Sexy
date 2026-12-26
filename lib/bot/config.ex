@@ -14,6 +14,8 @@ defmodule Sexy.Bot.Config do
     token = Keyword.fetch!(opts, :token)
     session = Keyword.fetch!(opts, :session)
 
+    # Before the api_url: no Bot API call can run without its HTTP profile.
+    :ok = Sexy.HTTP.start_profile()
     :persistent_term.put({Sexy.Bot, :api_url}, "https://api.telegram.org/bot#{token}")
     :persistent_term.put({Sexy.Bot, :session}, session)
 

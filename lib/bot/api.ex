@@ -13,18 +13,26 @@ defmodule Sexy.Bot.Api do
 
   ## Timeouts
 
-    * JSON requests: 5 seconds (configurable via opts)
-    * Multipart uploads: 20 seconds
+  Each is a deadline for the whole request (connect, send, response), not an
+  idle timer; connecting (TCP + TLS) gets at most 8 seconds of it. That needs
+  OTP 27.2+ (26.2.5.21+, 25.3.2.21+): older `:httpc` starts the clock only
+  once the request is sent (see UPGRADING.md).
+
+    * JSON requests: 5 seconds
+    * Multipart uploads: 20 seconds + 1 ms per 128 bytes of body (~1 Mbit/s floor)
     * Polling (`get_updates`): 10 seconds
 
-  ## Return values
+  ## Delivery
 
-  All methods return decoded JSON as a map:
-
-      %{"ok" => true, "result" => %{...}}
-      %{"ok" => false, "description" => "..."}
+  A call reaches Telegram at most once, except `get_me/0` and `get_updates/1`,
+  which change nothing and may be repeated. After a timeout or a dropped
+  connection the result is `%{"ok" => false, ...}` and nobody knows whether
+  Telegram executed the call, so repeating it yourself can duplicate a message.
+  The one automatic retry is on 429, where Telegram rejected the call
+  (`with_429_retry/1`).
   """
 
+  alias Sexy.HTTP
   alias Sexy.Utils
   require Logger
 
@@ -61,30 +69,28 @@ defmodule Sexy.Bot.Api do
   defp do_request(method, body, opts \\ []) do
     url = api_url() <> "/" <> method
     timeout = Keyword.get(opts, :timeout, 5_000)
-    headers = [{"Content-Type", "application/json"}]
 
-    HTTPoison.post(url, body, headers, recv_timeout: timeout) |> decode_response()
+    HTTP.post(url, "application/json", body, timeout) |> decode_response()
   end
 
-  defp do_multipart(method, body, opts \\ []) do
+  defp do_multipart(method, fields, upload, opts \\ []) do
     url = api_url() <> "/" <> method
     timeout = Keyword.get(opts, :timeout, 20_000)
-    headers = [{"Content-Type", "multipart/form-data"}]
 
-    HTTPoison.post(url, {:multipart, body}, headers, recv_timeout: timeout) |> decode_response()
+    HTTP.post_multipart(url, fields, upload, timeout) |> decode_response()
   end
 
   # Never raise into the caller: any transport/JSON failure becomes the
   # documented %{"ok" => false, ...} error map. Telegram's own error bodies
   # (400/403/429 with JSON) pass through unchanged.
-  defp decode_response({:ok, %{status_code: status, body: body}}) do
+  defp decode_response({:ok, status, body}) do
     case Jason.decode(body) do
       {:ok, json} -> json
       {:error, _} -> %{"ok" => false, "description" => "HTTP #{status}: non-JSON response"}
     end
   end
 
-  defp decode_response({:error, %{reason: reason}}),
+  defp decode_response({:error, reason}),
     do: %{"ok" => false, "description" => "HTTP error: #{inspect(reason)}"}
 
   # ── Polling ────────────────────────────────────────────────────
@@ -92,21 +98,21 @@ defmodule Sexy.Bot.Api do
   @spec get_updates(integer()) :: {:ok, [map()]} | :error | {:error, term()}
   def get_updates(offset) do
     url = api_url() <> "/getUpdates"
-    headers = [{"Content-Type", "application/json"}]
     body = Jason.encode!(%{offset: offset, timeout: 1})
 
-    case HTTPoison.post(url, body, headers, recv_timeout: 10_000) do
-      {:ok, %{status_code: 200, body: resp_body}} ->
+    # Repeating getUpdates with the same offset is harmless.
+    case HTTP.post_repeatable(url, "application/json", body, 10_000) do
+      {:ok, 200, resp_body} ->
         case Jason.decode(resp_body) do
           {:ok, json} -> json |> Utils.strip() |> Map.fetch(:result)
           {:error, _} -> {:error, :invalid_json}
         end
 
-      {:ok, %{status_code: status}} ->
+      {:ok, status, _body} ->
         {:error, {:http_status, status}}
 
-      {:error, response} ->
-        {:error, response.reason}
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
@@ -270,9 +276,8 @@ defmodule Sexy.Bot.Api do
   @spec get_me() :: tg_response()
   def get_me do
     url = api_url() <> "/getMe"
-    headers = [{"Content-Type", "application/json"}]
 
-    HTTPoison.get(url, headers) |> decode_response()
+    HTTP.get(url, [{"content-type", "application/json"}], 5_000) |> decode_response()
   end
 
   @spec get_chat(integer()) :: tg_response()
@@ -376,12 +381,12 @@ defmodule Sexy.Bot.Api do
           map()
         ) :: tg_response()
   def request_multipart(method, {field, file, filename}, fields) do
-    disposition = {"form-data", [{"name", field}, {"filename", filename}]}
     parts = Enum.map(fields, fn {k, v} -> {to_string(k), form_value(v)} end)
 
     case check_readable(file) do
       :ok ->
-        do_multipart(method, [file_part(field, file, disposition) | parts])
+        # to_string: a nil filename (Object default) is sent as filename=""
+        do_multipart(method, parts, {field, to_string(filename), file})
 
       {:error, reason} ->
         %{
@@ -391,8 +396,9 @@ defmodule Sexy.Bot.Api do
     end
   end
 
-  # Checked before connecting: hackney only opens the file mid-request, so a
-  # missing one would leave a half-sent request on the wire.
+  # Checked before connecting, with a precise reason: once the request is on
+  # the wire a failing file can only cut the body short (Sexy.HTTP).
+  # Also rejects FIFOs/devices, which would block the upload forever.
   defp check_readable({:path, path}) do
     case File.stat(path) do
       {:ok, %{type: :regular, access: access}} when access in [:read, :read_write] -> :ok
@@ -410,11 +416,6 @@ defmodule Sexy.Bot.Api do
     fields = %{chat_id: chat_id, caption: text, reply_markup: reply_markup, parse_mode: "HTML"}
     request_multipart(method, {field, file, filename}, fields)
   end
-
-  defp file_part(_field, {:path, path}, disposition), do: {:file, path, disposition, []}
-
-  defp file_part(field, content, disposition) when is_binary(content),
-    do: {field, content, disposition, []}
 
   defp form_value(v) when is_binary(v), do: v
   defp form_value(v) when is_map(v) or is_list(v), do: Jason.encode!(v)

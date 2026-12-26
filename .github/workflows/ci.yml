@@ -16,6 +16,9 @@ jobs:
         with:
           otp-version: "28"
           elixir-version: "1.19"
+      # Pinned: hex.audit's semantics move between Hex releases (advisories
+      # since 2.5, --check-unused-ignores since 2.7). Bump deliberately.
+      - run: mix local.hex 2.7.0 --force
       - uses: actions/cache@v4
         with:
           path: |
@@ -30,14 +33,11 @@ jobs:
       - run: mix credo --strict
       # Broken references in docs/CHANGELOG otherwise surface only on publish.
       - run: mix docs --warnings-as-errors
-      # Surface supply-chain advisories, but don't hard-fail: hex.audit reads
-      # the whole lock (incl. test-only tooling like bypass), and advisories
-      # with no upstream fix yet (currently hackney/cowlib) would otherwise
-      # block all work indefinitely. Bump deps when fixes land. Note: the
-      # hackney SSRF advisory isn't reachable via sexy — it only calls the
-      # fixed api.telegram.org host, never user-supplied URLs.
-      - run: mix hex.audit
-        continue-on-error: true
+      # Blocking. hex.audit reads the whole lock, test-only tooling included.
+      # An advisory that can't be fixed yet goes into mix.exs
+      # `hex: [ignore_advisories: [...]]` with its reason and a review date;
+      # --check-unused-ignores fails once the fix lands, so the list can't rot.
+      - run: mix hex.audit --check-unused-ignores
 
   test:
     name: Test (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
@@ -69,6 +69,9 @@ jobs:
       - run: mix deps.get
       - run: mix compile --warnings-as-errors
       - run: mix test
+      # The unit tests stay off the network; this is the TDLib download itself:
+      # trust store, redirects, checksum.
+      - run: mix sexy.tdl.install
 
   dialyzer:
     name: Dialyzer
