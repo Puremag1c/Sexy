@@ -80,6 +80,103 @@ defmodule Sexy.TDL.BackendTest do
     assert_receive {:proxy_event, "DLL init"}
   end
 
+  describe "proxychains and TDLib sharing one pipe" do
+    # proxychains prints a connection in steps and waits for the network between
+    # them, so whatever TDLib prints meanwhile lands on the same line. The
+    # strings are proxychains-ng's own (core.c, 4.11-4.17).
+    @start "[proxychains] Strict chain  ...  1.2.3.4:1080 "
+    @step " ...  149.154.167.51:443 "
+
+    test "JSON glued to a connection step is delivered, the proxy line stays whole",
+         %{state: state} do
+      feed(state, [
+        @start <> ~s({"@type":"updateNewMessage"}),
+        ~s({"@type":"ok","@extra":"1"}),
+        @step <> ~s({"@type":"ok","@extra":"2"}),
+        " ...  OK"
+      ])
+
+      assert_receive {:backend, ~s({"@type":"updateNewMessage"})}
+      assert_receive {:backend, ~s({"@type":"ok","@extra":"1"})}
+      assert_receive {:backend, ~s({"@type":"ok","@extra":"2"})}
+
+      assert_receive {:proxy_event,
+                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+
+      refute_receive _, 50
+    end
+
+    test "a glued line longer than one port chunk is delivered", %{state: state} do
+      json = ~s({"@type":"ok","text":"#{String.duplicate("x", 1500)}"})
+      feed(state, [@start <> json])
+
+      assert_receive {:backend, ^json}
+      refute_receive _, 50
+    end
+
+    test "a ban glued to a connection step is delivered as an error", %{state: state} do
+      feed(state, [@start <> "\e[1;31m[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED\e[0m"])
+
+      assert_receive {:backend, json}
+      assert %{"code" => 403, "message" => "USER_BANNED"} = Jason.decode!(json)
+      refute_receive _, 50
+    end
+
+    test "a ban on its own line is not taken for the pending proxy line", %{state: state} do
+      feed(state, [
+        @start <> ~s({"@type":"ok"}),
+        "[ 1][t 4][ts][Td.cpp:1]\tError : 403 : FROZEN_METHOD_INVALID",
+        @step <> " ...  OK"
+      ])
+
+      assert_receive {:backend, ~s({"@type":"ok"})}
+      assert_receive {:backend, json}
+      assert %{"message" => "FROZEN_METHOD_INVALID"} = Jason.decode!(json)
+
+      assert_receive {:proxy_event,
+                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+    end
+
+    test "a proxy failure torn off its line is still a proxy event", %{state: state} do
+      feed(state, [@start <> ~s({"@type":"ok"}), " ...  timeout"])
+      assert_receive {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}
+
+      # Two connections at once: the first ending takes both starts, the second
+      # comes alone and must not vanish.
+      feed(state, [@start <> @start <> " ...  OK", "<--socket error or timeout!"])
+      assert_receive {:proxy_event, "Strict chain" <> _}
+      assert_receive {:proxy_event, "<--socket error or timeout!"}
+    end
+
+    test "an unbroken proxychains line keeps its text", %{state: state} do
+      feed(state, [
+        @start <> @step <> " ...  OK",
+        @start <> " ...  timeout",
+        @start <> @step <> "<--denied",
+        "error: no valid proxy found in config"
+      ])
+
+      assert_receive {:proxy_event,
+                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+
+      assert_receive {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}
+
+      assert_receive {:proxy_event,
+                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443 <--denied"}
+
+      assert_receive {:proxy_event, "error: no valid proxy found in config"}
+      refute_receive _, 50
+    end
+
+    test "proxychains text inside a message is left alone", %{state: state} do
+      json = ~s({"@type":"ok","text":"#{@start}"})
+      feed(state, [json])
+
+      assert_receive {:backend, ^json}
+      refute_receive _, 50
+    end
+  end
+
   test "transmit into a dead port returns :no_port and stops for restart", %{state: state} do
     # Port.command on a non-port raises ArgumentError -> handled as a dead port
     assert {:stop, {:port_exited, :closed}, {:error, :no_port}, _} =
@@ -112,5 +209,22 @@ defmodule Sexy.TDL.BackendTest do
     assert log =~ "terminating"
     assert log =~ "{:transmit, {:redacted, #{byte_size(secret)}}}"
     refute log =~ "hunter2"
+  end
+
+  # Delivers lines the way a {:line, 512} port does.
+  defp feed(state, lines) do
+    Enum.reduce(lines, state, fn line, state ->
+      line |> port_chunks() |> Enum.reduce(state, &handle_chunk/2)
+    end)
+  end
+
+  defp port_chunks(<<part::binary-size(512), rest::binary>>) when rest != "",
+    do: [{:noeol, part} | port_chunks(rest)]
+
+  defp port_chunks(tail), do: [{:eol, tail}]
+
+  defp handle_chunk(chunk, state) do
+    {:noreply, state} = Backend.handle_info({:p, {:data, chunk}}, state)
+    state
   end
 end
