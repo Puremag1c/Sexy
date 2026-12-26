@@ -28,6 +28,8 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix format --check-formatted
       - run: mix credo --strict
+      # Broken references in docs/CHANGELOG otherwise surface only on publish.
+      - run: mix docs --warnings-as-errors
       # Surface supply-chain advisories, but don't hard-fail: hex.audit reads
       # the whole lock (incl. test-only tooling like bypass), and advisories
       # with no upstream fix yet (currently hackney/cowlib) would otherwise

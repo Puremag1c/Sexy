@@ -106,7 +106,7 @@ Completes two 0.10.0 fixes flagged by fix-verification, plus test coverage and a
 
 ### Internal
 
-- Regression tests for `Sexy.Bot.Config` (config erased on stop; offset ref survives a restart), boot validation, and `Sexy.TDL.Backend` line parsing.
+- Regression tests for the bot config store (config erased on stop; offset ref survives a restart), boot validation, and `Sexy.TDL.Backend` line parsing.
 - Strict CI: `mix format --check-formatted` (fails instead of auto-formatting and pushing), `credo --strict`, `dialyzer`, `deps.unlock --check-unused`, `hex.audit`, and a test matrix on the Elixir floor (1.17) and current (1.19).
 
 ## 0.10.0
