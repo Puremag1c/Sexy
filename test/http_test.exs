@@ -172,6 +172,14 @@ defmodule Sexy.HTTPTest do
     end
   end
 
+  # Who monitors this process. An open file does: it is a process of its own,
+  # and closing it answers a moment before that process is gone.
+  defp watchers do
+    Process.sleep(50)
+    {:monitored_by, watchers} = Process.info(self(), :monitored_by)
+    for pid <- watchers, do: {pid, is_pid(pid) && Process.info(pid, :current_function)}
+  end
+
   # unique_integer alone repeats between test runs that share a machine.
   defp tmp_path(name) do
     unique = "#{System.pid()}_#{System.unique_integer([:positive])}"
@@ -485,20 +493,19 @@ defmodule Sexy.HTTPTest do
     assert whole_requests() == ["message"]
   end
 
-  # An open file lives in a process that monitors its owner, the caller. Left
-  # open, each upload of a long-lived caller (a dispatcher partition) keeps one.
+  # Left open, each upload of a long-lived caller (a dispatcher partition) would
+  # keep one more file.
   test "an upload closes its file, whether it succeeds or not" do
     tmp = tmp_path("close")
     File.write!(tmp, "content")
     on_exit(fn -> File.rm(tmp) end)
-    {:monitored_by, before} = Process.info(self(), :monitored_by)
-
     ok = scripted_peer(fn _conn, _nth -> @ok_response end)
+    before = watchers()
 
     for {port, expected} <- [{ok, {:ok, 200, "ok"}}, {silent_peer(), {:error, :timeout}}] do
       url = "http://127.0.0.1:#{port}/x"
       assert HTTP.post_multipart(url, [], {"document", "f", {:path, tmp}}, 300) == expected
-      wait_until(fn -> Process.info(self(), :monitored_by) == {:monitored_by, before} end)
+      assert watchers() == before
     end
   end
 
