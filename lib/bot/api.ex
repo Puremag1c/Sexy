@@ -24,10 +24,11 @@ defmodule Sexy.Bot.Api do
 
   ## Delivery
 
-  A call reaches Telegram at most once. After a timeout or a dropped connection
-  the result is `%{"ok" => false, ...}` and nobody knows whether Telegram
-  executed the call, so repeating it yourself can duplicate a message. The one
-  automatic retry is on 429, where Telegram rejected the call
+  A call reaches Telegram at most once, except `get_me/0` and `get_updates/1`,
+  which change nothing and may be repeated. After a timeout or a dropped
+  connection the result is `%{"ok" => false, ...}` and nobody knows whether
+  Telegram executed the call, so repeating it yourself can duplicate a message.
+  The one automatic retry is on 429, where Telegram rejected the call
   (`with_429_retry/1`).
   """
 

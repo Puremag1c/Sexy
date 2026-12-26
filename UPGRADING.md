@@ -58,8 +58,8 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   once.
 * **Now:** it returns `:timeout` at its deadline (5 s for JSON calls).
   `:httpc` repeats such a call by itself; Sexy lets that copy go out without
-  its body, so a message, invoice or poll never arrives twice. `get_updates`
-  is repeated for real: with the same offset that is harmless.
+  its body, so a message, invoice or poll never arrives twice. `get_me`
+  and `get_updates` are repeated for real: they change nothing.
 * **Do:** nothing. As before, an error does not tell whether Telegram executed
   the call.
 
