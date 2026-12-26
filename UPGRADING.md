@@ -66,7 +66,7 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 ## Error descriptions
 
 * **Now:** transport errors read like
-  `"HTTP error: {:failed_connect, [{:to_address, {~c\"api.telegram.org\", 443}}, {:inet, [:inet], :econnrefused}]}"`
+  `"HTTP error: {:failed_connect, [{:to_address, {~c\"api.telegram.org\", 443}}, {:inet, [...], :econnrefused}]}"`
   instead of `"HTTP error: :econnrefused"`; a crash of `:httpc`'s profile
   manager reads `"HTTP error: :httpc_manager_down"`. `get_updates/1` returns
   `{:error, reason}` with the httpc reason.
@@ -90,10 +90,10 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 
 ## Crash reports of `:httpc`
 
-* **Now:** `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`, that
-  replaces the request in crash reports of `:httpc` processes with
-  `:request_redacted`. OTP prints it whole: the URL with the bot token, and
-  the message.
+* **Now:** `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP
+  prints a crashed `:httpc` process with everything it held: the request (the
+  URL with the bot token, the message) and what it had read of the answer. The
+  filter puts `:redacted_by_sexy` in their place and keeps the crash reason.
 * **Do:** nothing, unless your app uses `:httpc` itself: its crash reports are
   redacted the same way.
 
@@ -102,9 +102,10 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 * On OTP < 28.4 a call answered `503` with `Retry-After` returns `:timeout`
   instead of `HTTP 503`: older `:httpc` repeats it by itself, and there too
   the copy goes out without its body.
-* Keep OTP on a current patch release (27.3.4.20+, 28.5.0.9+, 29.1.3+).
-  Earlier ones have critical TLS-client CVEs (CVE-2026-124286,
-  CVE-2026-89422, CVE-2026-55953), whichever HTTP client you use.
+* Keep OTP on a current patch release (27.3.4.21+, 28.5.0.10+, 29.2+).
+  Earlier ones have critical TLS-client CVEs (CVE-2026-129343,
+  CVE-2026-124286, CVE-2026-89422, CVE-2026-55953), whichever HTTP client you
+  use.
 * IPv6-only hosts: `:httpc` connects over IPv4, where hackney 1.25 fell back
   to IPv6, so Bot API calls there fail with `{:failed_connect, ...}`. If that
   is your setup, stay on 0.12.x and open an issue (with the cost noted under

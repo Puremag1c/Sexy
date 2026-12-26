@@ -350,6 +350,23 @@ defmodule Sexy.Bot.ApiTest do
                  "x\r\n--#{boundary}--\r\n"
     end
 
+    test "multipart: field names can't break out of their header either", %{bypass: bypass} do
+      test_pid = self()
+
+      Bypass.expect_once(bypass, "POST", "/sendDocument", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:body, body})
+        Plug.Conn.resp(conn, 200, ~s({"ok":true}))
+      end)
+
+      name = "a\"\r\nx-injected: 1"
+      Api.request_multipart("sendDocument", {name, "x", "f"}, %{name => "v"})
+
+      assert_received {:body, body}
+      refute body =~ "\r\nx-injected"
+      assert length(String.split(body, ~s(name="a%22%0D%0Ax-injected: 1"))) == 3
+    end
+
     # Piece-by-piece streaming is pinned in test/http_test.exs ("what reaches :httpc").
     test "{:path, p} sends the file with an exact Content-Length on its own connection", %{
       bypass: bypass

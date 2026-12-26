@@ -25,7 +25,7 @@ See [UPGRADING.md](UPGRADING.md).
   - a `nil` filename is sent as `""` instead of the literal `nil`.
 - Requests carry `User-Agent: sexy/<version>`.
 - Sends still reach Telegram at most once. `:httpc` by itself repeats a call whose reused connection closes before any response byte (every OTP) and a call answered `503` + `Retry-After` (OTP < 28.4, no switch). Sexy hands out each request body only once, so the repeated copy is never complete and Telegram can't execute it: the caller gets an error at the call's deadline, not a duplicate message. Only `get_me` and `get_updates` may be repeated: they change nothing.
-- `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP reports a crashed `:httpc` process together with the request it held: the URL with the bot token, and the message. The filter puts `:request_redacted` in its place and keeps the rest, the crash reason included. It touches only reports logged by `:httpc`'s own processes, whichever profile they serve.
+- `Sexy.Bot` adds a primary `:logger` filter, `:sexy_httpc`. OTP reports a crashed `:httpc` process with everything it held: the request (the URL with the bot token, the message) and what it had read of the answer. The filter puts `:redacted_by_sexy` in their place and keeps the rest, the crash reason included. It touches only reports logged by `:httpc`'s own processes, whichever profile they serve.
 
 ### Fixed
 
@@ -52,7 +52,7 @@ See [UPGRADING.md](UPGRADING.md).
   - hackney: EEF-CVE-2026-115693, 47069, 47071, 47075, 47076;
   - idna: EEF-CVE-2026-117678;
   - ssl_verify_fun: EEF-CVE-2026-117666.
-- Test-only deps bumped: cowboy 2.21, cowlib 2.22, plug 1.20.4, plug_crypto 2.2.1. The test stack needs OTP 27+.
+- Test-only deps bumped: cowboy 2.21, cowlib 2.22, plug 1.21.0, plug_crypto 2.2.1. The test stack needs OTP 27+.
 
 ## 0.12.2
 

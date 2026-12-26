@@ -18,12 +18,13 @@ defmodule Sexy.HTTP do
   # keep_alive_timeout is what drains them afterwards; it also drops idle
   # connections long before Telegram does (> 330 s). nodelay: httpc writes the
   # headers and the body separately, and without it the body of every send
-  # waits for the headers' ACK, one more round trip.
+  # waits for the headers' ACK, one more round trip. send_timeout: on a reused
+  # connection httpc writes the request from inside the profile manager's call,
+  # so a peer that stops reading would stop every call of the profile for good.
   #
   # :sexy_upload carries multipart uploads, each on its own connection that is
-  # never reused (connection: close). On a reused keep-alive connection httpc
-  # writes the body from inside the profile manager's call, stalling every
-  # request of that profile until the body is out. httpc's own re-send of an
+  # never reused (connection: close), so that a long body never goes out from
+  # inside the manager's call. httpc's own re-send of an
   # upload (see send_once/2) drops the request's socket_opts: here it still
   # finds no connection to reuse, and the profile's send_timeout (Api's default
   # upload timeout) guards the new one.
@@ -35,7 +36,7 @@ defmodule Sexy.HTTP do
       max_sessions: 16,
       max_keep_alive_length: 0,
       keep_alive_timeout: 20_000,
-      socket_opts: [nodelay: true]
+      socket_opts: [nodelay: true, send_timeout: 5_000, send_timeout_close: true]
     ],
     sexy_upload: [socket_opts: [send_timeout: 20_000, send_timeout_close: true]]
   ]
@@ -49,7 +50,8 @@ defmodule Sexy.HTTP do
   # from. Bot API URLs are https, so HTTP_PROXY never applied. httpc reads none.
   @proxy_env ~w(HTTPS_PROXY https_proxy ALL_PROXY all_proxy)
 
-  # Initial calls of the processes whose crash reports can quote a request.
+  # Initial calls of the processes whose crash reports can quote requests and
+  # answers.
   @httpc_processes [
     {:httpc_handler, :init, 1},
     {:httpc_manager, :init, 1},
@@ -116,9 +118,10 @@ defmodule Sexy.HTTP do
     end
   end
 
-  # OTP reports a crashed httpc process with the request it held: the URL with
-  # the bot token and the message. This logger filter takes the request out and
-  # leaves the rest, the crash reason included. A primary filter sees every
+  # OTP reports a crashed httpc process with everything it held: the request (the
+  # URL with the bot token, the message) and what it had read of the answer
+  # (getUpdates: other people's messages). This logger filter takes those out
+  # and leaves the rest, the crash reason included. A primary filter sees every
   # event in the VM, so it touches only reports logged by httpc's processes.
   defp redact_crash_reports do
     case :logger.add_primary_filter(:sexy_httpc, {&__MODULE__.redact_log/2, []}) do
@@ -129,29 +132,32 @@ defmodule Sexy.HTTP do
 
   @doc false
   # Filters run in the process that logs, so its initial call says whose
-  # report this is. Must never raise: logger drops a filter that does.
+  # report this is. Must never raise: logger drops a filter that does. :ignore
+  # leaves the event to the app's own filters and `filter_default`.
   def redact_log(%{msg: {:report, %{label: {_, _}} = report}} = event, _extra) do
     if Process.get(:"$initial_call") in @httpc_processes,
-      do: %{event | msg: {:report, redact_requests(report)}},
-      else: event
+      do: %{event | msg: {:report, redact(report)}},
+      else: :ignore
   end
 
-  def redact_log(event, _extra), do: event
+  def redact_log(_event, _extra), do: :ignore
 
-  # #request{} of inets' httpc_internal.hrl; {:request, _} is a call to the manager.
-  defp redact_requests(record)
-       when is_tuple(record) and tuple_size(record) > 10 and elem(record, 0) == :request,
-       do: :request_redacted
+  # Records of inets: #request{} (httpc_internal.hrl) and the handler's #state{},
+  # which holds the answer read so far. {:request, _} is a call to the manager.
+  defp redact(record)
+       when tuple_size(record) > 10 and elem(record, 0) in [:request, :state],
+       do: :redacted_by_sexy
 
-  defp redact_requests(tuple) when is_tuple(tuple),
-    do: tuple |> Tuple.to_list() |> redact_requests() |> List.to_tuple()
+  # A piece of the answer, as the socket delivered it.
+  defp redact({transport, socket, data}) when transport in [:tcp, :ssl] and is_binary(data),
+    do: {transport, socket, :redacted_by_sexy}
 
-  defp redact_requests([head | tail]), do: [redact_requests(head) | redact_requests(tail)]
+  defp redact(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> redact() |> List.to_tuple()
 
-  defp redact_requests(map) when is_map(map),
-    do: :maps.map(fn _key, value -> redact_requests(value) end, map)
-
-  defp redact_requests(term), do: term
+  defp redact([head | tail]), do: [redact(head) | redact(tail)]
+  defp redact(map) when is_map(map), do: :maps.map(fn _key, value -> redact(value) end, map)
+  defp redact(term), do: term
 
   # Before 0.13 these variables silently routed Bot API traffic through a
   # proxy; now they silently would not. Say so on every profile start.
@@ -332,23 +338,29 @@ defmodule Sexy.HTTP do
     end
   end
 
-  # Runs `send` with a request body that can be read only once, and only until
-  # `send` returns. httpc re-sends some requests by itself: one in flight on a
-  # reused connection that closes before any response byte (every OTP) and one
-  # answered 503 + Retry-After (OTP < 28.4). Telegram may have executed the
-  # first copy, so the second must not be complete: a re-send starts the body
-  # over, gets nothing, and the server is left with a request short of its
-  # Content-Length, which it can't execute. The caller gets {:error, :timeout}
-  # at its deadline.
+  # Runs `send` with a request body that can be read only once, and only while
+  # the caller waits for the answer. httpc re-sends some requests by itself: one
+  # in flight on a reused connection that closes before any response byte (every
+  # OTP) and one answered 503 + Retry-After (OTP < 28.4). Telegram may have
+  # executed the first copy, so the second must not be complete: a re-send
+  # starts the body over, gets nothing, and the server is left with a request
+  # short of its Content-Length, which it can't execute. The caller gets
+  # {:error, :timeout} at its deadline. A caller killed on the way stops the
+  # body too: whoever killed it takes the call for failed and may repeat it.
   #
   # The body is an httpc generator, run in the connection's handler process.
   # httpc computes no Content-Length for one, so callers set it, exactly.
   defp send_once(parts, send) do
     gate = :atomics.new(1, [])
+    caller = self()
 
-    body = fn
-      :start -> if :atomics.compare_exchange(gate, 1, 0, 1) == :ok, do: next(parts), else: :eof
-      rest -> if :atomics.get(gate, 1) == 1, do: next(rest), else: :eof
+    body = fn rest ->
+      cond do
+        not Process.alive?(caller) -> :eof
+        rest == :start and :atomics.compare_exchange(gate, 1, 0, 1) == :ok -> next(parts)
+        rest != :start and :atomics.get(gate, 1) == 1 -> next(rest)
+        true -> :eof
+      end
     end
 
     try do
