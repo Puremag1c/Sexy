@@ -8,6 +8,7 @@ TDLib messages are no longer lost while proxychains is connecting.
 
 - With `proxy:`, TDLib's output and the proxychains log share one pipe, and proxychains prints a connection line in steps, waiting for the network between them. Whatever TDLib printed meanwhile was glued to the unfinished line and silently dropped: updates, responses (the caller waited out its timeout), and account errors such as `FROZEN`/`BANNED`. `Sexy.TDL.Backend` now cuts the proxychains steps off and handles the rest as a line of its own.
 - `{:proxy_event, text}` for such a connection now carries the whole proxychains line, without TDLib's JSON inside. A failure torn off its line (` ...  timeout`, `<--socket error or timeout!`) used to be invisible and now arrives as a proxy event too, so an app that counts proxy failures may see more of them. The text of unbroken lines is unchanged.
+- Docs: the README and TDLib guides still described `proxy: true` and the `:port_failed`/`:proxy_conf_missing` events, none of which exist any more. They now show `proxy: "<path>"` and the error `open/3` returns.
 
 Known limit: a proxychains step landing inside a JSON line longer than 4096 bytes (written to the pipe in several parts) still breaks that line; it is logged as `invalid JSON from backend`.
 

@@ -142,7 +142,7 @@ def handle_info({:proxy_event, text}, state) do
 end
 
 def handle_info({:system_event, type, details}, state) do
-  # :port_failed, :port_exited, :proxy_conf_missing
+  # :port_exited — tdlib died, the session is restarting
 end
 ```
 
