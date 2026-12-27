@@ -2,25 +2,22 @@
 
 ## 0.13.2
 
-A ban no longer looks like a logout, and errors are no longer picked out of TDLib's log, where anybody's text can stand.
+Closes a hole: somebody else's text in TDLib's log could pass for an event of your account. The log is off now, turning it on is up to your app, and errors in it no longer reach your app.
 See [UPGRADING.md](UPGRADING.md).
-
-### Added
-
-- When Telegram ends a session, your app gets the reason as `%Sexy.TDL.Object.Error{code: 401}`: `USER_DEACTIVATED_BAN` for a ban, `SESSION_REVOKED` and so on. TDLib closes such a session like an ordinary logout. The reason was in the answer to a request of yours if Telegram refused one, otherwise only in TDLib's log, where Sexy passed over it. Sexy also logs it as a warning.
 
 ### Changed
 
-- **Breaking:** the other errors in TDLib's log no longer reach your app. Sexy sent them as `%Sexy.TDL.Object.Error{}` without an `@extra`, next to the real answers. TDLib quotes other people's messages in its log, so a text that anybody sent could arrive as an error of your account, a ban or a freeze for example. Besides, since 0.10.2 their `message` ran on to the end of the log line (`CHAT_WRITE_FORBIDDEN]`), so an app that compares the text exactly never recognized them. Your app has its errors without the log: in answers, in `updateMessageSendFailed` and in `updateFreezeState`. UPGRADING.md says which comes where. The log lines themselves are still in Sexy's debug log.
+- TDLib starts with its log off. Your app turns it on if it needs it, and says which file it goes to: see "TDLib's log" in the TDLib Reference. `verbose 0` is passed on again.
+- **Breaking:** errors in TDLib's log no longer reach your app. Sexy sent them as `%Sexy.TDL.Object.Error{}` without an `@extra`, next to the real answers. Since 0.10.2 their `message` ran on to the end of the log line (`CHAT_WRITE_FORBIDDEN]`), so an app that compares the text exactly never recognized them. UPGRADING.md says where TDLib delivers the same errors.
 
 ### Fixed
 
-- Docs: 0.13.1 said that bans and freezes are read from TDLib's log. That holds for the reason of a ban. For a freeze TDLib has an update.
+- TDLib prints other people's texts into its log as they came, newlines included, and the log used the same pipe as TDLib's answers. A line of such a text could reach your app as an event that never happened: a closed session, an account error, a failed proxy.
+- With the log out of the pipe, it no longer destroys answers either, the "Known limit" of 0.13.1. A proxychains line landing inside a long answer still can.
 
 ### Internal
 
-- `mix test --only tdlib` makes the pinned TDLib end a session by itself, without an account or the network, and checks that the reason arrives ahead of the logout. An update of TDLib that changes the words turns CI red.
-- The tests use log lines copied from TDLib's source. They used to be made up, which hid the extra text.
+- `mix test --only tdlib` writes such texts into the log of the pinned TDLib, at several levels, and checks that nothing reaches the app.
 
 ## 0.13.1
 

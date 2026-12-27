@@ -19,8 +19,7 @@ Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
 `Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
 session fails, it does not fall back to auto-download. Sexy starts the binary
-with one argument, TDLib's log level; a wrapper script has to pass it on, or
-TDLib logs everything, passwords included.
+with one argument, TDLib's log level (0, off); a wrapper script has to pass it on.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -123,10 +122,6 @@ A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: 
 which carries the request's `@extra`. A message that could not be sent comes later, as
 `UpdateMessageSendFailed`; a frozen account as `UpdateFreezeState`.
 
-When Telegram ends the session, an `%Sexy.TDL.Object.Error{code: 401}` without an `@extra`
-names the reason, `USER_DEACTIVATED_BAN` for a ban. `AuthorizationStateLoggingOut` and
-`AuthorizationStateClosed` follow; by themselves they look the same as after a logout.
-
 ### `{:proxy_event, text}`
 
 Output from `proxychains4` when the session was opened with `:proxy`, one event per
@@ -159,6 +154,37 @@ isn't running.
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})
 Sexy.TDL.transmit("my_account", %{"@type" => "getMe"})
 ```
+
+## TDLib's log
+
+Off by default. To turn it on, name a file and a level when
+`AuthorizationStateWaitTdlibParameters` arrives, before you send the parameters:
+
+```elixir
+Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogStream{
+  log_stream: %Sexy.TDL.Object.LogStreamFile{
+    path: "/var/log/my_app/my_account.log",
+    max_file_size: 1_000_000,
+    redirect_stderr: false
+  }
+})
+
+Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogVerbosityLevel{new_verbosity_level: 2})
+```
+
+- The level alone does nothing: until a file is named, the log goes nowhere.
+- Don't use `LogStreamDefault`. That is the pipe TDLib's answers come through, and
+  TDLib prints other people's texts into its log as they came: a line of such a
+  text could arrive as an event that never happened.
+- `redirect_stderr: true` takes the `{:proxy_event, text}` messages away.
+- If TDLib can't open the file, it answers with an error. If it can't write to it
+  later, a full disk for example, it exits. At `max_file_size` it renames the file
+  to `*.old` and starts a new one.
+
+Level 2 (warnings) also says why Telegram ended a session. By itself a ban looks like
+a logout. Look for the last `Lost authorization because of USER_DEACTIVATED_BAN` when
+`AuthorizationStateLoggingOut` arrives, and only then: a line in the log may be
+somebody's text.
 
 ## Proxy
 

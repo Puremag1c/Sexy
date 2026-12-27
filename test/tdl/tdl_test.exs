@@ -76,16 +76,16 @@ defmodule Sexy.TDLTest do
     assert Registry.get("t8") == nil
   end
 
-  # From the first line on: a command sent later leaves TDLib logging everything
-  # until then, into the pipe its first answers share.
-  test "the program is started with its log level" do
+  # A command sent later leaves TDLib logging everything until then, into the pipe
+  # its first answers use.
+  test "the program is started with its log off" do
     assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self())
-    assert_receive {:recv, %TDL.Object.TestString{value: "2"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
     assert :ok = TDL.close("t12")
   end
 
   @tag :tmp_dir
-  test "the program is started with its log level under proxychains too", %{tmp_dir: tmp} do
+  test "the program is started with its log off under proxychains too", %{tmp_dir: tmp} do
     conf = Path.join(tmp, "proxy.conf")
     File.write!(conf, "")
     proxychains = Path.join(tmp, "proxychains4")
@@ -98,7 +98,7 @@ defmodule Sexy.TDLTest do
     on_exit(fn -> System.put_env("PATH", path) end)
 
     assert {:ok, _pid} = TDL.open("t13", %{}, app_pid: self(), proxy: conf)
-    assert_receive {:recv, %TDL.Object.TestString{value: "2"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
     assert :ok = TDL.close("t13")
   end
 

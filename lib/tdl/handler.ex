@@ -63,6 +63,9 @@ defmodule Sexy.TDL.Handler do
     Logger.debug("#{session}: CLI event #{event}")
   end
 
+  # The answer to Backend's own request.
+  defp handle_object(%{"@extra" => "sexy_log"}, _session), do: :ok
+
   defp handle_object(json, session) do
     type = Map.get(json, "@type")
 

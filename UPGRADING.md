@@ -3,38 +3,37 @@
 Function signatures and dependencies are unchanged. Nothing changes for apps that
 only use `Sexy.Bot`.
 
-## A session ended by Telegram comes with a reason
+## TDLib's log is off
 
-* **Before:** a ban, a deleted account and a session closed from another device
-  all looked like an ordinary logout: `AuthorizationStateLoggingOut`, then
-  `AuthorizationStateClosed`.
-* **Now:** `{:recv, %Sexy.TDL.Object.Error{code: 401, message: reason}}` comes first.
-  The reason is `USER_DEACTIVATED_BAN` (banned), `USER_DEACTIVATED` (deleted),
-  `SESSION_REVOKED`, `AUTH_KEY_UNREGISTERED` or another code of Telegram's, or
-  words of TDLib's own (`"Main authorization key is invalid"`).
+* **Before:** Sexy started TDLib with its log at level 2 (warnings), in the pipe
+  that TDLib's answers use. TDLib prints other people's texts there as they came,
+  so a line of such a text could arrive as an event that never happened.
+* **Now:** the log is off, and turning it on is up to your app. `verbose 0` is
+  passed on again.
 * **Do:**
-  - Keep the reason when it arrives and act on it once
-    `AuthorizationStateClosed` is there. It can come more than once, and if
-    TDLib is restarted in between, it doesn't come again.
-  - Look at `message`, not at the code alone: a request sent before the login or
-    after the end of the session is answered with 401 `Unauthorized`.
+  - If you don't need the log, nothing. `verbose` commands can go.
+  - If you read TDLib's lines in your app's debug log, send the log to a file: see
+    "TDLib's log" in the TDLib Reference. A higher level alone brings nothing.
 
 ## Errors in TDLib's log no longer reach your app
 
-* **Before:** Sexy also sent your app the errors it found in TDLib's log, as
-  `{:recv, %Sexy.TDL.Object.Error{}}` without an `@extra`. TDLib quotes other
-  people's messages there, so a text that anybody sent could arrive as an error
-  of your account.
-* **Now:** only the reason above comes from the log. An error without an `@extra`
-  is the answer to a request you sent without one.
+* **Before:** Sexy sent your app the errors it found in TDLib's log, as
+  `{:recv, %Sexy.TDL.Object.Error{}}` without an `@extra`.
+* **Now:** an error without an `@extra` is the answer to a request you sent
+  without one.
 * **Do:** if your app acted on those errors, take them from where TDLib delivers
   them:
   - a refused request: the answer to it. Give the request an `@extra` to know
     which one it was;
   - a message that was not sent: `UpdateMessageSendFailed`. The answer to
-    `sendMessage` only says that the message is on its way;
-  - a frozen account: `UpdateFreezeState`, and `FROZEN_METHOD_INVALID` in the two
-    places above.
+    `sendMessage` only says that the message is on its way. Code and text can
+    differ from the log's: `CHAT_WRITE_FORBIDDEN` has code 400 there, not 403;
+  - a story that was not posted: `UpdateStoryPostFailed`;
+  - a frozen account: `UpdateFreezeState`, and `FROZEN_METHOD_INVALID` in the
+    answers and `UpdateMessageSendFailed`;
+  - a banned account: the session closes as after a logout. The reason is in the
+    answer to a request if Telegram refused one with it, otherwise only in TDLib's
+    log. So is the cause of a failed download.
 
 # Upgrading to 0.13.1
 
@@ -62,7 +61,8 @@ Function signatures and dependencies are unchanged.
 * **Before:** Sexy sent the program a `verbose 2` command once it was up. If
   your app sent a `verbose 0` of its own, whichever came last won.
 * **Now:** the level is the program's first argument, and `verbose 0` is ignored
-  with a warning: at that level TDLib doesn't log why Telegram ended a session.
+  with a warning: at that level TDLib logs no errors, and Sexy reads bans and
+  freezes from them.
 * **Do:**
   - Drop `verbose 0` if your app sends it. TDLib's method
     `setLogVerbosityLevel` with level 0 has the same effect, and Sexy does not

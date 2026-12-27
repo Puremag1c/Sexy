@@ -2,8 +2,8 @@ defmodule Sexy.TDL.Backend do
   @moduledoc """
   GenServer managing the Erlang Port to the `tdlib_json_cli` binary.
 
-  Handles line-buffering of port output and tells TDLib's answers from its log
-  and the proxychains log. Forwards complete JSON lines to `Sexy.TDL.Handler` and
+  Handles line-buffering of port output and tells TDLib's answers from the
+  proxychains log. Forwards complete JSON lines to `Sexy.TDL.Handler` and
   system/proxy events to the app process.
 
   Started automatically by `Sexy.TDL.Riser` — not called directly.
@@ -32,12 +32,14 @@ defmodule Sexy.TDL.Backend do
   # completely invisible and the session silently zombies.
   @port_opts [:binary, {:line, 512}, :exit_status, :stderr_to_stdout]
 
-  # TDLib's log level, 2 = warnings: the line with the reason of a ban is one of
-  # them. Given at launch, not as a `verbose 2` command later on: until the
-  # command arrives TDLib logs everything into the pipe its first answers share,
-  # and the command's acknowledgement, printed by a second thread, can tear the
-  # answer next to it.
-  @log_level "2"
+  # TDLib's log level at launch, 0 = off. The log quotes strangers' texts as they
+  # came, newlines included: in the pipe that TDLib's answers use, a line of such a
+  # text would pass for an answer, "session closed" for one.
+  @log_level "0"
+
+  # The app may turn the level up. Until it names a file as well, the log goes
+  # nowhere: TDLib's own default is the pipe. The Handler takes the answer.
+  @log_nowhere ~s({"@type":"setLogStream","log_stream":{"@type":"logStreamEmpty"},"@extra":"sexy_log"}\n)
 
   # How TDLib ends a log record, right before the newline.
   @color_reset "\e[0m"
@@ -53,6 +55,7 @@ defmodule Sexy.TDL.Backend do
       true ->
         case open_port(name, proxy) do
           {:ok, port} ->
+            Port.command(port, @log_nowhere)
             {:os_pid, shell_pid} = Port.info(port, :os_pid)
             Registry.update(name, shell_pid: shell_pid, tdlib_pid: tdlib_pid(shell_pid))
             {:ok, %__MODULE__{name: name, buffer: "", port: port}}
@@ -69,16 +72,6 @@ defmodule Sexy.TDL.Backend do
 
   def handle_call({:transmit, _msg}, _from, %{port: nil} = state) do
     {:reply, {:error, :no_port}, state}
-  end
-
-  # At level 0 TDLib doesn't log why Telegram ended a session: a ban would look
-  # like an ordinary logout.
-  def handle_call({:transmit, "verbose 0"}, _from, state) do
-    Logger.warning(
-      "#{state.name}: `verbose 0` ignored: the reason of a ban is read from TDLib's log"
-    )
-
-    {:reply, :ok, state}
   end
 
   def handle_call({:transmit, msg}, _from, state) do
@@ -184,9 +177,10 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  # The port's single pipe has up to three writers: TDLib's answers, TDLib's log
-  # and the proxychains log. Both logs print a line in pieces, so an answer
-  # printed meanwhile ends up inside it:
+  # The port's single pipe has two writers, TDLib's answers and the proxychains
+  # log, and a third one, TDLib's log, if the app sends it here (logStreamDefault).
+  # Both logs print a line in pieces, so an answer printed meanwhile ends up
+  # inside it:
   #
   #   * proxychains prints a connection in steps ("[proxychains] Strict chain
   #     ...  <proxy> ", " ...  <target> ", " ...  OK\n") and waits for the
@@ -284,11 +278,6 @@ defmodule Sexy.TDL.Backend do
       json_line?(text) ->
         Logger.warning("#{name}: incoming message but no handler registered")
 
-      reason = logout_reason(text) ->
-        Logger.warning("#{name}: Telegram ended the session: #{reason}")
-        error = Jason.encode!(%{"@type": "error", code: 401, message: reason})
-        if handler_pid, do: send(handler_pid, {:backend, error})
-
       true ->
         Logger.debug("#{name}: TDLib: #{text}")
     end
@@ -310,24 +299,4 @@ defmodule Sexy.TDL.Backend do
   defp strip_ansi(text), do: Regex.replace(~r/\e\[[0-9;]*m/, text, "")
 
   defp json_line?(text), do: text |> String.trim_leading() |> String.starts_with?("{")
-
-  # The one record of TDLib's log an app needs. When Telegram ends a session, by a
-  # ban for one, TDLib closes it like an ordinary logout. The reason is here, and
-  # nowhere else unless a request of the app's own was refused with it.
-  #
-  # Errors in other records are not for the app. It gets its own with the answers
-  # and updates, and TDLib quotes strangers' messages in its log: what looks like
-  # an error of the account may be a text somebody sent. That is also why the
-  # record has to be AuthManager's own: a quote stands behind the header's tab.
-  #
-  # A code ends with its capitals, a piece of a torn answer may stick to it.
-  defp logout_reason(text) do
-    record =
-      ~r/^[^\t]*\[AuthManager\.cpp:\d+\][^\t]*\tLost authorization because of ([A-Z][A-Z0-9_]+|[\w ]*\w)/
-
-    case Regex.run(record, text) do
-      [_, reason] -> reason
-      nil -> nil
-    end
-  end
 end

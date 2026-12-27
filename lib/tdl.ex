@@ -136,6 +136,8 @@ defmodule Sexy.TDL do
     - `:encryption_key` — database encryption key (default: "")
     - `:children` — extra child specs for the Riser supervisor
 
+  TDLib's log is off; the TDLib Reference guide says how to turn it on.
+
   Returns `{:error, {:already_started, pid}}` if a session with this name is
   already running, and `{:error, reason}` if the tdlib port can't be opened
   (wrong `:tdlib_binary` path, etc.).
@@ -206,10 +208,6 @@ defmodule Sexy.TDL do
   Returns `:ok` when the command was written to the tdlib port,
   `{:error, :no_backend}` when the session has no live backend, or
   `{:error, :no_port}` when the port just died (the session is restarting).
-
-  The one command not passed on is `verbose 0`. It is ignored with a warning:
-  why Telegram ended a session, a ban for one, is only in TDLib's log, from level
-  2 up. Sexy starts TDLib with that level.
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do
