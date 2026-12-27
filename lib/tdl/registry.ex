@@ -91,6 +91,14 @@ defmodule Sexy.TDL.Registry do
     GenServer.call(@name, {:drop, session_name})
   end
 
+  @doc false
+  # For a session that has just stopped: its entry goes at once, not when the
+  # Registry hears of it. One opened under the same name meanwhile stays.
+  @spec drop_dead(String.t()) :: :ok
+  def drop_dead(session_name) do
+    GenServer.call(@name, {:drop_dead, session_name})
+  end
+
   @spec list() :: [{String.t(), t()}]
   def list do
     :ets.tab2list(@name)
@@ -131,7 +139,7 @@ defmodule Sexy.TDL.Registry do
 
   def handle_call({:set, key, value}, _from, state) do
     reply = :ets.insert(state.table, {key, value})
-    {:reply, reply, state}
+    {:reply, reply, monitor_supervisor(state, key, value.supervisor_pid)}
   end
 
   def handle_call({:update, session_name, change}, _from, state) do
@@ -140,20 +148,7 @@ defmodule Sexy.TDL.Registry do
         new_struct = struct(struct, change)
         :ets.insert(state.table, {session_name, new_struct})
 
-        # Monitor the session supervisor: when it dies (crash-looped session,
-        # temporary Riser given up), its entry is dropped automatically —
-        # no stale pids accumulate.
-        state =
-          case change[:supervisor_pid] do
-            pid when is_pid(pid) ->
-              ref = Process.monitor(pid)
-              %{state | monitors: Map.put(state.monitors, ref, session_name)}
-
-            _ ->
-              state
-          end
-
-        {:reply, true, state}
+        {:reply, true, monitor_supervisor(state, session_name, change[:supervisor_pid])}
 
       [] ->
         {:reply, false, state}
@@ -165,13 +160,21 @@ defmodule Sexy.TDL.Registry do
     {:reply, reply, state}
   end
 
+  def handle_call({:drop_dead, key}, _from, state) do
+    with [{_key, %{supervisor_pid: pid}}] when is_pid(pid) <- :ets.lookup(state.table, key),
+         false <- Process.alive?(pid) do
+      :ets.delete(state.table, key)
+    end
+
+    {:reply, :ok, state}
+  end
+
   def handle_info({:DOWN, ref, :process, pid, _reason}, state) do
     {name, monitors} = Map.pop(state.monitors, ref)
 
     # Drop only if the entry still belongs to the dead supervisor —
     # the session may have been re-opened in the meantime.
-    with true <- is_binary(name),
-         [{^name, %{supervisor_pid: ^pid}}] <- :ets.lookup(state.table, name) do
+    with [{^name, %{supervisor_pid: ^pid}}] <- :ets.lookup(state.table, name) do
       :ets.delete(state.table, name)
     end
 
@@ -183,4 +186,12 @@ defmodule Sexy.TDL.Registry do
     Logger.debug("Sexy.TDL.Registry ignored message: #{inspect(msg)}")
     {:noreply, state}
   end
+
+  # When a session's supervisor dies (a crash loop it gave up on), its entry is
+  # dropped by itself: no stale pids accumulate.
+  defp monitor_supervisor(state, session_name, pid) when is_pid(pid) do
+    %{state | monitors: Map.put(state.monitors, Process.monitor(pid), session_name)}
+  end
+
+  defp monitor_supervisor(state, _session_name, _no_pid), do: state
 end

@@ -145,42 +145,26 @@ defmodule Sexy.TDL do
   @spec open(String.t(), struct(), keyword()) ::
           {:ok, pid()} | {:error, {:already_started, pid()} | term()}
   def open(session_name, config, opts \\ []) do
-    case Registry.get(session_name) do
-      %{supervisor_pid: pid} when is_pid(pid) ->
-        # ponytail: check-then-act — two concurrent opens of the same name can
-        # still race; true uniqueness needs registration-at-start.
-        if Process.alive?(pid),
-          do: {:error, {:already_started, pid}},
-          else: do_open(session_name, config, opts)
-
-      _ ->
-        do_open(session_name, config, opts)
-    end
-  end
-
-  defp do_open(session_name, config, opts) do
     app_pid = Keyword.fetch!(opts, :app_pid)
     proxy = Keyword.get(opts, :proxy, false)
     encryption_key = Keyword.get(opts, :encryption_key, "")
     extra_children = Keyword.get(opts, :children, [])
 
-    state = %Registry{
+    entry = %Registry{
       config: config,
       app_pid: app_pid,
       encryption_key: encryption_key
     }
 
-    Registry.set(session_name, state)
-
     case DynamicSupervisor.start_child(
            Sexy.TDL.AccountVisor,
-           {Riser, {session_name, proxy, extra_children}}
+           {Riser, {session_name, entry, proxy, extra_children}}
          ) do
       {:ok, pid} ->
         {:ok, pid}
 
       {:error, reason} ->
-        Registry.drop(session_name)
+        Registry.drop_dead(session_name)
         {:error, reason}
     end
   end

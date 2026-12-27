@@ -50,6 +50,35 @@ defmodule Sexy.TDLTest do
     assert :ok = TDL.close("t2")
   end
 
+  test "of several opens at once one wins, the others leave its session alone" do
+    for i <- 1..20 do
+      name = "race#{i}"
+
+      opened =
+        1..4
+        |> Enum.map(fn n ->
+          receiver = spawn_link(fn -> Process.sleep(:infinity) end)
+          {receiver, Task.async(fn -> TDL.open(name, %{n: n}, app_pid: receiver) end)}
+        end)
+        |> Enum.map(fn {receiver, task} -> {receiver, Task.await(task)} end)
+
+      assert [{receiver, {:ok, pid}}] = Enum.filter(opened, &match?({_, {:ok, _}}, &1))
+      assert Enum.count(opened, &match?({_, {:error, {:already_started, ^pid}}}, &1)) == 3
+      assert %{app_pid: ^receiver, supervisor_pid: ^pid} = Registry.get(name)
+      assert Registry.list_workers(name) == []
+    end
+
+    assert %{active: 20} = DynamicSupervisor.count_children(Sexy.TDL.AccountVisor)
+  end
+
+  # The loser of a race used to drop the winner's entry when it failed.
+  test "a failed open leaves the running session's entry alone" do
+    assert {:ok, pid} = TDL.open("t16", %{}, app_pid: self())
+    Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
+    assert {:error, {:already_started, ^pid}} = TDL.open("t16", %{}, app_pid: self())
+    assert %{supervisor_pid: ^pid} = Registry.get("t16")
+  end
+
   test "open with a broken binary fails synchronously and cleans up" do
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
     assert {:error, _reason} = TDL.open("t3", %{}, app_pid: self())

@@ -18,13 +18,18 @@ defmodule Sexy.TDL.Riser do
 
   alias Sexy.TDL.{Backend, Handler, Registry}
 
-  def start_link({session_name, proxy, extra_children}) do
-    Supervisor.start_link(__MODULE__, {session_name, proxy, extra_children})
+  # The name makes a session unique: of several starts at once OTP lets one
+  # through and answers the others {:error, {:already_started, pid}}.
+  def start_link({session_name, _entry, _proxy, _extra_children} = arg) do
+    name = {:via, Elixir.Registry, {Sexy.TDL.Workers, {__MODULE__, session_name}}}
+    Supervisor.start_link(__MODULE__, arg, name: name)
   end
 
   @impl true
-  def init({session_name, proxy, extra_children}) do
-    Registry.update(session_name, supervisor_pid: self())
+  def init({session_name, entry, proxy, extra_children}) do
+    # Only here, with the name taken: a start that lost it must not touch the
+    # running session's entry.
+    Registry.set(session_name, %{entry | name: session_name, supervisor_pid: self()})
 
     # Handler first: Backend starts TDLib, whose first lines need somebody to
     # go to. The very first update is the one an app logs in on.
