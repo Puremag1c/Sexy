@@ -71,6 +71,16 @@ defmodule Sexy.TDL.Backend do
     {:reply, {:error, :no_port}, state}
   end
 
+  # At level 0 TDLib logs no errors, and the bans and freezes read from its log
+  # would stop coming without a sign.
+  def handle_call({:transmit, "verbose 0"}, _from, state) do
+    Logger.warning(
+      "#{state.name}: `verbose 0` ignored: bans and freezes are read from TDLib's error log"
+    )
+
+    {:reply, :ok, state}
+  end
+
   def handle_call({:transmit, msg}, _from, state) do
     # Port.command, not raw send: writing to a dead port must fail loudly
     # (raw send is silently discarded), so the pair gets restarted.

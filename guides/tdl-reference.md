@@ -82,6 +82,9 @@ Sexy.TDL.open("my_account", config,
 - **Start order is sequential, in list position.** Handler starts first (registers as the
   event sink), Backend second (opens the port), then your children — so by the time your
   workers' `init/1` runs, the session is already up.
+- **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that makes
+  itself the `app_pid` in its `init/1` can be too late for them, the first
+  `updateAuthorizationState` included: ask for the state with `GetAuthorizationState`.
 - All of them share the `:one_for_all` strategy above.
 
 ## Worker discovery

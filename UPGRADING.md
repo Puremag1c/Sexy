@@ -21,14 +21,23 @@ Function signatures and dependencies are unchanged.
 
 ## TDLib gets its log level at launch
 
-* **Before:** Sexy sent the program a `verbose 2` command once it was up.
-* **Now:** the level is the program's first argument.
-* **Do:** nothing, unless `:tdlib_binary` or `SEXY_TDLIB_PATH` points at
-  something other than `tdlib_json_cli` itself:
-  - a wrapper script has to pass its arguments on
-    (`exec /path/to/tdlib_json_cli "$@"`). Otherwise TDLib logs everything, 2FA
-    passwords and login codes included, into your app's debug log;
-  - a stand-in in your tests has to accept an argument: `/bin/cat` takes it for
+* **Before:** Sexy sent the program a `verbose 2` command once it was up. If
+  your app sent a `verbose 0` of its own, whichever came last won.
+* **Now:** the level is the program's first argument, and `verbose 0` is ignored
+  with a warning: at that level TDLib logs no errors, and Sexy reads bans and
+  freezes from them.
+* **Do:**
+  - Drop `verbose 0` if your app sends it.
+  - Does a worker from `children:` make itself the receiver in its `init/1`
+    (`Sexy.TDL.Registry.update(session, app_pid: self())`)? Then don't count on
+    TDLib's first `updateAuthorizationState`. It comes sooner than it used to,
+    often before the worker has taken over. Ask for it afterwards with
+    `Sexy.TDL.Method.GetAuthorizationState`.
+  - Does `:tdlib_binary` or `SEXY_TDLIB_PATH` point at a wrapper script? It has
+    to pass its arguments on (`exec /path/to/tdlib_json_cli "$@"`). Otherwise
+    TDLib logs everything, 2FA passwords and login codes included, into your
+    app's debug log.
+  - A stand-in in your tests has to accept an argument: `/bin/cat` takes it for
     a file name and exits.
 
 # Upgrading to 0.13.0

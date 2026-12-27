@@ -24,7 +24,9 @@ defmodule Sexy.TDL.RealBinaryTest do
     :ok
   end
 
-  test "TDLib starts at the log level Sexy asks for" do
+  # Errors have to stay on: bans and freezes are read from them.
+  test "TDLib runs at the log level Sexy asks for, from the start and for good" do
+    :ok = TDL.transmit("real", "verbose 0")
     :ok = TDL.transmit("real", %Method.GetLogVerbosityLevel{})
     assert_receive {:recv, %Object.LogVerbosityLevel{verbosity_level: 2}}, 5_000
   end

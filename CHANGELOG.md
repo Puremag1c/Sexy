@@ -8,13 +8,13 @@ See [UPGRADING.md](UPGRADING.md).
 ### Changed
 
 - Bot API JSON calls wait up to 15 s for an answer instead of 5. Telegram holds a call that hits a short flood limit for up to 8 s and then executes it. So in a burst of messages to one chat some arrived while the caller got `HTTP error: :timeout`, and `notify/3` left its message without buttons. The price: when Telegram doesn't answer at all, the call returns after 15 s. `get_me`, `get_updates` and uploads keep their deadlines.
-- `tdlib_json_cli` is started with an argument: TDLib's log level, still 2 (warnings).
+- `tdlib_json_cli` is started with an argument: TDLib's log level, still 2 (warnings). A `verbose 0` from the app is ignored with a warning: at that level TDLib logs no errors, and Sexy reads bans and freezes from them. Before, it depended on timing whether that command or Sexy's own came last.
 
 ### Fixed
 
 - TDLib's answers and its log share one pipe, and TDLib writes a log record there in four pieces. An answer that landed between them was dropped together with the record, at debug level: updates and responses vanished, and whoever waited for one ran into a timeout. `Sexy.TDL.Backend` now cuts the answer and the record apart and handles each on its own. That helps account errors (`FROZEN`/`BANNED`) too: one right behind an answer was lost with it, one in front had JSON in its text.
 - The log level used to be set by a command once TDLib was up. Now and then the line that triggers the command got lost, and TDLib went on logging everything for the rest of the session; and the command's acknowledgement could tear the answer next to it.
-- TDLib's first lines reach the app. TDLib was started before `Sexy.TDL.Handler`, so lines that came too early were dropped, `updateAuthorizationState` among them: the update an app logs in on. It took many sessions starting at once. `Sexy.TDL.Handler` now starts first.
+- TDLib's first lines reach the `app_pid` given to `open/3`. TDLib was started before `Sexy.TDL.Handler`, so lines that came too early were dropped, `updateAuthorizationState` among them: the update an app logs in on. It took many sessions starting at once. `Sexy.TDL.Handler` now starts first. A worker that makes itself the `app_pid` later can still miss them, see UPGRADING.
 - Docs: the timeouts in the `Sexy.Bot.Api` moduledoc asked for newer OTP patch levels than they need, and gave the TCP connect and the TLS handshake one limit of 8 s where each has its own.
 
 Known limit: an answer that reaches the pipe in parts is still destroyed by a log record landing between them, now always with a warning (`invalid JSON from backend`). Answers over 4096 bytes do, shorter ones hardly ever. A proxychains step there does the same, unless it falls inside a string: then the answer arrives with the step in it. In a stress test with two log records to every answer, far more than TDLib writes at level 2, that was 0 to 7 of 500 answers of 10 KB (2 to 16 before) and 0 or 1 of 5000 short ones (558 to 1034 before).

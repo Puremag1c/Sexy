@@ -280,6 +280,24 @@ defmodule Sexy.TDL.BackendTest do
              Backend.handle_call({:transmit, "cmd"}, self(), state)
   end
 
+  test "the app can't switch off the log that bans are read from", %{state: state} do
+    port = Port.open({:spawn, "cat"}, [:binary, {:line, 512}])
+    state = %{state | port: port}
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert {:reply, :ok, _} = Backend.handle_call({:transmit, "verbose 0"}, self(), state)
+      end)
+
+    assert log =~ "`verbose 0` ignored"
+
+    # Any other level goes through, and nothing came before it.
+    assert {:reply, :ok, _} = Backend.handle_call({:transmit, "verbose 3"}, self(), state)
+    assert_receive {^port, {:data, {:eol, first}}}, 1_000
+    assert first == "verbose 3"
+    Port.close(port)
+  end
+
   test "transmit with no port returns :no_port" do
     assert {:reply, {:error, :no_port}, _} =
              Backend.handle_call({:transmit, "cmd"}, self(), %Backend{name: "b", port: nil})
