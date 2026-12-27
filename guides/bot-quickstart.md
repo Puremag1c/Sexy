@@ -35,7 +35,7 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    {:sexy, "~> 0.13"}
+    {:sexy, "~> 0.14"}
   ]
 end
 ```

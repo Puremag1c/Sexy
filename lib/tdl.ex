@@ -210,7 +210,7 @@ defmodule Sexy.TDL do
   For a process that comes back after a crash: its session went on without it, so
   `open/3` answers `{:error, {:already_started, _}}`. What came in between is lost
   (a warning in the log says so). Ask TDLib where it stands with
-  `Sexy.TDL.Method.GetAuthorizationState`.
+  its method `getAuthorizationState`.
 
       with {:error, {:already_started, _pid}} <- Sexy.TDL.open(name, config, app_pid: self()),
            do: Sexy.TDL.attach(name)

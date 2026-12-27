@@ -32,7 +32,7 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, "~> 0.13"}]
+  [{:sexy, "~> 0.14"}]
 end
 ```
 
@@ -40,9 +40,13 @@ end
 
 ```elixir
 children = [
+  MyApp.Repo,
+  # After everything its handlers use: at a stop they finish their work first
   {Sexy.Bot, token: "123456:ABC-DEF...", session: MyApp.Session},
 ]
 ```
+
+An update is confirmed to Telegram once its handler has finished, so a deploy loses none. The bot takes up to 20 s for that: give the app at least 45 s to stop.
 
 ### 3. Implement Session
 
@@ -322,7 +326,7 @@ def handle_pre_checkout(update) do
 end
 ```
 
-After payment succeeds, Telegram sends a message with `successful_payment`. Implement the optional callback to process it:
+After payment succeeds, Telegram sends a message with `successful_payment`. Implement the optional callback to process it. After a crash of the server Telegram may send it a second time, so `activate` below has to look for the charge id before it credits anything:
 
 ```elixir
 @impl true

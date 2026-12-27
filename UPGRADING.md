@@ -1,3 +1,105 @@
+# Upgrading to 0.14.0
+
+Function signatures and dependencies are unchanged. Three things to look at before
+you deploy: the time your app gets to stop, handlers that must not run twice, and
+options that were ignored so far.
+
+## Updates are confirmed after they are handled
+
+* **Before:** Telegram was told "received" when an update was handed to its handler.
+  A deploy or a crash lost everything still in the queue.
+* **Now:** Telegram is told once the handler has finished. At a stop the bot takes no
+  new updates, lets the handlers work off what they have (up to 20 s), and confirms it.
+  After a crash Telegram gives the unfinished ones again.
+* **Do:**
+  - Give the app at least 45 s to stop: `TimeoutStopSec` of systemd (90 by default),
+    `stop_grace_period` of Docker Compose (10 by default), `terminationGracePeriodSeconds`
+    of Kubernetes (30 by default). An app that is killed earlier loses nothing, but
+    some updates are handled twice.
+  - Put `Sexy.Bot` **after** your Repo and everything else the handlers use in the
+    supervision tree: children stop in reverse order, and the handlers still work then.
+  - Make payments safe to repeat: look for `telegram_payment_charge_id` before you
+    credit one. After a crash Telegram also repeats updates that were handled just
+    before it.
+  - A handler that raises has finished, its update is not repeated.
+  - An update whose handler takes so long that 100 newer ones stand behind it is no
+    longer waited for. An error in the log says so.
+
+## A crash of a linked process stays away from the handlers
+
+* **Before:** when a process that a handler had linked itself to (`spawn_link`,
+  `Task.async`) crashed, the dispatcher died too, and the queue of its chats was lost.
+* **Now:** it is logged, and the handler goes on. `Task.await/2` still raises there.
+* **Do:** nothing, unless a handler relied on dying with such a process.
+
+## Unknown options raise
+
+* **Before:** `Sexy.TDL.open/3`, `Sexy.Bot.start_link/1`, `send/2`, `notify/3` and
+  `delete_message/3` ignored options they don't have.
+* **Now:** they raise `ArgumentError`, which names the option.
+* **Do:** remove them. If you pass options through from your own functions, look
+  there. `encryption_key:` in `open/3` never encrypted anything: such a database is
+  **not encrypted**. To encrypt a new one set `database_encryption_key` in the config.
+  It doesn't open an old one: change its key with TDLib's `setDatabaseEncryptionKey`.
+
+## Closing a TDLib session
+
+* **Before:** `Sexy.TDL.close/1` returned at once, and TDLib held its database for
+  about a second more.
+* **Now:** it returns when TDLib has closed the database and the program has left,
+  usually after a second. A program that doesn't leave within 10 s is cut off with
+  a warning.
+* **Do:**
+  - Drop your own waiting for the program after `close/1`.
+  - Many sessions: `Sexy.TDL.close_all(timeout)` before the app stops, in
+    `c:Application.prep_stop/1` for example. It closes them side by side.
+  - Monitor the pid that `open/3` returns to learn that a session has died for good.
+    The reason is `{:shutdown, :closed}` after `close/1`, and another one if it died.
+  - A stand-in for the program in your tests should say
+    `{"@type":"updateAuthorizationState","authorization_state":{"@type":"authorizationStateClosed"}}`
+    to `close` and exit on `exit`, or closing it takes 10 s.
+  - A wrapper script of your own in `:tdlib_binary` has to start the program with
+    `exec`: Sexy takes the pid it has started for TDLib's.
+
+## Button data
+
+* **Before:** floats were cut to two decimals, `0012` was read as `12`, and a value
+  with `=` was dropped.
+* **Now:** what `Sexy.Utils.stringify_query/1` writes, `split_query/1` reads. Money
+  looks as before: `59.97`, `100.00`, and `0.1 + 0.2` is `0.30`. Other floats keep
+  their digits: `55.751244`. A string of digits like `"42"` still comes back as a number.
+* **Do:**
+  - `stringify_query/1` raises if a value contains `-<key>=`, or a key has other
+    characters than letters, digits and `_`. Text typed by users doesn't belong there.
+  - If a handler expects a number and people type codes with leading zeros, it gets
+    a string for those now.
+  - `handle_transit/3` gets the `mid` and `cmd` of your own path, if there are any.
+
+## Media
+
+* **Before:** the type was guessed from the first letter of a file_id: photo, video
+  or animation. Everything else failed at Telegram.
+* **Now:** `media: {:voice, file_id}` names it. Bare file_ids work as before, and
+  those of voice messages, documents, audio files, stickers and video notes are
+  recognized. What isn't gets `%{"ok" => false, "description" => "not sent: ..."}`
+  without a request.
+* **Do:** nothing. For a link name the type: `media: {:photo, "https://..."}`.
+
+## Rate limits of more than a minute
+
+* **Before:** `send/2` and `notify/3` slept as long as Telegram asked, then tried again.
+* **Now:** up to 60 s. Otherwise you get the 429 at once, with the time in
+  `response["parameters"]["retry_after"]`.
+* **Do:** in mailings, look for `"error_code" => 429` and come back later.
+
+## The TDLib binary in the cache
+
+* **Before:** `tdlib_json_cli-<version>-<target>`.
+* **Now:** the checksum is part of the name. The first start copies the old file if
+  it is the right one, and downloads it otherwise.
+* **Do:** nothing, unless you put a build of your own there by hand. Name it in
+  `config :sexy, :tdlib_binary` instead.
+
 # Upgrading to 0.13.2
 
 Function signatures and dependencies are unchanged. Nothing changes for apps that
@@ -420,9 +522,9 @@ every public call whose **observable behavior changed** and what to do about it.
 ### Delivery semantics (informational)
 
 The poller now survives malformed updates, network noise, and handler crashes,
-and the update offset survives poller restarts. Delivery remains
-**at-least-once**: a batch can be re-dispatched after a crash in the
-confirmation window. Keep payment handlers idempotent (deduplicate by
+and the update offset survives poller restarts. Delivery is meant to be
+**at-least-once**, but is only since 0.14.0: until then a restart could lose
+updates that were waiting for their handler. Keep payment handlers idempotent (deduplicate by
 `update_id` or `telegram_payment_charge_id`).
 
 Updates of the **same chat are now processed in order** (partitioned dispatch

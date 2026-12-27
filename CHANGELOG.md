@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.14.0
+
+A restart no longer loses what users have sent, closing a TDLib session waits until it has closed, and what was dropped or changed in silence now arrives or says so. The library builds in seconds instead of minutes.
+See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `Sexy.TDL.close_all/1` closes all sessions side by side within a deadline and names those left. `Sexy.TDL.attach/2` gives a running session another receiver. `Sexy.TDL.Binary.find/0` says whether the program is there without raising.
+- `media: {:voice, file_id or link}`: an Object can name the type of its media. New types: `:document`, `:audio`, `:voice`, `:video_note` and `:sticker`, by file_id or link.
+- `Sexy.Utils.Bot.command_payload/1`: what stands after a command, `"ref123"` for a deep link's `/start ref123`.
+
+### Changed
+
+- **Breaking:** stopping `Sexy.Bot` takes as long as its handlers need, up to 20 s, and a session of `Sexy.TDL` up to 10 s. Give the app time to stop, see UPGRADING.
+- **Breaking:** an option that a function doesn't know raises `ArgumentError`: `Sexy.TDL.open/3`, `Sexy.Bot.start_link/1`, `send/2`, `notify/3` and `delete_message/3`. A misspelled `:proxy` used to start an account without its proxy.
+- **Breaking:** `Sexy.TDL.open/3` raises on `:encryption_key`. It never did anything: the database stayed unencrypted. The key belongs into the config, as `database_encryption_key`.
+- **Breaking:** `Sexy.Utils.stringify_query/1` raises on a query that `split_query/1` would read as another one.
+- `split_query/1` and `get_query/1` take only what looks exactly like a number for one: `0012` stays text. A value may contain `=`.
+- `get_updates/1` asks for the usual kinds of updates every time (`allowed_updates: []`). Without it Telegram went on with the list it was last given, by another framework for example, and buttons or payments could be missing.
+- After a 429 that asks for more than a minute, the answer is returned at once. The sender used to sleep, for hours if told so, and other chats waited behind it.
+- A command in a group, `/start@my_bot`, is `"start"` for `get_command_name/1` and `parse_comand_and_query/1`.
+- The cached TDLib binary has its checksum in the name. The file of 0.13 is taken over without a download.
+
+### Fixed
+
+- **Bot, lost updates:** an update was confirmed to Telegram when it was handed to its handler, not when it was handled. A deploy or a crash lost all that waited in the queue, payments included. Now Telegram keeps an update until its handler has finished, and gives it again if that never happens.
+- A process linked to a handler that crashed took the dispatcher along, and with it the queue of every chat it served.
+- `notify/3` with `navigate: {"Open", "/message mid=42"}` deleted message 42 instead of the notification, and the app's `mid` and `cmd` never reached `handle_transit/3`.
+- Numbers in button data lost everything after two decimals: `55.751244` came back as `55.75`, `0.004` as `0.0`. Money is written as before.
+- Voice messages, documents, stickers and audio files sent by file_id went to the wrong method. Media whose type can't be told, a link for example, is refused with a reason and without a request.
+- `Sexy.TDL.close/1` returned while TDLib still held its database, which it never closed properly. Now it waits until TDLib has closed it and left.
+- Two simultaneous `Sexy.TDL.open/3` calls with one name started two TDLibs on one database.
+- Events for a receiver that had died were dropped in silence. Now the first one is reported.
+- No session opened on a system without `pgrep`.
+- `set_commands/1` crashed on a dash or a comma in a description.
+- Telegram's reason for refusing `getUpdates` (a second copy of the bot, a webhook, a revoked token) and for not deleting a message is in the log.
+- `mix sexy.tdl.setup` run twice wrote its config twice, and suggested a directory under `/tmp` for the accounts.
+- Reading `Sexy.TDL.Registry` while `Sexy.TDL` isn't running answers `nil` or `[]` instead of raising.
+- Docs: the TDLib Quick Start stopped at the first event, because no text said that the app has to send the parameters. Its code is now run by a test. The screen lifecycle was described in the wrong order: the new message is sent first, then the old one is deleted.
+
+### Internal
+
+- The TDLib types are compiled side by side, not nested: the library with its dependencies builds in 25 s on a laptop. 1200 nested types took 33 s and 2.2 GB, side by side 8 s and 0.2 GB. Names, fields and docs are the same.
+
 ## 0.13.2
 
 Closes a hole: somebody else's text in TDLib's log could pass for an event of your account. The log is off now, turning it on is up to your app, and errors in it no longer reach your app.
@@ -237,7 +281,7 @@ Reliability release: 37 audited defects fixed. **Breaking changes** — see
 
 - `Sexy.TDL` supervision uses `:rest_for_one`; per-session Risers are `restart: :temporary` (a persistently failing session dies alone instead of cascading into other sessions).
 - Updates of the same chat are processed **in order** (partitioned dispatch by chat id via `Sexy.Bot.Dispatcher`); different chats run concurrently. Previously all updates were dispatched as unordered concurrent tasks.
-- Documented delivery semantics: at-least-once — payment handlers should deduplicate by `update_id`.
+- Documented delivery semantics: at-least-once — payment handlers should deduplicate by `update_id`. (Correction: updates could be lost on a restart until 0.14.0.)
 
 ## 0.9.15
 

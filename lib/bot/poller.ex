@@ -167,16 +167,7 @@ defmodule Sexy.Bot.Poller do
   # updates of the same chat land in the same partition — processed in order.
   # Returns the time until the next poll.
   defp dispatch(updates, offset) do
-    new =
-      Enum.count(updates, fn %{update_id: id} = u ->
-        dispatcher = {:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat_key(u)}}
-        # Without one the poll has to end here: passing over this update and taking the
-        # next would confirm it.
-        pid = GenServer.whereis(dispatcher) || exit(:no_dispatcher)
-        new? = Updates.take?(id, pid)
-        if new?, do: GenServer.cast(pid, {:dispatch, id, fn -> match_update(u) end})
-        new?
-      end)
+    new = Enum.count(updates, &hand_out/1)
 
     # Nothing but known ones, no room for more, and the oldest is still in work.
     if new == 0 and length(updates) >= @batch and Updates.offset() == offset do
@@ -185,6 +176,17 @@ defmodule Sexy.Bot.Poller do
     else
       @poll_interval
     end
+  end
+
+  # False for an update that is already in work, or done.
+  defp hand_out(%{update_id: id} = u) do
+    dispatcher = {:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat_key(u)}}
+    # Without one the poll has to end here: passing over this update and taking the
+    # next would confirm it.
+    pid = GenServer.whereis(dispatcher) || exit(:no_dispatcher)
+    new? = Updates.take?(id, pid)
+    if new?, do: GenServer.cast(pid, {:dispatch, id, fn -> match_update(u) end})
+    new?
   end
 
   # Partition key: chat id where the update has one (per-chat ordering),
