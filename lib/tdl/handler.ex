@@ -77,19 +77,9 @@ defmodule Sexy.TDL.Handler do
 
     try do
       struct = recursive_match(json, "Elixir.Sexy.TDL.Object.")
-      forward_to_app(session, {:recv, struct})
+      Registry.send_to_app(session, {:recv, struct})
     rescue
       _ -> Logger.warning("#{session}: no matching object for type #{inspect(type)}")
-    end
-  end
-
-  defp forward_to_app(session, message) do
-    case Registry.get(session, :app_pid) do
-      pid when is_pid(pid) ->
-        if Process.alive?(pid), do: send(pid, message)
-
-      _ ->
-        nil
     end
   end
 

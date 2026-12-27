@@ -157,6 +157,81 @@ defmodule Sexy.TDLTest do
     assert :ok = TDL.close("c7")
   end
 
+  describe "the receiver of the events" do
+    test "is gone: said once, and attach/2 names another" do
+      receiver = spawn(fn -> receive do: (:die -> :ok) end)
+      assert {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver)
+      ref = Process.monitor(receiver)
+      send(receiver, :die)
+      assert_receive {:DOWN, ^ref, _, _, _}
+
+      echo = ~s({"@type":"testString","value":"x"})
+      handler = Registry.get("r2", :handler_pid)
+      backend = Registry.get("r2", :backend_pid)
+
+      log =
+        capture_log(fn ->
+          for _ <- 1..3, do: send(handler, {:backend, echo})
+          :sys.get_state(handler)
+        end)
+
+      assert length(String.split(log, "r2: nobody receives")) == 2
+      assert log =~ inspect(receiver)
+
+      # Lines of proxychains go past the Handler.
+      line = {:fake_port, {:data, {:eol, "[proxychains] DLL init"}}}
+
+      log =
+        capture_log(fn ->
+          for _ <- 1..3, do: send(backend, line)
+          :sys.get_state(backend)
+        end)
+
+      assert length(String.split(log, "r2: nobody receives")) == 2
+
+      assert :ok = TDL.attach("r2")
+      send(handler, {:backend, echo})
+      send(backend, line)
+      assert_receive {:recv, %TDL.Object.TestString{value: "x"}}
+      assert_receive {:proxy_event, "DLL init"}
+
+      assert :ok = TDL.attach("r2", spawn(fn -> :ok end))
+
+      assert capture_log(fn ->
+               send(handler, {:backend, echo})
+               :sys.get_state(handler)
+             end) =~ "r2: nobody receives"
+    end
+
+    test "attach/2 to no session" do
+      assert {:error, :not_found} = TDL.attach("nobody")
+    end
+  end
+
+  # How to learn that a session is gone for good, from outside its tree.
+  test "a session that gives up brings down the pid of open/3, not with :closed" do
+    assert {:ok, pid} = TDL.open("g1", %{}, app_pid: self())
+    ref = Process.monitor(pid)
+    Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
+    Process.exit(Registry.get("g1", :handler_pid), :kill)
+
+    assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 5_000
+    refute reason == {:shutdown, :closed}
+    wait_until(fn -> Registry.get("g1") == nil end)
+  end
+
+  test "without Sexy.TDL running there are no sessions, and asking is no crash" do
+    stop_supervised!(Sexy.TDL)
+    assert Registry.get("s") == nil
+    assert Registry.get("s", :tdlib_pid) == nil
+    assert Registry.list() == []
+    assert Registry.get_worker("s", :sorter) == nil
+    assert Registry.list_workers("s") == []
+    assert TDL.transmit("s", ~s({"@type":"getMe"})) == {:error, :no_backend}
+    assert TDL.close("s") == {:error, :not_found}
+    assert TDL.close_all(100) == %{closed: 0, left: []}
+  end
+
   defp program(dir, source) do
     path = Path.join(dir, "program.sh")
     File.write!(path, "#!/bin/sh\n" <> source)

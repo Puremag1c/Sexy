@@ -27,8 +27,13 @@ defmodule Sexy.TDL.Registry do
   Client workers (Sorter, Updater, Sender, etc.) register via `Sexy.TDL.Workers`
   (Elixir `Registry`). Use `register_worker/2`, `get_worker/2`, `list_workers/1`
   for discovery. Workers auto-unregister when they die — no stale PIDs.
+
+  Reading works without `Sexy.TDL` running too, on a machine that holds no
+  sessions for example: there are none, so the answer is `nil` or `[]`.
   """
   use GenServer
+
+  require Logger
 
   defstruct [
     :name,
@@ -64,9 +69,11 @@ defmodule Sexy.TDL.Registry do
 
   @spec get(String.t()) :: t() | nil
   def get(session_name) do
-    case :ets.lookup(@name, session_name) do
-      [{_key, value}] -> value
-      [] -> nil
+    with true <- running?(),
+         [{_key, value}] <- :ets.lookup(@name, session_name) do
+      value
+    else
+      _ -> nil
     end
   end
 
@@ -101,7 +108,28 @@ defmodule Sexy.TDL.Registry do
 
   @spec list() :: [{String.t(), t()}]
   def list do
-    :ets.tab2list(@name)
+    if running?(), do: :ets.tab2list(@name), else: []
+  end
+
+  defp running?, do: :ets.whereis(@name) != :undefined
+
+  @doc false
+  # Hands an event to the session's receiver. If that has died the event is lost,
+  # which each sending process says once per receiver.
+  def send_to_app(session_name, message) do
+    case get(session_name, :app_pid) do
+      nil -> :ok
+      pid -> if Process.alive?(pid), do: send(pid, message), else: complain(session_name, pid)
+    end
+  end
+
+  defp complain(session_name, pid) do
+    if Process.put({__MODULE__, :lost, session_name}, pid) != pid do
+      Logger.warning(
+        "#{session_name}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
+          "dropped until another process takes over with Sexy.TDL.attach/2"
+      )
+    end
   end
 
   # Worker discovery (delegates to Sexy.TDL.Workers registry)
@@ -121,19 +149,27 @@ defmodule Sexy.TDL.Registry do
   @doc "Look up a worker PID by session and role. Returns `nil` if not found or dead."
   @spec get_worker(String.t(), atom()) :: pid() | nil
   def get_worker(session_name, role) do
-    case Elixir.Registry.lookup(Sexy.TDL.Workers, {session_name, role}) do
-      [{pid, _}] -> pid
-      [] -> nil
+    with true <- workers_running?(),
+         [{pid, _}] <- Elixir.Registry.lookup(Sexy.TDL.Workers, {session_name, role}) do
+      pid
+    else
+      _ -> nil
     end
   end
 
   @doc "List all registered workers for a session as `[{role, pid}]`."
   @spec list_workers(String.t()) :: [{atom(), pid()}]
   def list_workers(session_name) do
-    Elixir.Registry.select(Sexy.TDL.Workers, [
-      {{{session_name, :"$1"}, :"$2", :_}, [], [{{:"$1", :"$2"}}]}
-    ])
+    if workers_running?() do
+      Elixir.Registry.select(Sexy.TDL.Workers, [
+        {{{session_name, :"$1"}, :"$2", :_}, [], [{{:"$1", :"$2"}}]}
+      ])
+    else
+      []
+    end
   end
+
+  defp workers_running?, do: is_pid(Process.whereis(Sexy.TDL.Workers))
 
   # Server callbacks
 
@@ -182,7 +218,6 @@ defmodule Sexy.TDL.Registry do
   end
 
   def handle_info(msg, state) do
-    require Logger
     Logger.debug("Sexy.TDL.Registry ignored message: #{inspect(msg)}")
     {:noreply, state}
   end

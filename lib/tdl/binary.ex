@@ -32,6 +32,16 @@ defmodule Sexy.TDL.Binary do
       """
   end
 
+  @doc """
+  Is the binary there? Pure lookup like `resolve!/0`, for a status page for
+  example. A configured path is checked too: `:error` if there is no such file.
+  """
+  @spec find() :: {:ok, String.t()} | :error
+  def find do
+    path = override() || existing_cache_path()
+    if path && File.exists?(path), do: {:ok, path}, else: :error
+  end
+
   @doc "Idempotent: download the pinned binary unless already resolvable."
   @spec ensure_installed() :: :ok | {:error, String.t()}
   def ensure_installed do

@@ -359,14 +359,11 @@ defmodule Sexy.TDL.Backend do
   # nothing for them, and during restarts its registry pid can be stale.
   defp forward_proxy_event(name, line) do
     text = line |> String.replace_prefix("[proxychains]", "") |> String.trim()
-    app_pid = Registry.get(name, :app_pid)
-    if is_pid(app_pid), do: send(app_pid, {:proxy_event, text})
+    Registry.send_to_app(name, {:proxy_event, text})
   end
 
-  defp forward_system_event(name, type, details) do
-    app_pid = Registry.get(name, :app_pid)
-    if is_pid(app_pid), do: send(app_pid, {:system_event, type, details})
-  end
+  defp forward_system_event(name, type, details),
+    do: Registry.send_to_app(name, {:system_event, type, details})
 
   defp strip_ansi(text), do: Regex.replace(~r/\e\[[0-9;]*m/, text, "")
 

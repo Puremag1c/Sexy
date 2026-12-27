@@ -36,6 +36,13 @@ defmodule Sexy.TDL.BinaryTest do
     assert Binary.ensure_installed() == :ok
   end
 
+  test "find/0 says whether the program is there, a configured path included" do
+    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+    assert Binary.find() == {:ok, "/bin/cat"}
+    Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
+    assert Binary.find() == :error
+  end
+
   test "manifest pins version, commit, and per-target checksums" do
     manifest = Binary.manifest()
 

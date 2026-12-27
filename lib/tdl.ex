@@ -170,6 +170,22 @@ defmodule Sexy.TDL do
   end
 
   @doc """
+  Make `pid` the receiver of a running session's events, in place of `:app_pid`.
+
+  For a process that comes back after a crash: its session went on without it, so
+  `open/3` answers `{:error, {:already_started, _}}`. What came in between is lost
+  (a warning in the log says so). Ask TDLib where it stands with
+  `Sexy.TDL.Method.GetAuthorizationState`.
+
+      with {:error, {:already_started, _pid}} <- Sexy.TDL.open(name, config, app_pid: self()),
+           do: Sexy.TDL.attach(name)
+  """
+  @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
+  def attach(session_name, pid \\ self()) when is_pid(pid) do
+    if Registry.update(session_name, app_pid: pid), do: :ok, else: {:error, :not_found}
+  end
+
+  @doc """
   Close the session: stop all its processes and TDLib itself.
 
   Returns once TDLib has closed its database and its OS process is gone, so the
