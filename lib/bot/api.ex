@@ -355,13 +355,20 @@ defmodule Sexy.Bot.Api do
 
   @spec set_commands(String.t()) :: tg_response()
   def set_commands(string) do
+    # A comma starts the next command only if one follows: "name -". Any other comma,
+    # and any later dash, belongs to the description.
     commands =
       string
-      |> String.split(",")
-      |> Enum.map(&String.trim/1)
+      |> String.split(~r/,(?=\s*[A-Za-z0-9_]+\s*-)/)
       |> Enum.map(fn el ->
-        [cmd, desc] = String.split(el, "-")
-        %{command: String.trim(cmd), description: String.trim(desc)}
+        case String.split(el, "-", parts: 2) do
+          [cmd, desc] ->
+            %{command: String.trim(cmd), description: String.trim(desc)}
+
+          _ ->
+            raise ArgumentError,
+                  "expected \"command - description, ...\", got: #{inspect(el)}"
+        end
       end)
 
     Jason.encode!(%{commands: commands})
