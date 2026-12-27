@@ -214,12 +214,13 @@ defmodule Sexy.TDL.BackendTest do
       refute_received _
     end
 
-    # A long answer takes more than one write, so a record can land in its middle.
+    # An answer can take two writes, with a record in between: a long one always,
+    # a short one (the answer, then its newline) if a request is read just then.
     test "an answer torn by a log record is never lost silently", %{state: state} do
       answer = ~s({"@type":"testString","value":"long"})
-      {head, tail} = String.split_at(answer, 30)
 
-      for pipe <- orders([@ban, [head, tail <> "\n"]]) do
+      for {head, tail} <- [String.split_at(answer, 30), {answer, ""}],
+          pipe <- orders([@ban, [head, tail <> "\n"]]) do
         feed_pipe(state, pipe)
         # :invalid is what the Handler logs a warning about.
         assert Enum.any?(arrived(), &(&1 in [answer, :invalid])), inspect(pipe)

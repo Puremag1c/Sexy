@@ -1,3 +1,15 @@
+# Upgrading to 0.13.1
+
+No signatures change, and no dependencies.
+
+* A Bot API JSON call can now take 15 s, up from 5 (why: CHANGELOG). If you
+  wrap calls in `Task.await/2`, `Task.async_stream/3` or `GenServer.call/3`,
+  give the wrapper more than that: its default is 5 s. A call that waits out
+  a 429 takes longer still, as before.
+* `tdlib_json_cli` gets an argument, TDLib's log level. **Do:** nothing, unless
+  `:tdlib_binary` points at a wrapper script: it has to pass its arguments on
+  (`exec /path/to/tdlib_json_cli "$@"`), or TDLib logs everything.
+
 # Upgrading to 0.13.0
 
 0.13.0 replaces the Bot API HTTP client: HTTPoison/hackney 1.x is gone, OTP
@@ -66,7 +78,8 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   timer per read, so a trickle never ended; a `Content-Length` body was read
   under one `recv_timeout`.
 * **Now:** each call has a total deadline:
-  - JSON calls and `get_me`: 5 s;
+  - JSON calls: 15 s (5 s in 0.13.0);
+  - `get_me`: 5 s;
   - `get_updates`: 10 s;
   - uploads: 20 s + 1 ms per 128 bytes. A 50 MB file gets about 7 minutes,
     which assumes an uplink of roughly 1 Mbit/s or faster. An upload whose
@@ -75,8 +88,8 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   Within it, the TCP connect and the TLS handshake get at most 8 s each. The
   deadline needs OTP 27.2+ (or 26.2.5.4+, 25.3.2.15+; the patch levels under
   OTP below are all newer). Older `:httpc` starts it only once the request is
-  sent: connecting (up to 10 s for JSON calls, 16 s otherwise) comes on top,
-  and an upload's send phase is bounded only by the 20 s stall guard.
+  sent: connecting (up to 16 s, for `get_me` 10 s) comes on top, and an
+  upload's send phase is bounded only by the 20 s stall guard.
 * **Do:** nothing, unless you upload over links slower than about 1 Mbit/s.
   As with any client, a call that timed out may still have reached
   Telegram.
@@ -85,7 +98,7 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 
 * **Before:** a call whose pooled connection dropped returned an error at
   once.
-* **Now:** it returns `:timeout` at its deadline (5 s for JSON calls).
+* **Now:** it returns `:timeout` at its deadline (15 s for JSON calls).
   `:httpc` repeats such a call by itself; Sexy lets that copy go out without
   its body, so a message, invoice or poll never arrives twice. `get_me`
   and `get_updates` are repeated for real: they change nothing.

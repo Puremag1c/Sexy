@@ -226,9 +226,11 @@ defmodule Sexy.TDL.Backend do
         <<log::binary-size(start), json::binary>> = line
 
         # An answer brings its own newline. A line that ends with the color
-        # reset was ended by the log record, so this JSON is no whole answer:
-        # it is quoted in the record's text or torn by the record. TDLib escapes
-        # ESC in JSON, so with the reset left in the Handler rejects it, aloud.
+        # reset was ended by the log record instead, so this JSON is quoted in
+        # the record's text, or torn by the record, or parted by it from its
+        # newline (the program flushes them apart if it reads a request at that
+        # moment). They look the same. TDLib escapes ESC in JSON, so with the
+        # reset left in the Handler rejects it, aloud.
         if String.ends_with?(json, @color_reset),
           do: {strip_ansi(log), json},
           else: {strip_ansi(log), strip_ansi(json)}

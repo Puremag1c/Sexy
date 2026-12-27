@@ -18,7 +18,8 @@ Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `priv/tdlib/manifest.json` at startup into the user cache (sha256-verified;
 `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
 `Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
-session fails, it does not fall back to auto-download.
+session fails, it does not fall back to auto-download. Sexy starts the binary
+with one argument, TDLib's log level; a wrapper script has to pass it on.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):

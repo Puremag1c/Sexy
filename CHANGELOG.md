@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.13.1
+
+Answers that TDLib and the Bot API had given, and Sexy lost on the way to your app.
+See [UPGRADING.md](UPGRADING.md).
+
+### Changed
+
+- Bot API JSON calls wait up to 15 s for an answer instead of 5. Telegram holds a call that hits a short flood limit for up to 8 s and then executes it. So in a burst of messages to one chat some arrived while the caller got `HTTP error: :timeout`, and `notify/3` left its message without buttons. The price: when Telegram doesn't answer at all, the call returns after 15 s. `get_me`, `get_updates` and uploads keep their deadlines.
+- `tdlib_json_cli` is started with an argument: TDLib's log level, still 2 (warnings).
+
+### Fixed
+
+- TDLib's answers and its log share one pipe, and TDLib writes a log record there in four pieces. An answer that landed between them was dropped together with the record, at debug level: updates and responses vanished, and whoever waited for one ran into a timeout. `Sexy.TDL.Backend` now cuts the answer out of the record and handles each on its own. An account error (`FROZEN`/`BANNED`) on such a line no longer has JSON in its text.
+- The log level used to be set by a command once TDLib was up. Now and then the line that triggers the command got lost, and TDLib went on logging everything for the rest of the session; and the command's acknowledgement could tear the answer next to it.
+- TDLib's first lines reach the app. TDLib was started before `Sexy.TDL.Handler`, so lines that came too early were dropped, `updateAuthorizationState` among them: the update an app logs in on. It took many sessions starting at once. `Sexy.TDL.Handler` now starts first.
+
+Known limit: an answer that reaches the pipe in parts is still lost when a log record or a proxychains step lands between them, now always with a warning (`invalid JSON from backend`). That takes an answer over 4096 bytes, or a request read at the very moment a short one is printed. In a stress test with two log records to every answer, far more than TDLib writes at level 2, about 1 short answer in 1000 is lost, down from 1 in 5 to 8, and up to 1 in 80 of those of 10 KB.
+
+### Internal
+
+- CI runs the pinned `tdlib_json_cli` itself, without an account or the network: `mix test --only tdlib` checks its log level and counts answers lost in its log.
+
 ## 0.13.0
 
 The Bot API client moves from HTTPoison/hackney 1.x to OTP `:httpc`: no more silent hangs, and Sexy no longer pins your app to hackney 1.x.
