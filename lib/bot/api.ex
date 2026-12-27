@@ -108,7 +108,9 @@ defmodule Sexy.Bot.Api do
   @spec get_updates(integer()) :: {:ok, [map()]} | :error | {:error, term()}
   def get_updates(offset) do
     url = api_url() <> "/getUpdates"
-    body = Jason.encode!(%{offset: offset, timeout: 1})
+    # []: every kind of update but chat_member and reactions. Without it Telegram goes on
+    # with the last list it was given, by whoever used the token before.
+    body = Jason.encode!(%{offset: offset, timeout: 1, allowed_updates: []})
 
     # Repeating getUpdates with the same offset is harmless.
     case HTTP.post_repeatable(url, "application/json", body, 10_000) do
@@ -118,11 +120,19 @@ defmodule Sexy.Bot.Api do
           {:error, _} -> {:error, :invalid_json}
         end
 
-      {:ok, status, _body} ->
+      {:ok, status, resp_body} ->
+        log_refusal(status, resp_body)
         {:error, {:http_status, status}}
 
       {:error, reason} ->
         {:error, reason}
+    end
+  end
+
+  # A second copy of the bot, a webhook, a revoked token: Telegram says which.
+  defp log_refusal(status, body) do
+    with {:ok, %{"description" => description}} <- Jason.decode(body) do
+      Logger.error("Sexy.Bot.Api | Telegram refuses getUpdates (#{status}): #{description}")
     end
   end
 
