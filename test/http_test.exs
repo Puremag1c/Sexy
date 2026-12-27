@@ -952,17 +952,21 @@ defmodule Sexy.HTTPTest do
 
       Bypass.stub(bypass, "GET", "/getMe", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
       Bypass.stub(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
+      Bypass.stub(bypass, "POST", "/getChat", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
       Bypass.stub(bypass, "POST", "/sendDocument", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
       Bypass.stub(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, 200, ~s({"result":[]})))
     end
 
-    # A call without a deadline is the hang 0.13.0 exists to remove.
+    # A call without a deadline is the hang 0.13.0 exists to remove. One that
+    # Telegram may hold for 8 s of flood limit needs a longer deadline: see
+    # @json_timeout in Api.
     test "Api: every call has its documented deadline" do
       fake_bot_api()
       document = {"document", "x", "f"}
 
       for {deadline, call} <- [
-            {5_000, fn -> Api.send_message(1, "hi") end},
+            {15_000, fn -> Api.send_message(1, "hi") end},
+            {15_000, fn -> Api.request("{}", "getChat") end},
             {5_000, fn -> Api.get_me() end},
             {10_000, fn -> Api.get_updates(0) end},
             {20_000, fn -> Api.request_multipart("sendDocument", document, %{chat_id: 1}) end}

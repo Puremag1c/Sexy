@@ -18,9 +18,12 @@ defmodule Sexy.Bot.Api do
   OTP 27.2+ (26.2.5.21+, 25.3.2.21+): older `:httpc` starts the clock only
   once the request is sent (see UPGRADING.md).
 
-    * JSON requests: 5 seconds
+    * JSON requests: 15 seconds. Telegram answers a call that hit a short flood
+      limit (a burst of messages to one chat) up to 8 seconds late instead of
+      rejecting it; only a longer wait gets a 429
     * Multipart uploads: 20 seconds + 1 ms per 128 bytes of body (~1 Mbit/s floor)
     * Polling (`get_updates`): 10 seconds
+    * `get_me/0`: 5 seconds
 
   ## Delivery
 
@@ -37,6 +40,13 @@ defmodule Sexy.Bot.Api do
   require Logger
 
   @type tg_response :: map()
+
+  # Has to stay above the 8 s Telegram itself may hold a call: its server waits
+  # out a bot's short flood limits (TDLib, NetQueryCreator.cpp:
+  # total_timeout_limit = 8). A shorter deadline turns a delivered message into
+  # an error. Not much above: a caller waits all of it out when the connection
+  # drops.
+  @json_timeout 15_000
 
   @doc """
   Run `fun` (an API call returning a `tg_response`) and, on a Telegram 429 rate
@@ -68,7 +78,7 @@ defmodule Sexy.Bot.Api do
 
   defp do_request(method, body, opts \\ []) do
     url = api_url() <> "/" <> method
-    timeout = Keyword.get(opts, :timeout, 5_000)
+    timeout = Keyword.get(opts, :timeout, @json_timeout)
 
     HTTP.post(url, "application/json", body, timeout) |> decode_response()
   end
