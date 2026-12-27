@@ -585,6 +585,29 @@ defmodule Sexy.Bot.SenderTest do
     end
   end
 
+  # ── The old screen ──────────────────────────────────────────
+
+  test "an old screen that could not be deleted is in the log", %{bypass: bypass} do
+    Bypass.expect_once(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ok_response(8)))
+
+    Bypass.expect_once(bypass, "POST", "/deleteMessage", fn conn ->
+      error = %{ok: false, error_code: 400, description: "message can't be deleted"}
+      Plug.Conn.resp(conn, 400, Jason.encode!(error))
+    end)
+
+    Sexy.Bot.SessionMock
+    |> expect(:get_message_id, fn 123 -> 7 end)
+    |> expect(:on_message_sent, fn 123, 8, "txt", %{} -> :ok end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert %{"ok" => true} = Sender.deliver(%Object{chat_id: 123, text: "hi"})
+      end)
+
+    assert log =~ "message 7 "
+    assert log =~ "message can't be deleted"
+  end
+
   # ── 429 retry ───────────────────────────────────────────────
 
   describe "deliver/2 rate limiting" do

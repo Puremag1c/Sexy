@@ -1,6 +1,8 @@
 defmodule Sexy.Bot.ApiTest do
   use ExUnit.Case
 
+  import ExUnit.CaptureLog
+
   alias Sexy.Bot.Api
 
   setup do
@@ -200,6 +202,75 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       assert {:error, {:http_status, 502}} = Api.get_updates(0)
+    end
+
+    # Left out, Telegram goes on with what the last owner of the token has asked for,
+    # which may be messages only: no buttons, no payments.
+    test "asks for the usual kinds of updates every time", %{bypass: bypass} do
+      Bypass.expect_once(bypass, "POST", "/getUpdates", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        assert %{"allowed_updates" => []} = Jason.decode!(body)
+        Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":[]}))
+      end)
+
+      assert {:ok, []} = Api.get_updates(0)
+    end
+
+    test "Telegram's own words about a refusal reach the log", %{bypass: bypass} do
+      Bypass.expect_once(bypass, "POST", "/getUpdates", fn conn ->
+        error = %{ok: false, error_code: 409, description: "Conflict: webhook is active"}
+        Plug.Conn.resp(conn, 409, Jason.encode!(error))
+      end)
+
+      log = capture_log(fn -> assert {:error, {:http_status, 409}} = Api.get_updates(0) end)
+      assert log =~ "Conflict: webhook is active"
+    end
+  end
+
+  describe "with_429_retry/1" do
+    test "a pause of minutes is the caller's to decide on" do
+      limited = %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => 900}}
+      me = self()
+
+      answer =
+        Task.async(fn ->
+          Api.with_429_retry(fn ->
+            send(me, :called)
+            limited
+          end)
+        end)
+        |> Task.await(1_000)
+
+      assert answer == limited
+      assert_received :called
+      refute_received :called
+    end
+  end
+
+  describe "set_commands/1" do
+    for {text, commands} <- [
+          {"start - Launch bot, help - Show help",
+           [{"start", "Launch bot"}, {"help", "Show help"}]},
+          {"start-Launch,help-Help", [{"start", "Launch"}, {"help", "Help"}]},
+          {"start - Buy e-book, now - or never - ok, my_id2 - Id\n",
+           [{"start", "Buy e-book"}, {"now", "or never - ok"}, {"my_id2", "Id"}]},
+          {"start - Меню, заказы и помощь,\n help - Помощь",
+           [{"start", "Меню, заказы и помощь"}, {"help", "Помощь"}]}
+        ] do
+      test "#{inspect(text)}", %{bypass: bypass} do
+        Bypass.expect_once(bypass, "POST", "/setMyCommands", fn conn ->
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          sent = for c <- Jason.decode!(body)["commands"], do: {c["command"], c["description"]}
+          assert sent == unquote(commands)
+          Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":true}))
+        end)
+
+        assert %{"ok" => true} = Api.set_commands(unquote(text))
+      end
+    end
+
+    test "a command without a description says so" do
+      assert_raise ArgumentError, ~r/start/, fn -> Api.set_commands("start") end
     end
   end
 
