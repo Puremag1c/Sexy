@@ -20,8 +20,6 @@ defmodule Sexy.TDL.Handler do
 
   require Logger
 
-  @backend_verbosity_level 2
-
   def start_link(session_name) do
     GenServer.start_link(__MODULE__, session_name, [])
   end
@@ -63,11 +61,6 @@ defmodule Sexy.TDL.Handler do
   defp handle_cli(json, session) do
     event = json |> Map.get("@cli") |> Map.get("event")
     Logger.debug("#{session}: CLI event #{event}")
-
-    case event do
-      "client_created" -> set_backend_verbosity(@backend_verbosity_level, session)
-      _ -> :ok
-    end
   end
 
   defp handle_object(json, session) do
@@ -88,15 +81,6 @@ defmodule Sexy.TDL.Handler do
 
       _ ->
         nil
-    end
-  end
-
-  defp set_backend_verbosity(level, session) do
-    backend_pid = Registry.get(session, :backend_pid)
-
-    if backend_pid do
-      GenServer.call(backend_pid, {:transmit, "verbose #{level}"})
-      Logger.debug("#{session}: backend verbosity set to #{level}")
     end
   end
 

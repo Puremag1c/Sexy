@@ -51,8 +51,8 @@ in the config and in `:proxy`.
 
 ```
 Sexy.TDL.Riser (one_for_all, max_restarts: 5, max_seconds: 30)
-  ├── Sexy.TDL.Backend   (Port to tdlib_json_cli)
   ├── Sexy.TDL.Handler   (JSON → structs, forwards to app_pid)
+  ├── Sexy.TDL.Backend   (Port to tdlib_json_cli)
   └── ...your extra children (see below)
 ```
 
@@ -77,8 +77,8 @@ Sexy.TDL.open("my_account", config,
 )
 ```
 
-- **Start order is sequential, in list position.** Backend starts first (opens the port),
-  Handler second (registers as the event sink), then your children — so by the time your
+- **Start order is sequential, in list position.** Handler starts first (registers as the
+  event sink), Backend second (opens the port), then your children — so by the time your
   workers' `init/1` runs, the session is already up.
 - All of them share the `:one_for_all` strategy above.
 

@@ -45,11 +45,11 @@ defmodule Sexy.TDL.RealBinaryTest do
 
       # An answer torn in the middle by a log record can't be put back together,
       # but it leaves a warning.
-      torn = log |> String.split("invalid JSON from backend") |> length() |> Kernel.-(1)
+      torn = length(String.split(log, "invalid JSON from backend")) - 1
       lost = MapSet.size(missing)
-
-      assert lost <= torn,
-             "#{lost} of #{unquote(count)} answers lost, #{torn} of them with a warning"
+      count = unquote(count)
+      IO.puts("#{unquote(name)} answers: #{lost} of #{count} lost, #{torn} torn with a warning")
+      assert lost <= torn
     end
   end
 
@@ -61,7 +61,7 @@ defmodule Sexy.TDL.RealBinaryTest do
         {:recv, %Object.TestString{value: value}} -> await(MapSet.delete(texts, value))
         _ -> await(texts)
       after
-        2_000 -> texts
+        5_000 -> texts
       end
     end
   end

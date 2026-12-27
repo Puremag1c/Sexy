@@ -32,6 +32,16 @@ defmodule Sexy.TDL.Backend do
   # completely invisible and the session silently zombies.
   @port_opts [:binary, {:line, 512}, :exit_status, :stderr_to_stdout]
 
+  # TDLib's log level, 2 = warnings: errors have to stay on, bans and freezes
+  # are read from them. Given at launch, not as a `verbose 2` command later on:
+  # until the command arrives TDLib logs everything into the pipe its first
+  # answers share, and the command's acknowledgement, printed by a second
+  # thread, can tear the answer next to it.
+  @log_level "2"
+
+  # How TDLib ends a log record, right before the newline.
+  @color_reset "\e[0m"
+
   def start_link({name, proxy}) do
     GenServer.start_link(__MODULE__, {name, proxy}, [])
   end
@@ -73,8 +83,7 @@ defmodule Sexy.TDL.Backend do
   def handle_info({_from, {:data, data}}, state) do
     case data do
       {:eol, tail} ->
-        line = strip_ansi(state.buffer <> tail)
-        {:noreply, handle_line(line, %{state | buffer: ""})}
+        {:noreply, handle_line(state.buffer <> tail, %{state | buffer: ""})}
 
       {:noeol, part} ->
         {:noreply, %{state | buffer: state.buffer <> part}}
@@ -130,13 +139,13 @@ defmodule Sexy.TDL.Backend do
     try do
       cond do
         proxy == false ->
-          {:ok, Port.open({:spawn_executable, binary}, @port_opts)}
+          {:ok, Port.open({:spawn_executable, binary}, @port_opts ++ [args: [@log_level]])}
 
         is_binary(proxy) and File.exists?(proxy) ->
           # exec: the shell replaces itself with proxychains4, so the port's
           # os_pid is the real process (no orphaned shell left on teardown).
           # quoted: the auto-resolved cache path may contain spaces
-          cmd = "exec proxychains4 -f '#{proxy}' '#{binary}'"
+          cmd = "exec proxychains4 -f '#{proxy}' '#{binary}' #{@log_level}"
 
           {:ok,
            Port.open({:spawn_executable, "/bin/sh"}, @port_opts_proxy ++ [args: ["-c", cmd]])}
@@ -165,18 +174,35 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  # Under proxychains the port's single pipe has two writers, and a line may
-  # belong to both: proxychains prints a connection in steps ("[proxychains]
-  # Strict chain  ...  <proxy> ", " ...  <target> ", " ...  OK\n") and waits for
-  # the network in between, so anything TDLib prints meanwhile is glued to the
-  # last step. Cut the steps off and hold them until their own ending; the rest
-  # is a line in its own right, whether JSON or a TDLib error.
+  # The port's single pipe has up to three writers: TDLib's answers, TDLib's log
+  # and the proxychains log. Both logs print a line in pieces, so an answer
+  # printed meanwhile ends up inside it:
+  #
+  #   * proxychains prints a connection in steps ("[proxychains] Strict chain
+  #     ...  <proxy> ", " ...  <target> ", " ...  OK\n") and waits for the
+  #     network in between. Cut the steps off and hold them until their own
+  #     ending.
+  #   * TDLib prints a log record as color, text, color reset, newline. Cut the
+  #     answer off the record.
+  #
+  # The rest is a line in its own right, whether JSON or a TDLib error.
   defp handle_line(line, state) do
-    steps = proxy_steps(line)
-    rest = String.replace_prefix(line, steps, "")
+    {log, json} = split_json(line)
+    steps = proxy_steps(log)
+    rest = String.replace_prefix(log, steps, "")
     proxy_log = state.proxy_log <> steps
 
     cond do
+      json != "" ->
+        # The newline came with the answer: a proxychains line is still open.
+        if rest != "", do: handle_tdlib_line(rest, state.name)
+        handle_tdlib_line(json, state.name)
+        %{state | proxy_log: proxy_log}
+
+      # What an answer left of the record it landed in.
+      line == @color_reset ->
+        state
+
       proxy_ending?(rest) or (rest == "" and proxy_log != "") ->
         forward_proxy_event(state.name, proxy_log <> rest)
         %{state | proxy_log: ""}
@@ -188,6 +214,27 @@ defmodule Sexy.TDL.Backend do
       true ->
         handle_tdlib_line(rest, state.name)
         %{state | proxy_log: proxy_log}
+    end
+  end
+
+  # Splits a raw line into {log text, JSON}, either may be empty.
+  defp split_json("{" <> _ = line), do: {"", strip_ansi(line)}
+
+  defp split_json(line) do
+    case :binary.match(line, [~s({"@type":), ~s({"@cli":)]) do
+      {start, _} ->
+        <<log::binary-size(start), json::binary>> = line
+
+        # An answer brings its own newline. A line that ends with the color
+        # reset was ended by the log record, so this JSON is no whole answer:
+        # it is quoted in the record's text or torn by the record. TDLib escapes
+        # ESC in JSON, so with the reset left in the Handler rejects it, aloud.
+        if String.ends_with?(json, @color_reset),
+          do: {strip_ansi(log), json},
+          else: {strip_ansi(log), strip_ansi(json)}
+
+      :nomatch ->
+        {strip_ansi(line), ""}
     end
   end
 

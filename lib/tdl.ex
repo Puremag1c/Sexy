@@ -69,8 +69,8 @@ defmodule Sexy.TDL do
         ├── Workers (Elixir Registry for client worker discovery)
         └── AccountVisor (DynamicSupervisor)
               └── Riser per session (one_for_all)
-                    ├── Backend (Port to tdlib_json_cli)
                     ├── Handler (JSON → Elixir structs)
+                    ├── Backend (Port to tdlib_json_cli)
                     └── ...your extra children
 
   ## Worker discovery
