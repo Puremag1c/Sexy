@@ -60,8 +60,8 @@ defmodule Sexy.Bot.Session do
 
   ## Persistence callbacks
 
-  Sexy calls `get_message_id/1` before sending to find the old message to delete,
-  and `on_message_sent/4` after sending to save the new one. Your implementation
+  Once a new message is sent, Sexy calls `get_message_id/1` to find the old one,
+  deletes it, and calls `on_message_sent/4` to save the new one. Your implementation
   decides **where** state lives (database, ETS, Agent, etc.).
 
   ## Dispatch callbacks
@@ -83,8 +83,10 @@ defmodule Sexy.Bot.Session do
   @doc """
   Return the current active `message_id` for this chat, or `nil` if none.
 
-  Called by `Sexy.Bot.Sender` before sending a new message. If a message id
-  is returned, the old message will be deleted before the new one is sent.
+  Called by `Sexy.Bot.Sender` after it has sent a new message. If a message id is
+  returned, that message is deleted. If the new one can't be sent, this is not called
+  and the old screen stays. Telegram deletes messages up to 48 hours old; an older
+  screen stays in the chat, with a line in the log.
   """
   @callback get_message_id(chat_id :: integer()) :: integer() | nil
 

@@ -21,7 +21,7 @@ defmodule Sexy.Bot do
         kb: %{inline_keyboard: [[%{text: "Go", callback_data: "/go"}]]}
       })
 
-      # 2. Send it — old message is deleted, new one saved automatically
+      # 2. Send it: the old message is deleted, the new one saved automatically
       Sexy.Bot.send(object)
 
   ## Single-message pattern

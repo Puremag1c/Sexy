@@ -86,7 +86,7 @@ end
 |> Sexy.Bot.send()
 ```
 
-That's it. Sexy deletes the old message, sends the new one, and saves state via your Session.
+That's it. Sexy sends the new message, deletes the old one, and saves state via your Session.
 
 ---
 
@@ -164,7 +164,7 @@ Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SendMessage{
 ### Single-message pattern (Bot)
 
 ```
-User clicks button  ->  old message deleted  ->  new message sent  ->  state saved
+User clicks button  ->  new message sent  ->  old message deleted  ->  state saved
 ```
 
 Every chat has one active screen. `Sexy.Bot.send/1` handles the full cycle: detect content type, call Telegram API, delete previous message via `Session.get_message_id/1`, save new mid via `Session.on_message_sent/4`.

@@ -231,7 +231,7 @@ defmodule Sexy.Bot.Poller do
 
   defp handle_builtin_delete(query) do
     case Utils.get_query(Map.get(query, :data, "")) do
-      %{mid: mid} -> Api.delete_message(query.message.chat.id, mid)
+      %{mid: mid} -> Api.clear_away(query.message.chat.id, mid)
       _ -> :ok
     end
 
@@ -248,7 +248,7 @@ defmodule Sexy.Bot.Poller do
     with [_, mid, cmd | params] <- Regex.run(route, Map.get(query, :data, "")),
          true <- function_exported?(session(), :handle_transit, 3) do
       chat_id = query.message.chat.id
-      Api.delete_message(chat_id, String.to_integer(mid))
+      Api.clear_away(chat_id, String.to_integer(mid))
       Api.answer_callback(query.id, "", false)
       session().handle_transit(chat_id, cmd, Utils.split_query(List.first(params)))
     else

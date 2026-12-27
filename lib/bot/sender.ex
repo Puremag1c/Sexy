@@ -10,7 +10,8 @@ defmodule Sexy.Bot.Sender do
   2. Builds the request body, merges `Object.params` into it, and calls
      `Sexy.Bot.Api` (`send_message`, `request`, `request_multipart`)
   3. If `update_mid: true` (default):
-     - Deletes the old message via `Session.get_message_id/1`
+     - Once the new message is out, deletes the old one (`Session.get_message_id/1`).
+       If the new one can't be sent, the old screen stays
      - Saves the new message id via `Session.on_message_sent/4`
 
   ## Content type detection
@@ -178,7 +179,7 @@ defmodule Sexy.Bot.Sender do
     mtype = if objtype == "txt", do: "txt", else: "media"
     session = session_module()
     old_mid = session.get_message_id(object.chat_id)
-    if old_mid, do: Api.delete_message(object.chat_id, old_mid)
+    if old_mid, do: Api.clear_away(object.chat_id, old_mid)
 
     session.on_message_sent(
       object.chat_id,

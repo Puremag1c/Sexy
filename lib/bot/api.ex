@@ -296,8 +296,29 @@ defmodule Sexy.Bot.Api do
       seconds when is_number(seconds) ->
         Task.Supervisor.start_child(Sexy.Bot.TaskSupervisor, fn ->
           Process.sleep(trunc(seconds * 1000))
-          delete_message(chat_id, message_id)
+          clear_away(chat_id, message_id)
         end)
+    end
+  end
+
+  @doc false
+  # Delete a message where nobody looks at the answer. It stays in the chat, buttons
+  # and all, if Telegram refuses: the message is older than 48 hours, or already gone.
+  def clear_away(chat_id, message_id) do
+    case delete_message(chat_id, message_id) do
+      %{"ok" => true} = response ->
+        response
+
+      response ->
+        level = if response["error_code"] == 400, do: :info, else: :warning
+
+        Logger.log(
+          level,
+          "Sexy.Bot.Api | message #{message_id} in chat #{chat_id} was not deleted: " <>
+            "#{response["description"]}"
+        )
+
+        response
     end
   end
 

@@ -6,7 +6,7 @@ Build a Telegram bot with `Sexy.Bot` in 5 minutes.
 
 Sexy is a **single-message UI** framework for Telegram bots. Instead of flooding
 the chat with messages, your bot keeps **one active message per chat**. Every
-action deletes the old message and sends a new one — the result looks and feels
+action sends a new message and deletes the old one — the result looks and feels
 like an interactive app inside Telegram.
 
 The `Session` behaviour is the bridge between the framework and your code.
@@ -53,7 +53,7 @@ dispatch, and screens.
 
 The framework calls two callbacks to manage the active message:
 
-- `get_message_id/1` — before sending, to find and delete the old message
+- `get_message_id/1` — after sending, to find and delete the old message
 - `on_message_sent/4` — after sending, to save the new message id
 
 For this quickstart we use an `Agent` (a simple key-value process). In a real
@@ -277,8 +277,9 @@ User presses [About]
   → Poller receives callback_query (data: "/about")
     → handle_query/1
       → show_about/1: build map → build() → send()
+        → Sexy sends new message
         → Sexy calls get_message_id/1 → deletes old message
-        → Sexy sends new message, saves new message_id
+        → Sexy saves new message_id via on_message_sent/4
         → answer_callback removes button spinner
           → User sees "This bot was built with Sexy"
 ```
