@@ -8,13 +8,26 @@ defmodule Sexy.Bot.Poller do
 
   ## Delivery semantics
 
-  Updates are confirmed to Telegram on the poll *after* they were dispatched, and the
-  offset survives poller restarts — so delivery is **at-least-once**: after a crash in
-  the confirmation window a batch can be dispatched twice. Handlers with side effects
-  (payments!) should be idempotent, e.g. deduplicate by `update_id`.
+  Delivery is **at-least-once**. An update is confirmed to Telegram after its handler
+  has finished, so a restart, a deploy or a crash of the server loses none: Telegram
+  gives the unfinished ones again. A handler that raises has finished too, its update
+  is not repeated.
+
+  **Handlers with side effects (payments!) must recognize a repeated update**, by
+  `update_id` or by the payment's own id. After a crash Telegram repeats updates that
+  were handled just before it as well: everything newer than the oldest unfinished one.
 
   Updates of the **same chat are processed in order** (they land in the same
   dispatcher partition); different chats run concurrently.
+
+  A stop of the bot waits up to 20 seconds for the handlers to work off what they have,
+  so give the app at least 45 seconds to stop (`TimeoutStopSec` of systemd,
+  `stop_grace_period` of Docker Compose, which is 10 by default). What is still
+  unfinished then comes again at the next start.
+
+  Telegram gives out 100 updates at a time. If 100 more come in behind one that is
+  still in work, the bot goes on without waiting for it and logs an error: that update
+  is lost if the bot dies before its handler ends.
 
   ## Routing rules
 
@@ -39,15 +52,22 @@ defmodule Sexy.Bot.Poller do
   Callback data is client-controlled: malformed built-in routes (missing `mid`/`cmd`)
   are answered with a no-op instead of raising.
   """
-  use GenServer
+  # Longer than a poll, @finish_within and the last confirmation together.
+  use GenServer, shutdown: 40_000
 
-  alias Sexy.Bot.Api
+  alias Sexy.Bot.{Api, Updates}
   alias Sexy.Utils
 
   require Logger
 
   @poll_interval 100
   @backoff 5_000
+
+  # The most Telegram gives out at a time.
+  @batch 100
+
+  # More than one Bot API call of a handler may take (15 s).
+  @finish_within 20_000
 
   # Server
 
@@ -56,29 +76,43 @@ defmodule Sexy.Bot.Poller do
     GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
   end
 
+  # asked: the last offset Telegram has been given, everything below is confirmed.
   def init(:ok) do
+    # terminate/2 has to run when the bot is stopped.
+    Process.flag(:trap_exit, true)
     send(self(), :poll)
-    {:ok, restore_offset()}
+    {:ok, %{asked: nil, finish_within: @finish_within}}
   end
 
   # The loop is driven by send_after, not GenServer timeouts — a GenServer
   # timeout is cancelled by ANY arriving message, so a single stray message
   # (e.g. a socket message leaked by the HTTP pool) would stop polling forever.
-  def handle_info(:poll, offset) do
-    {new_offset, delay} = poll(offset)
+  def handle_info(:poll, state) do
+    {asked, delay} = poll(state.asked)
     Process.send_after(self(), :poll, delay)
-    {:noreply, new_offset}
+    {:noreply, %{state | asked: asked}}
   end
 
-  def handle_info(msg, offset) do
+  def handle_info(msg, state) do
     Logger.debug("Sexy.Bot.Poller ignored message: #{inspect(msg)}")
-    {:noreply, offset}
+    {:noreply, state}
   end
 
   # One-off extra poll; the send_after loop keeps its own schedule.
-  def handle_cast(:update, offset) do
-    {new_offset, _delay} = poll(offset)
-    {:noreply, new_offset}
+  def handle_cast(:update, state) do
+    {asked, _delay} = poll(state.asked)
+    {:noreply, %{state | asked: asked}}
+  end
+
+  # The Dispatchers are stopped after this process, so they still work: let them
+  # finish, then tell Telegram, or it would give all of that again.
+  def terminate(_reason, state) do
+    deadline = now() + state.finish_within
+    for pid <- dispatchers(), do: await_finish(pid, deadline)
+
+    offset = Updates.offset()
+    if offset not in [0, state.asked], do: Api.confirm_updates(offset)
+    Updates.rewind()
   end
 
   # Client
@@ -89,41 +123,68 @@ defmodule Sexy.Bot.Poller do
 
   # Helpers
 
-  defp poll(offset) do
-    Api.get_updates(offset)
-    |> process_messages(offset)
-  end
-
-  # Empty/error polls keep the current offset (never reset to 0), so an
-  # unconfirmed batch isn't replayed after a transport failure. Errors also
-  # back off the poll interval instead of hot-looping.
-  defp process_messages({:ok, []}, offset), do: {offset, @poll_interval}
-
-  defp process_messages({:ok, results}, _offset) do
-    # All routing (including reading update contents) runs inside Dispatcher
-    # partitions: a poison update can never crash the polling loop itself, and
-    # updates of the same chat land in the same partition — processed in order.
-    for u <- results do
-      GenServer.cast(
-        {:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat_key(u)}},
-        {:dispatch, fn -> match_update(u) end}
-      )
+  defp dispatchers do
+    # Gone if it is their crashes that end the bot.
+    if Process.whereis(Sexy.Bot.Dispatchers) do
+      for {_, pid, _, _} <- PartitionSupervisor.which_children(Sexy.Bot.Dispatchers),
+          is_pid(pid),
+          do: pid
+    else
+      []
     end
-
-    last = results |> Enum.map(fn %{update_id: id} -> id end) |> List.last()
-    {save_offset(last + 1), @poll_interval}
   end
 
-  defp process_messages({:error, error}, offset) do
-    Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
-
-    {offset, @backoff}
+  defp await_finish(pid, deadline) do
+    GenServer.call(pid, :finish, max(deadline - now(), 0))
+  catch
+    # Out of time, or dead: its updates are unfinished and stay with Telegram.
+    :exit, _ -> :unfinished
   end
 
-  defp process_messages(:error, offset) do
-    Logger.log(:error, "Sexy.Bot.Poller | getUpdates returned an unexpected format")
+  defp now, do: System.monotonic_time(:millisecond)
 
-    {offset, @backoff}
+  # Errors keep the last offset asked and back off instead of hot-looping.
+  defp poll(asked) do
+    offset = Updates.offset()
+
+    case Api.get_updates(offset) do
+      {:ok, updates} ->
+        Updates.confirmed(offset)
+        {offset, dispatch(updates, offset)}
+
+      {:error, error} ->
+        Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
+        {asked, @backoff}
+
+      :error ->
+        Logger.log(:error, "Sexy.Bot.Poller | getUpdates returned an unexpected format")
+        {asked, @backoff}
+    end
+  end
+
+  # All routing (including reading update contents) runs inside Dispatcher
+  # partitions: a poison update can never crash the polling loop itself, and
+  # updates of the same chat land in the same partition — processed in order.
+  # Returns the time until the next poll.
+  defp dispatch(updates, offset) do
+    new =
+      Enum.count(updates, fn %{update_id: id} = u ->
+        dispatcher = {:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat_key(u)}}
+        # Without one the poll has to end here: passing over this update and taking the
+        # next would confirm it.
+        pid = GenServer.whereis(dispatcher) || exit(:no_dispatcher)
+        new? = Updates.take?(id, pid)
+        if new?, do: GenServer.cast(pid, {:dispatch, id, fn -> match_update(u) end})
+        new?
+      end)
+
+    # Nothing but known ones, no room for more, and the oldest is still in work.
+    if new == 0 and length(updates) >= @batch and Updates.offset() == offset do
+      Updates.let_go(Enum.at(updates, div(@batch, 2) - 1).update_id)
+      0
+    else
+      @poll_interval
+    end
   end
 
   # Partition key: chat id where the update has one (per-chat ordering),
@@ -133,17 +194,6 @@ defmodule Sexy.Bot.Poller do
   defp chat_key(%{my_chat_member: %{chat: %{id: id}}}), do: id
   defp chat_key(%{pre_checkout_query: %{from: %{id: id}}}), do: id
   defp chat_key(%{update_id: id}), do: id
-
-  # Offset survives poller restarts (atomics ref owned by Sexy.Bot.Config),
-  # so a crash never replays the already-dispatched batch.
-  defp restore_offset, do: :atomics.get(offset_ref(), 1)
-
-  defp save_offset(offset) do
-    :atomics.put(offset_ref(), 1, offset)
-    offset
-  end
-
-  defp offset_ref, do: :persistent_term.get({Sexy.Bot, :offset_ref})
 
   defp match_update(%{message: %{successful_payment: _}} = u),
     do: apply_successful_payment(u)

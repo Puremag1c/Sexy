@@ -126,6 +126,24 @@ defmodule Sexy.Bot.Api do
     end
   end
 
+  @doc false
+  # Telegram takes the updates below `offset` for received. What it answers stays with
+  # it for the next poll.
+  def confirm_updates(offset) do
+    body = Jason.encode!(%{offset: offset, limit: 1, timeout: 0})
+
+    case HTTP.post_repeatable(api_url() <> "/getUpdates", "application/json", body, 5_000) do
+      {:ok, 200, _body} ->
+        :ok
+
+      other ->
+        Logger.warning(
+          "Sexy.Bot.Api | the last updates could not be confirmed, Telegram will give them " <>
+            "again: #{inspect(other)}"
+        )
+    end
+  end
+
   # ── Send Messages ──────────────────────────────────────────────
 
   @spec send_message(integer(), String.t()) :: tg_response()
