@@ -347,8 +347,8 @@ Sexy.TDL (Supervisor)
   |-- Sexy.TDL.Registry (ETS session storage)
   |-- AccountVisor (DynamicSupervisor)
         |-- Riser per session (one_for_all)
-              |-- Backend (port to tdlib_json_cli)
               |-- Handler (JSON -> structs -> events)
+              |-- Backend (port to tdlib_json_cli)
               |-- ...extra children from your app
 ```
 

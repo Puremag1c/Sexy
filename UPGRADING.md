@@ -1,14 +1,35 @@
 # Upgrading to 0.13.1
 
-No signatures change, and no dependencies.
+Function signatures and dependencies are unchanged.
 
-* A Bot API JSON call can now take 15 s, up from 5 (why: CHANGELOG). If you
-  wrap calls in `Task.await/2`, `Task.async_stream/3` or `GenServer.call/3`,
-  give the wrapper more than that: its default is 5 s. A call that waits out
-  a 429 takes longer still, as before.
-* `tdlib_json_cli` gets an argument, TDLib's log level. **Do:** nothing, unless
-  `:tdlib_binary` points at a wrapper script: it has to pass its arguments on
-  (`exec /path/to/tdlib_json_cli "$@"`), or TDLib logs everything.
+## JSON calls wait up to 15 s
+
+* **Before:** a Bot API JSON call gave up after 5 s.
+* **Now:** after 15 s. Telegram itself holds a call that hits a short flood
+  limit for up to 8 s and then executes it.
+* **Do:**
+  - Raise your own limits around Sexy calls: `Task.await/2`,
+    `Task.async_stream/3` and `GenServer.call/3` give up after 5 s by default.
+    Allow 15 s per call; `Sexy.Bot.send/2` makes up to two in a row (for each
+    item of a list), `Sexy.Bot.notify/3` up to three. The wait after a 429
+    comes on top. `:infinity` is safe: every call has its own deadline.
+  - If your bot takes payments: updates of one chat wait for each other, and
+    so do chats that share a dispatcher partition. A handler stuck on a call
+    that Telegram never answers now holds them up for 15 s, and a pre-checkout
+    query has to be answered within 10. A send that may wait can go to a task
+    of its own, but then it is no longer in order with the rest of the chat.
+
+## TDLib gets its log level at launch
+
+* **Before:** Sexy sent the program a `verbose 2` command once it was up.
+* **Now:** the level is the program's first argument.
+* **Do:** nothing, unless `:tdlib_binary` or `SEXY_TDLIB_PATH` points at
+  something other than `tdlib_json_cli` itself:
+  - a wrapper script has to pass its arguments on
+    (`exec /path/to/tdlib_json_cli "$@"`). Otherwise TDLib logs everything, 2FA
+    passwords and login codes included, into your app's debug log;
+  - a stand-in in your tests has to accept an argument: `/bin/cat` takes it for
+    a file name and exits.
 
 # Upgrading to 0.13.0
 

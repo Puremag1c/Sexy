@@ -190,41 +190,45 @@ defmodule Sexy.TDL.Backend do
     {log, json, record} = split_line(line)
     steps = proxy_steps(log)
     rest = String.replace_prefix(log, steps, "")
-    proxy_log = state.proxy_log <> steps
+    state = %{state | proxy_log: state.proxy_log <> steps}
 
     cond do
       json != "" ->
-        if rest != "", do: handle_tdlib_line(rest, state.name)
-
-        # An answer brings its own newline. If the line ends with the color reset
-        # of the record in front, this JSON is quoted in the record's text, or
-        # torn by the record, or parted by it from its newline (the program
-        # flushes them apart if it reads a request at that moment). They look the
-        # same, so the reset stays in. No JSON of TDLib's has a raw ESC: the
-        # Handler rejects it, aloud.
-        torn? = rest != "" and String.ends_with?(json, @color_reset)
-        handle_tdlib_line(if(torn?, do: json, else: strip_ansi(json)), state.name)
-
+        handle_answer(json, rest, state.name)
         # The newline came with the answer: a proxychains line is still open.
-        state = %{state | proxy_log: proxy_log}
         if record == "", do: state, else: handle_line(record, state)
 
       # What an answer left of the record it landed in.
       line == @color_reset ->
         state
 
-      proxy_ending?(rest) or (rest == "" and proxy_log != "") ->
-        forward_proxy_event(state.name, proxy_log <> rest)
+      proxy_ending?(rest) or (rest == "" and state.proxy_log != "") ->
+        forward_proxy_event(state.name, state.proxy_log <> rest)
         %{state | proxy_log: ""}
 
       proxy_line?(rest) ->
         forward_proxy_event(state.name, rest)
-        %{state | proxy_log: proxy_log}
+        state
 
       true ->
         handle_tdlib_line(rest, state.name)
-        %{state | proxy_log: proxy_log}
+        state
     end
+  end
+
+  defp handle_answer(json, "", name), do: json |> strip_ansi() |> handle_tdlib_line(name)
+
+  # An answer brings its own newline. If the line ends with the color reset of
+  # the record in front, this JSON is quoted in the record's text, or torn by the
+  # record, or parted by it from its newline (the program flushes them apart if
+  # it reads a request at that moment). They look the same, so the reset stays
+  # in. No JSON of TDLib's has a raw ESC: the Handler rejects it, aloud.
+  defp handle_answer(json, record_text, name) do
+    handle_tdlib_line(record_text, name)
+
+    if String.ends_with?(json, @color_reset),
+      do: handle_tdlib_line(json, name),
+      else: handle_answer(json, "", name)
   end
 
   # Splits a raw line into {log text, JSON, log record behind the JSON}, each may
