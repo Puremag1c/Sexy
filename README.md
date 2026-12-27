@@ -184,7 +184,7 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 |-------|------|---------|-------------|
 | `chat_id` | integer | `nil` | Telegram chat id (**required**) |
 | `text` | string | `""` | Message text or caption (HTML supported) |
-| `media` | string/nil | `nil` | Content type selector (see table below) |
+| `media` | `{type, file_id or link}`/string/nil | `nil` | What to send (see table below) |
 | `kb` | map | `%{inline_keyboard: []}` | Telegram reply markup |
 | `entity` | list | `[]` | Telegram entities (bold, links, etc.). When non-empty, `parse_mode` is omitted |
 | `update_data` | map | `%{}` | App-specific data passed to `Session.on_message_sent/4` |
@@ -205,11 +205,10 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 | `upload_type: :document` | document upload | `sendDocument` (multipart) |
 | `media: nil` | text message | `sendMessage` |
 | `media: "file"` (legacy) | document upload | `sendDocument` (multipart) |
-| `media` starts with `"A"` | photo by file_id | `sendPhoto` |
-| `media` starts with `"B"` | video by file_id | `sendVideo` |
-| `media` starts with `"C"` | animation by file_id | `sendAnimation` |
+| `media: {type, file_id or link}` | that type | `sendPhoto`, `sendVoice`, ... |
+| `media: file_id` | by its first letters | `sendPhoto`, `sendVoice`, ... |
 
-Telegram file_ids have predictable prefixes by type — Sexy uses this for auto-detection.
+`type` is `:photo`, `:video`, `:animation`, `:document`, `:audio`, `:voice`, `:video_note` or `:sticker`. A bare file_id is told by its first letters; Telegram doesn't promise them, so name the type where you know it. A link always needs the type.
 
 **Examples:**
 
@@ -218,7 +217,11 @@ Telegram file_ids have predictable prefixes by type — Sexy uses this for auto-
 %{chat_id: id, text: "Pick:", kb: %{inline_keyboard: [[%{text: "Go", callback_data: "/go"}]]}}
 
 # Photo by file_id
-%{chat_id: id, text: "Nice photo", media: "AgACAgIAAxk..."}
+%{chat_id: id, text: "Nice photo", media: {:photo, "AgACAgIAAxk..."}}
+
+# Voice message by file_id, photo by link
+%{chat_id: id, media: {:voice, "AwACAgIAAxk..."}}
+%{chat_id: id, media: {:photo, "https://example.com/cat.jpg"}}
 
 # Upload from binary or from disk
 %{chat_id: id, text: "Your report", upload_type: :document, file: csv_binary, filename: "report.csv"}

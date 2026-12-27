@@ -300,7 +300,7 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 |---|---|---|---|
 | `chat_id` | integer | `nil` | Telegram chat id (required) |
 | `text` | string | `""` | Message text or caption. HTML is supported by default |
-| `media` | string \| nil | `nil` | Media file_id or `"file"` for uploads. `nil` = text only |
+| `media` | `{type, file_id or link}` \| string \| nil | `nil` | What to send. `nil` = text only |
 | `kb` | map | `%{inline_keyboard: []}` | Reply markup (inline keyboard) |
 | `update_data` | map | `%{}` | App data passed to `Session.on_message_sent/4` |
 | `file` | binary \| nil | `nil` | File content for document uploads |
@@ -314,14 +314,14 @@ The `media` field controls which Telegram API method is called:
 # Text message (media: nil — default)
 %{chat_id: id, text: "<b>Bold</b> text with HTML"}
 
-# Photo by file_id (starts with "A")
-%{chat_id: id, text: "Caption", media: "AgACAgIAAxk..."}
+# By file_id or by link: {type, it}. Types: :photo, :video, :animation, :document,
+# :audio, :voice, :video_note, :sticker
+%{chat_id: id, text: "Caption", media: {:photo, "AgACAgIAAxk..."}}
+%{chat_id: id, text: "Listen", media: {:voice, "AwACAgIAAxk..."}}
+%{chat_id: id, media: {:animation, "https://example.com/cat.gif"}}
 
-# Video by file_id (starts with "B")
+# A bare file_id works too: its type is told by its first letters
 %{chat_id: id, text: "Watch this", media: "BAACAgIAAxk..."}
-
-# Animation / GIF (starts with "C")
-%{chat_id: id, media: "CgACAgIAAxk..."}
 
 # Document — upload binary with filename
 %{chat_id: id, text: "Your export", upload_type: :document, file: File.read!("data.csv"), filename: "data.csv"}

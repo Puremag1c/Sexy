@@ -317,6 +317,44 @@ defmodule Sexy.Bot.SenderTest do
       assert %{"photo" => "AgACPhotoId", "has_spoiler" => true} = Jason.decode!(body)
     end
 
+    for {media, method, field} <- [
+          {{:voice, "AwACVoice"}, "/sendVoice", "voice"},
+          {{:video_note, "DQACNote"}, "/sendVideoNote", "video_note"},
+          {{:document, "https://example.com/a.pdf"}, "/sendDocument", "document"},
+          {"BQACDocument", "/sendDocument", "document"},
+          {"CAACSticker", "/sendSticker", "sticker"}
+        ] do
+      test "media #{inspect(media)} goes to #{method}", %{bypass: bypass} do
+        capture_body(bypass, unquote(method))
+        object = %Object{chat_id: 123, media: unquote(media)}
+        assert %{"ok" => true} = Sender.deliver(object, update_mid: false)
+
+        assert_received {:body, body}
+        id = with {_, id} <- unquote(media), do: id
+        assert %{unquote(field) => ^id} = Jason.decode!(body)
+      end
+    end
+
+    # No request: Bypass fails the test on one it doesn't expect.
+    test "media of an unknown kind is refused before the request" do
+      object = %Object{chat_id: 123, text: "hi", media: "https://example.com/x.jpg"}
+      assert %{"ok" => false, "description" => description} = Sender.deliver(object)
+      assert description =~ "{:photo, "
+    end
+
+    test "text that Telegram would drop is refused before the request" do
+      for type <- [:sticker, :video_note] do
+        object = %Object{chat_id: 123, text: "hi", media: {type, "x"}}
+        assert %{"ok" => false, "description" => description} = Sender.deliver(object)
+        assert description =~ "no caption"
+      end
+    end
+
+    test "an upload without a file says so" do
+      object = %Object{chat_id: 123, upload_type: :photo, media: "AgACPhotoId"}
+      assert_raise ArgumentError, ~r/file/, fn -> Sender.deliver(object) end
+    end
+
     test "multipart upload carries params and entities", %{bypass: bypass} do
       capture_body(bypass, "/sendPhoto")
 

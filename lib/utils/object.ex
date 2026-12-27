@@ -17,7 +17,7 @@ defmodule Sexy.Utils.Object do
   |---|---|---|
   | `chat_id` | integer | Telegram chat id (required) |
   | `text` | string | Message text or caption (HTML supported) |
-  | `media` | string/nil | Media file_id or `"file"` for documents. `nil` = text-only |
+  | `media` | `{type, file_id or link}`/string/nil | What to send, see below. `nil` = text-only |
   | `kb` | map | Reply markup (`%{inline_keyboard: [[...]]}`) |
   | `entity` | list | Telegram message entities (bold, links, etc.) |
   | `update_data` | map | App-specific data passed to `Session.on_message_sent/4` |
@@ -58,20 +58,36 @@ defmodule Sexy.Utils.Object do
   | `upload_type: :document` | file | `sendDocument` (multipart) |
   | `media: nil` | txt | `sendMessage` |
   | `media: "file"` (legacy) | file | `sendDocument` (multipart) |
-  | `media` starts with `"A"` | photo | `sendPhoto` (by file_id) |
-  | `media` starts with `"B"` | video | `sendVideo` (by file_id) |
-  | `media` starts with `"C"` | animation | `sendAnimation` (by file_id) |
+  | `media: {type, file_id or link}` | that type | `sendPhoto`, `sendVoice`, ... |
+  | `media: file_id` | by its first letters | `sendPhoto`, `sendVoice`, ... |
 
-  Telegram file_ids have a predictable prefix based on file type, which Sexy uses
-  for automatic detection. For uploading a local file or binary, set `upload_type`.
+  `type` is `:photo`, `:video`, `:animation`, `:document`, `:audio`, `:voice`,
+  `:video_note` or `:sticker`:
+
+      %{chat_id: 123, text: "Listen", media: {:voice, file_id}}
+      %{chat_id: 123, media: {:photo, "https://example.com/cat.jpg"}}
+
+  A bare file_id is told by its first letters (`"Ag"` photo, `"BA"` video, `"Cg"`
+  animation, `"BQ"` document, `"Aw"` voice, `"CQ"` audio, `"CA"` sticker, `"DQ"` video
+  note). Telegram doesn't promise them, so name the type where you know it. A link has
+  no such letters and needs the type.
+
+  Stickers and video notes have no caption: with a `text` they are not sent.
+
+  For uploading a local file or binary, set `upload_type` and `file`.
   """
+
+  @media_types ~w(photo video animation document audio voice video_note sticker)a
+
+  @type media_type ::
+          :photo | :video | :animation | :document | :audio | :voice | :video_note | :sticker
 
   @type upload_type :: :photo | :video | :animation | :document | nil
 
   @type t :: %__MODULE__{
           chat_id: integer() | nil,
           text: String.t(),
-          media: String.t() | nil,
+          media: {media_type(), String.t()} | String.t() | nil,
           kb: map(),
           entity: list(),
           update_data: map(),
@@ -115,7 +131,8 @@ defmodule Sexy.Utils.Object do
   Detect the content type of an Object.
 
   `upload_type` (if set) wins over `media`. Returns one of:
-  `"txt"`, `"file"`, `"photo"`, `"video"`, `"animation"`,
+  `"txt"`, `"file"` (a document upload), `"photo"`, `"video"`, `"animation"`,
+  `"document"`, `"audio"`, `"voice"`, `"video_note"`, `"sticker"`,
   `"photo_upload"`, `"video_upload"`, `"animation_upload"`, `"unknown"`.
   """
   @spec detect_object_type(t()) :: object_type()
@@ -132,14 +149,17 @@ defmodule Sexy.Utils.Object do
   defp detect_media(nil), do: "txt"
   defp detect_media("file"), do: "file"
 
-  defp detect_media(media) when is_binary(media) do
-    case String.first(media) do
-      "A" -> "photo"
-      "B" -> "video"
-      "C" -> "animation"
-      _ -> "unknown"
-    end
-  end
+  defp detect_media({type, media}) when type in @media_types and is_binary(media),
+    do: to_string(type)
 
+  # A file_id is base64 that begins with the number of the file's type.
+  defp detect_media("Aw" <> _), do: "voice"
+  defp detect_media("BQ" <> _), do: "document"
+  defp detect_media("CA" <> _), do: "sticker"
+  defp detect_media("CQ" <> _), do: "audio"
+  defp detect_media("DQ" <> _), do: "video_note"
+  defp detect_media("A" <> _), do: "photo"
+  defp detect_media("B" <> _), do: "video"
+  defp detect_media("C" <> _), do: "animation"
   defp detect_media(_), do: "unknown"
 end
