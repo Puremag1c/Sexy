@@ -31,8 +31,8 @@ Function signatures and dependencies are unchanged.
   - Does a worker from `children:` make itself the receiver in its `init/1`
     (`Sexy.TDL.Registry.update(session, app_pid: self())`)? Then don't count on
     TDLib's first `updateAuthorizationState`. It comes sooner than it used to,
-    often before the worker has taken over. Ask for it afterwards with
-    `Sexy.TDL.Method.GetAuthorizationState`.
+    often before the worker has taken over. Ask for it afterwards:
+    `Sexy.TDL.transmit(session, %Sexy.TDL.Method.GetAuthorizationState{})`.
   - Does `:tdlib_binary` or `SEXY_TDLIB_PATH` point at a wrapper script? It has
     to pass its arguments on (`exec /path/to/tdlib_json_cli "$@"`). Otherwise
     TDLib logs everything, 2FA passwords and login codes included, into your
