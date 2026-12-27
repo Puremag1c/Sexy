@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.13.2
+
+Closes a hole: somebody else's text in TDLib's log could pass for an event of your account. The log is off now, turning it on is up to your app, and errors in it no longer reach your app.
+See [UPGRADING.md](UPGRADING.md).
+
+### Changed
+
+- TDLib starts with its log off. Your app turns it on if it needs it, and says which file it goes to: see "TDLib's log" in the TDLib Reference. `verbose 0` is passed on again.
+- **Breaking:** errors in TDLib's log no longer reach your app. Sexy sent them as `%Sexy.TDL.Object.Error{}` without an `@extra`, next to the real answers. Since 0.10.2 their `message` ran on to the end of the log line (`CHAT_WRITE_FORBIDDEN]`), so an app that compares the text exactly never recognized them. UPGRADING.md says where TDLib delivers the same errors.
+
+### Fixed
+
+- TDLib prints other people's texts into its log as they came, newlines included, and the log used the same pipe as TDLib's answers. A line of such a text could reach your app as an event that never happened: a closed session, an account error, a failed proxy.
+- With the log out of the pipe, it no longer destroys answers either, the "Known limit" of 0.13.1. A proxychains line landing inside a long answer still can.
+
+### Internal
+
+- `mix test --only tdlib` writes such texts into the log of the pinned TDLib, at several levels, and checks that nothing reaches the app.
+
 ## 0.13.1
 
 Answers that TDLib and the Bot API had given, and Sexy lost on the way to your app.

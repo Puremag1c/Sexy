@@ -2,9 +2,9 @@ defmodule Sexy.TDL.Backend do
   @moduledoc """
   GenServer managing the Erlang Port to the `tdlib_json_cli` binary.
 
-  Handles line-buffering of port output, ANSI stripping, and error parsing.
-  Forwards complete JSON lines to `Sexy.TDL.Handler` and system/proxy events
-  to the app process.
+  Handles line-buffering of port output and tells TDLib's answers from the
+  proxychains log. Forwards complete JSON lines to `Sexy.TDL.Handler` and
+  system/proxy events to the app process.
 
   Started automatically by `Sexy.TDL.Riser` — not called directly.
 
@@ -32,12 +32,14 @@ defmodule Sexy.TDL.Backend do
   # completely invisible and the session silently zombies.
   @port_opts [:binary, {:line, 512}, :exit_status, :stderr_to_stdout]
 
-  # TDLib's log level, 2 = warnings: errors have to stay on, bans and freezes
-  # are read from them. Given at launch, not as a `verbose 2` command later on:
-  # until the command arrives TDLib logs everything into the pipe its first
-  # answers share, and the command's acknowledgement, printed by a second
-  # thread, can tear the answer next to it.
-  @log_level "2"
+  # TDLib's log level at launch, 0 = off. The log quotes strangers' texts as they
+  # came, newlines included: in the pipe that TDLib's answers use, a line of such a
+  # text would pass for an answer, "session closed" for one.
+  @log_level "0"
+
+  # The app may turn the level up. Until it names a file as well, the log goes
+  # nowhere: TDLib's own default is the pipe. The Handler takes the answer.
+  @log_nowhere ~s({"@type":"setLogStream","log_stream":{"@type":"logStreamEmpty"},"@extra":"sexy_log"}\n)
 
   # How TDLib ends a log record, right before the newline.
   @color_reset "\e[0m"
@@ -53,6 +55,7 @@ defmodule Sexy.TDL.Backend do
       true ->
         case open_port(name, proxy) do
           {:ok, port} ->
+            Port.command(port, @log_nowhere)
             {:os_pid, shell_pid} = Port.info(port, :os_pid)
             Registry.update(name, shell_pid: shell_pid, tdlib_pid: tdlib_pid(shell_pid))
             {:ok, %__MODULE__{name: name, buffer: "", port: port}}
@@ -69,16 +72,6 @@ defmodule Sexy.TDL.Backend do
 
   def handle_call({:transmit, _msg}, _from, %{port: nil} = state) do
     {:reply, {:error, :no_port}, state}
-  end
-
-  # At level 0 TDLib logs no errors, and the bans and freezes read from its log
-  # would stop coming without a sign.
-  def handle_call({:transmit, "verbose 0"}, _from, state) do
-    Logger.warning(
-      "#{state.name}: `verbose 0` ignored: bans and freezes are read from TDLib's error log"
-    )
-
-    {:reply, :ok, state}
   end
 
   def handle_call({:transmit, msg}, _from, state) do
@@ -184,9 +177,10 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  # The port's single pipe has up to three writers: TDLib's answers, TDLib's log
-  # and the proxychains log. Both logs print a line in pieces, so an answer
-  # printed meanwhile ends up inside it:
+  # The port's single pipe has two writers, TDLib's answers and the proxychains
+  # log, and a third one, TDLib's log, if the app sends it here (logStreamDefault).
+  # Both logs print a line in pieces, so an answer printed meanwhile ends up
+  # inside it:
   #
   #   * proxychains prints a connection in steps ("[proxychains] Strict chain
   #     ...  <proxy> ", " ...  <target> ", " ...  OK\n") and waits for the
@@ -195,7 +189,7 @@ defmodule Sexy.TDL.Backend do
   #   * TDLib prints a log record as color, text, color reset, newline. Cut the
   #     answer and the record apart, whichever comes first.
   #
-  # The rest is a line in its own right, whether JSON or a TDLib error.
+  # The rest is a line in its own right, whether JSON or a record of TDLib's log.
   defp handle_line(line, state) do
     {log, json, record} = split_line(line)
     steps = proxy_steps(log)
@@ -276,7 +270,6 @@ defmodule Sexy.TDL.Backend do
 
   defp handle_tdlib_line(text, name) do
     handler_pid = Registry.get(name, :handler_pid)
-    error = parse_tdlib_error(text)
 
     cond do
       json_line?(text) and handler_pid ->
@@ -284,15 +277,6 @@ defmodule Sexy.TDL.Backend do
 
       json_line?(text) ->
         Logger.warning("#{name}: incoming message but no handler registered")
-
-      internal_noise?(text, error) ->
-        Logger.debug("#{name}: TDLib internal: #{text}")
-
-      error != :no_error and handler_pid ->
-        # Real API/auth errors (ACCOUNT_FROZEN, FROZEN_METHOD_INVALID, method
-        # FLOOD_WAIT…): deliver to the pipeline. The consumer logs and decides.
-        send(handler_pid, {:backend, Jason.encode!(error)})
-        Logger.debug("#{name}: TDLib error forwarded: code=#{error.code} reason=#{error.message}")
 
       true ->
         Logger.debug("#{name}: TDLib: #{text}")
@@ -315,36 +299,4 @@ defmodule Sexy.TDL.Backend do
   defp strip_ansi(text), do: Regex.replace(~r/\e\[[0-9;]*m/, text, "")
 
   defp json_line?(text), do: text |> String.trim_leading() |> String.starts_with?("{")
-
-  # tdlib retries these itself (ping timeout code 0, FLOOD_WAIT on
-  # Connect::TCP → DcId) — the app can't act on them, so never forward or
-  # warn. Surfacing them as errors floods the log and the pipeline when
-  # the direct-connection IP is throttled by Telegram. critical_error?
-  # is the escape hatch: a freeze/ban is delivered even if it somehow
-  # rides a line with transport framing.
-  defp internal_noise?(text, error),
-    do: (match?(%{code: 0}, error) or connection_noise?(text)) and not critical_error?(text)
-
-  # tdlib's connection/transport layer logs its own retries as "errors" (e.g.
-  # FLOOD_WAIT on Connect::TCP → DcId). They carry transport framing that real
-  # API/auth errors never do, so match on it to keep the noise out of the app.
-  defp connection_noise?(text),
-    do: String.contains?(text, "Connect::") or String.contains?(text, "DcId{")
-
-  # Account-state errors the consumer pipeline must always act on (freeze/ban):
-  # never suppressed as noise, even if the line also carries transport framing.
-  defp critical_error?(text),
-    do: String.contains?(text, ["FROZEN", "BANNED", "DEACTIVATED"])
-
-  defp parse_tdlib_error(text) do
-    # message is the rest of the line, not just [A-Z0-9_] — otherwise
-    # "Error: 0: Ping timeout expired" truncates to "P".
-    case Regex.run(~r/Error\s*:\s*(\d+)\s*:\s*(.+)/, text) do
-      [_, code, reason] ->
-        %{"@type": "error", code: String.to_integer(code), message: String.trim(reason)}
-
-      _ ->
-        :no_error
-    end
-  end
 end

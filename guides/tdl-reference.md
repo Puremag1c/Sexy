@@ -19,8 +19,7 @@ Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
 `Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
 session fails, it does not fall back to auto-download. Sexy starts the binary
-with one argument, TDLib's log level; a wrapper script has to pass it on, or
-TDLib logs everything, passwords included.
+with one argument, TDLib's log level (0, off); a wrapper script has to pass it on.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -119,6 +118,10 @@ A deserialized TDLib object — a `Sexy.TDL.Object.*` struct, with nested `@type
 recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Message{}}`).
 Unknown `@type`s that have no matching struct are logged and dropped.
 
+A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: text}`,
+which carries the request's `@extra`. A message that could not be sent comes later, as
+`UpdateMessageSendFailed`; a frozen account as `UpdateFreezeState`.
+
 ### `{:proxy_event, text}`
 
 Output from `proxychains4` when the session was opened with `:proxy`, one event per
@@ -136,7 +139,7 @@ Lifecycle signals from the backend:
 
 | `type` | `details` | Meaning |
 |---|---|---|
-| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. |
+| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. If TDLib gave up by itself, only [its log](#tdlib-s-log) says why. |
 
 A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 `{:error, {:shutdown, {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, reason}}}}`.
@@ -151,6 +154,44 @@ isn't running.
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})
 Sexy.TDL.transmit("my_account", %{"@type" => "getMe"})
 ```
+
+## TDLib's log
+
+Off by default. To turn it on, name a file and a level when
+`AuthorizationStateWaitTdlibParameters` arrives, before you send the parameters:
+
+```elixir
+Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogStream{
+  log_stream: %Sexy.TDL.Object.LogStreamFile{
+    path: "/var/log/my_app/my_account.log",
+    max_file_size: 1_000_000,
+    redirect_stderr: false
+  }
+})
+
+Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogVerbosityLevel{new_verbosity_level: 2})
+```
+
+- The level alone does nothing: until a file is named, the log goes nowhere.
+- Don't use `LogStreamDefault`. That is the pipe TDLib's answers come through, and
+  TDLib prints other people's texts into its log as they came: a line of such a
+  text could arrive as an event that never happened.
+- `redirect_stderr: true` takes the `{:proxy_event, text}` messages away.
+- If TDLib can't open the file, it answers with an error. If it can't write to it
+  later, a full disk for example, it exits. At `max_file_size` it renames the file
+  to `*.old` and starts a new one.
+
+Level 2 (warnings) also says why Telegram ended a session: by itself a ban looks like a
+logout. When `AuthorizationStateLoggingOut` arrives, look for the last line like this one,
+with a tab behind the header:
+
+```
+[ 2][t 4][1798368148.426009178][AuthManager.cpp:1445][#1][!AuthManager]	Lost authorization because of USER_DEACTIVATED_BAN
+```
+
+Take it only if the line starts with such a header and its time (Unix seconds) is less than
+a minute old. An older one is from an earlier login, or somebody's text: a header can be
+forged, but nobody can time it to a logout.
 
 ## Proxy
 

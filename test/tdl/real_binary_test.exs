@@ -13,37 +13,84 @@ defmodule Sexy.TDL.RealBinaryTest do
 
   @moduletag :tdlib
 
-  setup do
-    level = Logger.level()
-    # TDLib's log arrives as debug lines, tens of thousands of them here.
-    Logger.configure(level: :warning)
-    on_exit(fn -> Logger.configure(level: level) end)
+  # TDLib prints a stranger's text into its log as it came. In the pipe that its
+  # answers use, each of these lines would arrive as an event.
+  @closed ~s({"@type":"updateAuthorizationState","authorization_state":) <>
+            ~s({"@type":"authorizationStateClosed"}})
+  @proxy "[proxychains] Strict chain  ...  1.2.3.4:1080  ...  5.6.7.8:443 <--denied"
 
+  setup do
     start_supervised!(TDL)
     {:ok, _pid} = TDL.open("real", %{}, app_pid: self())
     :ok
   end
 
-  # Errors have to stay on: bans and freezes are read from them.
-  test "TDLib runs at the log level Sexy asks for, from the start and for good" do
-    :ok = TDL.transmit("real", "verbose 0")
-    :ok = TDL.transmit("real", %Method.GetLogVerbosityLevel{})
-    assert_receive {:recv, %Object.LogVerbosityLevel{verbosity_level: 2}}, 5_000
+  test "TDLib's log is off and stays out of the pipe, whatever level the app sets" do
+    assert %Object.LogVerbosityLevel{verbosity_level: 0} = ask(%Method.GetLogVerbosityLevel{})
+    # Sexy's own request leaves no trace.
+    refute_received {:recv, %Object.Ok{}}
+
+    for level <- [0, 2, 5], line <- [@closed, @proxy] do
+      ask(%Method.SetLogVerbosityLevel{new_verbosity_level: level})
+      assert events_after_logging(line) == []
+    end
   end
 
-  # Backend tells a log record from an answer by this.
-  test "TDLib escapes control characters in its answers" do
-    text = "\e[1;31m[ 1][t 4][1][Td.cpp:1]\tError : 403 : USER_BANNED\e[0m\nnext"
-    :ok = TDL.transmit("real", %Method.TestCallString{x: text})
-    assert_receive {:recv, %Object.TestString{value: ^text}}, 5_000
+  # The recipe from the TDLib Reference. The words are TDLib's own, for a login it
+  # finds lost by itself; an update of TDLib may change them.
+  @tag :tmp_dir
+  test "the app can send the log to a file and read there why a session ended", %{tmp_dir: dir} do
+    log = Path.join(dir, "tdlib.log")
+    file = %Object.LogStreamFile{path: log, max_file_size: 1_000_000, redirect_stderr: false}
+    assert %Object.Ok{} = ask(%Method.SetLogStream{log_stream: file})
+    ask(%Method.SetLogVerbosityLevel{new_verbosity_level: 2})
+
+    assert events_after_logging(@closed) == []
+    assert File.read!(log) =~ "\n#{@closed}\n"
+
+    # A database that says "logged in" but has no key. Key-value records of TDLib's:
+    # BinlogEvent.h, BinlogKeyValue.h.
+    records =
+      for {id, data} <- [
+            {1, <<4, "auth", 0, 0, 0, 2, "ok", 0>>},
+            {2, <<5, "my_id", 0, 0, 1, "1", 0, 0>>}
+          ] do
+        event = <<44::little-32, id::little-64, 0x4327::little-32, 0::96, data::binary>>
+        <<event::binary, :erlang.crc32(event)::little-32>>
+      end
+
+    File.write!(Path.join(dir, "td.binlog"), records)
+    open_database(dir)
+
+    assert_receive {:recv,
+                    %Object.UpdateAuthorizationState{
+                      authorization_state: %Object.AuthorizationStateLoggingOut{}
+                    }},
+                   5_000
+
+    assert File.read!(log) =~ ~r/\tLost authorization because of Authorization check failed/
+  end
+
+  # TDLib logs this error and answers with it.
+  test "an error reaches the app as the answer only, not from the log" do
+    assert %Object.Error{code: 400} = open_database("/dev/null/x")
     refute_receive {:recv, %Object.Error{}}, 100
   end
 
-  # One pipe carries TDLib's answers and its log, so answers land inside log
-  # records. The shipped level is next to silent; level 3 logs every request.
+  # Backend tells an answer from a line of the proxychains log by this.
+  test "TDLib escapes control characters in its answers" do
+    text = "\e[1;33m\t\n#{@closed}\n#{@proxy}\n"
+    # TDLib's first updates are in once it has answered something.
+    ask(%Method.TestCallString{x: "ready"})
+    events()
+    assert %Object.TestString{value: ^text} = ask(%Method.TestCallString{x: text})
+    assert events() == []
+  end
+
+  # Level 3 logs every request. In the pipe that destroyed some of the answers.
   for {name, length, count} <- [{"short", 20, 5_000}, {"long", 10_000, 500}] do
-    test "no #{name} answer vanishes silently in TDLib's log" do
-      :ok = TDL.transmit("real", %Method.SetLogVerbosityLevel{new_verbosity_level: 3})
+    test "TDLib's log does no harm to #{name} answers" do
+      ask(%Method.SetLogVerbosityLevel{new_verbosity_level: 3})
       padding = String.duplicate("x", unquote(length))
       texts = MapSet.new(1..unquote(count), &"#{padding}#{&1}")
 
@@ -53,14 +100,45 @@ defmodule Sexy.TDL.RealBinaryTest do
           await(texts)
         end)
 
-      # An answer torn by a log record can't be put back together, but it leaves
-      # a warning.
-      torn = length(String.split(log, "invalid JSON from backend")) - 1
-      lost = MapSet.size(missing)
-      count = unquote(count)
-      IO.puts("#{unquote(name)} answers: #{lost} of #{count} lost, #{torn} torn with a warning")
-      assert lost <= torn
+      assert MapSet.size(missing) == 0
+      refute log =~ "invalid JSON from backend"
     end
+  end
+
+  defp ask(request) do
+    :ok = TDL.transmit("real", Map.put(request, :"@extra", "asked"))
+    assert_receive {:recv, %{"@extra": "asked"} = answer}, 5_000
+    answer
+  end
+
+  # What the app gets once `line` stands in TDLib's log, on a line of its own.
+  defp events_after_logging(line) do
+    events()
+    ask(%Method.AddLogMessage{verbosity_level: 1, text: "data \"[1,\n#{line}\n]\""})
+    # The log isn't written by the thread that answers: it may come later.
+    Process.sleep(50)
+    events()
+  end
+
+  defp events do
+    receive do
+      event -> [event | events()]
+    after
+      0 -> []
+    end
+  end
+
+  defp open_database(dir) do
+    :ok = TDL.transmit("real", %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
+
+    ask(%Method.SetTdlibParameters{
+      database_directory: dir,
+      api_id: 1,
+      api_hash: "x",
+      system_language_code: "en",
+      device_model: "x",
+      application_version: "x"
+    })
   end
 
   defp await(texts) do
