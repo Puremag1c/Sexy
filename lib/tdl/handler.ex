@@ -16,7 +16,7 @@ defmodule Sexy.TDL.Handler do
   """
   use GenServer
 
-  alias Sexy.TDL.Registry
+  alias Sexy.TDL.{Backend, Registry}
 
   require Logger
 
@@ -63,7 +63,35 @@ defmodule Sexy.TDL.Handler do
     Logger.debug("#{session}: CLI event #{event}")
   end
 
-  defp handle_object(json, session) do
+  # The answers to Backend's requests that move TDLib's log to a file.
+  defp handle_object(%{"@extra" => "sexy_log"} = json, session) do
+    if json["@type"] == "error" do
+      Logger.warning(
+        "#{session}: TDLib's log is off, a ban will look like a logout: #{json["message"]}"
+      )
+    end
+  end
+
+  # TDLib closes a session that Telegram ended, by a ban for one, like an ordinary
+  # logout. The app gets the reason first.
+  defp handle_object(
+         %{
+           "@type" => "updateAuthorizationState",
+           "authorization_state" => %{"@type" => "authorizationStateLoggingOut"}
+         } = json,
+         session
+       ) do
+    if reason = Backend.logout_reason(session) do
+      Logger.warning("#{session}: Telegram ended the session: #{reason}")
+      forward_object(%{"@type" => "error", "code" => 401, "message" => reason}, session)
+    end
+
+    forward_object(json, session)
+  end
+
+  defp handle_object(json, session), do: forward_object(json, session)
+
+  defp forward_object(json, session) do
     type = Map.get(json, "@type")
 
     try do
