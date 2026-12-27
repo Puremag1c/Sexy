@@ -183,21 +183,31 @@ defmodule Sexy.TDL.Backend do
   #     network in between. Cut the steps off and hold them until their own
   #     ending.
   #   * TDLib prints a log record as color, text, color reset, newline. Cut the
-  #     answer off the record.
+  #     answer and the record apart, whichever comes first.
   #
   # The rest is a line in its own right, whether JSON or a TDLib error.
   defp handle_line(line, state) do
-    {log, json} = split_json(line)
+    {log, json, record} = split_line(line)
     steps = proxy_steps(log)
     rest = String.replace_prefix(log, steps, "")
     proxy_log = state.proxy_log <> steps
 
     cond do
       json != "" ->
-        # The newline came with the answer: a proxychains line is still open.
         if rest != "", do: handle_tdlib_line(rest, state.name)
-        handle_tdlib_line(json, state.name)
-        %{state | proxy_log: proxy_log}
+
+        # An answer brings its own newline. If the line ends with the color reset
+        # of the record in front, this JSON is quoted in the record's text, or
+        # torn by the record, or parted by it from its newline (the program
+        # flushes them apart if it reads a request at that moment). They look the
+        # same, so the reset stays in. No JSON of TDLib's has a raw ESC: the
+        # Handler rejects it, aloud.
+        torn? = rest != "" and String.ends_with?(json, @color_reset)
+        handle_tdlib_line(if(torn?, do: json, else: strip_ansi(json)), state.name)
+
+        # The newline came with the answer: a proxychains line is still open.
+        state = %{state | proxy_log: proxy_log}
+        if record == "", do: state, else: handle_line(record, state)
 
       # What an answer left of the record it landed in.
       line == @color_reset ->
@@ -217,28 +227,24 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  # Splits a raw line into {log text, JSON}, either may be empty.
-  defp split_json("{" <> _ = line), do: {"", strip_ansi(line)}
-
-  defp split_json(line) do
-    case :binary.match(line, [~s({"@type":), ~s({"@cli":)]) do
+  # Splits a raw line into {log text, JSON, log record behind the JSON}, each may
+  # be empty.
+  defp split_line(line) do
+    case json_start(line) do
       {start, _} ->
         <<log::binary-size(start), json::binary>> = line
-
-        # An answer brings its own newline. A line that ends with the color
-        # reset was ended by the log record instead, so this JSON is quoted in
-        # the record's text, or torn by the record, or parted by it from its
-        # newline (the program flushes them apart if it reads a request at that
-        # moment). They look the same. TDLib escapes ESC in JSON, so with the
-        # reset left in the Handler rejects it, aloud.
-        if String.ends_with?(json, @color_reset),
-          do: {strip_ansi(log), json},
-          else: {strip_ansi(log), strip_ansi(json)}
+        # A record starts with "[ 1][t 4][time][file:line]" and a tab. The tab is
+        # raw, while in JSON TDLib escapes it, so a message can't fake a record.
+        [json | record] = String.split(json, ~r/(?=\[ \d\]\[t[^\t"]*\t)/, parts: 2)
+        {strip_ansi(log), json, Enum.join(record)}
 
       :nomatch ->
-        {strip_ansi(line), ""}
+        {strip_ansi(line), "", ""}
     end
   end
+
+  defp json_start("{" <> _), do: {0, 1}
+  defp json_start(line), do: :binary.match(line, [~s({"@type":), ~s({"@cli":)])
 
   # Formats are proxychains-ng's (core.c, same in 4.11-4.17). A step always
   # carries host:port and a trailing space, an ending never does.

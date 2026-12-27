@@ -104,7 +104,9 @@ defmodule Sexy.TDLTest do
 
   # Nothing repeats TDLib's first update, and an app logs in on it.
   test "the program's first line reaches the app, after a restart too" do
-    assert {:ok, _pid} = TDL.open("t14", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t14", %{}, app_pid: self())
+    # Listed last started first. A slow start would hide the wrong order.
+    assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] = Supervisor.which_children(pid)
     assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
 
     send(Registry.get("t14", :backend_pid), {:fake_port, {:exit_status, 137}})

@@ -216,15 +216,48 @@ defmodule Sexy.TDL.BackendTest do
 
     # An answer can take two writes, with a record in between: a long one always,
     # a short one (the answer, then its newline) if a request is read just then.
-    test "an answer torn by a log record is never lost silently", %{state: state} do
+    test "a log record that tears an answer arrives, the answer isn't lost silently",
+         %{state: state} do
       answer = ~s({"@type":"testString","value":"long"})
 
       for {head, tail} <- [String.split_at(answer, 30), {answer, ""}],
           pipe <- orders([@ban, [head, tail <> "\n"]]) do
         feed_pipe(state, pipe)
+        arrived = arrived()
+        assert Enum.any?(arrived, &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
         # :invalid is what the Handler logs a warning about.
-        assert Enum.any?(arrived(), &(&1 in [answer, :invalid])), inspect(pipe)
+        assert Enum.any?(arrived, &(&1 in [answer, :invalid])), inspect(pipe)
       end
+    end
+
+    test "an answer whose newline comes late arrives", %{state: state} do
+      for pipe <- orders([@ban, [@answer, "\n"]]),
+          # Between the text and the reset it looks like a quote, see below.
+          "\e[0m" != Enum.at(pipe, Enum.find_index(pipe, &(&1 == @answer)) + 1) do
+        feed_pipe(state, pipe)
+        assert @answer in arrived(), inspect(pipe)
+      end
+    end
+
+    test "a ban arrives even if a long answer is torn twice", %{state: state} do
+      warning = ["\e[1;33m", "[ 2][t 4][ts][Td.cpp:1]\ttext", "\e[0m", "\n"]
+      answer = [~s({"@type":"chats","chats":[), ~s({"@type":"chat"},{"@ty), ~s(pe":"chat"}]}\n)]
+
+      for pipe <- orders([warning ++ @ban, answer]) do
+        feed_pipe(state, pipe)
+        assert Enum.any?(arrived(), &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+      end
+    end
+
+    # TDLib escapes control characters in JSON, the tab of a record's header too.
+    test "a message that looks like a log record is left alone", %{state: state} do
+      json =
+        ~S({"@type":"ok","text":"\u001b[1;31m[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED"})
+
+      feed_pipe(state, [json <> "\n"])
+
+      assert_received {:backend, ^json}
+      refute_received _
     end
 
     test "JSON quoted by a finished log record is not taken for an answer", %{state: state} do

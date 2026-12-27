@@ -29,6 +29,14 @@ defmodule Sexy.TDL.RealBinaryTest do
     assert_receive {:recv, %Object.LogVerbosityLevel{verbosity_level: 2}}, 5_000
   end
 
+  # Backend tells a log record from an answer by this.
+  test "TDLib escapes control characters in its answers" do
+    text = "\e[1;31m[ 1][t 4][1][Td.cpp:1]\tError : 403 : USER_BANNED\e[0m\nnext"
+    :ok = TDL.transmit("real", %Method.TestCallString{x: text})
+    assert_receive {:recv, %Object.TestString{value: ^text}}, 5_000
+    refute_receive {:recv, %Object.Error{}}, 100
+  end
+
   # One pipe carries TDLib's answers and its log, so answers land inside log
   # records. The shipped level is next to silent; level 3 logs every request.
   for {name, length, count} <- [{"short", 20, 5_000}, {"long", 10_000, 500}] do
@@ -43,8 +51,8 @@ defmodule Sexy.TDL.RealBinaryTest do
           await(texts)
         end)
 
-      # An answer torn by a log record, or parted by it from its newline, can't
-      # be put back together, but it leaves a warning.
+      # An answer torn by a log record can't be put back together, but it leaves
+      # a warning.
       torn = length(String.split(log, "invalid JSON from backend")) - 1
       lost = MapSet.size(missing)
       count = unquote(count)
