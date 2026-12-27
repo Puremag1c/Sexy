@@ -14,6 +14,8 @@ only use `Sexy.Bot`.
   - If you don't need the log, nothing. `verbose` commands can go.
   - If you read TDLib's lines in your app's debug log, send the log to a file: see
     "TDLib's log" in the TDLib Reference. A higher level alone brings nothing.
+  - A stand-in for the program in your tests now gets a `setLogStream` request
+    before anything your app sends.
 
 ## Errors in TDLib's log no longer reach your app
 

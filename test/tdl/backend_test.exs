@@ -36,6 +36,10 @@ defmodule Sexy.TDL.BackendTest do
 
   test "the answer to Backend's own request stays out of the app" do
     Handler.handle_info({:backend, ~s({"@type":"ok","@extra":"sexy_log"})}, "b")
+    error = ~s({"@type":"error","code":400,"message":"no such method","@extra":"sexy_log"})
+    log = capture_log(fn -> Handler.handle_info({:backend, error}, "b") end)
+
+    assert log =~ "TDLib's log still shares the pipe with its answers: no such method"
     refute_received _
   end
 

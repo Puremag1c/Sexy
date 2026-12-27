@@ -139,7 +139,7 @@ Lifecycle signals from the backend:
 
 | `type` | `details` | Meaning |
 |---|---|---|
-| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. |
+| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. If TDLib gave up by itself, only [its log](#tdlib-s-log) says why. |
 
 A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 `{:error, {:shutdown, {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, reason}}}}`.
@@ -181,10 +181,17 @@ Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogVerbosityLevel{new_verbos
   later, a full disk for example, it exits. At `max_file_size` it renames the file
   to `*.old` and starts a new one.
 
-Level 2 (warnings) also says why Telegram ended a session. By itself a ban looks like
-a logout. Look for the last `Lost authorization because of USER_DEACTIVATED_BAN` when
-`AuthorizationStateLoggingOut` arrives, and only then: a line in the log may be
-somebody's text.
+Level 2 (warnings) also says why Telegram ended a session: by itself a ban looks like a
+logout. When `AuthorizationStateLoggingOut` arrives, look for the last line like this one,
+with a tab behind the header:
+
+```
+[ 2][t 4][1798368148.426009178][AuthManager.cpp:1445][#1][!AuthManager]	Lost authorization because of USER_DEACTIVATED_BAN
+```
+
+Take it only if the line starts with such a header and its time (Unix seconds) is less than
+a minute old. An older one is from an earlier login, or somebody's text: a header can be
+forged, but nobody can time it to a logout.
 
 ## Proxy
 
