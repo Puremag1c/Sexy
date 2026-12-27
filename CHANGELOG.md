@@ -17,7 +17,7 @@ See [UPGRADING.md](UPGRADING.md).
 - TDLib's first lines reach the app. TDLib was started before `Sexy.TDL.Handler`, so lines that came too early were dropped, `updateAuthorizationState` among them: the update an app logs in on. It took many sessions starting at once. `Sexy.TDL.Handler` now starts first.
 - Docs: the timeouts in the `Sexy.Bot.Api` moduledoc asked for newer OTP patch levels than they need, and gave the TCP connect and the TLS handshake one limit of 8 s where each has its own.
 
-Known limit: an answer that reaches the pipe in parts is still destroyed by a log record landing between them, now always with a warning (`invalid JSON from backend`). Answers over 4096 bytes do, shorter ones hardly ever. A proxychains step there does the same, unless it falls inside a string: then the answer arrives with the step in it. In a stress test with two log records to every answer, far more than TDLib writes at level 2, that was 0 to 7 of 500 answers of 10 KB (2 to 16 before) and none of 5000 short ones (558 to 1034 before).
+Known limit: an answer that reaches the pipe in parts is still destroyed by a log record landing between them, now always with a warning (`invalid JSON from backend`). Answers over 4096 bytes do, shorter ones hardly ever. A proxychains step there does the same, unless it falls inside a string: then the answer arrives with the step in it. In a stress test with two log records to every answer, far more than TDLib writes at level 2, that was 0 to 7 of 500 answers of 10 KB (2 to 16 before) and 0 or 1 of 5000 short ones (558 to 1034 before).
 
 ### Internal
 
