@@ -1,12 +1,13 @@
 defmodule Sexy.TDLTest do
-  # /bin/cat stands in for tdlib_json_cli: a real OS process behind a real Port.
+  # fake_tdlib.sh stands in for tdlib_json_cli: a real OS process behind a real
+  # Port. The real one is in real_binary_test.exs.
   use ExUnit.Case, async: false
 
   alias Sexy.TDL
   alias Sexy.TDL.Registry
 
   setup do
-    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+    Application.put_env(:sexy, :tdlib_binary, Path.join(__DIR__, "fake_tdlib.sh"))
     start_supervised!(Sexy.TDL)
 
     on_exit(fn ->
@@ -73,6 +74,45 @@ defmodule Sexy.TDLTest do
              TDL.open("t8", %{}, app_pid: self(), proxy: true)
 
     assert Registry.get("t8") == nil
+  end
+
+  # From the first line on: a command sent later leaves TDLib logging everything
+  # until then, into the pipe its first answers share.
+  test "the program is started with its log level" do
+    assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self())
+    assert_receive {:recv, %TDL.Object.TestString{value: "2"}}, 2_000
+    assert :ok = TDL.close("t12")
+  end
+
+  @tag :tmp_dir
+  test "the program is started with its log level under proxychains too", %{tmp_dir: tmp} do
+    conf = Path.join(tmp, "proxy.conf")
+    File.write!(conf, "")
+    proxychains = Path.join(tmp, "proxychains4")
+    File.write!(proxychains, ~S(#!/bin/sh
+      [ "$1" = -f ] && [ -f "$2" ] && shift 2 && exec "$@"))
+    File.chmod!(proxychains, 0o755)
+
+    path = System.get_env("PATH")
+    System.put_env("PATH", "#{tmp}:#{path}")
+    on_exit(fn -> System.put_env("PATH", path) end)
+
+    assert {:ok, _pid} = TDL.open("t13", %{}, app_pid: self(), proxy: conf)
+    assert_receive {:recv, %TDL.Object.TestString{value: "2"}}, 2_000
+    assert :ok = TDL.close("t13")
+  end
+
+  # Nothing repeats TDLib's first update, and an app logs in on it.
+  test "the program's first line reaches the app, after a restart too" do
+    assert {:ok, pid} = TDL.open("t14", %{}, app_pid: self())
+    # Listed last started first. A slow start would hide the wrong order.
+    assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] = Supervisor.which_children(pid)
+    assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
+
+    send(Registry.get("t14", :backend_pid), {:fake_port, {:exit_status, 137}})
+    assert_receive {:system_event, :port_exited, 137}, 1_000
+    assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
+    assert :ok = TDL.close("t14")
   end
 
   test "registry holds the live os pids of the spawned process" do

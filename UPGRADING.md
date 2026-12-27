@@ -1,3 +1,48 @@
+# Upgrading to 0.13.1
+
+Function signatures and dependencies are unchanged.
+
+## JSON calls wait up to 15 s
+
+* **Before:** a Bot API JSON call gave up after 5 s.
+* **Now:** after 15 s. Telegram itself holds a call that hits a short flood
+  limit for up to 8 s and then executes it.
+* **Do:**
+  - Raise your own limits around Sexy calls: `Task.await/2`,
+    `Task.async_stream/3` and `GenServer.call/3` give up after 5 s by default.
+    Allow 15 s per call; `Sexy.Bot.send/2` makes up to two in a row (for each
+    item of a list), `Sexy.Bot.notify/3` up to three. The wait after a 429
+    comes on top. `:infinity` is safe: every call has its own deadline.
+  - If your bot takes payments: updates of one chat wait for each other, and
+    so do chats that share a dispatcher partition. A handler stuck on a call
+    that Telegram never answers now holds them up for 15 s, and a pre-checkout
+    query has to be answered within 10. A send that may wait can go to a task
+    of its own, but then it is no longer in order with the rest of the chat.
+
+## TDLib gets its log level at launch
+
+* **Before:** Sexy sent the program a `verbose 2` command once it was up. If
+  your app sent a `verbose 0` of its own, whichever came last won.
+* **Now:** the level is the program's first argument, and `verbose 0` is ignored
+  with a warning: at that level TDLib logs no errors, and Sexy reads bans and
+  freezes from them.
+* **Do:**
+  - Drop `verbose 0` if your app sends it. TDLib's method
+    `setLogVerbosityLevel` with level 0 has the same effect, and Sexy does not
+    stop that one.
+  - Does a worker from `children:` make itself the receiver in its `init/1`
+    (`Sexy.TDL.Registry.update(session, app_pid: self())`)? It has to do that
+    before it sends anything. TDLib's first `updateAuthorizationState` comes
+    sooner than it used to, and a worker that sends first now mostly misses it.
+    To be sure, ask for it afterwards:
+    `Sexy.TDL.transmit(session, %Sexy.TDL.Method.GetAuthorizationState{})`.
+  - Does `:tdlib_binary` or `SEXY_TDLIB_PATH` point at a wrapper script? It has
+    to pass its arguments on (`exec /path/to/tdlib_json_cli "$@"`). Otherwise
+    TDLib logs everything, 2FA passwords and login codes included, into your
+    app's debug log.
+  - A stand-in in your tests has to accept an argument: `/bin/cat` takes it for
+    a file name and exits.
+
 # Upgrading to 0.13.0
 
 0.13.0 replaces the Bot API HTTP client: HTTPoison/hackney 1.x is gone, OTP
@@ -66,7 +111,8 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   timer per read, so a trickle never ended; a `Content-Length` body was read
   under one `recv_timeout`.
 * **Now:** each call has a total deadline:
-  - JSON calls and `get_me`: 5 s;
+  - JSON calls: 15 s (5 s in 0.13.0);
+  - `get_me`: 5 s;
   - `get_updates`: 10 s;
   - uploads: 20 s + 1 ms per 128 bytes. A 50 MB file gets about 7 minutes,
     which assumes an uplink of roughly 1 Mbit/s or faster. An upload whose
@@ -75,8 +121,8 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   Within it, the TCP connect and the TLS handshake get at most 8 s each. The
   deadline needs OTP 27.2+ (or 26.2.5.4+, 25.3.2.15+; the patch levels under
   OTP below are all newer). Older `:httpc` starts it only once the request is
-  sent: connecting (up to 10 s for JSON calls, 16 s otherwise) comes on top,
-  and an upload's send phase is bounded only by the 20 s stall guard.
+  sent: connecting (up to 16 s, for `get_me` 10 s) comes on top, and an
+  upload's send phase is bounded only by the 20 s stall guard.
 * **Do:** nothing, unless you upload over links slower than about 1 Mbit/s.
   As with any client, a call that timed out may still have reached
   Telegram.
@@ -85,7 +131,7 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
 
 * **Before:** a call whose pooled connection dropped returned an error at
   once.
-* **Now:** it returns `:timeout` at its deadline (5 s for JSON calls).
+* **Now:** it returns `:timeout` at its deadline (15 s for JSON calls).
   `:httpc` repeats such a call by itself; Sexy lets that copy go out without
   its body, so a message, invoice or poll never arrives twice. `get_me`
   and `get_updates` are repeated for real: they change nothing.

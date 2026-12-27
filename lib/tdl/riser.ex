@@ -26,10 +26,12 @@ defmodule Sexy.TDL.Riser do
   def init({session_name, proxy, extra_children}) do
     Registry.update(session_name, supervisor_pid: self())
 
+    # Handler first: Backend starts TDLib, whose first lines need somebody to
+    # go to. The very first update is the one an app logs in on.
     children =
       [
-        {Backend, {session_name, proxy}},
-        {Handler, session_name}
+        {Handler, session_name},
+        {Backend, {session_name, proxy}}
       ] ++ extra_children
 
     Supervisor.init(children, strategy: :one_for_all, max_restarts: 5, max_seconds: 30)

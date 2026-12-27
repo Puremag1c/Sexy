@@ -69,8 +69,8 @@ defmodule Sexy.TDL do
         ├── Workers (Elixir Registry for client worker discovery)
         └── AccountVisor (DynamicSupervisor)
               └── Riser per session (one_for_all)
-                    ├── Backend (Port to tdlib_json_cli)
                     ├── Handler (JSON → Elixir structs)
+                    ├── Backend (Port to tdlib_json_cli)
                     └── ...your extra children
 
   ## Worker discovery
@@ -206,6 +206,9 @@ defmodule Sexy.TDL do
   Returns `:ok` when the command was written to the tdlib port,
   `{:error, :no_backend}` when the session has no live backend, or
   `{:error, :no_port}` when the port just died (the session is restarting).
+
+  The one command not passed on is `verbose 0`. It is ignored with a warning:
+  without TDLib's error log no ban or freeze would be noticed.
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do

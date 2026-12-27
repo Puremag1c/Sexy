@@ -177,10 +177,125 @@ defmodule Sexy.TDL.BackendTest do
     end
   end
 
+  describe "TDLib's answers and its log sharing one pipe" do
+    @describetag :capture_log
+
+    # TDLib prints a log record in four writes: color, text, color reset,
+    # newline (DefaultLog, tdutils/td/utils/logging.cpp). Answers come from
+    # another thread and can land between any two of them.
+    @ban ["\e[1;31m", "[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED", "\e[0m", "\n"]
+    @ban_error {:error, 403, "USER_BANNED"}
+    @answer ~s({"@type":"ok","@extra":"1"})
+
+    test "wherever an answer lands in a log record, both arrive", %{state: state} do
+      for pipe <- orders([@ban, [@answer <> "\n"]]) do
+        feed_pipe(state, pipe)
+        assert Enum.sort(arrived()) == Enum.sort([@ban_error, @answer]), inspect(pipe)
+      end
+    end
+
+    test "nor does a proxychains line in the same pipe hide them", %{state: state} do
+      connection = [@start, @step, " ...  OK\n"]
+
+      for pipe <- orders([@ban, [@answer <> "\n"], connection]) do
+        feed_pipe(state, pipe)
+        arrived = arrived()
+        assert @answer in arrived, inspect(pipe)
+        # A step printed right after the text can't be told from it.
+        assert Enum.any?(arrived, &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+      end
+    end
+
+    test "an answer to a proxy step and to a log record at once", %{state: state} do
+      feed_pipe(state, [@start, "\e[1;31m", "text", @answer <> "\n", "\e[0m", "\n", " ...  OK\n"])
+
+      assert_received {:backend, @answer}
+      assert_received {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  OK"}
+      refute_received _
+    end
+
+    # An answer can take two writes, with a record in between: a long one always,
+    # a short one (the answer, then its newline) if a request is read just then.
+    test "a log record that tears an answer arrives, the answer isn't lost silently",
+         %{state: state} do
+      answer = ~s({"@type":"testString","value":"long"})
+
+      for {head, tail} <- [String.split_at(answer, 30), {answer, ""}],
+          pipe <- orders([@ban, [head, tail <> "\n"]]) do
+        feed_pipe(state, pipe)
+        arrived = arrived()
+        assert Enum.any?(arrived, &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+        # :invalid is what the Handler logs a warning about.
+        assert Enum.any?(arrived, &(&1 in [answer, :invalid])), inspect(pipe)
+      end
+    end
+
+    test "an answer whose newline comes late arrives", %{state: state} do
+      for pipe <- orders([@ban, [@answer, "\n"]]),
+          # Between the text and the reset it looks like a quote, see below.
+          "\e[0m" != Enum.at(pipe, Enum.find_index(pipe, &(&1 == @answer)) + 1) do
+        feed_pipe(state, pipe)
+        assert @answer in arrived(), inspect(pipe)
+      end
+    end
+
+    test "a ban arrives even if a long answer is torn twice", %{state: state} do
+      warning = ["\e[1;33m", "[ 2][t 4][ts][Td.cpp:1]\ttext", "\e[0m", "\n"]
+      answer = [~s({"@type":"chats","chats":[), ~s({"@type":"chat"},{"@ty), ~s(pe":"chat"}]}\n)]
+
+      for pipe <- orders([warning ++ @ban, answer]) do
+        feed_pipe(state, pipe)
+        assert Enum.any?(arrived(), &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+      end
+    end
+
+    # TDLib escapes control characters in JSON, the tab of a record's header too.
+    test "a message that looks like a log record is left alone", %{state: state} do
+      json =
+        ~S({"@type":"ok","text":"\u001b[1;31m[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED"})
+
+      feed_pipe(state, [json <> "\n"])
+
+      assert_received {:backend, ^json}
+      refute_received _
+    end
+
+    test "JSON quoted by a finished log record is not taken for an answer", %{state: state} do
+      for quoted <- [@answer, @answer <> " from server"] do
+        feed_pipe(state, [
+          "\e[1;31m",
+          "[ 1][t 4][ts][Td.cpp:1]\tReceive " <> quoted,
+          "\e[0m",
+          "\n"
+        ])
+
+        refute @answer in arrived()
+      end
+    end
+  end
+
   test "transmit into a dead port returns :no_port and stops for restart", %{state: state} do
     # Port.command on a non-port raises ArgumentError -> handled as a dead port
     assert {:stop, {:port_exited, :closed}, {:error, :no_port}, _} =
              Backend.handle_call({:transmit, "cmd"}, self(), state)
+  end
+
+  test "the app can't switch off the log that bans are read from", %{state: state} do
+    port = Port.open({:spawn, "cat"}, [:binary, {:line, 512}])
+    state = %{state | port: port}
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert {:reply, :ok, _} = Backend.handle_call({:transmit, "verbose 0"}, self(), state)
+      end)
+
+    assert log =~ "`verbose 0` ignored"
+
+    # Any other level goes through, and nothing came before it.
+    assert {:reply, :ok, _} = Backend.handle_call({:transmit, "verbose 3"}, self(), state)
+    assert_receive {^port, {:data, {:eol, first}}}, 1_000
+    assert first == "verbose 3"
+    Port.close(port)
   end
 
   test "transmit with no port returns :no_port" do
@@ -209,6 +324,45 @@ defmodule Sexy.TDL.BackendTest do
     assert log =~ "terminating"
     assert log =~ "{:transmit, {:redacted, #{byte_size(secret)}}}"
     refute log =~ "hunter2"
+  end
+
+  # Every order in which the pieces of several writers can land in one pipe.
+  defp orders(writers) do
+    case Enum.reject(writers, &(&1 == [])) do
+      [] ->
+        [[]]
+
+      writers ->
+        for {[piece | left], i} <- Enum.with_index(writers),
+            order <- orders(List.replace_at(writers, i, left)),
+            do: [piece | order]
+    end
+  end
+
+  defp feed_pipe(state, pieces),
+    do: feed(state, pieces |> Enum.join() |> String.trim_trailing("\n") |> String.split("\n"))
+
+  # What the Handler has been given so far: answers as text, errors parsed.
+  defp arrived do
+    receive do
+      {:backend, json} -> [parse(json) | arrived()]
+      {:proxy_event, _} -> arrived()
+    after
+      0 -> []
+    end
+  end
+
+  defp parse(json) do
+    case Jason.decode(json) do
+      {:ok, %{"@type" => "error", "code" => code, "message" => message}} ->
+        {:error, code, message}
+
+      {:ok, _} ->
+        json
+
+      {:error, _} ->
+        :invalid
+    end
   end
 
   # Delivers lines the way a {:line, 512} port does.

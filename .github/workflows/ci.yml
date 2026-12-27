@@ -72,6 +72,9 @@ jobs:
       # The unit tests stay off the network; this is the TDLib download itself:
       # trust store, redirects, checksum.
       - run: mix sexy.tdl.install
+      # The downloaded binary itself: its log level at start, and that no answer
+      # vanishes in its log. No account and no network.
+      - run: mix test --only tdlib
 
   dialyzer:
     name: Dialyzer

@@ -18,7 +18,9 @@ Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `priv/tdlib/manifest.json` at startup into the user cache (sha256-verified;
 `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
 `Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
-session fails, it does not fall back to auto-download.
+session fails, it does not fall back to auto-download. Sexy starts the binary
+with one argument, TDLib's log level; a wrapper script has to pass it on, or
+TDLib logs everything, passwords included.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -51,8 +53,8 @@ in the config and in `:proxy`.
 
 ```
 Sexy.TDL.Riser (one_for_all, max_restarts: 5, max_seconds: 30)
-  ├── Sexy.TDL.Backend   (Port to tdlib_json_cli)
   ├── Sexy.TDL.Handler   (JSON → structs, forwards to app_pid)
+  ├── Sexy.TDL.Backend   (Port to tdlib_json_cli)
   └── ...your extra children (see below)
 ```
 
@@ -77,9 +79,13 @@ Sexy.TDL.open("my_account", config,
 )
 ```
 
-- **Start order is sequential, in list position.** Backend starts first (opens the port),
-  Handler second (registers as the event sink), then your children — so by the time your
+- **Start order is sequential, in list position.** Handler starts first (registers as the
+  event sink), Backend second (opens the port), then your children — so by the time your
   workers' `init/1` runs, the session is already up.
+- **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that makes
+  itself the `app_pid` in its `init/1` can be too late for them, the first
+  `updateAuthorizationState` included. Let it take over before it sends anything, and
+  then ask for the state with `GetAuthorizationState`.
 - All of them share the `:one_for_all` strategy above.
 
 ## Worker discovery
