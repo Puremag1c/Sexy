@@ -49,6 +49,7 @@ defmodule Sexy.TDL.RealBinaryTest do
       lost = MapSet.size(missing)
       count = unquote(count)
       IO.puts("#{unquote(name)} answers: #{lost} of #{count} lost, #{torn} torn with a warning")
+      for [_, line] <- Regex.scan(~r/invalid JSON from backend: (.*)/, log), do: IO.puts("TORN #{byte_size(line)} B: " <> String.slice(line, 0, 260) <> " ... " <> String.slice(line, -160, 160))
       assert lost <= torn
     end
   end
