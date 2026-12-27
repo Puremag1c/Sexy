@@ -138,9 +138,9 @@ defmodule Sexy.TDL.Backend do
     Process.send_after(self(), :leave_timeout, state.leave_within)
 
     with true <- Port.command(port, @close),
-         :closed <- await_leaving(port, state.buffer),
+         :closed <- await_closed(port, state.buffer),
          true <- Port.command(port, "exit\n"),
-         :exited <- await_leaving(port, "") do
+         :exited <- await_exit(port) do
       :ok
     else
       :exited -> :ok
@@ -184,15 +184,15 @@ defmodule Sexy.TDL.Backend do
 
   # What TDLib says while it closes stays here. An app reads "closed" as a session
   # that Telegram has ended, and this one was stopped by the app itself.
-  defp await_leaving(port, buffer) do
+  defp await_closed(port, buffer) do
     receive do
       {^port, {:data, {:noeol, part}}} ->
-        await_leaving(port, buffer <> part)
+        await_closed(port, buffer <> part)
 
       {^port, {:data, {:eol, tail}}} ->
         if String.contains?(buffer <> tail, @closed),
           do: :closed,
-          else: await_leaving(port, "")
+          else: await_closed(port, "")
 
       {^port, {:exit_status, _}} ->
         :exited
@@ -202,6 +202,16 @@ defmodule Sexy.TDL.Backend do
 
       :leave_timeout ->
         :timeout
+    end
+  end
+
+  # Whatever TDLib still says counts for nothing: it says "closed" twice, once by
+  # itself and once in answer to @close.
+  defp await_exit(port) do
+    receive do
+      {^port, {:exit_status, _}} -> :exited
+      {:EXIT, ^port, _} -> :exited
+      :leave_timeout -> :timeout
     end
   end
 

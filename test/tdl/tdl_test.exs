@@ -52,13 +52,15 @@ defmodule Sexy.TDLTest do
   describe "closing" do
     @describetag :tmp_dir
 
-    # Takes 0.4 s to leave, the real program takes 1.
+    # Takes 0.4 s to leave, the real program takes 1. Like the real one it says
+    # "closed" twice: when it has closed, and when it is asked for its state.
     setup %{tmp_dir: tmp} do
       program(tmp, """
       while IFS= read -r line; do
         case "$line" in
           exit) sleep 0.4; exit 0 ;;
           *'"@type":"close"'*) echo '#{@closed}' ;;
+          *'"@type":"getAuthorizationState"'*) echo '{"@type":"authorizationStateClosed"}' ;;
         esac
       done
       """)

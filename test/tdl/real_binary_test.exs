@@ -128,8 +128,12 @@ defmodule Sexy.TDL.RealBinaryTest do
       prepare.(name)
       events()
       os_pid = Registry.get(name, :tdlib_pid)
-      {time, :ok} = :timer.tc(fn -> TDL.close(name) end)
 
+      {{time, :ok}, log} =
+        with_log([level: :warning], fn -> :timer.tc(fn -> TDL.close(name) end) end)
+
+      # A crash on the way out frees the caller too, before TDLib has left.
+      assert log == ""
       assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
       assert time < 3_000_000, "#{name}: #{time} us"
       # What came before the closing may still be here, the closing itself not.
