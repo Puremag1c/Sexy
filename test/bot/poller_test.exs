@@ -95,14 +95,14 @@ defmodule Sexy.Bot.PollerTest do
     end)
   end
 
-  defp stub_api(bypass, path, tag, test_pid) do
+  defp stub_api(bypass, path, tag, test_pid, result \\ true) do
     Bypass.stub(bypass, "POST", path, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       send(test_pid, {:api, tag, Jason.decode!(body)})
 
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true, "result" => true}))
+      |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true, "result" => result}))
     end)
   end
 
@@ -292,6 +292,35 @@ defmodule Sexy.Bot.PollerTest do
       assert_receive {:api, :answer, %{"callback_query_id" => "q2"}}
       refute_receive {:api, :delete, _}
       refute_receive {:called, :handle_transit, _}
+    end
+
+    # The button as Notification makes it, pressed.
+    for {path, cmd, query} <- [
+          {"/message mid=42", "message", %{mid: 42}},
+          {"/run cmd=stop-id=1", "run", %{cmd: "stop", id: 1}},
+          {"/show-all id=1", "show-all", %{id: 1}},
+          {"/42", "42", %{}},
+          {"/order id=0012", "order", %{id: "0012"}}
+        ] do
+      test "navigate to #{path} deletes the notification and passes all on", %{bypass: bypass} do
+        stub_api(bypass, "/sendMessage", :send, self(), %{message_id: 777})
+        stub_api(bypass, "/editMessageReplyMarkup", :buttons, self())
+        stub_api(bypass, "/deleteMessage", :delete, self())
+        stub_api(bypass, "/answerCallbackQuery", :answer, self())
+
+        Sexy.Bot.notify(5, %{text: "news"}, navigate: {"Open", unquote(path)})
+        assert_receive {:api, :buttons, %{"reply_markup" => markup}}
+        markup = if is_binary(markup), do: Jason.decode!(markup), else: markup
+        [[%{"callback_data" => data}] | _] = markup["inline_keyboard"]
+
+        query = %{id: "q", data: data, message: %{chat: %{id: 5}}}
+        expect_updates(bypass, [%{update_id: 50, callback_query: query}])
+        poll()
+
+        assert_receive {:api, :delete, %{"message_id" => 777}}
+        expected = {5, unquote(cmd), unquote(Macro.escape(query))}
+        assert_receive {:called, :handle_transit, ^expected}
+      end
     end
   end
 end

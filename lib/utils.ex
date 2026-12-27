@@ -9,7 +9,8 @@ defmodule Sexy.Utils do
 
       "/command key1=value1-key2=value2-key3=value3"
 
-  Values are automatically parsed as integers, floats, or booleans when possible.
+  Values are parsed as integers, floats, or booleans when they look exactly like one:
+  `42` is a number, `0012` stays text. A string `"42"` therefore comes back as a number.
 
   ## Examples
 
@@ -38,10 +39,7 @@ defmodule Sexy.Utils do
   """
   @spec get_query(String.t()) :: map()
   def get_query(string) do
-    string
-    |> String.trim("/")
-    |> String.split(" ", parts: 2)
-    |> case do
+    case String.split(string, " ", parts: 2) do
       [_command] -> %{}
       [_command, query] -> split_query(query)
     end
@@ -52,7 +50,7 @@ defmodule Sexy.Utils do
 
   Values may contain `-` (negative numbers, UUIDs, dates): a `-` splits pairs
   only when followed by a `key=` sequence. The character sequence `-<key>=`
-  inside a value is reserved as the pair separator; `=` in values is not supported.
+  inside a value is reserved as the pair separator.
 
   ## Examples
 
@@ -69,38 +67,37 @@ defmodule Sexy.Utils do
   def split_query(nil), do: %{}
 
   def split_query(query_string) do
+    for {key, value} <- split_pairs(query_string), key = known_key(key), into: %{} do
+      {key, parse_value(value)}
+    end
+  end
+
+  defp split_pairs(query_string) do
     query_string
     |> String.split(~r/-(?=[A-Za-z_][A-Za-z0-9_]*=)/)
-    |> Enum.flat_map(&split_keyword/1)
-    |> Enum.into(%{})
+    |> Enum.map(&String.split(&1, "=", parts: 2))
+    |> Enum.flat_map(fn
+      [key, value] -> [{key, value}]
+      _ -> []
+    end)
   end
 
   # ponytail: to_existing_atom, not to_atom — key comes from user callback data,
   # to_atom would let a flood of distinct keys exhaust the atom table (DoS).
   # Unknown/malformed keys are dropped.
-  defp split_keyword(kw_string) do
-    case String.split(kw_string, "=") do
-      [a, b] ->
-        try do
-          [{String.to_existing_atom(a), parse_value(b)}]
-        rescue
-          ArgumentError -> []
-        end
-
-      _ ->
-        []
-    end
+  defp known_key(key) do
+    String.to_existing_atom(key)
+  rescue
+    ArgumentError -> nil
   end
 
   defp parse_value(val) do
     cond do
-      Regex.match?(~r/^[-]?\d+$/, val) ->
-        {int, _} = Integer.parse(val)
-        int
+      Regex.match?(~r/^-?(0|[1-9]\d*)\z/, val) and val != "-0" ->
+        String.to_integer(val)
 
-      Regex.match?(~r/^[-]?\d+\.\d+$/, val) ->
-        {fl, _} = Float.parse(val)
-        fl
+      Regex.match?(~r/^-?(0|[1-9]\d*)\.\d+(e[-+]?\d+)?\z/, val) ->
+        parse_float(val)
 
       val in ["true", "false"] ->
         String.to_existing_atom(val)
@@ -110,8 +107,21 @@ defmodule Sexy.Utils do
     end
   end
 
+  # Digits from outside may be more than a float holds.
+  defp parse_float(val) do
+    String.to_float(val)
+  rescue
+    ArgumentError -> val
+  end
+
   @doc """
   Convert an atom-keyed map back to a `"key=val-key=val"` query string.
+
+  `split_query/1` reads the same map from it. Floats are written with two decimals
+  (`59.97`, `100.00`), or with all of their digits if two are not enough (`55.751244`).
+
+  Raises `ArgumentError` if the string would be read as something else: a value with
+  `-<key>=` inside, or a key other than letters, digits and `_`.
 
   ## Example
 
@@ -120,13 +130,30 @@ defmodule Sexy.Utils do
   """
   @spec stringify_query(map()) :: String.t()
   def stringify_query(query) do
-    Enum.map_join(query, "-", fn {k, v} -> "#{k}=#{stringify_value(v)}" end)
+    pairs = Enum.map(query, fn {k, v} -> {to_string(k), to_string(stringify_value(v))} end)
+    string = Enum.map_join(pairs, "-", fn {k, v} -> k <> "=" <> v end)
+
+    if split_pairs(string) != pairs do
+      raise ArgumentError,
+            "#{inspect(query)} can't be written as a query: #{inspect(string)} would be read " <>
+              "as #{inspect(split_pairs(string))}"
+    end
+
+    string
   end
 
   @doc false
-  def stringify_value(val) when is_float(val) do
-    :erlang.float_to_binary(val, decimals: 2)
+  # Two decimals are the way money is written, and what arithmetic leaves behind them
+  # (59.970000000000006) is noise. More of a difference than noise is data.
+  def stringify_value(val) when is_float(val) and abs(val) < 1.0e15 do
+    money = :erlang.float_to_binary(val, decimals: 2)
+
+    if abs(String.to_float(money) - val) <= abs(val) * 1.0e-12,
+      do: money,
+      else: :erlang.float_to_binary(val, [:short])
   end
+
+  def stringify_value(val) when is_float(val), do: :erlang.float_to_binary(val, [:short])
 
   def stringify_value(val), do: val
 
@@ -147,6 +174,12 @@ defmodule Sexy.Utils do
   Recursively convert string keys to atoms and structs to plain maps.
 
   Used internally to normalize Telegram API responses and TDLib JSON before processing.
+
+  > #### Not for data from outside {: .warning}
+  >
+  > Every key becomes an atom, and atoms are never freed. Only for data whose keys come
+  > from a fixed set, like the ones of Telegram: a stranger's JSON (a webhook, an HTTP
+  > request) can fill the atom table and bring the VM down.
   """
   @spec strip(map() | struct() | list() | term()) :: map() | list() | term()
   def strip(map) when is_non_struct_map(map) do

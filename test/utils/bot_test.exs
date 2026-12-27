@@ -19,6 +19,30 @@ defmodule Sexy.Utils.BotTest do
     test "works without leading slash" do
       assert Bot.get_command_name("help") == "help"
     end
+
+    test "in a group the command comes with the bot's name" do
+      assert Bot.get_command_name("/start@my_bot") == "start"
+      assert Bot.parse_comand_and_query("/buy@my_bot id=42") == {"buy", %{id: 42}}
+    end
+
+    test "an address that is not a command stays whole" do
+      assert Bot.get_command_name("me@example.com hi") == "me@example.com"
+    end
+  end
+
+  # ── command_payload/1 ────────────────────────────────────────
+
+  describe "command_payload/1" do
+    test "is what stands after the command, as it was sent" do
+      assert Bot.command_payload("/start ref123") == "ref123"
+      assert Bot.command_payload("/start@my_bot 0012-a=b") == "0012-a=b"
+      assert Bot.command_payload("/say two words") == "two words"
+    end
+
+    test "is nil without one" do
+      assert Bot.command_payload("/start") == nil
+      assert Bot.command_payload("/start ") == nil
+    end
   end
 
   # ── parse_comand_and_query/1 ─────────────────────────────────

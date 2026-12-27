@@ -239,16 +239,18 @@ defmodule Sexy.Bot.Poller do
   end
 
   defp handle_builtin_transit(query) do
-    params = Utils.get_query(Map.get(query, :data, ""))
+    # The app's own parameters follow ours and may have the same names: ours are the
+    # first two, whatever comes after them.
+    route = ~r/^\/?_transit mid=(\d+)-cmd=(.*?)(?:-(?=[A-Za-z_][A-Za-z0-9_]*=)(.*))?$/s
 
     # Check the optional callback BEFORE any side effect: forged /_transit data
     # must not delete a message when there is no handler to continue the flow.
-    with %{mid: mid, cmd: cmd} <- params,
+    with [_, mid, cmd | params] <- Regex.run(route, Map.get(query, :data, "")),
          true <- function_exported?(session(), :handle_transit, 3) do
       chat_id = query.message.chat.id
-      Api.delete_message(chat_id, mid)
+      Api.delete_message(chat_id, String.to_integer(mid))
       Api.answer_callback(query.id, "", false)
-      session().handle_transit(chat_id, cmd, Map.drop(params, [:mid, :cmd]))
+      session().handle_transit(chat_id, cmd, Utils.split_query(List.first(params)))
     else
       _ -> Api.answer_callback(query.id, "", false)
     end
