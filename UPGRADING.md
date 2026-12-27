@@ -1,29 +1,40 @@
 # Upgrading to 0.13.2
 
-Function signatures and dependencies are unchanged. Two things change in the
-errors your `app_pid` gets from TDLib's log. They come as
-`{:recv, %Sexy.TDL.Object.Error{}}`, without an `@extra`.
-
-## Their text is exact
-
-* **Before:** from 0.10.2 on, `message` ran to the end of the log line:
-  `"CHAT_WRITE_FORBIDDEN]"`.
-* **Now:** `"CHAT_WRITE_FORBIDDEN"`, the same text as in the answer to a request.
-* **Do:** if your app compares `message` exactly, those branches now run for
-  errors from the log too. The same error can come twice, as an answer and from
-  the log: check that a second run does no harm.
+Function signatures and dependencies are unchanged. Nothing changes for apps that
+only use `Sexy.Bot`.
 
 ## A session ended by Telegram comes with a reason
 
 * **Before:** a ban, a deleted account and a session closed from another device
   all looked like an ordinary logout: `AuthorizationStateLoggingOut`, then
   `AuthorizationStateClosed`.
-* **Now:** an error with code 401 comes first, its `message` names the reason:
-  `USER_DEACTIVATED_BAN` (banned), `USER_DEACTIVATED` (deleted),
-  `SESSION_REVOKED`, `AUTH_KEY_UNREGISTERED`, or words of TDLib's own
-  (`"Main authorization key is invalid"`). A logout your app asked for brings none.
-* **Do:** to tell a ban from a logout, look for `USER_DEACTIVATED_BAN`. If one of
-  your requests was refused with the same error, you get it twice.
+* **Now:** `{:recv, %Sexy.TDL.Object.Error{code: 401, message: reason}}` comes first.
+  The reason is `USER_DEACTIVATED_BAN` (banned), `USER_DEACTIVATED` (deleted),
+  `SESSION_REVOKED`, `AUTH_KEY_UNREGISTERED` or another code of Telegram's, or
+  words of TDLib's own (`"Main authorization key is invalid"`).
+* **Do:**
+  - Keep the reason when it arrives and act on it once
+    `AuthorizationStateClosed` is there. It can come more than once, and if
+    TDLib is restarted in between, it doesn't come again.
+  - Look at `message`, not at the code alone: a request sent before the login or
+    after the end of the session is answered with 401 `Unauthorized`.
+
+## Errors in TDLib's log no longer reach your app
+
+* **Before:** Sexy also sent your app the errors it found in TDLib's log, as
+  `{:recv, %Sexy.TDL.Object.Error{}}` without an `@extra`. TDLib quotes other
+  people's messages there, so a text that anybody sent could arrive as an error
+  of your account.
+* **Now:** only the reason above comes from the log. An error without an `@extra`
+  is the answer to a request you sent without one.
+* **Do:** if your app acted on those errors, take them from where TDLib delivers
+  them:
+  - a refused request: the answer to it. Give the request an `@extra` to know
+    which one it was;
+  - a message that was not sent: `UpdateMessageSendFailed`. The answer to
+    `sendMessage` only says that the message is on its way;
+  - a frozen account: `UpdateFreezeState`, and `FROZEN_METHOD_INVALID` in the two
+    places above.
 
 # Upgrading to 0.13.1
 
@@ -51,8 +62,7 @@ Function signatures and dependencies are unchanged.
 * **Before:** Sexy sent the program a `verbose 2` command once it was up. If
   your app sent a `verbose 0` of its own, whichever came last won.
 * **Now:** the level is the program's first argument, and `verbose 0` is ignored
-  with a warning: at that level TDLib logs no errors, and some come only in its
-  log.
+  with a warning: at that level TDLib doesn't log why Telegram ended a session.
 * **Do:**
   - Drop `verbose 0` if your app sends it. TDLib's method
     `setLogVerbosityLevel` with level 0 has the same effect, and Sexy does not
@@ -315,9 +325,9 @@ and regenerates the TDLib types for **TDLib 1.8.66**. No Bot API changes.
   commit**. An old self-built binary speaks the old schema and will produce
   events the new structs don't model — upgrade the binary together with the
   library (simplest: drop `:tdlib_binary` and let it auto-download).
-* TDLib 1.8.66 reports a frozen account with `updateFreezeState` and in the
-  answer to a refused request (`FROZEN_METHOD_INVALID`), not in its log. Canary
-  one session before rolling a fleet.
+* TDLib 1.8.66 reports a frozen account with `updateFreezeState`, and refuses
+  requests and messages with `FROZEN_METHOD_INVALID`. Canary one session before
+  rolling a fleet.
 
 ## Proxy mode
 

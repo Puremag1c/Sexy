@@ -119,12 +119,13 @@ A deserialized TDLib object — a `Sexy.TDL.Object.*` struct, with nested `@type
 recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Message{}}`).
 Unknown `@type`s that have no matching struct are logged and dropped.
 
-An error is a `%Sexy.TDL.Object.Error{code: code, message: text}`. With your request's
-`@extra` it is the answer to it. Without one it may come from TDLib's log, where TDLib
-writes the errors of the requests it makes itself, and it can repeat an answer you
-already have. When Telegram ends the session, such an error has code 401 and names the
-reason (`USER_DEACTIVATED_BAN` for a ban). It comes before `AuthorizationStateLoggingOut`
-and `AuthorizationStateClosed`, which look the same for a ban and for a logout.
+A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: text}`,
+which carries the request's `@extra`. A message that could not be sent comes later, as
+`UpdateMessageSendFailed`; a frozen account as `UpdateFreezeState`.
+
+When Telegram ends the session, an `%Sexy.TDL.Object.Error{code: 401}` without an `@extra`
+names the reason, `USER_DEACTIVATED_BAN` for a ban. `AuthorizationStateLoggingOut` and
+`AuthorizationStateClosed` follow; by themselves they look the same as after a logout.
 
 ### `{:proxy_event, text}`
 

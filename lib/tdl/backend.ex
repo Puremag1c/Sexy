@@ -2,9 +2,9 @@ defmodule Sexy.TDL.Backend do
   @moduledoc """
   GenServer managing the Erlang Port to the `tdlib_json_cli` binary.
 
-  Handles line-buffering of port output, ANSI stripping, and error parsing.
-  Forwards complete JSON lines to `Sexy.TDL.Handler` and system/proxy events
-  to the app process.
+  Handles line-buffering of port output and tells TDLib's answers from its log
+  and the proxychains log. Forwards complete JSON lines to `Sexy.TDL.Handler` and
+  system/proxy events to the app process.
 
   Started automatically by `Sexy.TDL.Riser` — not called directly.
 
@@ -71,11 +71,11 @@ defmodule Sexy.TDL.Backend do
     {:reply, {:error, :no_port}, state}
   end
 
-  # At level 0 TDLib logs no errors, and those that come only in its log, the
-  # reason of a ban among them, would be gone without a sign.
+  # At level 0 TDLib doesn't log why Telegram ended a session: a ban would look
+  # like an ordinary logout.
   def handle_call({:transmit, "verbose 0"}, _from, state) do
     Logger.warning(
-      "#{state.name}: `verbose 0` ignored: the reason of a ban is read from TDLib's error log"
+      "#{state.name}: `verbose 0` ignored: the reason of a ban is read from TDLib's log"
     )
 
     {:reply, :ok, state}
@@ -195,7 +195,7 @@ defmodule Sexy.TDL.Backend do
   #   * TDLib prints a log record as color, text, color reset, newline. Cut the
   #     answer and the record apart, whichever comes first.
   #
-  # The rest is a line in its own right, whether JSON or a TDLib error.
+  # The rest is a line in its own right, whether JSON or a record of TDLib's log.
   defp handle_line(line, state) do
     {log, json, record} = split_line(line)
     steps = proxy_steps(log)
@@ -276,7 +276,6 @@ defmodule Sexy.TDL.Backend do
 
   defp handle_tdlib_line(text, name) do
     handler_pid = Registry.get(name, :handler_pid)
-    error = parse_tdlib_error(text)
 
     cond do
       json_line?(text) and handler_pid ->
@@ -285,15 +284,10 @@ defmodule Sexy.TDL.Backend do
       json_line?(text) ->
         Logger.warning("#{name}: incoming message but no handler registered")
 
-      internal_noise?(text, error) ->
-        Logger.debug("#{name}: TDLib internal: #{text}")
-
-      error != :no_error and handler_pid ->
-        # Real API/auth errors (CHAT_WRITE_FORBIDDEN, method FLOOD_WAIT, the reason
-        # of a ban…): deliver to the pipeline. The consumer logs and decides.
-        send(handler_pid, {:backend, Jason.encode!(error)})
-        # The whole line: the text around an error names the request that met it.
-        Logger.debug("#{name}: TDLib error forwarded: #{text}")
+      reason = logout_reason(text) ->
+        Logger.warning("#{name}: Telegram ended the session: #{reason}")
+        error = Jason.encode!(%{"@type": "error", code: 401, message: reason})
+        if handler_pid, do: send(handler_pid, {:backend, error})
 
       true ->
         Logger.debug("#{name}: TDLib: #{text}")
@@ -317,49 +311,23 @@ defmodule Sexy.TDL.Backend do
 
   defp json_line?(text), do: text |> String.trim_leading() |> String.starts_with?("{")
 
-  # tdlib retries these itself (ping timeout code 0, FLOOD_WAIT on
-  # Connect::TCP → DcId) — the app can't act on them, so never forward or
-  # warn. Surfacing them as errors floods the log and the pipeline when
-  # the direct-connection IP is throttled by Telegram. critical_error?
-  # is the escape hatch: a freeze/ban is delivered even if it somehow
-  # rides a line with transport framing.
-  defp internal_noise?(text, error),
-    do: (match?(%{code: 0}, error) or connection_noise?(text)) and not critical_error?(text)
+  # The one record of TDLib's log an app needs. When Telegram ends a session, by a
+  # ban for one, TDLib closes it like an ordinary logout. The reason is here, and
+  # nowhere else unless a request of the app's own was refused with it.
+  #
+  # Errors in other records are not for the app. It gets its own with the answers
+  # and updates, and TDLib quotes strangers' messages in its log: what looks like
+  # an error of the account may be a text somebody sent. That is also why the
+  # record has to be AuthManager's own: a quote stands behind the header's tab.
+  #
+  # A code ends with its capitals, a piece of a torn answer may stick to it.
+  defp logout_reason(text) do
+    record =
+      ~r/^[^\t]*\[AuthManager\.cpp:\d+\][^\t]*\tLost authorization because of ([A-Z][A-Z0-9_]+|[\w ]*\w)/
 
-  # tdlib's connection/transport layer logs its own retries as "errors" (e.g.
-  # FLOOD_WAIT on Connect::TCP → DcId). They carry transport framing that real
-  # API/auth errors never do, so match on it to keep the noise out of the app.
-  defp connection_noise?(text),
-    do: String.contains?(text, "Connect::") or String.contains?(text, "DcId{")
-
-  # Account-state errors the consumer pipeline must always act on (freeze/ban):
-  # never suppressed as noise, even if the line also carries transport framing.
-  defp critical_error?(text),
-    do: String.contains?(text, ["FROZEN", "BANNED", "DEACTIVATED"])
-
-  # Formats are TDLib's, down to the spaces. Whatever follows an error in the line
-  # is not part of it: apps compare the text exactly. Both need the raw tab that
-  # ends a record's header. In JSON it is escaped, so what is left of a torn
-  # answer can't pass a stranger's message off as an error.
-
-  # "[Error : 403 : CHAT_WRITE_FORBIDDEN]" (tdutils/td/utils/Status.h)
-  defp parse_tdlib_error(text) do
-    case Regex.run(~r/\t.*?\[Error : (\d+) : ([^\]]+)/, text) do
-      [_, code, reason] -> tdlib_error(String.to_integer(code), reason)
-      nil -> parse_lost_authorization(text)
+    case Regex.run(record, text) do
+      [_, reason] -> reason
+      nil -> nil
     end
   end
-
-  # "Lost authorization because of USER_DEACTIVATED_BAN" (AuthManager.cpp): Telegram
-  # ended the session. The app sees a plain logout, and unless a request of its own
-  # was refused with this 401, the reason is only here.
-  defp parse_lost_authorization(text) do
-    case Regex.run(~r/\tLost authorization because of ([\w ]+)/, text) do
-      [_, reason] -> tdlib_error(401, reason)
-      nil -> :no_error
-    end
-  end
-
-  defp tdlib_error(code, reason),
-    do: %{"@type": "error", code: code, message: String.trim(reason)}
 end
