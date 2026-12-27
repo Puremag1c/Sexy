@@ -27,11 +27,14 @@ Function signatures and dependencies are unchanged.
   with a warning: at that level TDLib logs no errors, and Sexy reads bans and
   freezes from them.
 * **Do:**
-  - Drop `verbose 0` if your app sends it.
+  - Drop `verbose 0` if your app sends it. TDLib's method
+    `setLogVerbosityLevel` with level 0 has the same effect, and Sexy does not
+    stop that one.
   - Does a worker from `children:` make itself the receiver in its `init/1`
-    (`Sexy.TDL.Registry.update(session, app_pid: self())`)? Then don't count on
-    TDLib's first `updateAuthorizationState`. It comes sooner than it used to,
-    often before the worker has taken over. Ask for it afterwards:
+    (`Sexy.TDL.Registry.update(session, app_pid: self())`)? It has to do that
+    before it sends anything. TDLib's first `updateAuthorizationState` comes
+    sooner than it used to, and a worker that sends first now mostly misses it.
+    To be sure, ask for it afterwards:
     `Sexy.TDL.transmit(session, %Sexy.TDL.Method.GetAuthorizationState{})`.
   - Does `:tdlib_binary` or `SEXY_TDLIB_PATH` point at a wrapper script? It has
     to pass its arguments on (`exec /path/to/tdlib_json_cli "$@"`). Otherwise

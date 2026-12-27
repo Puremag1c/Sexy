@@ -84,7 +84,8 @@ Sexy.TDL.open("my_account", config,
   workers' `init/1` runs, the session is already up.
 - **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that makes
   itself the `app_pid` in its `init/1` can be too late for them, the first
-  `updateAuthorizationState` included: ask for the state with `GetAuthorizationState`.
+  `updateAuthorizationState` included. Let it take over before it sends anything, and
+  then ask for the state with `GetAuthorizationState`.
 - All of them share the `:one_for_all` strategy above.
 
 ## Worker discovery
