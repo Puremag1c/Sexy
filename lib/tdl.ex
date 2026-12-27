@@ -4,32 +4,36 @@ defmodule Sexy.TDL do
 
   ## Setup
 
-  1. Configure the session data directory:
+  Add to your supervision tree:
 
-         # config/config.exs
-         config :sexy,
-           tdlib_data_root: "/tmp/tdlib_data"
+      children = [Sexy.TDL]
 
-     The `tdlib_json_cli` binary is downloaded automatically for your platform
-     on first start (pinned + checksum-verified via `priv/tdlib/manifest.json`;
-     see `Sexy.TDL.Binary`). To use your own build instead, set
-     `tdlib_binary: "/path/to/tdlib_json_cli"` — that path is then used as-is.
-     Prefetch in CI/Dockerfile with `mix sexy.tdl.install`.
-     Or run the interactive wizard: `mix sexy.tdl.setup`
-
-  2. Add to your supervision tree:
-
-         children = [Sexy.TDL]
+  The `tdlib_json_cli` binary is downloaded automatically for your platform
+  on first start (pinned + checksum-verified via `priv/tdlib/manifest.json`;
+  see `Sexy.TDL.Binary`). To use your own build instead, set
+  `config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"` — that path is then
+  used as-is. Prefetch in CI/Dockerfile with `mix sexy.tdl.install`.
 
   ## Opening sessions
 
       config = %{Sexy.TDL.default_config() |
         api_id: "12345",
         api_hash: "abc123",
-        database_directory: "/tmp/tdlib_data/my_account"
+        database_directory: "/var/lib/my_app/tdlib/my_account"
       }
 
       {:ok, _pid} = Sexy.TDL.open("my_account", config, app_pid: self())
+
+  TDLib then asks for its parameters, and the app sends it the config:
+
+      def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{
+            authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitTdlibParameters{}
+          }}, config) do
+        Sexy.TDL.transmit("my_account", config)
+        {:noreply, config}
+      end
+
+  The TDLib Quick Start guide goes on from here to the login.
 
   ## Receiving events
 
@@ -105,7 +109,13 @@ defmodule Sexy.TDL do
   alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
-  @doc "Default TDLib configuration. Set :api_id and :api_hash before use."
+  @doc """
+  Default TDLib parameters, for `open/3` and for the app to send to TDLib.
+
+  Set `:api_id`, `:api_hash` and `:database_directory`: the default directory is
+  under `/tmp`, which systems clean up, and the account's login goes with it.
+  `:database_encryption_key` encrypts the database.
+  """
   @spec default_config() :: struct()
   def default_config do
     %Sexy.TDL.Method.SetTdlibParameters{
@@ -129,36 +139,48 @@ defmodule Sexy.TDL do
   @doc """
   Open a new TDLib session.
 
+  This starts TDLib; the account is not logged in yet. TDLib asks for its parameters
+  first, with `AuthorizationStateWaitTdlibParameters`, and **the app sends them**:
+  that is `config`, passed on with `transmit/2`. Until then nothing else happens. See
+  the TDLib Quick Start guide.
+
   Options:
-    - `:app_pid` — process receiving events (required)
+    - `:app_pid` — process receiving events (required), see also `attach/2`
     - `:proxy` — path to a proxychains4 config file; the binary is then
       wrapped in `proxychains4 -f <path>` (default: `false` — no proxy)
-    - `:encryption_key` — database encryption key (default: "")
     - `:children` — extra child specs for the Riser supervisor
+
+  Any other option raises `ArgumentError`.
 
   TDLib's log is off; the TDLib Reference guide says how to turn it on.
 
   Returns `{:error, {:already_started, pid}}` if a session with this name is
   already running, and `{:error, reason}` if the tdlib port can't be opened
   (wrong `:tdlib_binary` path, etc.).
+
+  The returned pid is the session. Monitor it to learn that the session is gone for
+  good: a crash or an exit of TDLib is repaired inside, and only a session that keeps
+  failing dies, the `:app_pid` among its `:children` with it. After `close/1` the
+  monitor's reason is `{:shutdown, :closed}`.
   """
   @spec open(String.t(), struct(), keyword()) ::
           {:ok, pid()} | {:error, {:already_started, pid()} | term()}
   def open(session_name, config, opts \\ []) do
-    app_pid = Keyword.fetch!(opts, :app_pid)
-    proxy = Keyword.get(opts, :proxy, false)
-    encryption_key = Keyword.get(opts, :encryption_key, "")
-    extra_children = Keyword.get(opts, :children, [])
+    opts =
+      opts |> refuse_encryption_key() |> Keyword.validate!([:app_pid, proxy: false, children: []])
 
-    entry = %Registry{
-      config: config,
-      app_pid: app_pid,
-      encryption_key: encryption_key
-    }
+    app_pid = Keyword.fetch!(opts, :app_pid)
+
+    # Process.alive?/1 and the monitors know this node's processes only.
+    unless is_pid(app_pid) and node(app_pid) == node() do
+      raise ArgumentError, ":app_pid must be a pid of this node, got: #{inspect(app_pid)}"
+    end
+
+    entry = %Registry{config: config, app_pid: app_pid}
 
     case DynamicSupervisor.start_child(
            Sexy.TDL.AccountVisor,
-           {Riser, {session_name, entry, proxy, extra_children}}
+           {Riser, {session_name, entry, opts[:proxy], opts[:children]}}
          ) do
       {:ok, pid} ->
         {:ok, pid}
@@ -167,6 +189,19 @@ defmodule Sexy.TDL do
         Registry.drop_dead(session_name)
         {:error, reason}
     end
+  end
+
+  # It was stored and never used: the database stayed unencrypted. It can't start
+  # working now, a database made without a key doesn't open with one.
+  defp refuse_encryption_key(opts) do
+    if Keyword.has_key?(opts, :encryption_key) do
+      raise ArgumentError,
+            "Sexy.TDL.open/3 has no :encryption_key, set :database_encryption_key in the config. " <>
+              "The option never did anything: a database opened with it is not encrypted, " <>
+              "and won't open with a key"
+    end
+
+    opts
   end
 
   @doc """
@@ -181,7 +216,7 @@ defmodule Sexy.TDL do
            do: Sexy.TDL.attach(name)
   """
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
-  def attach(session_name, pid \\ self()) when is_pid(pid) do
+  def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
     if Registry.update(session_name, app_pid: pid), do: :ok, else: {:error, :not_found}
   end
 

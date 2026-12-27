@@ -254,7 +254,7 @@ defmodule Sexy.Bot.Api do
   """
   @spec delete_message(integer(), integer(), keyword()) :: tg_response() | {:ok, pid()}
   def delete_message(chat_id, message_id, opts \\ []) do
-    case Keyword.get(opts, :after) do
+    case Keyword.validate!(opts, [:after])[:after] do
       nil ->
         Jason.encode!(%{chat_id: chat_id, message_id: message_id})
         |> then(&do_request("deleteMessage", &1))

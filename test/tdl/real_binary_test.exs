@@ -167,17 +167,8 @@ defmodule Sexy.TDL.RealBinaryTest do
   defp open_database(dir, session \\ "real") do
     :ok = TDL.transmit(session, %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
 
-    ask(
-      %Method.SetTdlibParameters{
-        database_directory: dir,
-        api_id: 1,
-        api_hash: "x",
-        system_language_code: "en",
-        device_model: "x",
-        application_version: "x"
-      },
-      session
-    )
+    # As the quick start does it, api_id as a string included.
+    ask(%{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}, session)
   end
 
   defp await(texts) do

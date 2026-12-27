@@ -303,6 +303,59 @@ defmodule Sexy.TDLTest do
     assert Registry.get("t8") == nil
   end
 
+  # A misspelled :proxy let the account out from under the server's own address.
+  test "open/3 raises on an option it does not know" do
+    for {opts, error} <- [
+          {[app_pid: self(), proxi: "/etc/proxy.conf"], ~r/proxi/},
+          {[app_pid: self(), encryption_key: "k"], ~r/database_encryption_key/},
+          {[app_pid: :my_worker], ~r/:app_pid/}
+        ] do
+      assert_raise ArgumentError, error, fn -> TDL.open("o1", %{}, opts) end
+      assert Registry.get("o1") == nil
+    end
+  end
+
+  # The guide's own code against a program that logs in like TDLib.
+  @tag :tmp_dir
+  test "the worker from the quick start logs in, after a crash of its own too", %{tmp_dir: tmp} do
+    sent = Path.join(tmp, "sent")
+    state = &~s({"@type":"updateAuthorizationState","authorization_state":{"@type":"#{&1}"}})
+
+    program(tmp, """
+    echo '#{state.("authorizationStateWaitTdlibParameters")}'
+    while IFS= read -r line; do
+      printf '%s\\n' "$line" >> '#{sent}'
+      case "$line" in
+        exit) exit 0 ;;
+        *'"@type":"close"'*) echo '#{@closed}' ;;
+        *'"@type":"setTdlibParameters"'*) echo '#{state.("authorizationStateWaitPhoneNumber")}' ;;
+        *'"@extra":"auth"'*) echo '{"@type":"authorizationStateWaitPhoneNumber","@extra":"auth"}' ;;
+      esac
+    done
+    """)
+
+    guide = File.read!("guides/tdl-quickstart.md")
+
+    [code] =
+      Regex.run(~r/```elixir\n(defmodule MyApp\.TDLWorker.*?)```/s, guide,
+        capture: :all_but_first
+      )
+
+    [{worker, _}] = Code.compile_string(code)
+
+    phones = fn ->
+      sent |> File.read!() |> String.split("setAuthenticationPhoneNumber") |> length()
+    end
+
+    pid = start_supervised!({worker, api_id: "12345", api_hash: "abc"})
+    wait_until(fn -> File.exists?(sent) and phones.() == 2 end)
+    assert File.read!(sent) =~ ~s("api_hash":"abc")
+
+    Process.exit(pid, :kill)
+    wait_until(fn -> phones.() == 3 end)
+    stop_supervised!(worker)
+  end
+
   # A command sent later leaves TDLib logging everything until then, into the pipe
   # its first answers use.
   test "the program is started with its log off" do

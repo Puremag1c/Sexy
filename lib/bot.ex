@@ -90,8 +90,10 @@ defmodule Sexy.Bot do
 
   @type tg_response :: map()
 
+  @doc "Start the bot. Options: `:token` and `:session`, both required; any other raises."
   @spec start_link(keyword()) :: Supervisor.on_start()
   def start_link(opts) do
+    Keyword.validate!(opts, [:token, :session])
     token = Keyword.fetch!(opts, :token)
     session = Keyword.fetch!(opts, :session)
 
@@ -111,7 +113,7 @@ defmodule Sexy.Bot do
   @impl true
   def init(opts) do
     children = [
-      {Sexy.Bot.Config, Keyword.take(opts, [:token, :session])},
+      {Sexy.Bot.Config, opts},
       {Task.Supervisor, name: Sexy.Bot.TaskSupervisor},
       {PartitionSupervisor, child_spec: Sexy.Bot.Dispatcher, name: Sexy.Bot.Dispatchers},
       Sexy.Bot.Poller

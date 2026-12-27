@@ -92,23 +92,7 @@ That's it. Sexy deletes the old message, sends the new one, and saves state via 
 
 ## Quick Start: TDLib (Userbots)
 
-### 1. Configure
-
-```elixir
-# config/config.exs
-config :sexy,
-  tdlib_data_root: "/path/to/tdlib_data"
-```
-
-The `tdlib_json_cli` binary is downloaded automatically for your platform on
-first start (pinned and checksum-verified via `priv/tdlib/manifest.json`).
-Prefetch it in CI/Docker with `mix sexy.tdl.install`, or use your own build
-with `tdlib_binary: "/path/to/tdlib_json_cli"` — a configured path is
-authoritative and never falls back to auto-download.
-
-Or run the interactive setup: `mix sexy.tdl.setup`
-
-### 2. Add to supervision tree
+### 1. Add to supervision tree
 
 ```elixir
 children = [
@@ -118,21 +102,36 @@ children = [
 ]
 ```
 
-### 3. Open a session
+The `tdlib_json_cli` binary is downloaded automatically for your platform on
+first start (pinned and checksum-verified via `priv/tdlib/manifest.json`).
+Prefetch it in CI/Docker with `mix sexy.tdl.install`, or use your own build
+with `tdlib_binary: "/path/to/tdlib_json_cli"` — a configured path is
+authoritative and never falls back to auto-download.
+
+### 2. Open a session
 
 ```elixir
 config = %{Sexy.TDL.default_config() |
   api_id: "12345",
   api_hash: "abc123",
-  database_directory: "/tmp/tdlib_data/my_account"
+  database_directory: "/var/lib/my_app/tdlib/my_account"
 }
 
 Sexy.TDL.open("my_account", config, app_pid: self())
 ```
 
-### 4. Handle events
+### 3. Handle events
 
 ```elixir
+# TDLib asks for its parameters first and does nothing until the app sends them.
+# The whole login: guides/tdl-quickstart.md
+def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{
+      authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitTdlibParameters{}
+    }}, config) do
+  Sexy.TDL.transmit("my_account", config)
+  {:noreply, config}
+end
+
 def handle_info({:recv, struct}, state) do
   # TDLib object as Elixir struct (e.g. %Sexy.TDL.Object.UpdateNewMessage{})
 end
@@ -146,7 +145,7 @@ def handle_info({:system_event, type, details}, state) do
 end
 ```
 
-### 5. Send commands
+### 4. Send commands
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})

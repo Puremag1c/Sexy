@@ -2,7 +2,7 @@ defmodule Sexy.TDL.Registry do
   @moduledoc """
   ETS-based session registry for TDLib sessions.
 
-  Stores per-session metadata (pids, config, encryption keys) in a public ETS table
+  Stores per-session metadata (pids, config) in a public ETS table
   with read concurrency enabled. Write operations go through the GenServer to
   ensure serialization.
 
@@ -16,7 +16,6 @@ defmodule Sexy.TDL.Registry do
     * `:backend_pid` — Backend GenServer pid
     * `:handler_pid` — Handler GenServer pid
     * `:app_pid` — target process for events
-    * `:encryption_key` — database encryption key
     * `:tdlib_pid` — OS pid of the tdlib process. A `:tdlib_binary` that is a
       wrapper script of yours must start the program with `exec`, or this is the
       script's pid
@@ -42,7 +41,6 @@ defmodule Sexy.TDL.Registry do
     :backend_pid,
     :handler_pid,
     :app_pid,
-    :encryption_key,
     :shell_pid,
     :tdlib_pid
   ]

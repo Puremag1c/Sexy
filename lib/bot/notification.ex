@@ -77,19 +77,26 @@ defmodule Sexy.Bot.Notification do
 
   @spec notify(integer(), map(), [notify_opt()]) :: map()
   def notify(chat_id, message, opts \\ []) do
-    replace = Keyword.get(opts, :replace, false)
+    opts =
+      Keyword.validate!(opts, [
+        :navigate,
+        :after,
+        replace: false,
+        extra_buttons: [],
+        dismiss_text: "OK"
+      ])
 
     object =
       message
       |> Map.put(:chat_id, chat_id)
       |> Object.build()
 
-    response = Sender.deliver(object, update_mid: replace)
+    response = Sender.deliver(object, update_mid: opts[:replace])
 
     case response do
       %{"ok" => true} ->
         mid = response["result"]["message_id"]
-        buttons = build_buttons(chat_id, mid, opts)
+        buttons = build_buttons(mid, opts)
         attached = edit_buttons(chat_id, mid, buttons)
         maybe_schedule_delete(chat_id, mid, opts)
 
@@ -114,14 +121,9 @@ defmodule Sexy.Bot.Notification do
     end
   end
 
-  defp build_buttons(_chat_id, mid, opts) do
-    replace = Keyword.get(opts, :replace, false)
-    navigate = Keyword.get(opts, :navigate, nil)
-    extra_buttons = Keyword.get(opts, :extra_buttons, [])
-    dismiss_text = Keyword.get(opts, :dismiss_text, "OK")
-
+  defp build_buttons(mid, opts) do
     nav_row =
-      case navigate do
+      case opts[:navigate] do
         {text, callback_fn} when is_function(callback_fn) ->
           [[%{text: text, callback_data: callback_fn.(mid)}]]
 
@@ -133,11 +135,11 @@ defmodule Sexy.Bot.Notification do
       end
 
     dismiss_row =
-      if replace,
+      if opts[:replace],
         do: [],
-        else: [[%{text: dismiss_text, callback_data: "/_delete mid=#{mid}"}]]
+        else: [[%{text: opts[:dismiss_text], callback_data: "/_delete mid=#{mid}"}]]
 
-    nav_row ++ dismiss_row ++ extra_buttons
+    nav_row ++ dismiss_row ++ opts[:extra_buttons]
   end
 
   defp edit_buttons(_chat_id, _mid, []), do: :ok
@@ -170,7 +172,7 @@ defmodule Sexy.Bot.Notification do
   end
 
   defp maybe_schedule_delete(chat_id, mid, opts) do
-    case Keyword.get(opts, :after) do
+    case opts[:after] do
       nil -> :ok
       seconds when is_number(seconds) -> Api.delete_message(chat_id, mid, after: seconds)
     end

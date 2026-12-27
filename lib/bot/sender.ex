@@ -49,18 +49,19 @@ defmodule Sexy.Bot.Sender do
 
   @spec deliver(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
           tg_response() | [tg_response() | :ok] | :ok
-  def deliver(items, opts \\ [])
+  def deliver(items, opts \\ []) do
+    [update_mid: update_mid] = Keyword.validate!(opts, update_mid: true)
 
-  def deliver(items, opts) when is_list(items) do
-    Enum.map(items, &deliver(&1, opts))
+    if is_list(items),
+      do: Enum.map(items, &deliver_one(&1, update_mid)),
+      else: deliver_one(items, update_mid)
   end
 
-  def deliver(%{chat_id: nil} = item, _opts) do
+  defp deliver_one(%{chat_id: nil} = item, _update_mid) do
     Logger.warning("Sexy.Bot.Sender | chat_id is nil\n#{inspect(item, pretty: true)}")
   end
 
-  def deliver(object, opts) do
-    update_mid = Keyword.get(opts, :update_mid, true)
+  defp deliver_one(object, update_mid) do
     objtype = Utils.Object.detect_object_type(object)
     {parse, text} = parse_mode(object)
     message = send_with_retry(objtype, object, parse, text)
