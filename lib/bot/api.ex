@@ -48,9 +48,15 @@ defmodule Sexy.Bot.Api do
   # drops.
   @json_timeout 15_000
 
+  # What Telegram asks for in a busy group (20 messages a minute). It may also ask for
+  # hours, and other chats wait behind the caller.
+  @max_retry_after 60
+
   @doc """
   Run `fun` (an API call returning a `tg_response`) and, on a Telegram 429 rate
-  limit, sleep the advertised `retry_after` and try once more.
+  limit, sleep the advertised `retry_after` and try once more. If Telegram asks for
+  more than a minute, its answer is returned at once: whoever sends decides whether
+  to come back later (`response["parameters"]["retry_after"]`).
 
   Safe to retry: a 429 means the request was rejected, not executed, and both
   send and edit are idempotent. Non-429 responses (incl. permanent errors like
@@ -60,7 +66,7 @@ defmodule Sexy.Bot.Api do
   def with_429_retry(fun) do
     case fun.() do
       %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => s}}
-      when is_number(s) ->
+      when is_number(s) and s <= @max_retry_after ->
         Logger.warning("Sexy.Bot.Api | rate limited, retrying in #{s}s")
         Process.sleep(round(s * 1000))
         fun.()

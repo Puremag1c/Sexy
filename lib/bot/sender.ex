@@ -31,7 +31,8 @@ defmodule Sexy.Bot.Sender do
   failures are visible to the caller.
 
   A rate-limited request (Telegram 429) is retried once after the
-  `retry_after` interval Telegram asks for; the call blocks for that time.
+  `retry_after` interval Telegram asks for; the call blocks for that time. An
+  interval of more than a minute is not waited for: the 429 is returned.
 
   ## Options
 
