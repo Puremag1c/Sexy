@@ -32,21 +32,61 @@ defmodule Sexy.TDL.BackendTest do
     assert_receive {:backend, ~s({"x":1})}
   end
 
+  # Log lines below are what TDLib's source prints, brackets, spaces and the tab
+  # behind the header included. A line made up from memory tests nothing: such
+  # ones hid an extra "]" at the end of every error for five months.
+
   test "parses a TDLib error line into a structured error", %{state: state} do
-    Backend.handle_info({:p, {:data, {:eol, "Error: 400: CHAT_NOT_FOUND"}}}, state)
-    assert_receive {:backend, json}
-    assert %{"code" => 400, "message" => "CHAT_NOT_FOUND"} = Jason.decode!(json)
+    # An app compares the text exactly, so nothing around it may get in.
+    for line <- [
+          "[ 1][t 4][ts][MessagesManager.cpp:684]\tReceive error for ReadHistoryQuery: [Error : 400 : FILE_REFERENCE_EXPIRED]",
+          "[ 1][t 4][ts][FileReferenceManager.cpp:111]\tReceive file reference error [Error : 400 : FILE_REFERENCE_EXPIRED], but have no corresponding file"
+        ] do
+      feed(state, [line])
+      assert [{:error, 400, "FILE_REFERENCE_EXPIRED"}] = arrived()
+    end
   end
 
   test "captures a multi-word error message in full (not truncated)", %{state: state} do
-    Backend.handle_info({:p, {:data, {:eol, "Error: 401: Unauthorized: bot token bad"}}}, state)
-    assert_receive {:backend, json}
-    assert %{"code" => 401, "message" => "Unauthorized: bot token bad"} = Jason.decode!(json)
+    feed(state, [
+      "[ 1][t 4][ts][AuthManager.cpp:1421]\tReceive error for auth.logOut: [Error : 401 : Unauthorized: bot token bad]"
+    ])
+
+    assert [{:error, 401, "Unauthorized: bot token bad"}] = arrived()
   end
 
   test "code 0 is a TDLib internal diagnostic — not forwarded as an error", %{state: state} do
-    Backend.handle_info({:p, {:data, {:eol, "Error: 0: Ping timeout expired"}}}, state)
-    refute_receive {:backend, _}, 100
+    feed(state, [
+      "[ 2][t 4][ts][Session.cpp:1473]\tFailed to open connection: [Error : 0 : Ping timeout expired]"
+    ])
+
+    assert [] = arrived()
+  end
+
+  # Telegram ended the session: a ban, a revoked session. TDLib then closes it as
+  # if the user had logged out, and this line is the only one with the reason.
+  test "the reason of a lost authorization arrives as a 401", %{state: state} do
+    for reason <- ["USER_DEACTIVATED_BAN", "Main authorization key is invalid"] do
+      feed(state, [
+        "\e[1;33m[ 2][t 4][ts][AuthManager.cpp:1445][#1][!Td]\tLost authorization because of #{reason}\e[0m"
+      ])
+
+      assert [{:error, 401, ^reason}] = arrived()
+    end
+  end
+
+  # What a torn answer leaves behind is a line of its own, and its text may be a
+  # stranger's message. JSON has the tab escaped, a log record has it raw.
+  test "a message can't pass itself off as an error", %{state: state} do
+    for text <- [
+          "[Error : 401 : USER_DEACTIVATED_BAN]",
+          "Lost authorization because of USER_DEACTIVATED_BAN"
+        ] do
+      json = Jason.encode!(%{"@type": "message", text: "[ 1][t 4][ts][Td.cpp:1]\t" <> text})
+      {_torn_off, rest} = String.split_at(json, 10)
+      feed(state, [rest])
+      assert [] = arrived()
+    end
   end
 
   test "drops tdlib's connection-transport noise, not real errors", %{state: state} do
@@ -55,24 +95,22 @@ defmodule Sexy.TDL.BackendTest do
     # unactionable fake errors. Real API errors (parsed above) still forward;
     # the discriminator is the Connect::/DcId transport framing they never carry.
     for line <- [
-          "[Error: 420: FLOOD_WAIT_30] from Session:2:main::Connect::TCP::[1.2.3.4:443] to DcId{2}",
+          "[ 2][t 4][ts][Session.cpp:661]\tSession connection was closed: [Error : 420 : FLOOD_WAIT_30] Session:2:main::Connect::TCP::[1.2.3.4:443] to DcId{2}",
           "[ 3][t 0][ts][Client.cpp:600]\tCreate client 1"
         ],
-        do: Backend.handle_info({:p, {:data, {:eol, line}}}, state)
+        do: feed(state, [line])
 
-    refute_receive {:backend, _}, 100
+    assert [] = arrived()
   end
 
   test "a freeze/ban is forwarded even if the line carries transport framing", %{state: state} do
     # Safety net: the discriminator must never swallow an actionable account
     # state error, whatever framing tdlib wraps it in.
-    line =
-      "[Error: 420: ACCOUNT_FROZEN] from Session:2:main::Connect::TCP::[1.2.3.4:443] to DcId{2}"
+    feed(state, [
+      "[ 2][t 4][ts][Session.cpp:661]\tSession connection was closed: [Error : 420 : ACCOUNT_FROZEN] Session:2:main::Connect::TCP::[1.2.3.4:443] to DcId{2}"
+    ])
 
-    Backend.handle_info({:p, {:data, {:eol, line}}}, state)
-
-    assert_receive {:backend, json}
-    assert json =~ "ACCOUNT_FROZEN"
+    assert [{:error, 420, "ACCOUNT_FROZEN"}] = arrived()
   end
 
   test "forwards proxychains output as a proxy event to app_pid", %{state: state} do
@@ -115,7 +153,7 @@ defmodule Sexy.TDL.BackendTest do
     end
 
     test "a ban glued to a connection step is delivered as an error", %{state: state} do
-      feed(state, [@start <> "\e[1;31m[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED\e[0m"])
+      feed(state, [@start <> "\e[1;31m[ 1][t 4][ts][Td.cpp:1]\t[Error : 403 : USER_BANNED]\e[0m"])
 
       assert_receive {:backend, json}
       assert %{"code" => 403, "message" => "USER_BANNED"} = Jason.decode!(json)
@@ -125,7 +163,7 @@ defmodule Sexy.TDL.BackendTest do
     test "a ban on its own line is not taken for the pending proxy line", %{state: state} do
       feed(state, [
         @start <> ~s({"@type":"ok"}),
-        "[ 1][t 4][ts][Td.cpp:1]\tError : 403 : FROZEN_METHOD_INVALID",
+        "[ 1][t 4][ts][Td.cpp:1]\t[Error : 403 : FROZEN_METHOD_INVALID]",
         @step <> " ...  OK"
       ])
 
@@ -183,26 +221,32 @@ defmodule Sexy.TDL.BackendTest do
     # TDLib prints a log record in four writes: color, text, color reset,
     # newline (DefaultLog, tdutils/td/utils/logging.cpp). Answers come from
     # another thread and can land between any two of them.
-    @ban ["\e[1;31m", "[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED", "\e[0m", "\n"]
+    @ban ["\e[1;31m", "[ 1][t 4][ts][Td.cpp:1]\t[Error : 403 : USER_BANNED]", "\e[0m", "\n"]
     @ban_error {:error, 403, "USER_BANNED"}
+    @lost [
+      "\e[1;33m",
+      "[ 2][t 4][ts][AuthManager.cpp:1445]\tLost authorization because of USER_DEACTIVATED_BAN",
+      "\e[0m",
+      "\n"
+    ]
+    @lost_error {:error, 401, "USER_DEACTIVATED_BAN"}
     @answer ~s({"@type":"ok","@extra":"1"})
 
     test "wherever an answer lands in a log record, both arrive", %{state: state} do
-      for pipe <- orders([@ban, [@answer <> "\n"]]) do
+      for {record, error} <- [{@ban, @ban_error}, {@lost, @lost_error}],
+          pipe <- orders([record, [@answer <> "\n"]]) do
         feed_pipe(state, pipe)
-        assert Enum.sort(arrived()) == Enum.sort([@ban_error, @answer]), inspect(pipe)
+        assert Enum.sort(arrived()) == Enum.sort([error, @answer]), inspect(pipe)
       end
     end
 
     test "nor does a proxychains line in the same pipe hide them", %{state: state} do
       connection = [@start, @step, " ...  OK\n"]
 
-      for pipe <- orders([@ban, [@answer <> "\n"], connection]) do
+      for {record, error} <- [{@ban, @ban_error}, {@lost, @lost_error}],
+          pipe <- orders([record, [@answer <> "\n"], connection]) do
         feed_pipe(state, pipe)
-        arrived = arrived()
-        assert @answer in arrived, inspect(pipe)
-        # A step printed right after the text can't be told from it.
-        assert Enum.any?(arrived, &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+        assert Enum.sort(arrived()) == Enum.sort([error, @answer]), inspect(pipe)
       end
     end
 
@@ -224,7 +268,7 @@ defmodule Sexy.TDL.BackendTest do
           pipe <- orders([@ban, [head, tail <> "\n"]]) do
         feed_pipe(state, pipe)
         arrived = arrived()
-        assert Enum.any?(arrived, &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+        assert @ban_error in arrived, inspect(pipe)
         # :invalid is what the Handler logs a warning about.
         assert Enum.any?(arrived, &(&1 in [answer, :invalid])), inspect(pipe)
       end
@@ -245,14 +289,14 @@ defmodule Sexy.TDL.BackendTest do
 
       for pipe <- orders([warning ++ @ban, answer]) do
         feed_pipe(state, pipe)
-        assert Enum.any?(arrived(), &match?({:error, 403, "USER_BANNED" <> _}, &1)), inspect(pipe)
+        assert @ban_error in arrived(), inspect(pipe)
       end
     end
 
     # TDLib escapes control characters in JSON, the tab of a record's header too.
     test "a message that looks like a log record is left alone", %{state: state} do
       json =
-        ~S({"@type":"ok","text":"\u001b[1;31m[ 1][t 4][ts][Td.cpp:1]\tError : 403 : USER_BANNED"})
+        ~S({"@type":"ok","text":"\u001b[1;31m[ 1][t 4][ts][Td.cpp:1]\t[Error : 403 : USER_BANNED]"})
 
       feed_pipe(state, [json <> "\n"])
 
@@ -280,7 +324,7 @@ defmodule Sexy.TDL.BackendTest do
              Backend.handle_call({:transmit, "cmd"}, self(), state)
   end
 
-  test "the app can't switch off the log that bans are read from", %{state: state} do
+  test "the app can't switch off the log that the reason of a ban is read from", %{state: state} do
     port = Port.open({:spawn, "cat"}, [:binary, {:line, 512}])
     state = %{state | port: port}
 

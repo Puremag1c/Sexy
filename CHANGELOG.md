@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.13.2
+
+Errors that Sexy reads from TDLib's log: their exact text, and the reason of a ban.
+See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- When Telegram ends a session, your app gets the reason as `%Sexy.TDL.Object.Error{code: 401}`: `USER_DEACTIVATED_BAN` for a ban, `SESSION_REVOKED` and so on. TDLib closes such a session like an ordinary logout. The reason was in the answer to a request of yours if Telegram refused one, otherwise only in TDLib's log, where Sexy passed over it.
+
+### Fixed
+
+- Since 0.10.2 the `message` of an error read from TDLib's log ran on to the end of the line: `CHAT_WRITE_FORBIDDEN]`, `FILE_REFERENCE_EXPIRED], but have no corresponding file`. An app that compares the text exactly did not recognize it. Now it is the error's text alone. The debug line `TDLib error forwarded` shows the whole log line instead: the words around an error name the request that met it.
+- Only TDLib's own log records are searched for errors. Before, what was left of an answer torn by another line in the pipe was searched too, so a message with the text of an error in it could be taken for one.
+- Docs: 0.13.1 said that bans and freezes are read from TDLib's log. A freeze is not: TDLib 1.8.66 reports it with `updateFreezeState` and in the answer to a refused request (`FROZEN_METHOD_INVALID`).
+
+### Internal
+
+- The tests use log lines the way TDLib prints them. They used to be made up, and that hid the extra text. `mix test --only tdlib` holds an error in the log of the pinned TDLib against the answer to the same request, and checks that the words a lost session is recognized by are still in the program.
+
 ## 0.13.1
 
 Answers that TDLib and the Bot API had given, and Sexy lost on the way to your app.

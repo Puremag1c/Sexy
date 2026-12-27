@@ -119,6 +119,13 @@ A deserialized TDLib object — a `Sexy.TDL.Object.*` struct, with nested `@type
 recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Message{}}`).
 Unknown `@type`s that have no matching struct are logged and dropped.
 
+An error is a `%Sexy.TDL.Object.Error{code: code, message: text}`. With your request's
+`@extra` it is the answer to it. Without one it may come from TDLib's log, where TDLib
+writes the errors of the requests it makes itself, and it can repeat an answer you
+already have. When Telegram ends the session, such an error has code 401 and names the
+reason (`USER_DEACTIVATED_BAN` for a ban). It comes before `AuthorizationStateLoggingOut`
+and `AuthorizationStateClosed`, which look the same for a ban and for a logout.
+
 ### `{:proxy_event, text}`
 
 Output from `proxychains4` when the session was opened with `:proxy`, one event per

@@ -1,3 +1,30 @@
+# Upgrading to 0.13.2
+
+Function signatures and dependencies are unchanged. Two things change in the
+errors your `app_pid` gets from TDLib's log. They come as
+`{:recv, %Sexy.TDL.Object.Error{}}`, without an `@extra`.
+
+## Their text is exact
+
+* **Before:** from 0.10.2 on, `message` ran to the end of the log line:
+  `"CHAT_WRITE_FORBIDDEN]"`.
+* **Now:** `"CHAT_WRITE_FORBIDDEN"`, the same text as in the answer to a request.
+* **Do:** if your app compares `message` exactly, those branches now run for
+  errors from the log too. The same error can come twice, as an answer and from
+  the log: check that a second run does no harm.
+
+## A session ended by Telegram comes with a reason
+
+* **Before:** a ban, a deleted account and a session closed from another device
+  all looked like an ordinary logout: `AuthorizationStateLoggingOut`, then
+  `AuthorizationStateClosed`.
+* **Now:** an error with code 401 comes first, its `message` names the reason:
+  `USER_DEACTIVATED_BAN` (banned), `USER_DEACTIVATED` (deleted),
+  `SESSION_REVOKED`, `AUTH_KEY_UNREGISTERED`, or words of TDLib's own
+  (`"Main authorization key is invalid"`). A logout your app asked for brings none.
+* **Do:** to tell a ban from a logout, look for `USER_DEACTIVATED_BAN`. If one of
+  your requests was refused with the same error, you get it twice.
+
 # Upgrading to 0.13.1
 
 Function signatures and dependencies are unchanged.
@@ -24,8 +51,8 @@ Function signatures and dependencies are unchanged.
 * **Before:** Sexy sent the program a `verbose 2` command once it was up. If
   your app sent a `verbose 0` of its own, whichever came last won.
 * **Now:** the level is the program's first argument, and `verbose 0` is ignored
-  with a warning: at that level TDLib logs no errors, and Sexy reads bans and
-  freezes from them.
+  with a warning: at that level TDLib logs no errors, and some come only in its
+  log.
 * **Do:**
   - Drop `verbose 0` if your app sends it. TDLib's method
     `setLogVerbosityLevel` with level 0 has the same effect, and Sexy does not
@@ -288,9 +315,9 @@ and regenerates the TDLib types for **TDLib 1.8.66**. No Bot API changes.
   commit**. An old self-built binary speaks the old schema and will produce
   events the new structs don't model — upgrade the binary together with the
   library (simplest: drop `:tdlib_binary` and let it auto-download).
-* Freeze/ban detection (non-JSON `ACCOUNT_FROZEN`/`FROZEN_METHOD_INVALID`
-  error forwarding) is unchanged and verified against 1.8.66's log format.
-  Still, canary one session before rolling a fleet.
+* TDLib 1.8.66 reports a frozen account with `updateFreezeState` and in the
+  answer to a refused request (`FROZEN_METHOD_INVALID`), not in its log. Canary
+  one session before rolling a fleet.
 
 ## Proxy mode
 

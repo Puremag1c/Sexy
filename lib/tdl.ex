@@ -208,7 +208,8 @@ defmodule Sexy.TDL do
   `{:error, :no_port}` when the port just died (the session is restarting).
 
   The one command not passed on is `verbose 0`. It is ignored with a warning:
-  without TDLib's error log no ban or freeze would be noticed.
+  some errors come only in TDLib's log. The reason of a ban needs level 2 there,
+  the one Sexy starts TDLib with.
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do

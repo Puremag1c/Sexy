@@ -24,16 +24,50 @@ defmodule Sexy.TDL.RealBinaryTest do
     :ok
   end
 
-  # Errors have to stay on: bans and freezes are read from them.
+  # Errors have to stay on: the reason of a ban is read from them.
   test "TDLib runs at the log level Sexy asks for, from the start and for good" do
     :ok = TDL.transmit("real", "verbose 0")
     :ok = TDL.transmit("real", %Method.GetLogVerbosityLevel{})
     assert_receive {:recv, %Object.LogVerbosityLevel{verbosity_level: 2}}, 5_000
   end
 
+  # A database that can't be opened: TDLib logs the error and answers with it, so
+  # what Backend reads from the log can be held against the answer.
+  test "an error read from TDLib's log has the text of the answer" do
+    :ok =
+      TDL.transmit("real", %Method.SetTdlibParameters{
+        "@extra": "1",
+        database_directory: "/dev/null/x",
+        api_id: 1,
+        api_hash: "x",
+        system_language_code: "en",
+        device_model: "x",
+        application_version: "x"
+      })
+
+    errors =
+      for _ <- 1..2 do
+        assert_receive {:recv, %Object.Error{} = error}, 5_000
+        error
+      end
+
+    assert {[answer], [logged]} = Enum.split_with(errors, & &1."@extra")
+    assert logged.code == answer.code
+    # The text has an error of the system in brackets inside: the log's copy ends
+    # where they close.
+    assert [logged.message, ""] == String.split(answer.message, "]")
+  end
+
+  # Only Telegram can make TDLib print this one, so all there is to check is that
+  # the words Backend looks for are still in the program.
+  test "TDLib names the reason of a lost authorization in the words Sexy knows" do
+    program = File.read!(Sexy.TDL.Binary.resolve!())
+    assert :binary.match(program, "Lost authorization because of ") != :nomatch
+  end
+
   # Backend tells a log record from an answer by this.
   test "TDLib escapes control characters in its answers" do
-    text = "\e[1;31m[ 1][t 4][1][Td.cpp:1]\tError : 403 : USER_BANNED\e[0m\nnext"
+    text = "\e[1;31m[ 1][t 4][1][Td.cpp:1]\t[Error : 403 : USER_BANNED]\e[0m\nnext"
     :ok = TDL.transmit("real", %Method.TestCallString{x: text})
     assert_receive {:recv, %Object.TestString{value: ^text}}, 5_000
     refute_receive {:recv, %Object.Error{}}, 100

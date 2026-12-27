@@ -32,11 +32,11 @@ defmodule Sexy.TDL.Backend do
   # completely invisible and the session silently zombies.
   @port_opts [:binary, {:line, 512}, :exit_status, :stderr_to_stdout]
 
-  # TDLib's log level, 2 = warnings: errors have to stay on, bans and freezes
-  # are read from them. Given at launch, not as a `verbose 2` command later on:
-  # until the command arrives TDLib logs everything into the pipe its first
-  # answers share, and the command's acknowledgement, printed by a second
-  # thread, can tear the answer next to it.
+  # TDLib's log level, 2 = warnings: the line with the reason of a ban is one of
+  # them. Given at launch, not as a `verbose 2` command later on: until the
+  # command arrives TDLib logs everything into the pipe its first answers share,
+  # and the command's acknowledgement, printed by a second thread, can tear the
+  # answer next to it.
   @log_level "2"
 
   # How TDLib ends a log record, right before the newline.
@@ -71,11 +71,11 @@ defmodule Sexy.TDL.Backend do
     {:reply, {:error, :no_port}, state}
   end
 
-  # At level 0 TDLib logs no errors, and the bans and freezes read from its log
-  # would stop coming without a sign.
+  # At level 0 TDLib logs no errors, and those that come only in its log, the
+  # reason of a ban among them, would be gone without a sign.
   def handle_call({:transmit, "verbose 0"}, _from, state) do
     Logger.warning(
-      "#{state.name}: `verbose 0` ignored: bans and freezes are read from TDLib's error log"
+      "#{state.name}: `verbose 0` ignored: the reason of a ban is read from TDLib's error log"
     )
 
     {:reply, :ok, state}
@@ -289,10 +289,11 @@ defmodule Sexy.TDL.Backend do
         Logger.debug("#{name}: TDLib internal: #{text}")
 
       error != :no_error and handler_pid ->
-        # Real API/auth errors (ACCOUNT_FROZEN, FROZEN_METHOD_INVALID, method
-        # FLOOD_WAIT…): deliver to the pipeline. The consumer logs and decides.
+        # Real API/auth errors (CHAT_WRITE_FORBIDDEN, method FLOOD_WAIT, the reason
+        # of a ban…): deliver to the pipeline. The consumer logs and decides.
         send(handler_pid, {:backend, Jason.encode!(error)})
-        Logger.debug("#{name}: TDLib error forwarded: code=#{error.code} reason=#{error.message}")
+        # The whole line: the text around an error names the request that met it.
+        Logger.debug("#{name}: TDLib error forwarded: #{text}")
 
       true ->
         Logger.debug("#{name}: TDLib: #{text}")
@@ -336,15 +337,29 @@ defmodule Sexy.TDL.Backend do
   defp critical_error?(text),
     do: String.contains?(text, ["FROZEN", "BANNED", "DEACTIVATED"])
 
-  defp parse_tdlib_error(text) do
-    # message is the rest of the line, not just [A-Z0-9_] — otherwise
-    # "Error: 0: Ping timeout expired" truncates to "P".
-    case Regex.run(~r/Error\s*:\s*(\d+)\s*:\s*(.+)/, text) do
-      [_, code, reason] ->
-        %{"@type": "error", code: String.to_integer(code), message: String.trim(reason)}
+  # Formats are TDLib's, down to the spaces. Whatever follows an error in the line
+  # is not part of it: apps compare the text exactly. Both need the raw tab that
+  # ends a record's header. In JSON it is escaped, so what is left of a torn
+  # answer can't pass a stranger's message off as an error.
 
-      _ ->
-        :no_error
+  # "[Error : 403 : CHAT_WRITE_FORBIDDEN]" (tdutils/td/utils/Status.h)
+  defp parse_tdlib_error(text) do
+    case Regex.run(~r/\t.*?\[Error : (\d+) : ([^\]]+)/, text) do
+      [_, code, reason] -> tdlib_error(String.to_integer(code), reason)
+      nil -> parse_lost_authorization(text)
     end
   end
+
+  # "Lost authorization because of USER_DEACTIVATED_BAN" (AuthManager.cpp): Telegram
+  # ended the session. The app sees a plain logout, and unless a request of its own
+  # was refused with this 401, the reason is only here.
+  defp parse_lost_authorization(text) do
+    case Regex.run(~r/\tLost authorization because of ([\w ]+)/, text) do
+      [_, reason] -> tdlib_error(401, reason)
+      nil -> :no_error
+    end
+  end
+
+  defp tdlib_error(code, reason),
+    do: %{"@type": "error", code: code, message: String.trim(reason)}
 end
