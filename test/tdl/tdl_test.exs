@@ -115,6 +115,17 @@ defmodule Sexy.TDLTest do
     assert :ok = TDL.close("t14")
   end
 
+  @tag :tmp_dir
+  test "opens where the system has no pgrep", %{tmp_dir: tmp} do
+    path = System.get_env("PATH")
+    System.put_env("PATH", tmp)
+    on_exit(fn -> System.put_env("PATH", path) end)
+
+    assert {:ok, _pid} = TDL.open("t15", %{}, app_pid: self())
+    assert is_integer(Registry.get("t15", :tdlib_pid))
+    assert :ok = TDL.close("t15")
+  end
+
   test "registry holds the live os pids of the spawned process" do
     assert {:ok, _pid} = TDL.open("t9", %{}, app_pid: self())
     wait_until(fn -> is_integer(Registry.get("t9", :tdlib_pid)) end)

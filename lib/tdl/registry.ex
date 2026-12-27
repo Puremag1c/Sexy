@@ -17,8 +17,10 @@ defmodule Sexy.TDL.Registry do
     * `:handler_pid` — Handler GenServer pid
     * `:app_pid` — target process for events
     * `:encryption_key` — database encryption key
-    * `:shell_pid` — port's OS pid (the spawned shell / wrapped process)
-    * `:tdlib_pid` — OS pid of the tdlib process itself
+    * `:tdlib_pid` — OS pid of the tdlib process. A `:tdlib_binary` that is a
+      wrapper script of yours must start the program with `exec`, or this is the
+      script's pid
+    * `:shell_pid` — the same pid
 
   ## Worker discovery
 

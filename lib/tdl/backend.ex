@@ -56,8 +56,10 @@ defmodule Sexy.TDL.Backend do
         case open_port(name, proxy) do
           {:ok, port} ->
             Port.command(port, @log_nowhere)
-            {:os_pid, shell_pid} = Port.info(port, :os_pid)
-            Registry.update(name, shell_pid: shell_pid, tdlib_pid: tdlib_pid(shell_pid))
+            # One process under both names: proxychains4 is started with exec
+            # and turns into the binary itself.
+            {:os_pid, os_pid} = Port.info(port, :os_pid)
+            Registry.update(name, shell_pid: os_pid, tdlib_pid: os_pid)
             {:ok, %__MODULE__{name: name, buffer: "", port: port}}
 
           {:error, reason} ->
@@ -164,16 +166,6 @@ defmodule Sexy.TDL.Backend do
       e ->
         Logger.error("#{name}: unable to start port: #{inspect(e)}")
         {:error, e}
-    end
-  end
-
-  # With exec in the command both pids coincide; without a proxy the port
-  # spawns the binary directly — also coincides. pgrep stays for the case
-  # exec is ever dropped: the shell's child would then be the tdlib process.
-  defp tdlib_pid(shell_pid) do
-    case System.cmd("pgrep", ["-P", Integer.to_string(shell_pid)], stderr_to_stdout: true) do
-      {out, 0} -> out |> String.split() |> List.first() |> String.to_integer()
-      _ -> shell_pid
     end
   end
 
