@@ -9,7 +9,7 @@ defmodule Sexy.TDL.RealBinaryTest do
   import ExUnit.CaptureLog
 
   alias Sexy.TDL
-  alias Sexy.TDL.{Method, Object}
+  alias Sexy.TDL.{Method, Object, Registry}
 
   @moduletag :tdlib
 
@@ -105,8 +105,44 @@ defmodule Sexy.TDL.RealBinaryTest do
     end
   end
 
-  defp ask(request) do
-    :ok = TDL.transmit("real", Map.put(request, :"@extra", "asked"))
+  @tag :tmp_dir
+  test "close/1 returns once TDLib has left, wherever it stands", %{tmp_dir: dir} do
+    set_up = %{
+      "waits for parameters" => fn _ -> :ok end,
+      "open" => &open_database(Path.join(dir, "open"), &1),
+      # Closed by itself, as after a logout. It answers "close" and says no more.
+      "closed already" => fn name ->
+        open_database(Path.join(dir, "closed"), name)
+        :ok = TDL.transmit(name, %Method.Close{})
+
+        assert_receive {:recv,
+                        %Object.UpdateAuthorizationState{
+                          authorization_state: %Object.AuthorizationStateClosed{}
+                        }},
+                       5_000
+      end
+    }
+
+    for {name, prepare} <- set_up do
+      {:ok, _pid} = TDL.open(name, %{}, app_pid: self())
+      prepare.(name)
+      events()
+      os_pid = Registry.get(name, :tdlib_pid)
+      {time, :ok} = :timer.tc(fn -> TDL.close(name) end)
+
+      assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
+      assert time < 3_000_000, "#{name}: #{time} us"
+      # What came before the closing may still be here, the closing itself not.
+      refute inspect(events(), limit: :infinity) =~ ~r/AuthorizationStateClos(ing|ed)/
+    end
+
+    # The database was closed properly: another TDLib takes it at once.
+    {:ok, _pid} = TDL.open("again", %{}, app_pid: self())
+    assert %Object.Ok{} = open_database(Path.join(dir, "open"), "again")
+  end
+
+  defp ask(request, session \\ "real") do
+    :ok = TDL.transmit(session, Map.put(request, :"@extra", "asked"))
     assert_receive {:recv, %{"@extra": "asked"} = answer}, 5_000
     answer
   end
@@ -128,17 +164,20 @@ defmodule Sexy.TDL.RealBinaryTest do
     end
   end
 
-  defp open_database(dir) do
-    :ok = TDL.transmit("real", %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
+  defp open_database(dir, session \\ "real") do
+    :ok = TDL.transmit(session, %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
 
-    ask(%Method.SetTdlibParameters{
-      database_directory: dir,
-      api_id: 1,
-      api_hash: "x",
-      system_language_code: "en",
-      device_model: "x",
-      application_version: "x"
-    })
+    ask(
+      %Method.SetTdlibParameters{
+        database_directory: dir,
+        api_id: 1,
+        api_hash: "x",
+        system_language_code: "en",
+        device_model: "x",
+        application_version: "x"
+      },
+      session
+    )
   end
 
   defp await(texts) do

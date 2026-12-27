@@ -13,15 +13,23 @@ defmodule Sexy.TDL.Backend do
   When opened with `proxy: "<path>"`, the binary is wrapped in
   `proxychains4 -f <path>`. The path must exist — a missing file fails the
   session synchronously with `{:port_failed, :proxy_conf_missing}`.
+
+  ## Stopping
+
+  TDLib is asked to close its database and the program to exit, and this process
+  waits until it has: about a second, 10 seconds at most. A program that has not
+  left by then is cut off with a warning.
   """
-  use GenServer
+  # Longer than the program gets to leave (:leave_within).
+  use GenServer, shutdown: 15_000
 
   alias Sexy.TDL.Registry
 
   require Logger
 
   # proxy_log: steps of a proxychains line whose ending hasn't arrived yet
-  defstruct [:name, :port, :buffer, proxy_log: ""]
+  # leave_within: ms the program gets to close its database and exit
+  defstruct [:name, :port, :buffer, proxy_log: "", leave_within: 10_000]
 
   # {:line, 512}, not bare :line: bare :line works at runtime (same 512-byte
   # chunks) but is outside OTP's open_port spec, so dialyzer concluded
@@ -41,6 +49,13 @@ defmodule Sexy.TDL.Backend do
   # nowhere: TDLib's own default is the pipe. The Handler takes the answer.
   @log_nowhere ~s({"@type":"setLogStream","log_stream":{"@type":"logStreamEmpty"},"@extra":"sexy_log"}\n)
 
+  # A TDLib that has closed by itself (after a logout) answers "close" with a mere
+  # "ok". Asked for its state it says "closed" at once; otherwise the news of it
+  # comes when the database is closed. Quotes inside a message are escaped in JSON,
+  # so no text can pass for it.
+  @close ~s({"@type":"close"}\n{"@type":"getAuthorizationState"}\n)
+  @closed ~s("@type":"authorizationStateClosed")
+
   # How TDLib ends a log record, right before the newline.
   @color_reset "\e[0m"
 
@@ -49,6 +64,9 @@ defmodule Sexy.TDL.Backend do
   end
 
   def init({name, proxy}) do
+    # terminate/2 has to run when the session is stopped.
+    Process.flag(:trap_exit, true)
+
     # The registry entry can be gone (session closed mid-restart) — stop
     # cleanly instead of crash-looping the whole Riser.
     case Registry.update(name, backend_pid: self()) do
@@ -82,7 +100,8 @@ defmodule Sexy.TDL.Backend do
     Port.command(state.port, msg <> "\n")
     {:reply, :ok, state}
   rescue
-    ArgumentError -> {:stop, {:port_exited, :closed}, {:error, :no_port}, state}
+    ArgumentError ->
+      {:stop, {:port_exited, :closed}, {:error, :no_port}, %{state | port: nil}}
   end
 
   def handle_info({_from, {:data, data}}, state) do
@@ -107,10 +126,28 @@ defmodule Sexy.TDL.Backend do
     {:stop, {:port_exited, status}, %{state | port: nil}}
   end
 
-  def terminate(_reason, %{port: port}) when is_port(port) do
-    Port.close(port)
+  # The pipe broke, and no exit status came.
+  def handle_info({:EXIT, port, reason}, %{port: port} = state) do
+    {:stop, {:port_exited, reason}, %{state | port: nil}}
+  end
+
+  # Cut off without a word TDLib never closes its database, and goes on holding it
+  # for a second: too long for whoever moves the files or opens the session again.
+  def terminate(_reason, %{port: port} = state) when is_port(port) do
+    unregister(state.name)
+    Process.send_after(self(), :leave_timeout, state.leave_within)
+
+    with true <- Port.command(port, @close),
+         :closed <- await_leaving(port, state.buffer),
+         true <- Port.command(port, "exit\n"),
+         :exited <- await_leaving(port, "") do
+      :ok
+    else
+      :exited -> :ok
+      :timeout -> cut_off(state)
+    end
   rescue
-    # The port may already be closed (e.g. we are stopping because it died)
+    # The port is closed: the program had exited before us.
     ArgumentError -> :ok
   end
 
@@ -135,6 +172,49 @@ defmodule Sexy.TDL.Backend do
   def redact(request), do: request
 
   # Private
+
+  # From here on transmit/2 answers :no_backend at once, instead of waiting for a
+  # process that takes no more requests.
+  defp unregister(name) do
+    Registry.update(name, backend_pid: nil)
+  catch
+    # The Registry is down, and its table with it.
+    :exit, _ -> false
+  end
+
+  # What TDLib says while it closes stays here. An app reads "closed" as a session
+  # that Telegram has ended, and this one was stopped by the app itself.
+  defp await_leaving(port, buffer) do
+    receive do
+      {^port, {:data, {:noeol, part}}} ->
+        await_leaving(port, buffer <> part)
+
+      {^port, {:data, {:eol, tail}}} ->
+        if String.contains?(buffer <> tail, @closed),
+          do: :closed,
+          else: await_leaving(port, "")
+
+      {^port, {:exit_status, _}} ->
+        :exited
+
+      {:EXIT, ^port, _} ->
+        :exited
+
+      :leave_timeout ->
+        :timeout
+    end
+  end
+
+  defp cut_off(%{port: port} = state) do
+    {:os_pid, os_pid} = Port.info(port, :os_pid)
+
+    Logger.warning(
+      "#{state.name}: TDLib (OS pid #{os_pid}) did not close within #{state.leave_within} ms, " <>
+        "cutting it off. It may hold its database for a while yet"
+    )
+
+    Port.close(port)
+  end
 
   defp open_port(name, proxy) do
     # Pure lookup (config → env → cache) — this runs on every Riser restart,

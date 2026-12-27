@@ -169,21 +169,67 @@ defmodule Sexy.TDL do
     end
   end
 
-  @doc "Close the session and stop all its processes."
+  @doc """
+  Close the session: stop all its processes and TDLib itself.
+
+  Returns once TDLib has closed its database and its OS process is gone, so the
+  database directory may be moved, and opened again, right away. That takes about a
+  second. A TDLib that hasn't left after 10 seconds is cut off with a warning in the
+  log.
+
+  TDLib's own "closed" update is not passed on for a session closed this way.
+  """
   @spec close(String.t()) :: :ok | {:error, :not_found}
   def close(session_name) do
-    case Registry.get(session_name) do
-      %{supervisor_pid: pid} when is_pid(pid) ->
-        # terminate_child, not Supervisor.stop: a stopped child would be
-        # resurrected by the DynamicSupervisor; terminate_child removes it.
-        result = DynamicSupervisor.terminate_child(Sexy.TDL.AccountVisor, pid)
-        Registry.drop(session_name)
+    case Registry.get(session_name, :supervisor_pid) do
+      pid when is_pid(pid) ->
+        result = stop_session(pid)
+        Registry.drop_dead(session_name)
         result
 
       _ ->
-        Registry.drop(session_name)
         {:error, :not_found}
     end
+  end
+
+  # Not DynamicSupervisor.terminate_child/2: the AccountVisor would wait for one
+  # session at a time and open no other meanwhile. A Riser is :temporary, nothing
+  # brings it back.
+  defp stop_session(pid) do
+    Supervisor.stop(pid, {:shutdown, :closed})
+  catch
+    :exit, {:noproc, _} -> {:error, :not_found}
+    # It died of something else before we got to it. Gone all the same.
+    :exit, _ -> :ok
+  end
+
+  @doc """
+  Close all the sessions side by side, within `timeout` milliseconds.
+
+  Returns how many are closed and the names of those that didn't make it in time;
+  these go on closing. For an app that stops its sessions before the rest of its
+  processes:
+
+      %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
+  """
+  @spec close_all(timeout()) :: %{closed: non_neg_integer(), left: [String.t()]}
+  def close_all(timeout) do
+    names = for {name, _entry} <- Registry.list(), do: name
+
+    left =
+      names
+      |> Task.async_stream(&close/1,
+        max_concurrency: max(length(names), 1),
+        timeout: timeout,
+        on_timeout: :kill_task
+      )
+      |> Enum.zip(names)
+      |> Enum.flat_map(fn
+        {{:ok, _}, _name} -> []
+        {{:exit, :timeout}, name} -> [name]
+      end)
+
+    %{closed: length(names) - length(left), left: left}
   end
 
   @doc """

@@ -3,8 +3,13 @@ defmodule Sexy.TDLTest do
   # Port. The real one is in real_binary_test.exs.
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias Sexy.TDL
   alias Sexy.TDL.Registry
+
+  @closed ~s({"@type":"updateAuthorizationState","authorization_state":) <>
+            ~s({"@type":"authorizationStateClosed"}})
 
   setup do
     Application.put_env(:sexy, :tdlib_binary, Path.join(__DIR__, "fake_tdlib.sh"))
@@ -43,6 +48,124 @@ defmodule Sexy.TDLTest do
     assert %{active: 0} = DynamicSupervisor.count_children(Sexy.TDL.AccountVisor)
     assert {:error, :not_found} = TDL.close("t1")
   end
+
+  describe "closing" do
+    @describetag :tmp_dir
+
+    # Takes 0.4 s to leave, the real program takes 1.
+    setup %{tmp_dir: tmp} do
+      program(tmp, """
+      while IFS= read -r line; do
+        case "$line" in
+          exit) sleep 0.4; exit 0 ;;
+          *'"@type":"close"'*) echo '#{@closed}' ;;
+        esac
+      done
+      """)
+    end
+
+    test "close/1 returns once the program is gone, and the name is free" do
+      for _ <- 1..3 do
+        assert {:ok, pid} = TDL.open("c1", %{}, app_pid: self())
+        ref = Process.monitor(pid)
+        os_pid = Registry.get("c1", :tdlib_pid)
+        assert running?(os_pid)
+
+        assert :ok = TDL.close("c1")
+        refute running?(os_pid)
+        assert Registry.get("c1") == nil
+        # Whoever watches the session can tell this from a session that died.
+        assert_receive {:DOWN, ^ref, :process, ^pid, {:shutdown, :closed}}
+      end
+    end
+
+    # An app takes "closed" for a session that Telegram ended.
+    test "the app gets no event of the closing it asked for" do
+      assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self())
+      assert :ok = TDL.close("c2")
+      refute_receive _, 50
+    end
+
+    test "transmit during the closing answers :no_backend" do
+      assert {:ok, _pid} = TDL.open("c3", %{}, app_pid: self())
+      closing = Task.async(fn -> TDL.close("c3") end)
+      wait_until(fn -> Registry.get("c3", :backend_pid) == nil end)
+      assert {:error, :no_backend} = TDL.transmit("c3", ~s({"@type":"getMe"}))
+      assert :ok = Task.await(closing)
+    end
+
+    test "close/1 of a session that is being closed waits for it too" do
+      assert {:ok, _pid} = TDL.open("c4", %{}, app_pid: self())
+      os_pid = Registry.get("c4", :tdlib_pid)
+
+      closings =
+        for _ <- 1..2, do: Task.async(fn -> {TDL.close("c4"), running?(os_pid)} end)
+
+      assert Task.await_many(closings) == [{:ok, false}, {:ok, false}]
+    end
+
+    test "close_all/1 closes them side by side" do
+      for i <- 1..10, do: assert({:ok, _} = TDL.open("all#{i}", %{}, app_pid: self()))
+      os_pids = for {_name, entry} <- Registry.list(), do: entry.tdlib_pid
+
+      {time, result} = :timer.tc(fn -> TDL.close_all(5_000) end)
+      assert result == %{closed: 10, left: []}
+      # One after another they would need 4 s.
+      assert time < 2_000_000
+      refute Enum.any?(os_pids, &running?/1)
+      assert TDL.close_all(5_000) == %{closed: 0, left: []}
+    end
+
+    test "close_all/1 names the sessions that did not make it in time" do
+      for name <- ["late1", "late2"], do: {:ok, _} = TDL.open(name, %{}, app_pid: self())
+      assert %{closed: 0, left: left} = TDL.close_all(50)
+      assert Enum.sort(left) == ["late1", "late2"]
+      # They go on closing.
+      wait_until(fn -> Registry.list() == [] end)
+    end
+
+    test "a crash of the handler restarts TDLib only when the old one is gone" do
+      assert {:ok, _pid} = TDL.open("c5", %{}, app_pid: self())
+      %{tdlib_pid: old, handler_pid: handler} = Registry.get("c5")
+      Process.exit(handler, :kill)
+      wait_until(fn -> Registry.get("c5", :tdlib_pid) != old end)
+      refute running?(old)
+      assert :ok = TDL.close("c5")
+    end
+  end
+
+  @tag :tmp_dir
+  test "a program that does not leave is cut off, aloud", %{tmp_dir: tmp} do
+    program(tmp, "while IFS= read -r line; do :; done")
+    assert {:ok, _pid} = TDL.open("c6", %{}, app_pid: self())
+    backend = Registry.get("c6", :backend_pid)
+    os_pid = Registry.get("c6", :tdlib_pid)
+    :sys.replace_state(backend, &%{&1 | leave_within: 100})
+
+    log = capture_log(fn -> assert :ok = TDL.close("c6") end)
+    assert log =~ "c6: TDLib (OS pid #{os_pid}) did not close within 100 ms"
+    wait_until(fn -> not running?(os_pid) end)
+  end
+
+  test "the death of the program itself restarts it" do
+    assert {:ok, _pid} = TDL.open("c7", %{}, app_pid: self())
+    os_pid = Registry.get("c7", :tdlib_pid)
+    assert {_, 0} = System.cmd("kill", ["-9", "#{os_pid}"])
+
+    assert_receive {:system_event, :port_exited, 137}, 1_000
+    wait_until(fn -> Registry.get("c7", :tdlib_pid) not in [nil, os_pid] end)
+    assert :ok = TDL.close("c7")
+  end
+
+  defp program(dir, source) do
+    path = Path.join(dir, "program.sh")
+    File.write!(path, "#!/bin/sh\n" <> source)
+    File.chmod!(path, 0o755)
+    Application.put_env(:sexy, :tdlib_binary, path)
+  end
+
+  defp running?(os_pid),
+    do: match?({_, 0}, System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true))
 
   test "duplicate open returns {:error, {:already_started, pid}}" do
     assert {:ok, pid} = TDL.open("t2", %{}, app_pid: self())
