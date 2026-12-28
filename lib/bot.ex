@@ -325,12 +325,32 @@ defmodule Sexy.Bot do
   Answers `{:error, {:already_started, pid}}` if this bot runs already, under any name, or
   another one under this name. Sexy doesn't remember the bots after a restart of the app:
   open them again when it starts.
+
+  Answers `{:error, :no_token}` for a token that is `nil` or empty. That is a row of your
+  data and not a mistake in the code, so it doesn't raise as it does in `start_link/1`, and
+  a loop over your customers goes on.
+
+  A bot that keeps failing stops alone and isn't started again. The log has an error that
+  names it.
   """
   @spec open([option()]) ::
-          {:ok, name()} | {:error, {:already_started, pid()} | term()}
+          {:ok, name()} | {:error, :no_token | {:already_started, pid()} | term()}
   def open(opts) do
-    opts = check!(opts)
+    if Process.whereis(Sexy.Bots) == nil do
+      raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
+    end
 
+    if Keyword.has_key?(opts, :token) and Config.reveal(opts[:token]) in [nil, ""] do
+      # The other options are checked all the same: a mistake in the code raises, with or
+      # without a token.
+      opts |> Keyword.replace!(:token, "-") |> check!()
+      {:error, :no_token}
+    else
+      opts |> check!() |> open_checked()
+    end
+  end
+
+  defp open_checked(opts) do
     opts =
       Keyword.put_new_lazy(opts, :name, fn ->
         with id when not is_integer(id) <- Config.id(opts[:token]) do
@@ -340,14 +360,14 @@ defmodule Sexy.Bot do
         end
       end)
 
-    if Process.whereis(Sexy.Bots) == nil do
-      raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
-    end
-
     # :temporary, one that keeps failing must not take the others along.
     spec = Supervisor.child_spec({__MODULE__, opts}, restart: :temporary)
 
-    with {:ok, _pid} <- DynamicSupervisor.start_child(Sexy.Bots, spec), do: {:ok, opts[:name]}
+    with {:ok, pid} <- DynamicSupervisor.start_child(Sexy.Bots.Opened, spec) do
+      # Nothing else would say that such a bot is gone.
+      Sexy.Bots.Watcher.watch(opts[:name], pid)
+      {:ok, opts[:name]}
+    end
   end
 
   @doc """
@@ -389,8 +409,8 @@ defmodule Sexy.Bot do
   end
 
   defp opened?(pid) do
-    Process.whereis(Sexy.Bots) != nil and
-      Enum.any?(DynamicSupervisor.which_children(Sexy.Bots), &(elem(&1, 1) == pid))
+    Process.whereis(Sexy.Bots.Opened) != nil and
+      Enum.any?(DynamicSupervisor.which_children(Sexy.Bots.Opened), &(elem(&1, 1) == pid))
   end
 
   # Not DynamicSupervisor.terminate_child/2: Sexy.Bots would wait for this one, and open and

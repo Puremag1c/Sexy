@@ -15,10 +15,10 @@ defmodule Sexy.Bots do
   needs a `:name`.
 
   A crash inside a bot is repaired inside. One that keeps failing stops alone and isn't
-  started again. The log has its crashes and no line that it is gone: to hear of that, monitor
-  `Sexy.Bot.whereis/1`.
+  started again: the log has an error that names it, and `Sexy.Bot.whereis/1` is there to
+  monitor, if your app is to hear of it.
   """
-  use DynamicSupervisor
+  use Supervisor
 
   def start_link(_opts) do
     if Process.whereis(Sexy.Bot) do
@@ -27,9 +27,17 @@ defmodule Sexy.Bots do
               "{Sexy.Bot, name: :main, token: ..., session: ...}"
     end
 
-    DynamicSupervisor.start_link(__MODULE__, :ok, name: __MODULE__)
+    Supervisor.start_link(__MODULE__, :ok, name: __MODULE__)
   end
 
   @impl true
-  def init(:ok), do: DynamicSupervisor.init(strategy: :one_for_one)
+  def init(:ok) do
+    children = [
+      {DynamicSupervisor, name: Sexy.Bots.Opened, strategy: :one_for_one},
+      # After the bots: at a stop it goes first, and takes none of them for one that failed.
+      Sexy.Bots.Watcher
+    ]
+
+    Supervisor.init(children, strategy: :rest_for_one)
+  end
 end
