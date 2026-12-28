@@ -156,6 +156,60 @@ defmodule Sexy.Bot.PollerTest do
     end
   end
 
+  # ── Health ──────────────────────────────────────────────────
+
+  describe "Sexy.Bot.health/0" do
+    defp answer(bypass, status, body) do
+      Bypass.expect(bypass, "POST", "/getUpdates", fn conn ->
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.resp(status, Jason.encode!(body))
+      end)
+    end
+
+    defp just_now?(at), do: DateTime.diff(DateTime.utc_now(), at) in 0..2
+
+    test "nothing yet before the first poll" do
+      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+    end
+
+    # A second copy of the bot, or a webhook: getMe goes on answering, and only the
+    # poller knows that the bot is deaf. Both copies get an answer now and then, so the
+    # error has to outlive the next success.
+    @tag :capture_log
+    test "keeps the last success and the last error apart", %{bypass: bypass} do
+      answer(bypass, 200, %{ok: true, result: []})
+      poll()
+      assert %{last_ok_at: ok, last_error_at: nil, last_error: nil} = Sexy.Bot.health()
+      assert just_now?(ok)
+
+      answer(bypass, 409, %{ok: false, description: "Conflict: terminated by other"})
+      poll()
+      assert %{last_ok_at: ^ok, last_error_at: at} = health = Sexy.Bot.health()
+      assert health.last_error == {:http_status, 409}
+      assert just_now?(at)
+
+      answer(bypass, 200, %{ok: true, result: []})
+      poll()
+      assert %{last_ok_at: later, last_error_at: ^at} = Sexy.Bot.health()
+      assert DateTime.after?(later, ok)
+
+      answer(bypass, 200, %{ok: true})
+      poll()
+      assert Sexy.Bot.health().last_error == :unexpected_format
+
+      Bypass.down(bypass)
+      poll()
+      assert %{last_ok_at: ^later, last_error: error} = Sexy.Bot.health()
+      assert error not in [nil, :unexpected_format]
+    end
+
+    test "of a bot that isn't running" do
+      stop_supervised!(Sexy.Bot.Config)
+      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+    end
+  end
+
   # ── Routing table (one fixture per row) ─────────────────────
 
   describe "update routing" do

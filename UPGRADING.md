@@ -1,3 +1,35 @@
+# Upgrading to 0.15.0
+
+Function signatures and dependencies are unchanged, and most apps have nothing to do.
+
+## At least 16 queues
+
+* **Before:** a bot had as many queues for its chats as the server has cores. On one core
+  a slow handler held up every chat.
+* **Now:** at least 16. Updates of one chat are handled in order as before.
+* **Do:** nothing, as a rule. On a server with fewer than 16 cores more handlers run at
+  once, up to 16, and share the connections of your database pool (`pool_size`, 10 in a
+  usual Ecto app). A handler that waits for another service inside a transaction holds its
+  connection all that time: move the call out of the transaction.
+
+## Messages are not in the log
+
+* **Before:** a message that could not be sent was logged in full, an update without a
+  callback too, and the crash of a handler came with the update.
+* **Now:** at the levels above `debug` only the chat or the update, the type and the
+  reason. The rest is logged at the level `debug`.
+* **Do:** nothing, or `config :logger, level: :debug` where you want to see it. If you
+  search your logs, `Sexy.Bot update handler crashed` is now
+  `Sexy.Bot | the handler of update 123 crashed`, `Unknown update in poller` is
+  `Sexy.Bot | Unknown update 123`, and `Failed to send message` goes on with the chat and
+  the type. The message of an exception may still quote a value.
+
+## `send/2` without a chat
+
+* **Before:** an Object with `chat_id: nil` was logged, and the answer was `:ok`.
+* **Now:** the answer is `%{"ok" => false, "description" => "not sent: chat_id is nil"}`.
+* **Do:** nothing, unless you match on that `:ok`.
+
 # Upgrading to 0.14.0
 
 Function signatures and dependencies are unchanged. Three things to look at before

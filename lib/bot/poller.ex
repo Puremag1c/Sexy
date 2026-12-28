@@ -158,14 +158,17 @@ defmodule Sexy.Bot.Poller do
 
     case Api.get_updates(offset) do
       {:ok, updates} ->
+        Updates.answered()
         Updates.confirmed(offset, for(u <- updates, do: u.update_id))
         {offset, dispatch(updates, stuck_after)}
 
       {:error, error} ->
+        Updates.failed(error)
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
         {asked, @backoff}
 
       :error ->
+        Updates.failed(:unexpected_format)
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates returned an unexpected format")
         {asked, @backoff}
     end

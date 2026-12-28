@@ -199,6 +199,33 @@ defmodule Sexy.Bot do
   @spec notify(integer(), map(), keyword()) :: tg_response()
   def notify(chat_id, msg, opts \\ []), do: Notification.notify(chat_id, msg, opts)
 
+  @doc """
+  Does the bot hear Telegram? For the health check of your app.
+
+  A bot can be deaf while its process lives and `get_me/0` answers. The log says why, and
+  this function says it to your code:
+
+    * `:last_ok_at` — when Telegram last answered a poll. That is every second or so. A
+      bot that has just started or isn't running has `nil`
+    * `:last_error_at`, `:last_error` — the last poll that failed, and why. A later success
+      doesn't erase them: when two copies of a bot share a token, each gets an answer now
+      and then
+
+  | `last_error` | Meaning |
+  |---|---|
+  | `{:http_status, 409}` | another copy of the bot polls with this token, or a webhook is set |
+  | `{:http_status, 401}` or `404` | the token is revoked or wrong |
+  | anything else | the network, or Telegram itself |
+
+  The quick start has a check to copy. This function reads memory and sends nothing.
+  """
+  @spec health() :: %{
+          last_ok_at: DateTime.t() | nil,
+          last_error_at: DateTime.t() | nil,
+          last_error: term()
+        }
+  defdelegate health(), to: Sexy.Bot.Updates
+
   # ── Telegram API ──────────────────────────────────────────────
 
   @doc "Poll for updates starting from the given offset. See `Sexy.Bot.Api.get_updates/1`."

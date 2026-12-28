@@ -32,7 +32,7 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, "~> 0.14"}]
+  [{:sexy, "~> 0.15"}]
 end
 ```
 
@@ -182,6 +182,7 @@ Sexy confirms an update to Telegram after your handler has finished. What this m
 - **A deploy loses nothing.** At a stop the bot takes no new updates and lets the handlers finish, up to 20 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
 - **After a crash some updates come twice.** Telegram can only be told "everything up to here", so it also repeats updates that were finished behind an unfinished one. Whatever moves money has to recognize a repeat: a payment by `telegram_payment_charge_id`, a "confirm" button by the status it changes.
 - **A handler that raises has finished.** It is logged and not repeated.
+- **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason.
 - **Updates of one chat are handled in order.** The chats are spread over at least 16 queues (more on a server with more cores), and a slow handler holds up its whole queue. Long work belongs in a process of its own.
 - **One copy of the bot per token.** Stop the old one before you start the new one, or both handle the same updates.
 
@@ -415,6 +416,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `answer_pre_checkout(pre_checkout_query_id)` | Approve pre-checkout query |
 | `refund_star_payment(user_id, charge_id)` | Refund a Stars payment |
 | `get_me()` | The bot itself |
+| `health()` | When Telegram last answered the bot, and the last error. For your health check |
 | `get_chat(chat_id)` / `get_chat_member(chat_id, user_id)` | Chat, member of a chat |
 | `get_user_photo(user_id)` | file_id of a user's profile photo |
 | `set_commands("start - Launch, help - Help")` / `delete_commands()` | The bot's menu |

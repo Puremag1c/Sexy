@@ -35,7 +35,7 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    {:sexy, "~> 0.14"}
+    {:sexy, "~> 0.15"}
   ]
 end
 ```
@@ -512,6 +512,30 @@ Telegram keeps an update until your handler has finished with it.
   other services inside a transaction: ten handlers that wait there hold ten connections,
   the whole pool of a usual Ecto app.
 - **Run one copy of the bot per token.** Stop the old one before you start the new one.
+
+### Is the bot alive?
+
+A second copy of the bot on the same token, a forgotten webhook or a revoked token make
+the bot deaf, while its process lives and `get_me/0` may still answer. `Sexy.Bot.health/0`
+knows when Telegram last answered and what went wrong last. A check for the health page of
+your app:
+
+```elixir
+def bot_ok? do
+  %{last_ok_at: ok, last_error_at: failed, last_error: error} = Sexy.Bot.health()
+  recent? = fn at -> at != nil and DateTime.diff(DateTime.utc_now(), at) < 60 end
+
+  # Two copies on one token take turns, so a 409 counts even if the last poll went well.
+  recent?.(ok) and not (error == {:http_status, 409} and recent?.(failed))
+end
+```
+
+### What is in the log
+
+What people write to the bot and what it answers is logged at the level `debug` only. The
+levels above name the chat, the type and the reason: a message that could not be sent, an
+update without a callback, a crash of a handler. The message of an exception stays as it
+is, and may quote a value: `no match of right hand side value: ...`.
 
 ### Rate limits
 
