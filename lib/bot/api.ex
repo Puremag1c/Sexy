@@ -31,8 +31,9 @@ defmodule Sexy.Bot.Api do
   `download/2`, which change nothing and may be repeated. After a timeout or a dropped
   connection the result is `%{ok: false, ...}` and nobody knows whether
   Telegram executed the call, so repeating it yourself can duplicate a message.
-  The one automatic retry is on 429, where Telegram rejected the call
-  (`with_429_retry/1`).
+  Two things are tried once more by themselves, because nothing was executed: a call that
+  Telegram rejected with 429 (`with_429_retry/1`), and one whose new connection was closed
+  before the request went out.
   """
 
   alias Sexy.Bot.Config
