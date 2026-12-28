@@ -101,10 +101,17 @@ defmodule Sexy.Bot do
 
   @type tg_response :: map()
 
-  @doc "Start the bot. Options: `:token` and `:session`, both required; any other raises."
+  @doc """
+  Start the bot. An unknown option raises.
+
+    * `:token`, `:session` — required
+    * `:api_url` — the address of another Bot API server, `"http://localhost:8081"`, without
+      the token. For a stand-in in your tests, or for
+      [a server of your own](https://github.com/tdlib/telegram-bot-api). Telegram's by default
+  """
   @spec start_link(keyword()) :: Supervisor.on_start()
   def start_link(opts) do
-    Keyword.validate!(opts, [:token, :session])
+    Keyword.validate!(opts, [:token, :session, :api_url])
     token = Keyword.fetch!(opts, :token)
     session = Keyword.fetch!(opts, :session)
 
@@ -116,10 +123,27 @@ defmodule Sexy.Bot do
               "Is your BOT_TOKEN environment variable set?"
     end
 
+    # nil too: a test that has lost the address of its stand-in must not reach Telegram.
+    unless not Keyword.has_key?(opts, :api_url) or server?(opts[:api_url]) do
+      raise ArgumentError,
+            "Sexy.Bot :api_url must be the address of a Bot API server, without the token: " <>
+              "\"http://localhost:8081\". Leave it out for Telegram's own"
+    end
+
     Code.ensure_loaded!(session)
 
     Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
   end
+
+  defp server?(url) when is_binary(url) do
+    match?(
+      {:ok, %URI{scheme: scheme, host: host}}
+      when scheme in ["http", "https"] and host not in [nil, ""],
+      URI.new(url)
+    )
+  end
+
+  defp server?(_url), do: false
 
   @impl true
   def init(opts) do
@@ -368,6 +392,29 @@ defmodule Sexy.Bot do
       Sexy.Bot.request_multipart("sendVoice", {"voice", {:path, "/tmp/a.ogg"}, "a.ogg"}, %{chat_id: 123})
   """
   defdelegate request_multipart(method, file, params), to: Sexy.Bot.Api
+
+  @doc """
+  Get a file that somebody has sent, by its `file_id`: `{:ok, content}`.
+
+  ## Options
+
+    * `:max_bytes` — 20 MB by default, the most Telegram gives to a bot. A larger file is
+      `{:error, :too_big}`, as a rule before it is fetched
+    * `:timeout` — for the whole call, 60 seconds by default. A handler keeps its queue busy
+      all that time: fetch large files in a process of your own
+
+  Any other failure is `{:error, answer}` with the usual map: `%{"ok" => false,
+  "description" => ...}`. The token isn't in it.
+
+  ## Example
+
+      %{document: %{file_id: file_id}} = update.message
+      {:ok, content} = Sexy.Bot.download(file_id, max_bytes: 1_000_000)
+
+  A Bot API server of your own (`:api_url`) has to run with `--local`. It doesn't serve files
+  but leaves them on its disk, and the bot reads them there: both need the same folder.
+  """
+  defdelegate download(file_id, opts \\ []), to: Sexy.Bot.Api
 
   @doc "Send a Telegram Stars invoice."
   defdelegate send_invoice(chat_id, title, description, payload, currency, prices),

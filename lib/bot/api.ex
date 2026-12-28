@@ -23,11 +23,12 @@ defmodule Sexy.Bot.Api do
     * Multipart uploads: 20 seconds + 1 ms per 128 bytes of body (~1 Mbit/s floor)
     * Polling (`get_updates`): 10 seconds
     * `get_me/0`: 5 seconds
+    * `download/2`: 60 seconds, or its `:timeout`
 
   ## Delivery
 
-  A call reaches Telegram at most once, except `get_me/0` and `get_updates/1`,
-  which change nothing and may be repeated. After a timeout or a dropped
+  A call reaches Telegram at most once, except `get_me/0`, `get_updates/1` and
+  `download/2`, which change nothing and may be repeated. After a timeout or a dropped
   connection the result is `%{"ok" => false, ...}` and nobody knows whether
   Telegram executed the call, so repeating it yourself can duplicate a message.
   The one automatic retry is on 429, where Telegram rejected the call
@@ -471,6 +472,77 @@ defmodule Sexy.Bot.Api do
     Jason.encode!(%{user_id: user_id, telegram_payment_charge_id: telegram_payment_charge_id})
     |> then(&do_request("refundStarPayment", &1))
   end
+
+  # ── Files ──────────────────────────────────────────────────────
+
+  @doc "Get a file by its `file_id`. See `Sexy.Bot.download/2`."
+  @spec download(String.t(), max_bytes: pos_integer(), timeout: pos_integer()) ::
+          {:ok, binary()} | {:error, :too_big | tg_response()}
+  def download(file_id, opts \\ []) do
+    opts = Keyword.validate!(opts, max_bytes: 20 * 1024 * 1024, timeout: 60_000)
+    download(file_id, opts[:max_bytes], opts[:timeout])
+  end
+
+  defp download(file_id, max_bytes, timeout) when is_integer(max_bytes) and is_integer(timeout) do
+    deadline = System.monotonic_time(:millisecond) + timeout
+
+    with {:ok, path, size} <- file_path(file_id, timeout),
+         :ok <- fits(size, max_bytes),
+         left = max(deadline - System.monotonic_time(:millisecond), 1),
+         {:ok, content} <- fetch(Path.type(path), path, max_bytes, left),
+         :ok <- fits(byte_size(content), max_bytes) do
+      {:ok, content}
+    end
+  end
+
+  # Answered once the server has the whole file, so the deadline of JSON calls is no
+  # measure here.
+  defp file_path(file_id, timeout) do
+    body = json(%{file_id: file_id})
+
+    case HTTP.post_repeatable(api_url() <> "/getFile", "application/json", body, timeout)
+         |> decode_response() do
+      %{"ok" => true, "result" => %{"file_path" => path} = file} -> {:ok, path, file["file_size"]}
+      %{"ok" => true} -> {:error, refuse("no path to the file in the answer to getFile")}
+      %{"description" => "Bad Request: file is too big"} -> {:error, :too_big}
+      refusal -> {:error, refusal}
+    end
+  end
+
+  # A server of one's own (--local) gives a path on its disk. The folder is named by the
+  # token, so the path stays out of the error.
+  defp fetch(:absolute, path, max_bytes, _timeout) do
+    with {:ok, %{size: size}} <- File.stat(path),
+         :ok <- fits(size, max_bytes),
+         {:ok, content} <- File.read(path) do
+      {:ok, content}
+    else
+      {:error, :too_big} ->
+        {:error, :too_big}
+
+      {:error, reason} ->
+        {:error,
+         refuse(
+           "the Bot API server keeps the file on its own disk, and it can't be read from " <>
+             "here (#{inspect(reason)}): do both have the same folder?"
+         )}
+    end
+  end
+
+  defp fetch(_relative, path, _max_bytes, timeout) do
+    escaped = URI.encode(path, &(&1 == ?/ or URI.char_unreserved?(&1)))
+    url = :persistent_term.get({Sexy.Bot, :file_url}) <> "/" <> escaped
+
+    case HTTP.get(url, [], timeout) do
+      {:ok, 200, content} -> {:ok, content}
+      failure -> {:error, decode_response(failure)}
+    end
+  end
+
+  defp fits(size, max_bytes) when is_integer(size) and size > max_bytes, do: {:error, :too_big}
+  defp fits(_size, _max_bytes), do: :ok
+
+  defp refuse(description), do: %{"ok" => false, "description" => description}
 
   # ── Universal ──────────────────────────────────────────────────
 

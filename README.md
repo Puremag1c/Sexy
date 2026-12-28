@@ -419,6 +419,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `health()` | When Telegram last answered the bot, and the last error. For your health check |
 | `get_chat(chat_id)` / `get_chat_member(chat_id, user_id)` | Chat, member of a chat |
 | `get_user_photo(user_id)` | file_id of a user's profile photo |
+| `download(file_id, opts)` | The content of a file by its file_id. Options: `max_bytes`, `timeout` |
 | `set_commands("start - Launch, help - Help")` / `delete_commands()` | The bot's menu |
 | `get_updates(offset)` | What the poller calls. Don't call it next to a running bot |
 | `request(method, params)` | Any Telegram Bot API method |

@@ -144,6 +144,145 @@ defmodule Sexy.Bot.ApiTest do
     end
   end
 
+  # ── download/2 ──────────────────────────────────────────────
+
+  describe "download/2" do
+    setup %{bypass: bypass} do
+      base = "http://localhost:#{bypass.port}"
+      :persistent_term.put({Sexy.Bot, :api_url}, base <> "/bot1:secret")
+      :persistent_term.put({Sexy.Bot, :file_url}, base <> "/file/bot1:secret")
+      on_exit(fn -> :persistent_term.erase({Sexy.Bot, :file_url}) end)
+    end
+
+    test "gives the content of the file", %{bypass: bypass} do
+      content = :crypto.strong_rand_bytes(300_000)
+      test = self()
+
+      get_file(bypass, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test, {:asked, Jason.decode!(body)})
+        {conn, %{file_path: "documents/отчёт 1%.pdf", file_size: byte_size(content)}}
+      end)
+
+      # The path comes as it is and has to be escaped for the address.
+      Bypass.expect_once(bypass, "GET", "/file/bot1:secret/documents/:name", fn conn ->
+        send(test, {:path, conn.request_path})
+        Plug.Conn.resp(conn, 200, content)
+      end)
+
+      assert Sexy.Bot.download("AgAC") == {:ok, content}
+      assert_received {:asked, %{"file_id" => "AgAC"}}
+      assert_received {:path, path}
+      assert URI.decode(path) == "/file/bot1:secret/documents/отчёт 1%.pdf"
+    end
+
+    test "a file over the limit isn't fetched", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_path: "a/b", file_size: 11}})
+      # Bypass fails the test on a request it doesn't expect.
+      assert Sexy.Bot.download("AgAC", max_bytes: 10) == {:error, :too_big}
+    end
+
+    test "a file of unknown size is measured once it is here", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_path: "a/b"}})
+      Bypass.expect(bypass, "GET", "/file/bot1:secret/a/b", &Plug.Conn.resp(&1, 200, "12345"))
+      assert Sexy.Bot.download("AgAC", max_bytes: 4) == {:error, :too_big}
+      assert Sexy.Bot.download("AgAC", max_bytes: 5) == {:ok, "12345"}
+    end
+
+    test "Telegram's own limit is :too_big as well", %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/bot1:secret/getFile", fn conn ->
+        answer = %{ok: false, error_code: 400, description: "Bad Request: file is too big"}
+        Plug.Conn.resp(conn, 400, Jason.encode!(answer))
+      end)
+
+      assert Sexy.Bot.download("AgAC") == {:error, :too_big}
+    end
+
+    test "a refusal is Telegram's answer", %{bypass: bypass} do
+      refusal = %{
+        "ok" => false,
+        "error_code" => 400,
+        "description" => "Bad Request: wrong file_id"
+      }
+
+      get_file = "/bot1:secret/getFile"
+      Bypass.expect(bypass, "POST", get_file, &Plug.Conn.resp(&1, 400, Jason.encode!(refusal)))
+      assert Sexy.Bot.download("AgAC") == {:error, refusal}
+    end
+
+    test "no path, a lost file, a page instead of an answer", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_id: "AgAC"}})
+      assert {:error, %{"ok" => false, "description" => "no path" <> _}} = Sexy.Bot.download("x")
+
+      get_file(bypass, &{&1, %{file_path: "a/b", file_size: 5}})
+      file = "/file/bot1:secret/a/b"
+      gone = ~s({"ok":false,"error_code":404,"description":"Not Found"})
+      Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 404, gone))
+      assert {:error, %{"ok" => false, "error_code" => 404}} = Sexy.Bot.download("x")
+
+      Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 502, "<html>"))
+      assert {:error, %{"ok" => false, "description" => "HTTP 502" <> _}} = Sexy.Bot.download("x")
+    end
+
+    test "one deadline for both requests, and no token in the error", %{bypass: bypass} do
+      get_file(bypass, fn conn ->
+        Process.sleep(250)
+        {conn, %{file_path: "a/b", file_size: 5}}
+      end)
+
+      Bypass.stub(bypass, "GET", "/file/bot1:secret/a/b", fn conn ->
+        Process.sleep(250)
+        Plug.Conn.resp(conn, 200, "12345")
+      end)
+
+      assert Sexy.Bot.download("x", timeout: 2_000) == {:ok, "12345"}
+      # Enough for each request, not for both.
+      late = Sexy.Bot.download("x", timeout: 400)
+      assert {:error, %{"ok" => false, "description" => "HTTP error" <> _}} = late
+      refute inspect(late) =~ "secret"
+      # The client has hung up on the stand-in, which Bypass takes for a crash of it.
+      Bypass.pass(bypass)
+    end
+
+    test "nobody answers: no token in the error either", %{bypass: bypass} do
+      Bypass.down(bypass)
+      assert {:error, %{"ok" => false} = down} = Sexy.Bot.download("x")
+      refute inspect(down) =~ "secret"
+      Bypass.up(bypass)
+    end
+
+    test "a limit that is no number is a mistake, not \"no limit\"" do
+      for opts <- [[max_bytes: nil], [timeout: nil], [max_byte: 5]] do
+        error = Exception.normalize(:error, catch_error(Sexy.Bot.download("x", opts)))
+        assert error.__struct__ in [ArgumentError, FunctionClauseError]
+      end
+    end
+
+    # A Bot API server of one's own with --local puts the file on its disk and gives the
+    # path, the token in it. It doesn't serve files.
+    @tag :tmp_dir
+    test "a file on the disk of a local server is read there", %{bypass: bypass, tmp_dir: dir} do
+      path = Path.join(dir, "1:secret-file_1.jpg")
+      File.write!(path, "12345")
+      get_file(bypass, &{&1, %{file_path: path}})
+
+      assert Sexy.Bot.download("x") == {:ok, "12345"}
+      assert Sexy.Bot.download("x", max_bytes: 4) == {:error, :too_big}
+
+      File.rm!(path)
+      assert {:error, %{"ok" => false, "description" => description}} = Sexy.Bot.download("x")
+      assert description =~ "enoent"
+      refute description =~ "secret"
+    end
+
+    defp get_file(bypass, fun) do
+      Bypass.expect(bypass, "POST", "/bot1:secret/getFile", fn conn ->
+        {conn, file} = fun.(conn)
+        Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: file}))
+      end)
+    end
+  end
+
   # Answers with what it was sent.
   defp echo(bypass, method) do
     Bypass.expect(bypass, "POST", "/" <> method, fn conn ->
