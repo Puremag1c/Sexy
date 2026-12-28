@@ -115,17 +115,25 @@ defmodule Sexy.Bot.Api do
 
   # Never raise into the caller: any transport/JSON failure becomes the
   # documented %{ok: false, ...} error map. Telegram's own refusals (400/403/429
-  # with JSON) are answers like any other. The keys become atoms only if it is Telegram
-  # who speaks: what a proxy says in its place has keys of a stranger's choice.
+  # with JSON) are answers like any other. The keys become atoms only if it looks like
+  # Telegram: what a proxy says in its place has keys of a stranger's choice.
   defp decode_response({:ok, status, body}) do
-    case Jason.decode(body) do
-      {:ok, %{"ok" => ok} = answer} when is_boolean(ok) -> Utils.strip(answer)
-      {:ok, _} -> refuse("HTTP #{status}: not an answer of Telegram")
+    with {:ok, json} <- Jason.decode(body),
+         true <- telegrams?(json) do
+      Utils.strip(json)
+    else
+      false -> refuse("HTTP #{status}: not an answer of Telegram")
       {:error, _} -> refuse("HTTP #{status}: non-JSON response")
     end
   end
 
   defp decode_response({:error, reason}), do: refuse("HTTP error: #{inspect(reason)}")
+
+  # The description goes into texts everywhere, so it has to be one.
+  defp telegrams?(%{"ok" => ok} = answer),
+    do: is_boolean(ok) and is_binary(Map.get(answer, "description", ""))
+
+  defp telegrams?(_), do: false
 
   defp refuse(description), do: %{ok: false, description: description}
 
@@ -142,7 +150,7 @@ defmodule Sexy.Bot.Api do
     case HTTP.post_repeatable(url, "application/json", body, 10_000) do
       {:ok, 200, resp_body} ->
         case Jason.decode(resp_body) do
-          {:ok, %{"result" => updates}} -> {:ok, Utils.strip(updates)}
+          {:ok, %{"result" => updates}} when is_list(updates) -> updates(updates)
           {:ok, _} -> {:error, :unexpected_format}
           {:error, _} -> {:error, :invalid_json}
         end
@@ -156,9 +164,17 @@ defmodule Sexy.Bot.Api do
     end
   end
 
+  # The poller counts on the id. Whatever raised there would end the bot.
+  defp updates(updates) do
+    if Enum.all?(updates, &match?(%{"update_id" => id} when is_integer(id), &1)),
+      do: {:ok, Utils.strip(updates)},
+      else: {:error, :unexpected_format}
+  end
+
   # A second copy of the bot, a webhook, a revoked token: Telegram says which.
   defp log_refusal(status, body) do
-    with {:ok, %{"description" => description}} <- Jason.decode(body) do
+    with {:ok, %{"description" => description}} when is_binary(description) <-
+           Jason.decode(body) do
       Logger.error("Sexy.Bot.Api | Telegram refuses getUpdates (#{status}): #{description}")
     end
   end
@@ -308,7 +324,7 @@ defmodule Sexy.Bot.Api do
       delete_message(chat_id, message_id, after: 0.5)
 
   """
-  @spec delete_message(chat_id(), message_id :: integer(), after: number()) ::
+  @spec delete_message(chat_id(), message_id :: integer(), after: number() | nil) ::
           tg_response() | {:ok, pid()}
   def delete_message(chat_id, message_id, opts \\ []) do
     case Keyword.validate!(opts, [:after])[:after] do
@@ -524,10 +540,17 @@ defmodule Sexy.Bot.Api do
 
     case HTTP.post_repeatable(api_url() <> "/getFile", "application/json", body, timeout)
          |> decode_response() do
-      %{ok: true, result: %{file_path: path} = file} -> {:ok, path, file[:file_size]}
-      %{ok: true} -> {:error, refuse("no path to the file in the answer to getFile")}
-      %{description: "Bad Request: file is too big"} -> {:error, :too_big}
-      refusal -> {:error, refusal}
+      %{ok: true, result: %{file_path: path} = file} when is_binary(path) ->
+        {:ok, path, file[:file_size]}
+
+      %{ok: true} ->
+        {:error, refuse("no path to the file in the answer to getFile")}
+
+      %{description: "Bad Request: file is too big"} ->
+        {:error, :too_big}
+
+      refusal ->
+        {:error, refusal}
     end
   end
 
@@ -557,7 +580,7 @@ defmodule Sexy.Bot.Api do
 
     case HTTP.get(url, [], timeout) do
       {:ok, 200, content} -> {:ok, content}
-      failure -> {:error, decode_response(failure)}
+      failure -> {:error, %{decode_response(failure) | ok: false}}
     end
   end
 
@@ -569,24 +592,28 @@ defmodule Sexy.Bot.Api do
   @doc """
   Call any method: `request("getChat", %{chat_id: 123})`.
 
-  The parameters may also stand first, as a map or as JSON: `request(json, "getChat")`.
+  The parameters are a map or JSON. They may also stand first: `request(json, "getChat")`.
   """
-  @spec request(method :: String.t(), map()) :: tg_response()
+  @spec request(method :: String.t(), params()) :: tg_response()
   @spec request(params(), method :: String.t()) :: tg_response()
-  def request(method, params) when is_binary(method) and is_map(params), do: call(method, params)
-  def request(params, method) when is_binary(method), do: call(method, params)
+  def request(a, b) do
+    cond do
+      method?(a) ->
+        do_request(a, b)
 
-  defp call(method, params) do
-    if method =~ ~r/\A[A-Za-z]+\z/ do
-      do_request(method, params)
-    else
-      # Without the string that came instead: it may be the message.
-      refuse(
-        "not sent: request/2 needs the name of a method, " <>
-          ~s|request("sendMessage", %{chat_id: 123, text: "hi"})|
-      )
+      method?(b) ->
+        do_request(b, a)
+
+      true ->
+        # Without the string that came instead: it may be the message.
+        refuse(
+          "not sent: request/2 needs the name of a method, " <>
+            ~s|request("sendMessage", %{chat_id: 123, text: "hi"})|
+        )
     end
   end
+
+  defp method?(name), do: is_binary(name) and name =~ ~r/\A[A-Za-z]+\z/
 
   @doc """
   Multipart counterpart of `request/2`: upload `file` as form field `field`,

@@ -13,7 +13,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `Sexy.Utils.Object` | The fields of a screen, for `send/2` and `notify/3` |
 | `Sexy.Bot.Notification` | The options of `notify/3` |
 | `Sexy.Utils.Bot`, `Sexy.Utils` | Commands, values in buttons, parts of a message |
-| `Sexy.Bot.Api` | Behind `Sexy.Bot`. Of its own it has only `with_429_retry/1` |
+| `Sexy.Bot.Api` | The same calls, behind `Sexy.Bot`, and `with_429_retry/1`: waits and tries once more after a 429 |
 
 ## Rules for every call
 
@@ -100,9 +100,10 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `ArgumentError` | An option the function doesn't know |
 | `ArgumentError` | A screen with `upload_type:` but no `file:`, or with `params:` that name a field Sexy sets itself |
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
-| `ArgumentError` | At the start: no token, or an `api_url:` that is no address |
+| `KeyError` | At the start: `token:` or `session:` is missing |
+| `ArgumentError` | At the start: the token is `nil` or empty, or `api_url:` is no address |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
-| `ArgumentError` | Any call to Telegram while the bot isn't running |
+| `ArgumentError` | Any call to Telegram while the bot isn't running. `delete_message` with `after:` exits with `:noproc` |
 | `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example |
 | `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters |
 | `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |

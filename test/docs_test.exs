@@ -31,6 +31,15 @@ defmodule Sexy.DocsTest do
 
     :persistent_term.erase({Sexy.Bot, :api_url})
     assert_raise ArgumentError, fn -> Sexy.Bot.get_me() end
+    assert {:noproc, _} = catch_exit(Sexy.Bot.delete_message(1, 2, after: 1))
+
+    for {error, opts} <- [
+          {KeyError, [session: Sexy.Bot.Session]},
+          {KeyError, [token: "x"]},
+          {ArgumentError, [token: nil, session: Sexy.Bot.Session]},
+          {ArgumentError, [token: "x", session: Sexy.Bot.Session, api_url: "localhost"]}
+        ],
+        do: assert_raise(error, fn -> Sexy.Bot.start_link(opts) end)
   end
 
   test "the bot of the quick start works as it is written" do

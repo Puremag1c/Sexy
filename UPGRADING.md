@@ -60,30 +60,43 @@ What you give to a call stays as it is. What you read from its answer has to cha
   `%{"ok" => true, "result" => %{"message_id" => 7}}`.
 * **Now:** both have atoms, at every depth: `%{ok: true, result: %{message_id: 7}}`.
 
-**Nothing will tell you about a place you forgot.** `%{"ok" => true}` still compiles, but no
-answer matches it any more. The next clause takes a message that was sent for one that was not,
-and sends it again or reports an error. `answer["ok"]` is `nil`. So change the app and the
-version of Sexy in one commit and one deploy, in this order.
+**The compiler says nothing.** `%{"ok" => true}` still compiles, but no answer matches it any
+more. Where nothing else follows, you get a `CaseClauseError`, `WithClauseError` or `MatchError`.
+Where another clause follows, it is quiet: a message that was sent is taken for one that was not,
+and is sent again or reported as an error. `answer["ok"]` is `nil`, without a word. So change the
+app and the version of Sexy in one commit and one deploy, in this order. After it you are done:
+the other sections of 0.16.0 ask for nothing.
 
 ### 1. Find who reads answers
 
-Look for the calls, and for the functions of your own that wrap them:
+List every file that uses the library, and look under which name:
 
 ```sh
-grep -rnE '\b(Sexy|Bot|Api)\.[a-z_]+[!?]?\(|import Sexy' lib
+grep -rn 'Sexy' lib
 ```
+
+`alias Sexy.Bot, as: Tg`, `import`, `defdelegate`, `&Sexy.Bot.get_chat/1`, a module attribute, a
+name in the config: search for the calls under that name, then for the functions of your own that
+wrap them.
 
 For each call ask who reads what it returns. Nobody, as with most of `answer_callback` and
 `delete_message`: there is nothing to do. Otherwise follow the value to its end, through your
 wrapper, out of `result` and into the next function. Write down the files it passes.
 
-### 2. Change the tests first
+### 2. Raise the version, then change the tests
 
-* A stand-in that speaks HTTP (Bypass, a small Plug) answers with JSON. Leave it alone.
+Set `{:sexy, "~> 0.16.0"}` in `mix.exs`, run `mix deps.get` and `mix test`. What turns red now has
+a test that goes through a stand-in for Telegram. Other tests **stay green while the app is
+broken**, because the old shape is written in them:
+
 * A mock of `Sexy.Bot` or of your wrapper, and a test that hands an answer to your function by
-  itself, have the old shape written in them. They **stay green while the app is broken**.
-  Give them atoms now, and the tests turn red where the code has to change.
-* A place without a test stays silent. Note it for step 5.
+  itself: give them atoms. Now they turn red where the code has to change.
+* A test that expects an answer, or a part of it, from your function: atoms as well.
+* A stand-in that speaks HTTP (Bypass, a small Plug) answers with JSON. It stays as it is, only
+  `"ok"` must not be missing. If one helper makes both the JSON and the answers handed over,
+  make two of it.
+
+A place without a test stays silent. Note it for step 5.
 
 ### 3. Change the code
 
@@ -91,46 +104,57 @@ wrapper, out of `result` and into the next function. Write down the files it pas
 |---|---|
 | `%{"ok" => true, "result" => %{"message_id" => id}}` | `%{ok: true, result: %{message_id: id}}` |
 | `%{"ok" => false, "error_code" => 403}` | `%{ok: false, error_code: 403}` |
-| `answer["result"]["message_id"]` | `answer.result.message_id` |
+| `answer["ok"]` | `answer.ok`, every answer has it |
+| `answer["result"]["message_id"]` | `answer[:result][:message_id]`: `nil` for a refusal, as before. `answer.result` raises for one |
 | `answer["error_code"]`, `answer["description"]` | `answer[:error_code]`, `answer[:description]`: not every answer has them |
 | `get_in(answer, ["parameters", "retry_after"])` | `get_in(answer, [:parameters, :retry_after])` |
-| `Map.get(chat, "username")` | `Map.get(chat, :username)` |
+| `Map.get(chat, "username", "")` | `Map.get(chat, :username, "")` |
+| `Map.take(chat, ~w(id username))` | `Map.take(chat, [:id, :username])` |
 | `%{answer \| "ok" => true}` | `%{answer \| ok: true}` |
-| `%{"ok" => false, "description" => "..."}` that your code makes to look like an answer | `%{ok: false, description: "..."}` |
+| `%{"ok" => false, "description" => "..."}` that your code makes to look like an answer | `%{ok: false, description: "..."}`, also in a function given to `with_429_retry/1` |
 
 * **Change a pattern as a whole.** `%{ok: true, result: %{"username" => name}}` compiles and
   never matches.
 * **Go on to the next function.** Half a change is worse than none: with `%{ok: true, result:
   me}` in place and `me["id"]` two lines below, the code goes on with `nil`, where before the
   change it would have stopped at the pattern.
-* **Look at defaults.** `answer["description"] || ""` and `|| 1` hide a key that you missed.
+* **Look at defaults.** `answer["description"] || ""`, `|| 1` and the third argument of `Map.get`
+  hide a key that you missed.
 * **Only keys change.** Values are what they were: `status: "administrator"`,
   `description: "Bad Request: chat not found"`.
+* **The order of a map may change with its keys.** Don't rely on it: `Map.values(chat)` may give
+  the last name before the first.
 
 ### 4. What keeps its strings
 
-Don't search and replace over the whole project. These are no answers of Sexy:
+Don't search and replace over the whole project. What you decode yourself isn't Sexy's, and stays:
 
-* what you ask Telegram for by yourself, with Req for example, and other services;
-* the parameters of Phoenix, JSON columns, arguments of Oban jobs. An answer that you have
-  saved as JSON comes back with strings too;
+* what you ask Telegram for without Sexy, and the answers of other services;
+* your own JSON files and columns, the parameters of Phoenix, arguments of Oban jobs, the data that
+  a mini app sends in `web_app_data`;
 * the body of a request that a stand-in decodes in a test: `Jason.decode!(body)["chat_id"]`.
+
+An answer that you have saved, as JSON or as a term, has strings when it comes back. Read it as it
+was saved, or save it anew.
 
 ### 5. Check
 
-* Run this over the files from step 1. Every line left has to belong to step 4:
+* Search for the keys that are left. Every line has to belong to step 4:
 
   ```sh
-  grep -nE '"[a-z_]+" *=>|\["[a-z_]+"|[(,] *"[a-z_]+"\)' lib/my_app/telegram.ex lib/my_app/mailer.ex
+  grep -rnE '"[a-z_]+" *=>|\["[a-z_]+"|[(,] *"[a-z_]+" *[,)]|~w\(' lib
   ```
 
-* Run dialyzer, if you have it. `The pattern can never match the type` names each old pattern
-  behind a direct call of `Sexy.Bot`. It doesn't see `answer["ok"]`, nor behind a wrapper,
-  unless that has the spec `:: Sexy.Bot.tg_response()`. A clean run proves nothing.
-* Try the places without a test by hand: a message, a button, a file, a payment, somebody who
-  has blocked the bot.
-* After the deploy search the log for a success that is reported as a failure:
-  `%{ok: true` in a warning or an error.
+  If that is too much to read, search in the files of step 1 only.
+* Run dialyzer, if you have it. `The pattern can never match the type` names old patterns, behind
+  a wrapper too. It sees neither `answer["ok"]` nor what is inside `result`, so a clean run
+  proves nothing.
+* Try the places without a test: a message, a button, a file, a payment, somebody who has blocked
+  the bot. A stand-in is enough, see
+  [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
+* After the deploy search the errors and warnings in the log for `ok: true`, for `CaseClauseError`,
+  `WithClauseError` and `MatchError`, and for a failure without a reason. What has gone wrong
+  quietly isn't there.
 
 ### If it is too much for one time
 
@@ -172,8 +196,8 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 
 * **Now:** every function of `Sexy.Bot` has a `@spec`, and the
   [Bot Reference](guides/bot-reference.md) has all of them on one page.
-* **Do:** if you run dialyzer, look at what it says about your calls: it knew nothing about most
-  of them until now.
+* **Do:** nothing. Dialyzer no longer complains about a map for the buttons of `send_photo/5` and
+  the like.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 
@@ -185,6 +209,11 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
   bots. With `:api_url` the test starts the bot, and the bot polls: the stand-in answers
   `getUpdates` with `{"ok": true, "result": []}`.
   See [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
+
+# Older versions
+
+The sections from here on show answers as they were then, `%{"ok" => false}`. If you go to 0.16.0
+or later in one step, write `%{ok: false}` wherever they tell you to look at an answer.
 
 # Upgrading to 0.15.0
 

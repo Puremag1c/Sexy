@@ -402,7 +402,7 @@ defmodule Sexy.Bot do
       Sexy.Bot.delete_message(chat_id, mid, after: 5)
 
   """
-  @spec delete_message(chat_id(), message_id :: integer(), after: number()) ::
+  @spec delete_message(chat_id(), message_id :: integer(), after: number() | nil) ::
           tg_response() | {:ok, pid()}
   defdelegate delete_message(chat_id, message_id, opts \\ []), to: Sexy.Bot.Api
 
@@ -464,9 +464,9 @@ defmodule Sexy.Bot do
 
       Sexy.Bot.request("sendMessage", %{chat_id: 123, text: "hi"})
 
-  The older order works too, with a map or its JSON: `request(json, "sendMessage")`.
+  The parameters are a map or JSON. The older order works too: `request(json, "sendMessage")`.
   """
-  @spec request(method :: String.t(), map()) :: tg_response()
+  @spec request(method :: String.t(), params()) :: tg_response()
   @spec request(params(), method :: String.t()) :: tg_response()
   defdelegate request(method, params), to: Sexy.Bot.Api
 

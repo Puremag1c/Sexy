@@ -98,11 +98,18 @@ defmodule Sexy.Bot.ApiTest do
       assert Sexy.Bot.request(~s({"chat_id":1}), "getChat") == sent
     end
 
+    test "request/2 takes the JSON in either order", %{bypass: bypass} do
+      echo(bypass, "getChat")
+
+      for args <- [["getChat", ~s({"chat_id":1})], [~s({"chat_id":1}), "getChat"]],
+          do: assert(apply(Sexy.Bot, :request, args).result == ~s({"chat_id":1}))
+    end
+
     # No request: Bypass fails the test on one it doesn't expect.
-    test "request/2 with the two strings mixed up says so, without the message" do
+    test "request/2 without the name of a method says so, without the message" do
       for args <- [
-            ["sendMessage", ~s({"chat_id":1,"text":"my passport"})],
             [~s({"text":"my passport"}), %{}],
+            [~s({"text":"my passport"}), ~s({"chat_id":1})],
             ["{}", ""],
             ["{}", "getMe\n"]
           ] do
@@ -546,7 +553,14 @@ defmodule Sexy.Bot.ApiTest do
     # A proxy in between has JSON of its own. Its keys come from a stranger, and an atom
     # is never freed.
     test "is a refusal if it isn't Telegram's, and makes no atoms", %{bypass: bypass} do
-      for foreign <- [~s({"a_key_of_the_proxy":"down"}), ~s({"ok":"yes"}), "[]", "null", "7"] do
+      for foreign <- [
+            ~s({"a_key_of_the_proxy":"down"}),
+            ~s({"ok":false,"description":{"a_key_of_the_proxy":"down"}}),
+            ~s({"ok":"yes"}),
+            "[]",
+            "null",
+            "7"
+          ] do
         Bypass.expect(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 502, foreign))
 
         assert Sexy.Bot.send_message(1, "hi") ==
@@ -554,6 +568,38 @@ defmodule Sexy.Bot.ApiTest do
       end
 
       assert_raise ArgumentError, fn -> String.to_existing_atom("a_key_" <> "of_the_proxy") end
+    end
+  end
+
+  describe "JSON of a stranger" do
+    # The poller asks again and again: whatever raises in it ends the bot.
+    test "is an error for get_updates/1, which doesn't raise", %{bypass: bypass} do
+      for {status, body} <- [
+            {200, ~s({"result":{"error":"maintenance"}})},
+            {200, ~s({"result":"denied"})},
+            {200, ~s({"ok":true,"result":null})},
+            {200, ~s({"ok":true,"result":[{"a":1}]})},
+            {200, ~s({"ok":true,"result":[1]})},
+            {200, ~s({"ok":true})},
+            {503, ~s({"description":{"text":"down"}})}
+          ] do
+        Bypass.expect(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, status, body))
+        assert {:error, reason} = Api.get_updates(0)
+        assert reason in [:unexpected_format, {:http_status, 503}], body
+      end
+    end
+
+    test "is no file and no photo", %{bypass: bypass} do
+      for path <- ["null", "5"] do
+        file = ~s({"ok":true,"result":{"file_path":#{path}}})
+        Bypass.expect(bypass, "POST", "/getFile", &Plug.Conn.resp(&1, 200, file))
+        assert {:error, %{ok: false, description: "no path" <> _}} = Sexy.Bot.download("x")
+      end
+
+      odd = ~s({"ok":false,"description":{"a":1}})
+      photos = "/getUserProfilePhotos"
+      Bypass.expect(bypass, "POST", photos, &Plug.Conn.resp(&1, 403, odd))
+      assert capture_log(fn -> assert Sexy.Bot.get_user_photo(1) == nil end) =~ "HTTP 403"
     end
   end
 

@@ -70,10 +70,10 @@ defmodule Sexy.Bot.Notification do
 
   @type notify_opt ::
           {:replace, boolean()}
-          | {:navigate, navigate_opt()}
+          | {:navigate, navigate_opt() | nil}
           | {:dismiss_text, String.t()}
           | {:extra_buttons, [[map()]]}
-          | {:after, number()}
+          | {:after, number() | nil}
 
   @spec notify(Sexy.Bot.chat_id(), map(), [notify_opt()]) :: Sexy.Bot.tg_response()
   def notify(chat_id, message, opts \\ []) do
