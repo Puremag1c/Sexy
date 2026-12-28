@@ -61,12 +61,14 @@ defmodule Sexy.Bot.ConfigTest do
     :atomics.put(ref, 1, 42)
     stop_supervised!(Config)
 
-    # offset_ref is intentionally NOT erased on stop
-    assert :persistent_term.get({Sexy.Bot, :offset_ref}) == ref
-
     start_supervised!({Config, token: "a", session: M})
     # same ref, offset preserved across the restart
     assert :persistent_term.get({Sexy.Bot, :offset_ref}) == ref
     assert :atomics.get(ref, 1) == 42
+    stop_supervised!(Config)
+
+    # Another bot: from there it would confirm updates that nobody has seen.
+    start_supervised!({Config, token: "b", session: M})
+    assert Sexy.Bot.Updates.offset() == 0
   end
 end

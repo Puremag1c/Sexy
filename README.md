@@ -51,6 +51,20 @@ children = [
 
 An update is confirmed to Telegram once its handler has finished, so a deploy loses none. The bot takes up to 20 s for that: give the app at least 45 s to stop. See [Stops, crashes and repeated updates](#stops-crashes-and-repeated-updates).
 
+Several bots in one app, known beforehand or opened while it runs:
+
+```elixir
+children = [
+  MyApp.Repo,
+  {Sexy.Bot, name: :admin, token: admin_token, session: MyApp.Admin},
+  Sexy.Bots
+]
+
+{:ok, name} = Sexy.Bot.open(token: token, session: MyApp.Shop)
+```
+
+A callback answers by the bot that got the update, see [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots).
+
 In tests `api_url: "http://localhost:4000"` sends the bot to a stand-in instead of Telegram, see [Tests without Telegram](https://hexdocs.pm/sexy/bot-quickstart.html#tests-without-telegram).
 
 ### 3. Implement Session
@@ -435,6 +449,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 ```
 Sexy                        Namespace module
 Sexy.Bot                    Bot API supervisor + public API
+Sexy.Bots                   Holds the bots opened while the app runs
 Sexy.Bot.Api                Telegram HTTP client
 Sexy.Bot.Sender             Object -> Telegram + mid lifecycle
 Sexy.Bot.Session            Behaviour: persistence + dispatch

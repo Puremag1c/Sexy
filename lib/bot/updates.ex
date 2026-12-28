@@ -7,12 +7,12 @@ defmodule Sexy.Bot.Updates do
   # and Telegram repeats what stands behind it with every poll; this table tells the
   # repeated ones from the new.
   #
-  # The table belongs to Sexy.Bot.Config: a crash of the Poller or of a Dispatcher
+  # The table belongs to Sexy.Bot.Config, each bot has one: a crash of the Poller or of a Dispatcher
   # must not make it forget an update that is being handled.
 
-  require Logger
+  alias Sexy.Bot.Config
 
-  @table __MODULE__
+  require Logger
 
   # {update_id, dispatcher, how many times its handler was started, state, when it was
   # started last}, where the state is
@@ -26,22 +26,14 @@ defmodule Sexy.Bot.Updates do
   # Besides, {:closing, poller} from the stop of a Poller to the start of the next,
   # {:last_ok, at} and {:last_error, at, reason}: how the last polls went.
 
-  def init do
-    :ets.new(@table, [:named_table, :public, :ordered_set])
-
-    # Atomics, not persistent_term: it changes with every update, and frequent
-    # persistent_term writes trigger a global GC. Outlives the bot, for one that is
-    # stopped and started in the same VM.
-    if :persistent_term.get({Sexy.Bot, :offset_ref}, nil) == nil do
-      :persistent_term.put({Sexy.Bot, :offset_ref}, :atomics.new(1, signed: true))
-    end
-
-    :ok
+  def new(bot) do
+    named = if bot == nil, do: [:named_table], else: []
+    :ets.new(__MODULE__, [:public, :ordered_set | named])
   end
 
   @doc "The offset to ask Telegram with."
   def offset do
-    case :ets.select(@table, [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
+    case :ets.select(table(), [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
       {[oldest], _} -> oldest
       :"$end_of_table" -> :atomics.get(offset_ref(), 1)
     end
@@ -57,19 +49,19 @@ defmodule Sexy.Bot.Updates do
     # ones, a handler that still hangs on one included.
     if Enum.any?(given, &(&1 < offset)) do
       open = [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}]
-      for id <- :ets.select(@table, open) -- given, do: let_go(id)
+      for id <- :ets.select(table(), open) -- given, do: let_go(id)
     end
 
     finished = [{{:"$1", :_, :_, :done, :_}, [{:<, :"$1", offset}], [:"$1"]}]
-    for id <- :ets.select(@table, finished) -- given, do: :ets.delete(@table, id)
+    for id <- :ets.select(table(), finished) -- given, do: :ets.delete(table(), id)
     :ok
   end
 
   @doc "Is this update to be handled by `dispatcher`? Not if it already was, or is being."
   def take?(id, dispatcher) do
-    case :ets.lookup(@table, id) do
+    case :ets.lookup(table(), id) do
       [] ->
-        :ets.insert(@table, {id, dispatcher, 0, :open, nil})
+        :ets.insert(table(), {id, dispatcher, 0, :open, nil})
         :atomics.put(offset_ref(), 1, id + 1)
         true
 
@@ -85,7 +77,7 @@ defmodule Sexy.Bot.Updates do
   # third: the update may be what kills it, and would take the whole app down.
   defp take_over?(id, _dispatcher, starts) when starts > 1 do
     Logger.error(
-      "Sexy.Bot | update #{id} killed the process of its handler twice, it is not tried again"
+      "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
     )
 
     done(id)
@@ -93,26 +85,26 @@ defmodule Sexy.Bot.Updates do
   end
 
   defp take_over?(id, dispatcher, _starts),
-    do: :ets.update_element(@table, id, [{2, dispatcher}, {5, nil}])
+    do: :ets.update_element(table(), id, [{2, dispatcher}, {5, nil}])
 
   @doc "The handler of the update starts now, unless the bot is closing."
   def start?(id) do
-    :ets.insert_new(@table, {id, self(), 0, :open, nil})
+    :ets.insert_new(table(), {id, self(), 0, :open, nil})
 
-    case :ets.lookup(@table, :closing) do
+    case :ets.lookup(table(), :closing) do
       [] ->
-        :ets.update_counter(@table, id, {3, 1})
-        :ets.update_element(@table, id, {5, now()})
+        :ets.update_counter(table(), id, {3, 1})
+        :ets.update_element(table(), id, {5, now()})
 
       # If only the Poller has stopped, the next one finds the holder dead and hands
       # the update out again.
       [{:closing, poller}] ->
-        :ets.update_element(@table, id, {2, poller})
+        :ets.update_element(table(), id, {2, poller})
         false
     end
   end
 
-  def done(id), do: :ets.update_element(@table, id, {4, :done})
+  def done(id), do: :ets.update_element(table(), id, {4, :done})
 
   @doc """
   Stop holding the offset back for the oldest updates, as far as each of them waits for
@@ -122,15 +114,15 @@ defmodule Sexy.Bot.Updates do
   """
   def let_go(last, stuck_after) do
     at_work = [{{:_, :"$1", :_, :"$2", :"$3"}, still_at_work(stuck_after), [:"$1"]}]
-    stuck = :ets.select(@table, at_work)
+    stuck = :ets.select(table(), at_work)
     open = [{{:"$1", :"$2", :_, :open, :_}, [{:"=<", :"$1", last}], [{{:"$1", :"$2"}}]}]
 
     ids =
-      for {id, _} <- Enum.take_while(:ets.select(@table, open), &(elem(&1, 1) in stuck)), do: id
+      for {id, _} <- Enum.take_while(:ets.select(table(), open), &(elem(&1, 1) in stuck)), do: id
 
     if ids != [] do
       Logger.error(
-        "Sexy.Bot | update #{hd(ids)} is held up by a handler that takes more than " <>
+        "#{Config.tag("Sexy.Bot")} | update #{hd(ids)} is held up by a handler that takes more than " <>
           "#{stuck_after} ms, and new updates don't get through. Going on without waiting " <>
           "for #{length(ids)} unfinished: they are lost if the bot stops or dies first"
       )
@@ -140,45 +132,50 @@ defmodule Sexy.Bot.Updates do
     length(ids)
   end
 
-  defp let_go(id), do: :ets.update_element(@table, id, {4, :let_go})
+  defp let_go(id), do: :ets.update_element(table(), id, {4, :let_go})
 
   defp still_at_work(stuck_after),
     do: [{:"/=", :"$2", :done}, {:is_integer, :"$3"}, {:<, :"$3", now() - stuck_after}]
 
   @doc "From here on no handler is started: what is unfinished now stays with Telegram."
-  def close, do: :ets.insert(@table, {:closing, self()})
+  def close, do: :ets.insert(table(), {:closing, self()})
 
-  def reopen, do: :ets.delete(@table, :closing)
+  def reopen, do: :ets.delete(table(), :closing)
 
   @doc "Telegram has answered a poll."
-  def answered, do: :ets.insert(@table, {:last_ok, DateTime.utc_now()})
+  def answered, do: :ets.insert(table(), {:last_ok, DateTime.utc_now()})
 
   @doc "A poll has failed."
-  def failed(reason), do: :ets.insert(@table, {:last_error, DateTime.utc_now(), reason})
+  def failed(reason), do: :ets.insert(table(), {:last_error, DateTime.utc_now(), reason})
 
   def health do
     ok_at =
-      case :ets.lookup(@table, :last_ok) do
+      case :ets.lookup(table(), :last_ok) do
         [{_, at}] -> at
         [] -> nil
       end
 
     {error_at, error} =
-      case :ets.lookup(@table, :last_error) do
+      case :ets.lookup(table(), :last_error) do
         [{_, at, reason}] -> {at, reason}
         [] -> {nil, nil}
       end
 
     %{last_ok_at: ok_at, last_error_at: error_at, last_error: error}
   rescue
-    # No table: the bot isn't running, and nothing has heard from Telegram.
-    ArgumentError -> %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+    # No table: the bot isn't running, and nothing has heard from Telegram. If others are,
+    # the question is which of them was meant.
+    error in ArgumentError ->
+      if Config.current() == nil and Config.names() != [], do: reraise(error, __STACKTRACE__)
+      %{last_ok_at: nil, last_error_at: nil, last_error: nil}
   end
 
   @doc "The table goes, and the next bot in this VM is to begin with the unfinished ones."
   def rewind, do: :atomics.put(offset_ref(), 1, offset())
 
-  defp offset_ref, do: :persistent_term.get({Sexy.Bot, :offset_ref})
+  # Atomics, not a term somewhere: it changes with every update.
+  defp offset_ref, do: Config.get(:offset_ref)
+  defp table, do: Config.get(:updates)
 
   defp now, do: System.monotonic_time(:millisecond)
 end

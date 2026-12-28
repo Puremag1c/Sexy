@@ -104,6 +104,7 @@ defmodule Sexy.Bot.PollerTest do
 
     on_exit(fn ->
       for k <- [:api_url, :session, :offset_ref], do: :persistent_term.erase({Sexy.Bot, k})
+      Registry.delete_meta(Sexy.Bot.Registry, {:offset, Sexy.Bot.Config.id("x")})
       :persistent_term.erase({TestSession, :test_pid})
     end)
 

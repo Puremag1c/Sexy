@@ -25,6 +25,7 @@ defmodule Sexy.MixProject do
 
   def application do
     [
+      mod: {Sexy.Bot.Application, []},
       # inets + ssl: the HTTP client (OTP :httpc). Listed so releases bundle them.
       extra_applications: [:logger, :inets, :ssl]
     ]
@@ -63,6 +64,7 @@ defmodule Sexy.MixProject do
       groups_for_modules: [
         "Bot API": [
           Sexy.Bot,
+          Sexy.Bots,
           Sexy.Bot.Api,
           Sexy.Bot.Sender,
           Sexy.Bot.Session,

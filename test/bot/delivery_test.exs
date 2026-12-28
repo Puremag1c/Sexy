@@ -119,6 +119,7 @@ defmodule Sexy.Bot.DeliveryTest do
   # As in a new VM.
   defp forget_everything do
     for key <- [:api_url, :session, :offset_ref], do: :persistent_term.erase({Sexy.Bot, key})
+    Registry.delete_meta(Sexy.Bot.Registry, {:offset, Sexy.Bot.Config.id("x")})
   end
 
   # Sexy.Bot's own children; the address is ours from the moment Config has set it.
