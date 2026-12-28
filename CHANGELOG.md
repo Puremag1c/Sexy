@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.16.0
+
+Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
+See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `Sexy.Bot.download/2`: the content of a file by its `file_id`, up to `max_bytes`, within `timeout`.
+- `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
+- `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
+- Every function of `Sexy.Bot` has a `@spec`. 33 had none, so neither the docs nor dialyzer knew what they take. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page.
+- The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
+
+### Changed
+
+- `send_message/1`, `send_photo/1`, `send_video/1`, `send_animation/1`, `send_poll/1`, `edit_reply_markup/1`, `edit_media/1` and `forward_message/1` take a map, like `edit_text/1`. JSON still works.
+- `send/2` takes a plain map, like `notify/3`: `Sexy.Bot.send(%{chat_id: 1, text: "hi"})`. It raised `key :upload_type not found` without `build/1`.
+- `edit_text/1` and `answer_callback/1` take JSON as well, like the rest: one rule for all.
+- `send_message/2` takes the `"@name"` of a channel, like the other calls. It raised.
+- `get_updates/1` answers `{:error, :unexpected_format}` where it answered a bare `:error`.
+- `get_user_photo/1` logs a warning when Telegram fails. Its `nil` looked like "no photo".
+- `request/2` takes the method first: `request("getChat", %{chat_id: 1})`. `request(json, "getChat")` still works.
+- `request/2` with a method that is no name, as when two strings are mixed up, says so in its answer. Telegram used to be asked, and answered "Not Found".
+- The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
+
+### Fixed
+
+- A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
+- `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
+- An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
+- A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
+
 ## 0.15.0
 
 One slow chat no longer stops the bot on a small server, messages stay out of the server's log, and an app can ask whether its bot hears Telegram.

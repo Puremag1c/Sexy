@@ -99,12 +99,40 @@ defmodule Sexy.Bot do
   alias Sexy.Bot.{Notification, Sender}
   alias Sexy.Utils.Object
 
-  @type tg_response :: map()
+  @typedoc """
+  Telegram's answer as it is, with strings for keys: `%{"ok" => true, "result" => ...}`, or
+  `%{"ok" => false, "description" => "..."}` when Telegram refuses, doesn't answer or wasn't
+  asked. A refusal also has `"error_code"`. Calls don't raise for any of these.
+  """
+  @type tg_response :: %{optional(String.t()) => term()}
 
-  @doc "Start the bot. Options: `:token` and `:session`, both required; any other raises."
-  @spec start_link(keyword()) :: Supervisor.on_start()
+  @typedoc "The id of a chat, or the `\"@name\"` of a public channel or group."
+  @type chat_id :: integer() | String.t()
+
+  @typedoc """
+  Parameters of a Telegram method: a map, sent as it is, with nothing added. A string is taken
+  for the JSON of it.
+  """
+  @type params :: map() | String.t()
+
+  @typedoc "Buttons under a message, `%{inline_keyboard: [...]}`, or the JSON of it."
+  @type reply_markup :: map() | String.t()
+
+  @typedoc "A file to upload: its content, or `{:path, path}` to read it from the disk."
+  @type file :: binary() | {:path, String.t()}
+
+  @doc """
+  Start the bot. An unknown option raises.
+
+    * `:token`, `:session` — required
+    * `:api_url` — the address of another Bot API server, `"http://localhost:8081"`, without
+      the token. For a stand-in in your tests, or for
+      [a server of your own](https://github.com/tdlib/telegram-bot-api). Telegram's by default
+  """
+  @spec start_link(token: String.t(), session: module(), api_url: String.t()) ::
+          Supervisor.on_start()
   def start_link(opts) do
-    Keyword.validate!(opts, [:token, :session])
+    Keyword.validate!(opts, [:token, :session, :api_url])
     token = Keyword.fetch!(opts, :token)
     session = Keyword.fetch!(opts, :session)
 
@@ -116,10 +144,27 @@ defmodule Sexy.Bot do
               "Is your BOT_TOKEN environment variable set?"
     end
 
+    # nil too: a test that has lost the address of its stand-in must not reach Telegram.
+    unless not Keyword.has_key?(opts, :api_url) or server?(opts[:api_url]) do
+      raise ArgumentError,
+            "Sexy.Bot :api_url must be the address of a Bot API server, without the token: " <>
+              "\"http://localhost:8081\". Leave it out for Telegram's own"
+    end
+
     Code.ensure_loaded!(session)
 
     Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
   end
+
+  defp server?(url) when is_binary(url) do
+    match?(
+      {:ok, %URI{scheme: scheme, host: host}}
+      when scheme in ["http", "https"] and host not in [nil, ""],
+      URI.new(url)
+    )
+  end
+
+  defp server?(_url), do: false
 
   @impl true
   def init(opts) do
@@ -162,13 +207,16 @@ defmodule Sexy.Bot do
   Returns Telegram's response. What can't be sent at all (no `chat_id`, a link without
   its type) is an error like Telegram's own: `%{"ok" => false, "description" => ...}`.
 
-  For a list of Objects, returns the list of per-item Telegram responses
+  A plain map with the fields of an Object does as well as `build/1` of it.
+
+  For a list, returns the list of per-item Telegram responses
   (in order), so partial failures are visible.
 
   ## Options
 
     * `:update_mid` — `true` (default) to manage the active message,
-      `false` to send without touching screen state
+      `false` to send without touching screen state. With the `"@name"` of a channel for a
+      `chat_id` use `false`: the callbacks that keep the screen would get the name for an id
 
   ## Examples
 
@@ -180,8 +228,8 @@ defmodule Sexy.Bot do
       # Send without replacing the current screen
       Sexy.Bot.send(object, update_mid: false)
   """
-  @spec send(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
-          tg_response() | [tg_response()]
+  @spec send(Object.t() | map(), update_mid: boolean()) :: tg_response()
+  @spec send([Object.t() | map()], update_mid: boolean()) :: [tg_response()]
   def send(object, opts \\ []), do: Sender.deliver(object, opts)
 
   @doc """
@@ -196,7 +244,7 @@ defmodule Sexy.Bot do
       Sexy.Bot.notify(chat_id, %{text: "Order!"}, navigate: {"View", "/order"}, after: 10)
 
   """
-  @spec notify(integer(), map(), keyword()) :: tg_response()
+  @spec notify(chat_id(), map(), [Notification.notify_opt()]) :: tg_response()
   def notify(chat_id, msg, opts \\ []), do: Notification.notify(chat_id, msg, opts)
 
   @doc """
@@ -229,40 +277,74 @@ defmodule Sexy.Bot do
   # ── Telegram API ──────────────────────────────────────────────
 
   @doc "Poll for updates starting from the given offset. See `Sexy.Bot.Api.get_updates/1`."
+  @spec get_updates(offset :: integer()) :: {:ok, [map()]} | {:error, term()}
   defdelegate get_updates(offset), to: Sexy.Bot.Api
 
   @doc "Send a text message with HTML parse mode."
+  @spec send_message(chat_id(), text :: String.t()) :: tg_response()
   defdelegate send_message(chat_id, text), to: Sexy.Bot.Api
 
-  @doc "Send a pre-encoded JSON body as a message."
-  defdelegate send_message(body), to: Sexy.Bot.Api
+  @doc "Send a message with parameters of your own: `%{chat_id: 123, text: \"hi\"}`. No parse mode is added."
+  @spec send_message(params()) :: tg_response()
+  defdelegate send_message(params), to: Sexy.Bot.Api
 
-  @doc "Send a photo by file_id. Body is a JSON-encoded string."
-  defdelegate send_photo(body), to: Sexy.Bot.Api
+  @doc "Send a photo by file_id or link: `%{chat_id: 123, photo: file_id}`."
+  @spec send_photo(params()) :: tg_response()
+  defdelegate send_photo(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload a photo as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload a photo as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
+  @spec send_photo(
+          chat_id(),
+          file(),
+          filename :: String.t(),
+          caption :: String.t(),
+          reply_markup()
+        ) :: tg_response()
   defdelegate send_photo(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send a video by file_id. Body is a JSON-encoded string."
-  defdelegate send_video(body), to: Sexy.Bot.Api
+  @doc "Send a video by file_id or link: `%{chat_id: 123, video: file_id}`."
+  @spec send_video(params()) :: tg_response()
+  defdelegate send_video(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload a video as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload a video as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
+  @spec send_video(
+          chat_id(),
+          file(),
+          filename :: String.t(),
+          caption :: String.t(),
+          reply_markup()
+        ) :: tg_response()
   defdelegate send_video(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send an animation (GIF) by file_id. Body is a JSON-encoded string."
-  defdelegate send_animation(body), to: Sexy.Bot.Api
+  @doc "Send an animation (GIF) by file_id or link: `%{chat_id: 123, animation: file_id}`."
+  @spec send_animation(params()) :: tg_response()
+  defdelegate send_animation(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload an animation as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload an animation as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
+  @spec send_animation(
+          chat_id(),
+          file(),
+          filename :: String.t(),
+          caption :: String.t(),
+          reply_markup()
+        ) :: tg_response()
   defdelegate send_animation(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send a poll. Body is a JSON-encoded string."
-  defdelegate send_poll(body), to: Sexy.Bot.Api
+  @doc """
+  Send a poll:
+  `%{chat_id: 123, question: "Tea?", options: [%{text: "Yes"}, %{text: "No"}]}`.
+  """
+  @spec send_poll(params()) :: tg_response()
+  defdelegate send_poll(params), to: Sexy.Bot.Api
 
   @doc """
   Send a document as multipart upload.
@@ -273,30 +355,42 @@ defmodule Sexy.Bot do
     * `file` — file content (binary) or `{:path, path}`
     * `name` — filename shown to the user
     * `text` — caption (HTML)
-    * `kb` — JSON-encoded reply markup
+    * `kb` — reply markup, `%{inline_keyboard: [...]}`
   """
+  @spec send_document(
+          chat_id(),
+          file(),
+          filename :: String.t(),
+          caption :: String.t(),
+          reply_markup()
+        ) :: tg_response()
   defdelegate send_document(chat_id, file, name, text, kb), to: Sexy.Bot.Api
 
   @doc ~S"""
   Send a dice animation. `emoji` is one of Telegram's dice emoji:
   `"🎲"`, `"🎯"`, `"🏀"`, `"⚽"`, `"🎳"`, `"🎰"`.
   """
+  @spec send_dice(chat_id(), emoji :: String.t()) :: tg_response()
   defdelegate send_dice(chat_id, emoji), to: Sexy.Bot.Api
 
   @doc ~S"""
   Show a chat action indicator. `action` is a Telegram action string, e.g.
   `"typing"`, `"upload_photo"`, `"upload_video"`.
   """
+  @spec send_chat_action(chat_id(), action :: String.t()) :: tg_response()
   defdelegate send_chat_action(chat_id, action), to: Sexy.Bot.Api
 
-  @doc "Edit message text. Body is a map with `:chat_id`, `:message_id`, `:text`, etc."
-  defdelegate edit_text(body), to: Sexy.Bot.Api
+  @doc "Edit the text of a message: `%{chat_id: 123, message_id: 5, text: \"hi\"}`."
+  @spec edit_text(params()) :: tg_response()
+  defdelegate edit_text(params), to: Sexy.Bot.Api
 
-  @doc "Edit message reply markup (buttons). Body is a JSON-encoded string."
-  defdelegate edit_reply_markup(body), to: Sexy.Bot.Api
+  @doc "Edit the buttons of a message: `%{chat_id: 123, message_id: 5, reply_markup: kb}`."
+  @spec edit_reply_markup(params()) :: tg_response()
+  defdelegate edit_reply_markup(params), to: Sexy.Bot.Api
 
-  @doc "Edit message media. Body is a JSON-encoded string."
-  defdelegate edit_media(body), to: Sexy.Bot.Api
+  @doc "Edit the media of a message: `%{chat_id: 123, message_id: 5, media: %{type: \"photo\", media: file_id}}`."
+  @spec edit_media(params()) :: tg_response()
+  defdelegate edit_media(params), to: Sexy.Bot.Api
 
   @doc """
   Delete a message. Pass `after: seconds` to delay deletion.
@@ -307,24 +401,33 @@ defmodule Sexy.Bot do
       Sexy.Bot.delete_message(chat_id, mid, after: 5)
 
   """
+  @spec delete_message(chat_id(), message_id :: integer(), after: number()) ::
+          tg_response() | {:ok, pid()}
   defdelegate delete_message(chat_id, message_id, opts \\ []), to: Sexy.Bot.Api
 
   @doc "Answer a callback query with text and optional alert popup."
+  @spec answer_callback(callback_id :: String.t(), text :: String.t(), alert :: boolean()) ::
+          tg_response()
   defdelegate answer_callback(callback_id, text, alert), to: Sexy.Bot.Api
 
   @doc "Answer a callback query with a pre-built map."
+  @spec answer_callback(params()) :: tg_response()
   defdelegate answer_callback(obj), to: Sexy.Bot.Api
 
   @doc "Get bot info (`getMe` API method)."
+  @spec get_me() :: tg_response()
   defdelegate get_me(), to: Sexy.Bot.Api
 
   @doc "Get chat info by chat_id."
+  @spec get_chat(chat_id()) :: tg_response()
   defdelegate get_chat(chat_id), to: Sexy.Bot.Api
 
   @doc "Get chat member info."
+  @spec get_chat_member(chat_id(), user_id :: integer()) :: tg_response()
   defdelegate get_chat_member(chat_id, user_id), to: Sexy.Bot.Api
 
   @doc "Get the highest-resolution profile photo file_id for a user."
+  @spec get_user_photo(user_id :: integer()) :: String.t() | nil
   defdelegate get_user_photo(user_id), to: Sexy.Bot.Api
 
   @doc ~S"""
@@ -334,15 +437,20 @@ defmodule Sexy.Bot do
 
       Sexy.Bot.set_commands("start - Launch bot, help - Show help")
   """
+  @spec set_commands(String.t()) :: tg_response()
   defdelegate set_commands(string), to: Sexy.Bot.Api
 
   @doc "Delete all bot menu commands."
+  @spec delete_commands() :: tg_response()
   defdelegate delete_commands(), to: Sexy.Bot.Api
 
-  @doc "Forward a message. Body is a JSON-encoded string."
-  defdelegate forward_message(body), to: Sexy.Bot.Api
+  @doc "Forward a message: `%{chat_id: 123, from_chat_id: 456, message_id: 5}`."
+  @spec forward_message(params()) :: tg_response()
+  defdelegate forward_message(params), to: Sexy.Bot.Api
 
   @doc "Copy a message to another chat."
+  @spec copy_message(chat_id(), from_chat_id :: chat_id(), message_id :: integer()) ::
+          tg_response()
   defdelegate copy_message(chat_id, from_chat_id, message_id), to: Sexy.Bot.Api
 
   @doc """
@@ -350,18 +458,80 @@ defmodule Sexy.Bot do
 
   ## Example
 
-      body = Jason.encode!(%{chat_id: 123, text: "hi"})
-      Sexy.Bot.request(body, "sendMessage")
+      Sexy.Bot.request("sendMessage", %{chat_id: 123, text: "hi"})
+
+  The older order works too, with a map or its JSON: `request(json, "sendMessage")`.
   """
-  defdelegate request(body, method), to: Sexy.Bot.Api
+  @spec request(method :: String.t(), map()) :: tg_response()
+  @spec request(params(), method :: String.t()) :: tg_response()
+  defdelegate request(method, params), to: Sexy.Bot.Api
+
+  @doc """
+  Upload a file with any method. The file is `{field, content, filename}`, where the content
+  is a binary or `{:path, path}`.
+
+  ## Example
+
+      Sexy.Bot.request_multipart("sendVoice", {"voice", {:path, "/tmp/a.ogg"}, "a.ogg"}, %{chat_id: 123})
+  """
+  @spec request_multipart(
+          method :: String.t(),
+          {field :: String.t(), file(), filename :: String.t() | nil},
+          params :: map()
+        ) :: tg_response()
+  defdelegate request_multipart(method, file, params), to: Sexy.Bot.Api
+
+  @doc """
+  Get a file that somebody has sent, by its `file_id`: `{:ok, content}`.
+
+  ## Options
+
+    * `:max_bytes` — 20 MB by default, the most Telegram gives to a bot. A larger file is
+      `{:error, :too_big}`, as a rule before it is fetched
+    * `:timeout` — for the whole call, 60 seconds by default. A handler keeps its queue busy
+      all that time: fetch large files in a process of your own
+
+  Any other failure is `{:error, answer}` with the usual map: `%{"ok" => false,
+  "description" => ...}`. The token isn't in it.
+
+  ## Example
+
+      %{document: %{file_id: file_id}} = update.message
+      {:ok, content} = Sexy.Bot.download(file_id, max_bytes: 1_000_000)
+
+  A Bot API server of your own (`:api_url`) has to run with `--local`. It doesn't serve files
+  but leaves them on its disk, and the bot reads them there: both need the same folder.
+  """
+  @spec download(file_id :: String.t(), max_bytes: pos_integer(), timeout: pos_integer()) ::
+          {:ok, binary()} | {:error, :too_big | tg_response()}
+  defdelegate download(file_id, opts \\ []), to: Sexy.Bot.Api
 
   @doc "Send a Telegram Stars invoice."
+  @spec send_invoice(
+          chat_id(),
+          title :: String.t(),
+          description :: String.t(),
+          payload :: String.t(),
+          currency :: String.t(),
+          prices :: [map()]
+        ) :: tg_response()
   defdelegate send_invoice(chat_id, title, description, payload, currency, prices),
     to: Sexy.Bot.Api
 
-  @doc "Confirm a pre-checkout query (for Telegram Payments)."
-  defdelegate answer_pre_checkout(pre_checkout_query_id), to: Sexy.Bot.Api
+  @doc """
+  Answer a pre-checkout query: approve the payment, or refuse it with words for the buyer.
+  Telegram waits 10 seconds.
+
+      Sexy.Bot.answer_pre_checkout(id)
+      Sexy.Bot.answer_pre_checkout(id, error: "Sold out")
+
+  An `:error` that is `nil` or empty raises: it must not turn into an approval.
+  """
+  @spec answer_pre_checkout(pre_checkout_query_id :: String.t(), error: String.t()) ::
+          tg_response()
+  defdelegate answer_pre_checkout(pre_checkout_query_id, opts \\ []), to: Sexy.Bot.Api
 
   @doc "Refund a Telegram Stars payment."
+  @spec refund_star_payment(user_id :: integer(), charge_id :: String.t()) :: tg_response()
   defdelegate refund_star_payment(user_id, charge_id), to: Sexy.Bot.Api
 end

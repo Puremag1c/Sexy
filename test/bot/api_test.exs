@@ -56,6 +56,299 @@ defmodule Sexy.Bot.ApiTest do
     end
   end
 
+  # ── A map or its JSON ───────────────────────────────────────
+
+  describe "the parameters of a method" do
+    for {fun, method} <- [
+          send_message: "sendMessage",
+          send_photo: "sendPhoto",
+          send_video: "sendVideo",
+          send_animation: "sendAnimation",
+          send_poll: "sendPoll",
+          forward_message: "forwardMessage",
+          edit_text: "editMessageText",
+          edit_reply_markup: "editMessageReplyMarkup",
+          edit_media: "editMessageMedia",
+          answer_callback: "answerCallbackQuery"
+        ] do
+      test "#{fun}/1 takes a map, and the JSON of it as before", %{bypass: bypass} do
+        echo(bypass, unquote(method))
+        params = %{chat_id: 1, text: "Привет", reply_markup: %{inline_keyboard: []}, x: nil}
+
+        sent = apply(Sexy.Bot, unquote(fun), [params])
+        # As it is given: nothing added, nothing left out.
+        assert Jason.decode!(sent["result"]) == params |> Jason.encode!() |> Jason.decode!()
+        assert apply(Sexy.Bot, unquote(fun), [Jason.encode!(params)]) == sent
+        assert apply(Sexy.Bot, unquote(fun), [Jason.encode_to_iodata!(params)]) == sent
+      end
+    end
+
+    test "a chat may be the @name of a channel", %{bypass: bypass} do
+      echo(bypass, "sendMessage")
+      sent = Sexy.Bot.send_message("@news", "hi")
+      assert %{"chat_id" => "@news", "parse_mode" => "HTML"} = Jason.decode!(sent["result"])
+    end
+
+    test "request/2 takes a map on either side of the method, and JSON before it",
+         %{bypass: bypass} do
+      echo(bypass, "getChat")
+      sent = Sexy.Bot.request("getChat", %{chat_id: 1})
+      assert sent["result"] == ~s({"chat_id":1})
+      assert Sexy.Bot.request(%{chat_id: 1}, "getChat") == sent
+      assert Sexy.Bot.request(~s({"chat_id":1}), "getChat") == sent
+    end
+
+    # No request: Bypass fails the test on one it doesn't expect.
+    test "request/2 with the two strings mixed up says so, without the message" do
+      for args <- [
+            ["sendMessage", ~s({"chat_id":1,"text":"my passport"})],
+            [~s({"text":"my passport"}), %{}],
+            ["{}", ""],
+            ["{}", "getMe\n"]
+          ] do
+        assert %{"ok" => false, "description" => said} = apply(Sexy.Bot, :request, args)
+        assert said =~ ~s|request("sendMessage", %{|
+        refute said =~ "passport"
+      end
+    end
+
+    for fun <- [:send_photo, :send_video, :send_animation, :send_document] do
+      test "#{fun}/5 takes the keyboard as a map, and as JSON", %{bypass: bypass} do
+        method = unquote(fun) |> to_string() |> Macro.camelize()
+        echo(bypass, "s" <> String.trim_leading(method, "S"))
+
+        for kb <- [%{inline_keyboard: []}, ~s({"inline_keyboard":[]})] do
+          sent = apply(Sexy.Bot, unquote(fun), [1, "content", "a.bin", "text", kb])
+          assert sent["result"] =~ ~s(name="reply_markup"\r\n\r\n{"inline_keyboard":[]}\r\n)
+        end
+      end
+    end
+
+    test "Sexy.Bot.request_multipart/3 uploads a file with any method", %{bypass: bypass} do
+      echo(bypass, "sendVoice")
+      sent = Sexy.Bot.request_multipart("sendVoice", {"voice", "opus", "a.ogg"}, %{chat_id: 7})
+      assert sent["result"] =~ ~s(name="voice"; filename="a.ogg"\r\n\r\nopus\r\n)
+      assert sent["result"] =~ ~s(name="chat_id"\r\n\r\n7\r\n)
+    end
+  end
+
+  # ── answer_pre_checkout/2 ───────────────────────────────────
+
+  describe "answer_pre_checkout/2" do
+    test "approves, or refuses with the words for the buyer", %{bypass: bypass} do
+      echo(bypass, "answerPreCheckoutQuery")
+
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1")["result"]) ==
+               %{"pre_checkout_query_id" => "q1", "ok" => true}
+
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1", error: "Sold out")["result"]) ==
+               %{"pre_checkout_query_id" => "q1", "ok" => false, "error_message" => "Sold out"}
+    end
+
+    # No request: Bypass fails the test on one it doesn't expect.
+    test "never approves when there is an error without words" do
+      for opts <- [[error: nil], [error: ""], [error: :sold_out], [eror: "Sold out"]] do
+        assert_raise ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q1", opts) end
+      end
+    end
+  end
+
+  # ── get_user_photo/1, get_updates/1 ─────────────────────────
+
+  describe "an answer that brings nothing" do
+    test "no photo is nil, and so is a failure, but the log knows", %{bypass: bypass} do
+      answer = fn status, body ->
+        Bypass.expect(bypass, "POST", "/getUserProfilePhotos", &Plug.Conn.resp(&1, status, body))
+      end
+
+      answer.(200, ~s({"ok":true,"result":{"total_count":0,"photos":[]}}))
+      assert capture_log(fn -> assert Sexy.Bot.get_user_photo(7) == nil end) == ""
+
+      answer.(502, "<html>")
+      log = capture_log(fn -> assert Sexy.Bot.get_user_photo(7) == nil end)
+      assert log =~ "[warning]" and log =~ "photo of user 7" and log =~ "HTTP 502"
+    end
+
+    test "get_updates/1 has one kind of failure", %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
+      assert Sexy.Bot.get_updates(0) == {:error, :unexpected_format}
+    end
+  end
+
+  # ── download/2 ──────────────────────────────────────────────
+
+  describe "download/2" do
+    setup %{bypass: bypass} do
+      base = "http://localhost:#{bypass.port}"
+      :persistent_term.put({Sexy.Bot, :api_url}, base <> "/bot1:secret")
+      :persistent_term.put({Sexy.Bot, :file_url}, base <> "/file/bot1:secret")
+      on_exit(fn -> :persistent_term.erase({Sexy.Bot, :file_url}) end)
+    end
+
+    test "gives the content of the file", %{bypass: bypass} do
+      content = :crypto.strong_rand_bytes(300_000)
+      test = self()
+
+      get_file(bypass, fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test, {:asked, Jason.decode!(body)})
+        {conn, %{file_path: "documents/отчёт 1%.pdf", file_size: byte_size(content)}}
+      end)
+
+      # The path comes as it is and has to be escaped for the address.
+      Bypass.expect_once(bypass, "GET", "/file/bot1:secret/documents/:name", fn conn ->
+        send(test, {:path, conn.request_path})
+        Plug.Conn.resp(conn, 200, content)
+      end)
+
+      assert Sexy.Bot.download("AgAC") == {:ok, content}
+      assert_received {:asked, %{"file_id" => "AgAC"}}
+      assert_received {:path, path}
+      assert URI.decode(path) == "/file/bot1:secret/documents/отчёт 1%.pdf"
+    end
+
+    test "a file over the limit isn't fetched", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_path: "a/b", file_size: 11}})
+      # Bypass fails the test on a request it doesn't expect.
+      assert Sexy.Bot.download("AgAC", max_bytes: 10) == {:error, :too_big}
+    end
+
+    test "a file of unknown size is measured once it is here", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_path: "a/b"}})
+      Bypass.expect(bypass, "GET", "/file/bot1:secret/a/b", &Plug.Conn.resp(&1, 200, "12345"))
+      assert Sexy.Bot.download("AgAC", max_bytes: 4) == {:error, :too_big}
+      assert Sexy.Bot.download("AgAC", max_bytes: 5) == {:ok, "12345"}
+    end
+
+    test "Telegram's own limit is :too_big as well", %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/bot1:secret/getFile", fn conn ->
+        answer = %{ok: false, error_code: 400, description: "Bad Request: file is too big"}
+        Plug.Conn.resp(conn, 400, Jason.encode!(answer))
+      end)
+
+      assert Sexy.Bot.download("AgAC") == {:error, :too_big}
+    end
+
+    test "a refusal is Telegram's answer", %{bypass: bypass} do
+      refusal = %{
+        "ok" => false,
+        "error_code" => 400,
+        "description" => "Bad Request: wrong file_id"
+      }
+
+      get_file = "/bot1:secret/getFile"
+      Bypass.expect(bypass, "POST", get_file, &Plug.Conn.resp(&1, 400, Jason.encode!(refusal)))
+      assert Sexy.Bot.download("AgAC") == {:error, refusal}
+    end
+
+    test "no path, a lost file, a page instead of an answer", %{bypass: bypass} do
+      get_file(bypass, &{&1, %{file_id: "AgAC"}})
+      assert {:error, %{"ok" => false, "description" => "no path" <> _}} = Sexy.Bot.download("x")
+
+      get_file(bypass, &{&1, %{file_path: "a/b", file_size: 5}})
+      file = "/file/bot1:secret/a/b"
+      gone = ~s({"ok":false,"error_code":404,"description":"Not Found"})
+      Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 404, gone))
+      assert {:error, %{"ok" => false, "error_code" => 404}} = Sexy.Bot.download("x")
+
+      Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 502, "<html>"))
+      assert {:error, %{"ok" => false, "description" => "HTTP 502" <> _}} = Sexy.Bot.download("x")
+    end
+
+    test "one deadline for both requests, and no token in the error", %{bypass: bypass} do
+      get_file(bypass, fn conn ->
+        Process.sleep(250)
+        {conn, %{file_path: "a/b", file_size: 5}}
+      end)
+
+      Bypass.stub(bypass, "GET", "/file/bot1:secret/a/b", fn conn ->
+        Process.sleep(250)
+        Plug.Conn.resp(conn, 200, "12345")
+      end)
+
+      assert Sexy.Bot.download("x", timeout: 2_000) == {:ok, "12345"}
+      # Enough for each request, not for both.
+      late = Sexy.Bot.download("x", timeout: 400)
+      assert {:error, %{"ok" => false, "description" => "HTTP error" <> _}} = late
+      refute inspect(late) =~ "secret"
+      # The client has hung up on the stand-in, which Bypass takes for a crash of it.
+      Bypass.pass(bypass)
+    end
+
+    # Half a file must not pass for the whole. Bypass can't break off an answer.
+    test "a file cut off on the way is an error" do
+      {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+      {:ok, port} = :inet.port(listen)
+      file = ~s({"ok":true,"result":{"file_path":"a/b"}})
+
+      server =
+        Task.async(fn ->
+          for {length, body} <- [{byte_size(file), file}, {1000, String.duplicate("x", 500)}] do
+            {:ok, socket} = :gen_tcp.accept(listen, 5_000)
+            {:ok, request} = :gen_tcp.recv(socket, 0, 5_000)
+            head = "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: #{length}\r\n\r\n"
+            :ok = :gen_tcp.send(socket, [head, body])
+            :ok = :gen_tcp.shutdown(socket, :write)
+            _ = :gen_tcp.recv(socket, 0, 1_000)
+            :gen_tcp.close(socket)
+            request |> String.split(" ") |> hd()
+          end
+        end)
+
+      :persistent_term.put({Sexy.Bot, :api_url}, "http://127.0.0.1:#{port}/bot1:secret")
+      :persistent_term.put({Sexy.Bot, :file_url}, "http://127.0.0.1:#{port}/file/bot1:secret")
+      assert {:error, %{"ok" => false} = cut} = Sexy.Bot.download("x", timeout: 5_000)
+      refute inspect(cut) =~ "secret"
+      assert Task.await(server) == ["POST", "GET"]
+    end
+
+    test "nobody answers: no token in the error either", %{bypass: bypass} do
+      Bypass.down(bypass)
+      assert {:error, %{"ok" => false} = down} = Sexy.Bot.download("x")
+      refute inspect(down) =~ "secret"
+      Bypass.up(bypass)
+    end
+
+    test "a limit that is no number is a mistake, not \"no limit\"" do
+      for opts <- [[max_bytes: nil], [timeout: nil], [max_byte: 5]] do
+        error = Exception.normalize(:error, catch_error(Sexy.Bot.download("x", opts)))
+        assert error.__struct__ in [ArgumentError, FunctionClauseError]
+      end
+    end
+
+    # A Bot API server of one's own with --local puts the file on its disk and gives the
+    # path, the token in it. It doesn't serve files.
+    @tag :tmp_dir
+    test "a file on the disk of a local server is read there", %{bypass: bypass, tmp_dir: dir} do
+      path = Path.join(dir, "1:secret-file_1.jpg")
+      File.write!(path, "12345")
+      get_file(bypass, &{&1, %{file_path: path}})
+
+      assert Sexy.Bot.download("x") == {:ok, "12345"}
+      assert Sexy.Bot.download("x", max_bytes: 4) == {:error, :too_big}
+
+      File.rm!(path)
+      assert {:error, %{"ok" => false, "description" => description}} = Sexy.Bot.download("x")
+      assert description =~ "enoent"
+      refute description =~ "secret"
+    end
+
+    defp get_file(bypass, fun) do
+      Bypass.expect(bypass, "POST", "/bot1:secret/getFile", fn conn ->
+        {conn, file} = fun.(conn)
+        Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: file}))
+      end)
+    end
+  end
+
+  # Answers with what it was sent.
+  defp echo(bypass, method) do
+    Bypass.expect(bypass, "POST", "/" <> method, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: body}))
+    end)
+  end
+
   # ── send_document/5 ─────────────────────────────────────────
 
   describe "send_document/5" do

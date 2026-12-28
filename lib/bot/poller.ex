@@ -166,11 +166,6 @@ defmodule Sexy.Bot.Poller do
         Updates.failed(error)
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
         {asked, @backoff}
-
-      :error ->
-        Updates.failed(:unexpected_format)
-        Logger.log(:error, "Sexy.Bot.Poller | getUpdates returned an unexpected format")
-        {asked, @backoff}
     end
   end
 
@@ -305,7 +300,15 @@ defmodule Sexy.Bot.Poller do
     if function_exported?(session(), :handle_pre_checkout, 1) do
       session().handle_pre_checkout(u)
     else
-      Api.answer_pre_checkout(u.pre_checkout_query.id)
+      approve(u.pre_checkout_query.id)
+    end
+  end
+
+  # Nobody else looks at the answer, and the buyer can't pay without it.
+  defp approve(id) do
+    with %{"ok" => false} = refusal <- Api.answer_pre_checkout(id) do
+      Logger.error("Sexy.Bot | a payment was not approved: #{refusal["description"]}")
+      refusal
     end
   end
 
@@ -313,7 +316,12 @@ defmodule Sexy.Bot.Poller do
     if function_exported?(session(), :handle_successful_payment, 1) do
       session().handle_successful_payment(u)
     else
-      Logger.info("Received successful_payment, no handler defined")
+      charge_id = u.message.successful_payment[:telegram_payment_charge_id]
+
+      Logger.warning(
+        "Sexy.Bot | payment #{inspect(charge_id)} of user #{inspect(u.message[:from][:id])} has " <>
+          "arrived, and there is no handle_successful_payment/1 to take it"
+      )
     end
   end
 end

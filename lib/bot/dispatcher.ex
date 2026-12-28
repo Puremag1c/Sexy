@@ -70,6 +70,10 @@ defmodule Sexy.Bot.Dispatcher do
   # %{chat: %{id: 5, first_name: "[hidden]"}}. The message of an exception stays as well.
   @quoted [:term, :value, :args, :original, :changeset]
 
+  # Its message is the exception: it quotes the text that an app could not encode.
+  defp without_text(%Jason.EncodeError{message: message} = error),
+    do: %{error | message: String.replace(message, ~r/ in .*/s, " in a text")}
+
   defp without_text(error) when is_exception(error),
     do: :maps.map(fn k, v -> if k in @quoted, do: without_text(v), else: v end, error)
 

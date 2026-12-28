@@ -335,6 +335,21 @@ defmodule Sexy.Bot.SenderTest do
       end
     end
 
+    test "a plain map is as good as an Object, alone and in a list", %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/sendMessage", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: Jason.decode!(body)}))
+      end)
+
+      screen = %{chat_id: 123, text: "hi"}
+      sent = Sexy.Bot.send(Sexy.Bot.build(screen), update_mid: false)
+      assert %{"ok" => true, "result" => %{"text" => "hi"}} = sent
+      assert Sexy.Bot.send(screen, update_mid: false) == sent
+      assert Sexy.Bot.send([screen, Sexy.Bot.build(screen)], update_mid: false) == [sent, sent]
+      # A misspelled field is told as build/1 tells it.
+      assert_raise KeyError, ~r/:txt/, fn -> Sexy.Bot.send(%{chat_id: 123, txt: "hi"}) end
+    end
+
     # No request: Bypass fails the test on one it doesn't expect.
     test "media of an unknown kind is refused before the request" do
       object = %Object{chat_id: 123, text: "hi", media: "https://example.com/x.jpg"}

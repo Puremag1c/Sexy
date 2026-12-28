@@ -342,6 +342,41 @@ defmodule Sexy.Bot.PollerTest do
       end
     end
 
+    # Jason quotes the whole text it can't encode, byte by byte, and a text cut in the
+    # middle of a letter is such a one.
+    test "a text that can't be sent isn't in the log of the crash" do
+      cut = binary_part("my passport, паспорт", 0, 14)
+      kb = %{inline_keyboard: [[%{text: cut, callback_data: "/a"}]]}
+
+      calls = [
+        fn -> Sexy.Bot.send_message(1, cut) end,
+        fn -> Sexy.Bot.send(%{chat_id: 1, text: cut}) end,
+        fn -> Sexy.Bot.send(%{chat_id: 1, text: cut, media: {:photo, "AgAC"}}) end,
+        fn -> Sexy.Bot.send_document(1, "content", "a.txt", "text", kb) end,
+        fn -> Sexy.Bot.edit_text(%{chat_id: 1, message_id: 2, text: cut}) end,
+        fn -> Sexy.Bot.answer_callback("q", cut, false) end,
+        fn -> Sexy.Bot.answer_pre_checkout("q", error: cut) end,
+        # An app that encodes by itself.
+        fn -> Jason.encode!(%{text: cut}) end,
+        # Not Jason, but it quoted the text as well.
+        fn -> Sexy.Utils.stringify_query(%{id: 1, name: "my passport-x=1"}) end
+      ]
+
+      for {call, i} <- Enum.with_index(calls, 90) do
+        {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
+        Updates.take?(i, d)
+
+        log =
+          capture_log([level: :info], fn ->
+            GenServer.cast(d, {:dispatch, i, call})
+            GenServer.call(d, :finish)
+          end)
+
+        assert log =~ "the handler of update #{i} crashed", "call #{i} did not crash"
+        for content <- ["passport", "<<", "112, 97, 115"], do: refute(log =~ content)
+      end
+    end
+
     test "nor does the crash of a process linked to a handler show it" do
       stacktrace = [{Mod, :fun, ["my passport"], []}]
 
@@ -401,6 +436,34 @@ defmodule Sexy.Bot.PollerTest do
 
       # missing handle_poll → logged and ignored, no crash; the batch continues
       assert_receive {:called, :handle_message, %{update_id: 72}}
+    end
+
+    # The buyer sees an error, and the owner of the shop would never know.
+    test "an approval that didn't get through is an error in the log", %{bypass: bypass} do
+      :persistent_term.put({Sexy.Bot, :session}, MinimalSession)
+      late = ~s({"ok":false,"error_code":400,"description":"Bad Request: query is too old"})
+      Bypass.stub(bypass, "POST", "/answerPreCheckoutQuery", &Plug.Conn.resp(&1, 400, late))
+      update = %{update_id: 73, pre_checkout_query: %{id: "pc9", from: %{id: 3}}}
+
+      log = capture_log([level: :error], fn -> handle_all(bypass, [update]) end)
+      assert log =~ "payment" and log =~ "query is too old"
+    end
+
+    test "a payment that no callback takes is a warning with its id", %{bypass: bypass} do
+      :persistent_term.put({Sexy.Bot, :session}, MinimalSession)
+      payment = %{telegram_payment_charge_id: "ch_1", total_amount: 100, currency: "XTR"}
+      # In a group the payer is not the chat.
+      message = %{successful_payment: payment, chat: %{id: -100}, from: %{id: 4242}}
+
+      updates = [
+        %{update_id: 74, message: message},
+        %{update_id: 75, message: Map.delete(message, :from)}
+      ]
+
+      log = capture_log([level: :warning], fn -> handle_all(bypass, updates) end)
+      assert log =~ ~s|payment "ch_1" of user 4242|
+      assert log =~ "handle_successful_payment/1"
+      refute log =~ "crashed"
     end
   end
 

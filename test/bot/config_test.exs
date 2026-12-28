@@ -3,7 +3,7 @@ defmodule Sexy.Bot.ConfigTest do
 
   alias Sexy.Bot.Config
 
-  @keys [:api_url, :session, :offset_ref]
+  @keys [:api_url, :file_url, :session, :offset_ref]
 
   setup do
     on_exit(fn -> for k <- @keys, do: :persistent_term.erase({Sexy.Bot, k}) end)
@@ -22,6 +22,37 @@ defmodule Sexy.Bot.ConfigTest do
     # a stopped bot must not keep sending with the stale token/session
     assert :persistent_term.get({Sexy.Bot, :api_url}, :gone) == :gone
     assert :persistent_term.get({Sexy.Bot, :session}, :gone) == :gone
+  end
+
+  test "api_url: another Bot API server for the calls and for the files" do
+    start_supervised!({Config, token: "1:a", session: M})
+    assert :persistent_term.get({Sexy.Bot, :file_url}) == "https://api.telegram.org/file/bot1:a"
+    stop_supervised!(Config)
+    assert :persistent_term.get({Sexy.Bot, :file_url}, :gone) == :gone
+
+    start_supervised!({Config, token: "1:a", session: M, api_url: "http://localhost:8081/tg/"})
+    assert :persistent_term.get({Sexy.Bot, :api_url}) == "http://localhost:8081/tg/bot1:a"
+    assert :persistent_term.get({Sexy.Bot, :file_url}) == "http://localhost:8081/tg/file/bot1:a"
+  end
+
+  test "an api_url that is no address stops the start, and the token isn't shown" do
+    # nil: a test that forgot its stand-in must not talk to the real Telegram.
+    for url <- [
+          nil,
+          "",
+          "localhost:8081",
+          "api.telegram.org/bot1:secret",
+          "ftp://host",
+          "http://"
+        ] do
+      error =
+        assert_raise ArgumentError, fn ->
+          Sexy.Bot.start_link(token: "1:secret", session: __MODULE__, api_url: url)
+        end
+
+      assert error.message =~ ":api_url"
+      refute error.message =~ "secret"
+    end
   end
 
   test "offset_ref survives a bot restart (reused, not recreated)" do

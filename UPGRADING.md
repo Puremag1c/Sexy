@@ -1,3 +1,85 @@
+# Versions at a glance
+
+Find your version and read upwards from there: every line above it concerns you. "Do" is the
+least you have to do; the sections below have the details.
+
+| Version | What is different for an app | Do |
+|---|---|---|
+| **0.16.0** | Every call takes a map, JSON still works | Nothing. Tests that write `{Sexy.Bot, :api_url}` into `:persistent_term`: plan to use `api_url:` |
+| **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
+| **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
+| **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
+| **0.13.1** | A call may wait up to 15 s for Telegram, not 5 | Nothing |
+| **0.13.0** | HTTPoison is gone. `HTTPS_PROXY` is ignored. IPv4 only | Add HTTPoison to your own deps if you use it. Check that the server reaches Telegram |
+| **0.12.0** | A screen with an unknown field raises `KeyError`. A path to a file is `{:path, path}` | Move parameters of Telegram into `params:`. Run your tests |
+| **0.11.1** | `proxy:` of `Sexy.TDL.open/3` is the path of the config, not `true` | TDLib only: pass the path |
+| **0.11.0** | TDLib 1.8.66, its binary is downloaded | TDLib only: drop `:tdlib_binary`, run your tests |
+| **0.10.0** | A list in `send/2` answers with a list. Failures are maps, not exceptions. No token, no start | Look where you match on `:ok` |
+| **0.9.14** | `Sexy.Bot.Screen` is gone, use `Sexy.Bot.build/1`. `send_dice/2` takes an emoji, `send_chat_action/2` Telegram's words | See the CHANGELOG |
+
+The same by call, for those that take or answer something else than they did:
+
+| Call | Before | Now | Since |
+|---|---|---|---|
+| `send(screen)` | an Object only | an Object or a map | 0.16.0 |
+| `send(screen)` without `chat_id` | `:ok` | `%{"ok" => false}` | 0.15.0 |
+| `send([...])` | `:ok` | a list of answers | 0.10.0 |
+| `send`, `notify`, `delete_message`, `Sexy.TDL.open`, `Sexy.Bot` with an unknown option | ignored | `ArgumentError` | 0.14.0 |
+| `notify`, sent but without its buttons | `"ok" => true` | `"ok" => false` with the `"result"` | 0.10.0 |
+| `Sexy.Utils.split_query("id=0012")` | the number 12 | the text `"0012"` | 0.14.0 |
+| `Sexy.Utils.stringify_query(map)` that can't be read back | a broken button | `ArgumentError` | 0.14.0 |
+| `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
+| `file: "/a/path"` | documented, sent the path as content | content; a path is `{:path, path}` | 0.12.0 |
+| `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 0.16.0 |
+| `edit_text(map)`, `answer_callback(map)` | a map only | a map, or JSON | 0.16.0 |
+| `request` | `(json, method)` | `(method, map)`, the old order works | 0.16.0 |
+| `answer_pre_checkout` | could only approve | `error: "text"` refuses | 0.16.0 |
+| `send_message("@channel", text)` | raised | works | 0.16.0 |
+| `get_updates(offset)` | `{:ok, _}`, `{:error, _}` or `:error` | `{:ok, _}` or `{:error, _}` | 0.16.0 |
+| `get_user_photo(id)` without a photo | the id of some other photo | `nil` | 0.9.14 |
+| A proxy's HTML page instead of an answer | an exception | `%{"ok" => false}` | 0.10.0 |
+| `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
+| `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
+
+---
+
+# Upgrading to 0.16.0
+
+Calls you have keep working. There is one thing to look at, in tests.
+
+## Maps instead of JSON
+
+* **Before:** `send_photo/1`, `edit_reply_markup/1`, `request/2` and six more wanted a JSON
+  string, `edit_text/1` a map.
+* **Now:** all take a map. `request/2` has the method first.
+* **Do:** nothing. When you touch such a call, drop the encoding:
+
+  ```elixir
+  %{chat_id: id, message_id: mid, reply_markup: kb} |> Jason.encode!() |> Sexy.Bot.edit_reply_markup()
+  Sexy.Bot.edit_reply_markup(%{chat_id: id, message_id: mid, reply_markup: kb})
+
+  Sexy.Bot.request(Jason.encode!(%{pre_checkout_query_id: id, ok: false, error_message: text}), "answerPreCheckoutQuery")
+  Sexy.Bot.answer_pre_checkout(id, error: text)
+  ```
+
+## Specs
+
+* **Now:** every function of `Sexy.Bot` has a `@spec`, and the
+  [Bot Reference](guides/bot-reference.md) has all of them on one page.
+* **Do:** if you run dialyzer, look at what it says about your calls: it knew nothing about most
+  of them until now.
+
+## Tests that write the address of Telegram into `:persistent_term`
+
+* **Before:** the only way to a stand-in was `:persistent_term.put({Sexy.Bot, :api_url}, ...)`.
+* **Now:** `{Sexy.Bot, token: "test", session: MyApp.Session, api_url: "http://localhost:4000"}`.
+  The address is without `/bot<token>`, which Sexy adds.
+* **Do:** nothing yet, the old way works in this version, except for `download/2`, which
+  raises without a started bot. The key is internal and will move when an app can run several
+  bots. With `:api_url` the test starts the bot, and the bot polls: the stand-in answers
+  `getUpdates` with `{"ok": true, "result": []}`.
+  See [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
+
 # Upgrading to 0.15.0
 
 Function signatures and dependencies are unchanged, and most apps have nothing to do.

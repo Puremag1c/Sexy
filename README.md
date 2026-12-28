@@ -32,7 +32,7 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, "~> 0.15"}]
+  [{:sexy, "~> 0.16"}]
 end
 ```
 
@@ -47,6 +47,8 @@ children = [
 ```
 
 An update is confirmed to Telegram once its handler has finished, so a deploy loses none. The bot takes up to 20 s for that: give the app at least 45 s to stop. See [Stops, crashes and repeated updates](#stops-crashes-and-repeated-updates).
+
+In tests `api_url: "http://localhost:4000"` sends the bot to a stand-in instead of Telegram, see [Tests without Telegram](https://hexdocs.pm/sexy/bot-quickstart.html#tests-without-telegram).
 
 ### 3. Implement Session
 
@@ -182,7 +184,7 @@ Sexy confirms an update to Telegram after your handler has finished. What this m
 - **A deploy loses nothing.** At a stop the bot takes no new updates and lets the handlers finish, up to 20 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
 - **After a crash some updates come twice.** Telegram can only be told "everything up to here", so it also repeats updates that were finished behind an unfinished one. Whatever moves money has to recognize a repeat: a payment by `telegram_payment_charge_id`, a "confirm" button by the status it changes.
 - **A handler that raises has finished.** It is logged and not repeated.
-- **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason. The words of an exception itself stay: `raise "no user #{name}"` is logged as it is.
+- **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason. The message of an exception and crashes of your own processes [stay as they are](guides/bot-quickstart.md#what-is-in-the-log).
 - **Updates of one chat are handled in order.** The chats are spread over at least 16 queues (more on a server with more cores), and a slow handler holds up its whole queue. Long work belongs in a process of its own.
 - **One copy of the bot per token.** Stop the old one before you start the new one, or both handle the same updates.
 
@@ -392,38 +394,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 
 ### Sexy.Bot
 
-| Function | Description |
-|----------|-------------|
-| `build(map)` | Map -> Object struct |
-| `send(object, opts)` | Send to Telegram, manage mid lifecycle |
-| `notify(chat_id, msg, opts)` | Notification with dismiss/navigate |
-| `send_message(chat_id, text)` / `send_message(body)` | Send text message |
-| `send_photo(body)` / `send_photo(chat_id, file, name, text, kb)` | Send photo by file_id (JSON) or multipart upload |
-| `send_video(body)` / `send_video(chat_id, file, name, text, kb)` | Send video by file_id (JSON) or multipart upload |
-| `send_animation(body)` / `send_animation(chat_id, file, name, text, kb)` | Send animation by file_id (JSON) or multipart upload |
-| `send_document(chat_id, file, name, text, kb)` | Send document (multipart upload) |
-| `send_poll(body)` | Send a poll |
-| `send_dice(chat_id, emoji)` | Send a dice animation |
-| `send_chat_action(chat_id, action)` | Show "typing" and the like |
-| `edit_text(body)` | Edit message text (`body` is a map here) |
-| `edit_reply_markup(body)` | Edit buttons |
-| `edit_media(body)` | Edit the media of a message |
-| `forward_message(body)` | Forward a message |
-| `copy_message(chat_id, from_chat_id, mid)` | Copy a message to another chat |
-| `delete_message(chat_id, mid, opts)` | Delete message. `after: seconds` for delayed deletion |
-| `answer_callback(id, text, alert)` / `answer_callback(map)` | Answer callback query |
-| `send_invoice(chat_id, title, desc, payload, cur, prices)` | Telegram Stars payment |
-| `answer_pre_checkout(pre_checkout_query_id)` | Approve pre-checkout query |
-| `refund_star_payment(user_id, charge_id)` | Refund a Stars payment |
-| `get_me()` | The bot itself |
-| `health()` | When Telegram last answered the bot, and the last error. For your health check |
-| `get_chat(chat_id)` / `get_chat_member(chat_id, user_id)` | Chat, member of a chat |
-| `get_user_photo(user_id)` | file_id of a user's profile photo |
-| `set_commands("start - Launch, help - Help")` / `delete_commands()` | The bot's menu |
-| `get_updates(offset)` | What the poller calls. Don't call it next to a running bot |
-| `request(body, method)` | Any Telegram Bot API method |
-
-`body` is a JSON string, unless the table says otherwise. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Three don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
+[Bot Reference](guides/bot-reference.md): every call, what it takes and what it answers, what raises, and what the callbacks get.
 
 ### Sexy.TDL
 

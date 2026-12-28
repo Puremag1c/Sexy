@@ -413,8 +413,12 @@ defmodule Sexy.HTTPTest do
     :persistent_term.put({Sexy.Bot, :api_url}, "http://127.0.0.1:#{port}/bot1:T")
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)
 
+    method = "getMe?x=1\r\nX-Injected: 1"
+    assert %{"ok" => false, "description" => "not sent" <> _} = Api.request(~s({}), method)
+
+    # The client refuses it too, whoever calls it.
     assert %{"ok" => false, "description" => description} =
-             Api.request(~s({}), "getMe?x=1\r\nX-Injected: 1")
+             Api.request_multipart(method, {"photo", "x", "x.jpg"}, %{})
 
     assert description =~ "invalid_uri"
     assert {:error, :timeout} = :gen_tcp.accept(listen, 200)

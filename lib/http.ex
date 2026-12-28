@@ -182,7 +182,7 @@ defmodule Sexy.HTTP do
       set ->
         Logger.warning(
           "Sexy.HTTP: #{Enum.join(set, ", ")} is set, but Bot API requests do not use " <>
-            "a proxy: they connect to api.telegram.org directly."
+            "a proxy: they connect to the Bot API server directly."
         )
     end
   end
