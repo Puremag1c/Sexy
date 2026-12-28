@@ -113,17 +113,17 @@ defmodule Sexy.HTTP do
         start_profiles()
 
       manager ->
-        if Process.alive?(manager) do
-          redact_crash_reports()
-        else
-          Logger.warning(
-            "Sexy.HTTP: httpc manager of profile #{inspect(profile)} restarted " <>
-              "(or the profile was stopped), which drops its options; re-applying them."
-          )
-
-          start_profiles()
-        end
+        if Process.alive?(manager), do: redact_crash_reports(), else: restart(profile)
     end
+  end
+
+  defp restart(profile) do
+    Logger.warning(
+      "Sexy.HTTP: httpc manager of profile #{inspect(profile)} restarted " <>
+        "(or the profile was stopped), which drops its options; re-applying them."
+    )
+
+    start_profiles()
   end
 
   # OTP reports a crashed httpc process with everything it held: the request (the
@@ -293,7 +293,7 @@ defmodule Sexy.HTTP do
       # httpc, so starting the profiles and sending once more can't send it
       # twice.
       :exit, {:noproc, {:gen_server, :call, [^manager | _]}} when attempt == :first ->
-        with :ok <- start_profiles() do
+        with :ok <- restart(profile) do
           call_httpc(profile, method, request, http_opts, opts, :again)
         end
 

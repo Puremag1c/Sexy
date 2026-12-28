@@ -493,8 +493,14 @@ defmodule Sexy.HTTPTest do
     :persistent_term.put({HTTP, :sexy}, self())
 
     url = "http://127.0.0.1:#{port}/x"
-    assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "message", 5_000)
+
+    log =
+      capture_log(fn ->
+        assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "message", 5_000)
+      end)
+
     assert whole_requests() == ["message"]
+    assert log =~ "httpc manager of profile :sexy restarted"
   end
 
   # Left open, each upload of a long-lived caller (a dispatcher partition) would
@@ -616,6 +622,8 @@ defmodule Sexy.HTTPTest do
 
           :ok = :sys.resume(handler)
           assert {:error, :httpc_manager_down} = Task.await(task)
+          # It answers first and dies then, so it may still be there.
+          wait_until(fn -> Process.whereis(:httpc_sexy) not in [nil, manager] end)
           # The restarted manager is picked up like any other restart.
           assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
         end)
