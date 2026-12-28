@@ -13,7 +13,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `Sexy.Utils.Object` | The fields of a screen, for `send/2` and `notify/3` |
 | `Sexy.Bot.Notification` | The options of `notify/3` |
 | `Sexy.Utils.Bot`, `Sexy.Utils` | Commands, values in buttons, parts of a message |
-| `Sexy.Bot.Api` | Behind `Sexy.Bot`. Of its own it has only `with_429_retry/1` |
+| `Sexy.Bot.Api` | The same calls, behind `Sexy.Bot`, and `with_429_retry/1`: waits and tries once more after a 429 |
 
 ## Rules for every call
 
@@ -27,11 +27,12 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 4. **Buttons** are a map, `%{inline_keyboard: [[%{text: "Yes", callback_data: "/yes"}]]}`.
 5. **A file** to upload is its content, or `{:path, path}` for one on the disk. A plain string
    is content, never a path.
-6. **Telegram's answer has strings for keys**, `answer["result"]["message_id"]`. **Updates have
-   atoms**, `update.message.chat.id`: in the callbacks and from `get_updates/1`.
-7. **A refusal is an answer, not an exception:** `%{"ok" => false, "description" => "..."}`.
-   So are a timeout, a lost connection and a file that can't be read. If it was Telegram that
-   refused, there is an `"error_code"`.
+6. **Keys are atoms**, at every depth, in Telegram's answers, `answer.result.message_id`, and in
+   updates, `update.message.chat.id`. JSON that you decode yourself is not Sexy's: it has the
+   strings that `Jason.decode!/1` gives.
+7. **A refusal is an answer, not an exception:** `%{ok: false, description: "..."}`. So are a
+   timeout, a lost connection and a file that can't be read. Only if it was Telegram that
+   refused, there is an `:error_code`, so read it as `answer[:error_code]` or in a pattern.
 8. **After a timeout nobody knows** whether the message was sent. Sexy doesn't repeat it.
 9. **A mistake in the code raises**, see [below](#what-raises).
 
@@ -44,7 +45,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | Call | Gives |
 |---|---|
 | `send(screen, update_mid: true)` | Answer. For a list of screens a list of answers, in order |
-| `notify(chat_id, screen, opts)` | Answer. `"ok" => false` with a `"result"`: sent, but without its buttons |
+| `notify(chat_id, screen, opts)` | Answer. `ok: false` with a `:result`: sent, but without its buttons |
 | `build(map)` | An Object. For a list of maps a list of Objects |
 
 ### Messages
@@ -79,14 +80,15 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `get_me()`, `get_chat(chat_id)`, `get_chat_member(chat_id, user_id)` | Answer |
 | `get_user_photo(user_id)` | A file_id, or `nil`: no photo, or a failure, which is in the log |
 | `download(file_id, max_bytes: 20_971_520, timeout: 60_000)` | `{:ok, content}`, `{:error, :too_big}` or `{:error, answer}` |
-| `set_commands("start - Launch, help - Help")`, `delete_commands()` | Answer. The commands are a text here |
+| `set_commands("start - Launch, help - Help")`, `delete_commands()` | Answer |
+| `set_commands([%{command: "start", description: "Launch"}])` | Answer. The same as a list |
 
 ### Anything else
 
 | Call | Gives |
 |---|---|
 | `request(method, params)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
-| `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map only |
+| `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
 | `health()` | `%{last_ok_at: at, last_error_at: at, last_error: reason}`, `nil` for what hasn't happened |
 | `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
 
@@ -98,9 +100,10 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `ArgumentError` | An option the function doesn't know |
 | `ArgumentError` | A screen with `upload_type:` but no `file:`, or with `params:` that name a field Sexy sets itself |
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
-| `ArgumentError` | At the start: no token, or an `api_url:` that is no address |
+| `KeyError` | At the start: `token:` or `session:` is missing |
+| `ArgumentError` | At the start: the token is `nil` or empty, or `api_url:` is no address |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
-| `ArgumentError` | Any call to Telegram while the bot isn't running |
+| `ArgumentError` | Any call to Telegram while the bot isn't running. `delete_message` with `after:` exits with `:noproc` |
 | `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example |
 | `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters |
 | `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |

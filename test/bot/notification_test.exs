@@ -61,7 +61,7 @@ defmodule Sexy.Bot.NotificationTest do
       # overlay mode does NOT call session (update_mid: false)
 
       result = Sexy.Bot.Notification.notify(123, %{text: "Notification!"})
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -83,7 +83,7 @@ defmodule Sexy.Bot.NotificationTest do
       # No editReplyMarkup expected (no buttons in replace mode without navigate)
 
       result = Sexy.Bot.Notification.notify(123, %{text: "Replaced!"}, replace: true)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -124,7 +124,7 @@ defmodule Sexy.Bot.NotificationTest do
           navigate: {"View Order", "/order id=42"}
         )
 
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -156,7 +156,7 @@ defmodule Sexy.Bot.NotificationTest do
           navigate: {"Details", fn mid -> "/show mid=#{mid}" end}
         )
 
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -193,7 +193,7 @@ defmodule Sexy.Bot.NotificationTest do
           extra_buttons: [[%{text: "More", callback_data: "/more"}]]
         )
 
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -223,7 +223,7 @@ defmodule Sexy.Bot.NotificationTest do
       result =
         Sexy.Bot.Notification.notify(123, %{text: "Done!"}, dismiss_text: "Got it")
 
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -248,10 +248,10 @@ defmodule Sexy.Bot.NotificationTest do
 
       result = Sexy.Bot.Notification.notify(123, %{text: "oops"})
 
-      assert result["ok"] == false
-      assert result["description"] == "BUTTON_DATA_INVALID"
+      assert result.ok == false
+      assert result.description == "BUTTON_DATA_INVALID"
       # mid of the actually-sent message stays available
-      assert result["result"]["message_id"] == 500
+      assert result.result.message_id == 500
     end
 
     test "429 on button attach is retried once, then buttons stick", %{bypass: bypass} do
@@ -280,7 +280,7 @@ defmodule Sexy.Bot.NotificationTest do
 
       result = Sexy.Bot.Notification.notify(123, %{text: "hi"})
 
-      assert result["ok"] == true
+      assert result.ok == true
       assert Agent.get(counter, & &1) == 2
     end
   end

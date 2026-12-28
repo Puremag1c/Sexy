@@ -29,8 +29,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_message(123, "Hello")
-      assert result["ok"] == true
-      assert result["result"]["message_id"] == 1
+      assert result.ok == true
+      assert result.result.message_id == 1
     end
   end
 
@@ -52,7 +52,7 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_message(body)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -77,7 +77,7 @@ defmodule Sexy.Bot.ApiTest do
 
         sent = apply(Sexy.Bot, unquote(fun), [params])
         # As it is given: nothing added, nothing left out.
-        assert Jason.decode!(sent["result"]) == params |> Jason.encode!() |> Jason.decode!()
+        assert Jason.decode!(sent.result) == params |> Jason.encode!() |> Jason.decode!()
         assert apply(Sexy.Bot, unquote(fun), [Jason.encode!(params)]) == sent
         assert apply(Sexy.Bot, unquote(fun), [Jason.encode_to_iodata!(params)]) == sent
       end
@@ -86,27 +86,34 @@ defmodule Sexy.Bot.ApiTest do
     test "a chat may be the @name of a channel", %{bypass: bypass} do
       echo(bypass, "sendMessage")
       sent = Sexy.Bot.send_message("@news", "hi")
-      assert %{"chat_id" => "@news", "parse_mode" => "HTML"} = Jason.decode!(sent["result"])
+      assert %{"chat_id" => "@news", "parse_mode" => "HTML"} = Jason.decode!(sent.result)
     end
 
     test "request/2 takes a map on either side of the method, and JSON before it",
          %{bypass: bypass} do
       echo(bypass, "getChat")
       sent = Sexy.Bot.request("getChat", %{chat_id: 1})
-      assert sent["result"] == ~s({"chat_id":1})
+      assert sent.result == ~s({"chat_id":1})
       assert Sexy.Bot.request(%{chat_id: 1}, "getChat") == sent
       assert Sexy.Bot.request(~s({"chat_id":1}), "getChat") == sent
     end
 
+    test "request/2 takes the JSON in either order", %{bypass: bypass} do
+      echo(bypass, "getChat")
+
+      for args <- [["getChat", ~s({"chat_id":1})], [~s({"chat_id":1}), "getChat"]],
+          do: assert(apply(Sexy.Bot, :request, args).result == ~s({"chat_id":1}))
+    end
+
     # No request: Bypass fails the test on one it doesn't expect.
-    test "request/2 with the two strings mixed up says so, without the message" do
+    test "request/2 without the name of a method says so, without the message" do
       for args <- [
-            ["sendMessage", ~s({"chat_id":1,"text":"my passport"})],
             [~s({"text":"my passport"}), %{}],
+            [~s({"text":"my passport"}), ~s({"chat_id":1})],
             ["{}", ""],
             ["{}", "getMe\n"]
           ] do
-        assert %{"ok" => false, "description" => said} = apply(Sexy.Bot, :request, args)
+        assert %{ok: false, description: said} = apply(Sexy.Bot, :request, args)
         assert said =~ ~s|request("sendMessage", %{|
         refute said =~ "passport"
       end
@@ -119,7 +126,7 @@ defmodule Sexy.Bot.ApiTest do
 
         for kb <- [%{inline_keyboard: []}, ~s({"inline_keyboard":[]})] do
           sent = apply(Sexy.Bot, unquote(fun), [1, "content", "a.bin", "text", kb])
-          assert sent["result"] =~ ~s(name="reply_markup"\r\n\r\n{"inline_keyboard":[]}\r\n)
+          assert sent.result =~ ~s(name="reply_markup"\r\n\r\n{"inline_keyboard":[]}\r\n)
         end
       end
     end
@@ -127,8 +134,8 @@ defmodule Sexy.Bot.ApiTest do
     test "Sexy.Bot.request_multipart/3 uploads a file with any method", %{bypass: bypass} do
       echo(bypass, "sendVoice")
       sent = Sexy.Bot.request_multipart("sendVoice", {"voice", "opus", "a.ogg"}, %{chat_id: 7})
-      assert sent["result"] =~ ~s(name="voice"; filename="a.ogg"\r\n\r\nopus\r\n)
-      assert sent["result"] =~ ~s(name="chat_id"\r\n\r\n7\r\n)
+      assert sent.result =~ ~s(name="voice"; filename="a.ogg"\r\n\r\nopus\r\n)
+      assert sent.result =~ ~s(name="chat_id"\r\n\r\n7\r\n)
     end
   end
 
@@ -138,10 +145,10 @@ defmodule Sexy.Bot.ApiTest do
     test "approves, or refuses with the words for the buyer", %{bypass: bypass} do
       echo(bypass, "answerPreCheckoutQuery")
 
-      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1")["result"]) ==
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1").result) ==
                %{"pre_checkout_query_id" => "q1", "ok" => true}
 
-      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1", error: "Sold out")["result"]) ==
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1", error: "Sold out").result) ==
                %{"pre_checkout_query_id" => "q1", "ok" => false, "error_message" => "Sold out"}
     end
 
@@ -231,9 +238,9 @@ defmodule Sexy.Bot.ApiTest do
 
     test "a refusal is Telegram's answer", %{bypass: bypass} do
       refusal = %{
-        "ok" => false,
-        "error_code" => 400,
-        "description" => "Bad Request: wrong file_id"
+        ok: false,
+        error_code: 400,
+        description: "Bad Request: wrong file_id"
       }
 
       get_file = "/bot1:secret/getFile"
@@ -243,16 +250,16 @@ defmodule Sexy.Bot.ApiTest do
 
     test "no path, a lost file, a page instead of an answer", %{bypass: bypass} do
       get_file(bypass, &{&1, %{file_id: "AgAC"}})
-      assert {:error, %{"ok" => false, "description" => "no path" <> _}} = Sexy.Bot.download("x")
+      assert {:error, %{ok: false, description: "no path" <> _}} = Sexy.Bot.download("x")
 
       get_file(bypass, &{&1, %{file_path: "a/b", file_size: 5}})
       file = "/file/bot1:secret/a/b"
       gone = ~s({"ok":false,"error_code":404,"description":"Not Found"})
       Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 404, gone))
-      assert {:error, %{"ok" => false, "error_code" => 404}} = Sexy.Bot.download("x")
+      assert {:error, %{ok: false, error_code: 404}} = Sexy.Bot.download("x")
 
       Bypass.expect(bypass, "GET", file, &Plug.Conn.resp(&1, 502, "<html>"))
-      assert {:error, %{"ok" => false, "description" => "HTTP 502" <> _}} = Sexy.Bot.download("x")
+      assert {:error, %{ok: false, description: "HTTP 502" <> _}} = Sexy.Bot.download("x")
     end
 
     test "one deadline for both requests, and no token in the error", %{bypass: bypass} do
@@ -269,7 +276,7 @@ defmodule Sexy.Bot.ApiTest do
       assert Sexy.Bot.download("x", timeout: 2_000) == {:ok, "12345"}
       # Enough for each request, not for both.
       late = Sexy.Bot.download("x", timeout: 400)
-      assert {:error, %{"ok" => false, "description" => "HTTP error" <> _}} = late
+      assert {:error, %{ok: false, description: "HTTP error" <> _}} = late
       refute inspect(late) =~ "secret"
       # The client has hung up on the stand-in, which Bypass takes for a crash of it.
       Bypass.pass(bypass)
@@ -297,14 +304,14 @@ defmodule Sexy.Bot.ApiTest do
 
       :persistent_term.put({Sexy.Bot, :api_url}, "http://127.0.0.1:#{port}/bot1:secret")
       :persistent_term.put({Sexy.Bot, :file_url}, "http://127.0.0.1:#{port}/file/bot1:secret")
-      assert {:error, %{"ok" => false} = cut} = Sexy.Bot.download("x", timeout: 5_000)
+      assert {:error, %{ok: false} = cut} = Sexy.Bot.download("x", timeout: 5_000)
       refute inspect(cut) =~ "secret"
       assert Task.await(server) == ["POST", "GET"]
     end
 
     test "nobody answers: no token in the error either", %{bypass: bypass} do
       Bypass.down(bypass)
-      assert {:error, %{"ok" => false} = down} = Sexy.Bot.download("x")
+      assert {:error, %{ok: false} = down} = Sexy.Bot.download("x")
       refute inspect(down) =~ "secret"
       Bypass.up(bypass)
     end
@@ -328,7 +335,7 @@ defmodule Sexy.Bot.ApiTest do
       assert Sexy.Bot.download("x", max_bytes: 4) == {:error, :too_big}
 
       File.rm!(path)
-      assert {:error, %{"ok" => false, "description" => description}} = Sexy.Bot.download("x")
+      assert {:error, %{ok: false, description: description}} = Sexy.Bot.download("x")
       assert description =~ "enoent"
       refute description =~ "secret"
     end
@@ -372,7 +379,7 @@ defmodule Sexy.Bot.ApiTest do
       result =
         Api.send_document(123, {:path, tmp}, "test.pdf", "caption", ~s({"inline_keyboard":[]}))
 
-      assert result["ok"] == true
+      assert result.ok == true
 
       assert_received {:body, body}
       # the file's content goes out, not its path
@@ -399,8 +406,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_photo(123, {:path, tmp}, "pic.jpg", "caption", "{}")
-      assert result["ok"] == true
-      assert result["result"]["message_id"] == 11
+      assert result.ok == true
+      assert result.result.message_id == 11
     end
   end
 
@@ -419,8 +426,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_video(123, {:path, tmp}, "clip.mp4", "caption", "{}")
-      assert result["ok"] == true
-      assert result["result"]["message_id"] == 12
+      assert result.ok == true
+      assert result.result.message_id == 12
     end
   end
 
@@ -439,8 +446,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_animation(123, {:path, tmp}, "wave.gif", "caption", "{}")
-      assert result["ok"] == true
-      assert result["result"]["message_id"] == 13
+      assert result.ok == true
+      assert result.result.message_id == 13
     end
   end
 
@@ -460,7 +467,7 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.delete_message(123, 42)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -520,8 +527,87 @@ defmodule Sexy.Bot.ApiTest do
     end
   end
 
+  describe "an answer" do
+    test "has atoms for keys at every depth, like an update", %{bypass: bypass} do
+      chat = %{id: 5, photo: %{small_file_id: "a"}, active_usernames: ["b"]}
+      kb = %{inline_keyboard: [[%{text: "OK", callback_data: "/a"}]]}
+      sent = %{ok: true, result: %{message_id: 7, chat: chat, reply_markup: kb}}
+      Bypass.expect(bypass, &Plug.Conn.resp(&1, 200, Jason.encode!(sent)))
+
+      assert Sexy.Bot.send_message(5, "hi") == sent
+      assert Sexy.Bot.send(%{chat_id: 5, text: "hi"}, update_mid: false) == sent
+      assert Sexy.Bot.request("sendMessage", %{chat_id: 5, text: "hi"}) == sent
+      assert Sexy.Bot.send_document(5, "content", "a.txt", "text", kb) == sent
+      assert Sexy.Bot.get_me() == sent
+    end
+
+    # UPGRADING gives this to apps that can't change every reader at once.
+    test "takes its old shape back by way of JSON", %{bypass: bypass} do
+      sent = ~s({"ok":true,"result":{"message_id":7,"chat":{"id":5},"entities":[{"type":"b"}]}})
+      Bypass.expect(bypass, &Plug.Conn.resp(&1, 200, sent))
+
+      guide = File.read!("UPGRADING.md")
+      [wrapper] = Regex.run(~r/^def deliver.*?with_strings\(answer\).*?$/ms, guide)
+      {{:module, app, _, _}, _} = Code.eval_string("defmodule Sexy.OldShape do\n#{wrapper}\nend")
+
+      assert app.deliver(%{chat_id: 5, text: "hi"}, update_mid: false) == Jason.decode!(sent)
+    end
+
+    # A proxy in between has JSON of its own. Its keys come from a stranger, and an atom
+    # is never freed.
+    test "is a refusal if it isn't Telegram's, and makes no atoms", %{bypass: bypass} do
+      for foreign <- [
+            ~s({"a_key_of_the_proxy":"down"}),
+            ~s({"ok":false,"description":{"a_key_of_the_proxy":"down"}}),
+            ~s({"ok":"yes"}),
+            "[]",
+            "null",
+            "7"
+          ] do
+        Bypass.expect(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 502, foreign))
+
+        assert Sexy.Bot.send_message(1, "hi") ==
+                 %{ok: false, description: "HTTP 502: not an answer of Telegram"}
+      end
+
+      assert_raise ArgumentError, fn -> String.to_existing_atom("a_key_" <> "of_the_proxy") end
+    end
+  end
+
+  describe "JSON of a stranger" do
+    # The poller asks again and again: whatever raises in it ends the bot.
+    test "is an error for get_updates/1, which doesn't raise", %{bypass: bypass} do
+      for {status, body} <- [
+            {200, ~s({"result":{"error":"maintenance"}})},
+            {200, ~s({"result":"denied"})},
+            {200, ~s({"ok":true,"result":null})},
+            {200, ~s({"ok":true,"result":[{"a":1}]})},
+            {200, ~s({"ok":true,"result":[1]})},
+            {200, ~s({"ok":true})},
+            {503, ~s({"description":{"text":"down"}})}
+          ] do
+        Bypass.expect(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, status, body))
+        assert {:error, reason} = Api.get_updates(0)
+        assert reason in [:unexpected_format, {:http_status, 503}], body
+      end
+    end
+
+    test "is no file and no photo", %{bypass: bypass} do
+      for path <- ["null", "5"] do
+        file = ~s({"ok":true,"result":{"file_path":#{path}}})
+        Bypass.expect(bypass, "POST", "/getFile", &Plug.Conn.resp(&1, 200, file))
+        assert {:error, %{ok: false, description: "no path" <> _}} = Sexy.Bot.download("x")
+      end
+
+      odd = ~s({"ok":false,"description":{"a":1}})
+      photos = "/getUserProfilePhotos"
+      Bypass.expect(bypass, "POST", photos, &Plug.Conn.resp(&1, 403, odd))
+      assert capture_log(fn -> assert Sexy.Bot.get_user_photo(1) == nil end) =~ "HTTP 403"
+    end
+  end
+
   describe "with_429_retry/1" do
-    @limited %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => 900}}
+    @limited %{ok: false, error_code: 429, parameters: %{retry_after: 900}}
 
     # Other chats wait behind the handler.
     test "a handler of an update doesn't sleep for minutes" do
@@ -558,8 +644,24 @@ defmodule Sexy.Bot.ApiTest do
           Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":true}))
         end)
 
-        assert %{"ok" => true} = Api.set_commands(unquote(text))
+        assert %{ok: true} = Api.set_commands(unquote(text))
       end
+    end
+
+    test "a list goes to Telegram as it is", %{bypass: bypass} do
+      # A comma and a dash are no trouble here.
+      commands = [
+        %{command: "start", description: "Menu, help - and more"},
+        %{command: "help", description: "Help"}
+      ]
+
+      Bypass.expect(bypass, "POST", "/setMyCommands", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":#{body}}))
+      end)
+
+      assert Sexy.Bot.set_commands(commands).result == %{commands: commands}
+      assert Sexy.Bot.set_commands([]).result == %{commands: []}
     end
 
     test "a command without a description says so" do
@@ -581,8 +683,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.get_me()
-      assert result["ok"] == true
-      assert result["result"]["id"] == 12_345
+      assert result.ok == true
+      assert result.result.id == 12_345
     end
   end
 
@@ -603,7 +705,7 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.answer_callback("abc123", "Done!", true)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -622,7 +724,7 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.answer_callback(%{callback_query_id: "xyz"})
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -638,7 +740,7 @@ defmodule Sexy.Bot.ApiTest do
 
       body = Jason.encode!(%{chat_id: 1, sticker: "sticker_id"})
       result = Api.request(body, "sendSticker")
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -648,8 +750,8 @@ defmodule Sexy.Bot.ApiTest do
     test "HTTP failure returns error map", %{bypass: bypass} do
       Bypass.down(bypass)
       result = Api.send_message(123, "fail")
-      assert result["ok"] == false
-      assert result["description"] =~ "HTTP error"
+      assert result.ok == false
+      assert result.description =~ "HTTP error"
     end
 
     test "non-JSON 502 on the send path returns error map instead of raising", %{
@@ -660,8 +762,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_message(123, "hi")
-      assert result["ok"] == false
-      assert result["description"] =~ "HTTP 502"
+      assert result.ok == false
+      assert result.description =~ "HTTP 502"
     end
 
     test "Telegram API error is returned as-is", %{bypass: bypass} do
@@ -675,8 +777,8 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       result = Api.send_message(123, "test")
-      assert result["ok"] == false
-      assert result["description"] =~ "chat not found"
+      assert result.ok == false
+      assert result.description =~ "chat not found"
     end
   end
 
@@ -703,7 +805,7 @@ defmodule Sexy.Bot.ApiTest do
       filename = "отчёт \"Q1\" 100%\\a\r\n.pdf"
       fields = %{chat_id: 1}
 
-      assert %{"ok" => true} =
+      assert %{ok: true} =
                Api.request_multipart("sendDocument", {"document", "x", filename}, fields)
 
       assert_received {:req, ["multipart/form-data; boundary=" <> boundary], body}
@@ -755,7 +857,7 @@ defmodule Sexy.Bot.ApiTest do
       end)
 
       upload = {"document", {:path, tmp}, "big.bin"}
-      assert %{"ok" => true} = Api.request_multipart("sendDocument", upload, %{chat_id: 1})
+      assert %{ok: true} = Api.request_multipart("sendDocument", upload, %{chat_id: 1})
 
       assert_received {:req, [[length], [], ["close"]], body}
       assert String.to_integer(length) == byte_size(body)
@@ -769,7 +871,7 @@ defmodule Sexy.Bot.ApiTest do
         Plug.Conn.resp(conn, 200, ~s({"ok":true}))
       end)
 
-      assert %{"ok" => true} = Api.send_message(1, "hi")
+      assert %{ok: true} = Api.send_message(1, "hi")
     end
 
     test "a redirect is returned, not followed", %{bypass: bypass} do
@@ -777,7 +879,7 @@ defmodule Sexy.Bot.ApiTest do
         conn |> Plug.Conn.put_resp_header("location", "/elsewhere") |> Plug.Conn.resp(302, "")
       end)
 
-      assert %{"ok" => false, "description" => "HTTP 302: non-JSON response"} =
+      assert %{ok: false, description: "HTTP 302: non-JSON response"} =
                Api.send_message(1, "hi")
     end
 
@@ -793,7 +895,7 @@ defmodule Sexy.Bot.ApiTest do
         conn |> Plug.Conn.put_resp_header("retry-after", "0") |> Plug.Conn.resp(503, "busy")
       end)
 
-      assert %{"ok" => false, "description" => "HTTP 503: non-JSON response"} =
+      assert %{ok: false, description: "HTTP 503: non-JSON response"} =
                Api.send_message(1, "hi")
 
       assert Agent.get(counter, & &1) == 1

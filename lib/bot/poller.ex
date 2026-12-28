@@ -306,8 +306,8 @@ defmodule Sexy.Bot.Poller do
 
   # Nobody else looks at the answer, and the buyer can't pay without it.
   defp approve(id) do
-    with %{"ok" => false} = refusal <- Api.answer_pre_checkout(id) do
-      Logger.error("Sexy.Bot | a payment was not approved: #{refusal["description"]}")
+    with %{ok: false} = refusal <- Api.answer_pre_checkout(id) do
+      Logger.error("Sexy.Bot | a payment was not approved: #{refusal[:description]}")
       refusal
     end
   end

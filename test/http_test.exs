@@ -414,10 +414,10 @@ defmodule Sexy.HTTPTest do
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)
 
     method = "getMe?x=1\r\nX-Injected: 1"
-    assert %{"ok" => false, "description" => "not sent" <> _} = Api.request(~s({}), method)
+    assert %{ok: false, description: "not sent" <> _} = Api.request(~s({}), method)
 
     # The client refuses it too, whoever calls it.
-    assert %{"ok" => false, "description" => description} =
+    assert %{ok: false, description: description} =
              Api.request_multipart(method, {"photo", "x", "x.jpg"}, %{})
 
     assert description =~ "invalid_uri"
@@ -991,7 +991,7 @@ defmodule Sexy.HTTPTest do
 
       assert {generator, _start} = body
       assert is_function(generator, 1)
-      assert %{"ok" => true} = Task.await(task)
+      assert %{ok: true} = Task.await(task)
 
       {task, [:post, {_url, _headers, _type, body} | _]} = traced(fn -> Api.get_updates(0) end)
       assert is_binary(body)

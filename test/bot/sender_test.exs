@@ -48,7 +48,7 @@ defmodule Sexy.Bot.SenderTest do
 
       object = %Object{chat_id: 123, text: "Hello"}
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -74,7 +74,7 @@ defmodule Sexy.Bot.SenderTest do
 
       object = %Object{chat_id: 123, text: "photo caption", media: "AgACPhotoId"}
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -111,7 +111,7 @@ defmodule Sexy.Bot.SenderTest do
       }
 
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -148,7 +148,7 @@ defmodule Sexy.Bot.SenderTest do
       }
 
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -185,7 +185,7 @@ defmodule Sexy.Bot.SenderTest do
       }
 
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -222,7 +222,7 @@ defmodule Sexy.Bot.SenderTest do
       }
 
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -259,7 +259,7 @@ defmodule Sexy.Bot.SenderTest do
       }
 
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -327,7 +327,7 @@ defmodule Sexy.Bot.SenderTest do
       test "media #{inspect(media)} goes to #{method}", %{bypass: bypass} do
         capture_body(bypass, unquote(method))
         object = %Object{chat_id: 123, media: unquote(media)}
-        assert %{"ok" => true} = Sender.deliver(object, update_mid: false)
+        assert %{ok: true} = Sender.deliver(object, update_mid: false)
 
         assert_received {:body, body}
         id = with {_, id} <- unquote(media), do: id
@@ -343,7 +343,7 @@ defmodule Sexy.Bot.SenderTest do
 
       screen = %{chat_id: 123, text: "hi"}
       sent = Sexy.Bot.send(Sexy.Bot.build(screen), update_mid: false)
-      assert %{"ok" => true, "result" => %{"text" => "hi"}} = sent
+      assert %{ok: true, result: %{text: "hi"}} = sent
       assert Sexy.Bot.send(screen, update_mid: false) == sent
       assert Sexy.Bot.send([screen, Sexy.Bot.build(screen)], update_mid: false) == [sent, sent]
       # A misspelled field is told as build/1 tells it.
@@ -353,7 +353,7 @@ defmodule Sexy.Bot.SenderTest do
     # No request: Bypass fails the test on one it doesn't expect.
     test "media of an unknown kind is refused before the request" do
       object = %Object{chat_id: 123, text: "hi", media: "https://example.com/x.jpg"}
-      assert %{"ok" => false, "description" => description} = Sender.deliver(object)
+      assert %{ok: false, description: description} = Sender.deliver(object)
       assert description =~ "{:photo, "
       # It goes to the log, and a link may open something.
       refute description =~ "example.com"
@@ -362,7 +362,7 @@ defmodule Sexy.Bot.SenderTest do
     test "text that Telegram would drop is refused before the request" do
       for type <- [:sticker, :video_note] do
         object = %Object{chat_id: 123, text: "hi", media: {type, "x"}}
-        assert %{"ok" => false, "description" => description} = Sender.deliver(object)
+        assert %{ok: false, description: description} = Sender.deliver(object)
         assert description =~ "no caption"
       end
     end
@@ -429,7 +429,7 @@ defmodule Sexy.Bot.SenderTest do
 
       log =
         capture_log(fn ->
-          assert %{"ok" => false, "description" => description} =
+          assert %{ok: false, description: description} =
                    Sender.deliver(object, update_mid: false)
 
           assert description =~ "/nonexistent/sexy.pdf"
@@ -487,7 +487,7 @@ defmodule Sexy.Bot.SenderTest do
 
       object = %Object{chat_id: 123, text: "no update"}
       result = Sender.deliver(object, update_mid: false)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -501,10 +501,10 @@ defmodule Sexy.Bot.SenderTest do
       log =
         capture_log(fn ->
           orphan = %Object{chat_id: nil, text: "orphan"}
-          assert %{"ok" => false, "description" => description} = Sender.deliver(orphan)
+          assert %{ok: false, description: description} = Sender.deliver(orphan)
           assert description =~ "chat_id"
-          assert [%{"ok" => false}] = Sender.deliver([orphan])
-          assert %{"ok" => false} = Sexy.Bot.notify(nil, %{text: "orphan"})
+          assert [%{ok: false}] = Sender.deliver([orphan])
+          assert %{ok: false} = Sexy.Bot.notify(nil, %{text: "orphan"})
         end)
 
       assert log =~ "chat_id is nil"
@@ -540,7 +540,7 @@ defmodule Sexy.Bot.SenderTest do
       ]
 
       # 0.10.0: list delivery returns per-item responses instead of :ok
-      assert [%{"ok" => true}, %{"ok" => true}] = Sender.deliver(objects)
+      assert [%{ok: true}, %{ok: true}] = Sender.deliver(objects)
     end
   end
 
@@ -563,7 +563,7 @@ defmodule Sexy.Bot.SenderTest do
         capture_log(fn ->
           object = %Object{chat_id: 999, text: "fail"}
           result = Sender.deliver(object)
-          assert result["ok"] == false
+          assert result.ok == false
         end)
 
       assert log =~ "Failed to send message"
@@ -623,7 +623,7 @@ defmodule Sexy.Bot.SenderTest do
 
       object = %Object{chat_id: 123, text: "fresh"}
       result = Sender.deliver(object)
-      assert result["ok"] == true
+      assert result.ok == true
     end
   end
 
@@ -647,9 +647,9 @@ defmodule Sexy.Bot.SenderTest do
 
       objects = [%Object{chat_id: 1, text: "a"}, %Object{chat_id: 2, text: "b"}]
       assert [ok, error] = Sender.deliver(objects, update_mid: false)
-      assert ok["ok"] == true
-      assert error["ok"] == false
-      assert error["description"] == "blocked"
+      assert ok.ok == true
+      assert error.ok == false
+      assert error.description == "blocked"
     end
   end
 
@@ -669,7 +669,7 @@ defmodule Sexy.Bot.SenderTest do
 
     log =
       ExUnit.CaptureLog.capture_log(fn ->
-        assert %{"ok" => true} = Sender.deliver(%Object{chat_id: 123, text: "hi"})
+        assert %{ok: true} = Sender.deliver(%Object{chat_id: 123, text: "hi"})
       end)
 
     assert log =~ "message 7 "
@@ -698,7 +698,7 @@ defmodule Sexy.Bot.SenderTest do
       end)
 
       result = Sender.deliver(%Object{chat_id: 9, text: "x"}, update_mid: false)
-      assert result["ok"] == true
+      assert result.ok == true
       assert Agent.get(counter, & &1) == 2
     end
 
@@ -717,7 +717,7 @@ defmodule Sexy.Bot.SenderTest do
       end)
 
       result = Sender.deliver(%Object{chat_id: 9, text: "x"}, update_mid: false)
-      assert result["ok"] == false
+      assert result.ok == false
       assert Agent.get(counter, & &1) == 1
     end
   end

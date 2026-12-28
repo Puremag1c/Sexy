@@ -5,7 +5,7 @@ defmodule Sexy.Utils.Bot do
 
   ## Command parsing
 
-      iex> Sexy.Utils.Bot.parse_comand_and_query("/buy id=42-page=1")
+      iex> Sexy.Utils.Bot.parse_command_and_query("/buy id=42-page=1")
       {"buy", %{id: 42, page: 1}}
 
       iex> Sexy.Utils.Bot.get_command_name("/start deep_link")
@@ -39,13 +39,17 @@ defmodule Sexy.Utils.Bot do
 
   ## Example
 
-      iex> Sexy.Utils.Bot.parse_comand_and_query("/buy id=42-amount=100")
+      iex> Sexy.Utils.Bot.parse_command_and_query("/buy id=42-amount=100")
       {"buy", %{id: 42, amount: 100}}
   """
-  @spec parse_comand_and_query(String.t()) :: {String.t(), map()}
-  def parse_comand_and_query(string) do
+  @spec parse_command_and_query(String.t()) :: {String.t(), map()}
+  def parse_command_and_query(string) do
     {get_command_name(string), Utils.get_query(string)}
   end
+
+  @doc "The old, misspelled name of `parse_command_and_query/1`. It stays."
+  @spec parse_comand_and_query(String.t()) :: {String.t(), map()}
+  def parse_comand_and_query(string), do: parse_command_and_query(string)
 
   @doc """
   Extract just the command name from a string (without `/` prefix and query).
@@ -76,7 +80,7 @@ defmodule Sexy.Utils.Bot do
   What stands after the command, as it was sent, or `nil`.
 
   For deep links: `https://t.me/my_bot?start=ref123` arrives as `/start ref123`, which
-  is not a `key=value` query, so `parse_comand_and_query/1` finds nothing in it.
+  is not a `key=value` query, so `parse_command_and_query/1` finds nothing in it.
 
   ## Example
 

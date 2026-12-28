@@ -11,6 +11,14 @@ defmodule Sexy.DocsTest do
     end
   end
 
+  test "the pages say that this version is not on Hex, as long as it isn't" do
+    dev? = Mix.Project.config()[:version] =~ "-dev"
+    [changes | _] = Regex.run(~r/^## .*$/m, File.read!("CHANGELOG.md"))
+
+    assert File.read!("README.md") =~ "is not on Hex yet" == dev?
+    assert changes =~ "not released yet" == dev?
+  end
+
   test "the reference tells what raises" do
     :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:1")
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)
@@ -31,6 +39,15 @@ defmodule Sexy.DocsTest do
 
     :persistent_term.erase({Sexy.Bot, :api_url})
     assert_raise ArgumentError, fn -> Sexy.Bot.get_me() end
+    assert {:noproc, _} = catch_exit(Sexy.Bot.delete_message(1, 2, after: 1))
+
+    for {error, opts} <- [
+          {KeyError, [session: Sexy.Bot.Session]},
+          {KeyError, [token: "x"]},
+          {ArgumentError, [token: nil, session: Sexy.Bot.Session]},
+          {ArgumentError, [token: "x", session: Sexy.Bot.Session, api_url: "localhost"]}
+        ],
+        do: assert_raise(error, fn -> Sexy.Bot.start_link(opts) end)
   end
 
   test "the bot of the quick start works as it is written" do
