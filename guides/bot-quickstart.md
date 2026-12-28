@@ -99,9 +99,10 @@ tells you what happened:
 | `message` (with `successful_payment`) | Payment completed | `handle_successful_payment/1` * |
 | `callback_query` | User pressed an inline button | `handle_query/1` |
 | `pre_checkout_query` | Payment pre-checkout | `handle_pre_checkout/1` * |
-| `my_chat_member` | User blocked/unblocked the bot | `handle_chat_member/1` |
+| `poll`, `poll_answer` | Votes in a poll | `handle_poll/1` * |
+| `my_chat_member` | User blocked/unblocked the bot, or it was added to or removed from a group | `handle_chat_member/1` |
 
-\* Optional — see [Accepting Payments](#accepting-payments-telegram-stars) below.
+\* Optional. For payments see [Accepting Payments](#accepting-payments-telegram-stars) below.
 
 Here is what a command update looks like (simplified):
 
@@ -230,7 +231,8 @@ kb: %{inline_keyboard: [
 
 **`callback_data`** is the string that arrives in `update.callback_query.data`
 when the user presses that button. Convention: start with `/` and a command
-name so you can route it in `handle_query/1`.
+name so you can route it in `handle_query/1`. Values go behind it, see
+[Values in buttons and links](#values-in-buttons-and-links).
 
 ## 5. Start the bot in your supervision tree
 
@@ -252,7 +254,9 @@ end
 ```
 
 Order matters: `MyBot.Session` must start before `Sexy.Bot` because the bot
-will call session callbacks as soon as updates arrive.
+will call session callbacks as soon as updates arrive. The same goes for your Repo and
+everything else the callbacks use: at a stop the bot goes first, and its handlers can
+still finish.
 
 ## 6. Run
 
@@ -303,9 +307,14 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 | `text` | string | `""` | Message text or caption. HTML is supported by default |
 | `media` | `{type, file_id or link}` \| string \| nil | `nil` | What to send. `nil` = text only |
 | `kb` | map | `%{inline_keyboard: []}` | Reply markup (inline keyboard) |
+| `entity` | list | `[]` | Telegram entities instead of HTML |
 | `update_data` | map | `%{}` | App data passed to `Session.on_message_sent/4` |
-| `file` | binary \| nil | `nil` | File content for document uploads |
-| `filename` | string \| nil | `nil` | Filename for document uploads |
+| `upload_type` | atom \| nil | `nil` | `:photo`, `:video`, `:animation` or `:document`: upload `file` as this |
+| `file` | binary \| `{:path, path}` \| nil | `nil` | Content of the upload, or where it is on disk. A plain string is content, not a path |
+| `filename` | string \| nil | `nil` | Filename of the upload |
+| `params` | map | `%{}` | Any other Bot API parameter, e.g. `%{disable_notification: true}` |
+
+A key that is not in this table raises `KeyError`.
 
 ### Sending different content types
 
@@ -348,6 +357,33 @@ The `media` field controls which Telegram API method is called:
 
 Each inner list is a row. Buttons in the same list appear side by side.
 Buttons in separate lists stack vertically.
+
+### Values in buttons and links
+
+`/pick id=42-size=xl` is a command with a query: `key=value` pairs, joined by `-`.
+
+```elixir
+Sexy.Utils.Bot.parse_comand_and_query("/pick id=42-size=xl")
+#=> {"pick", %{id: 42, size: "xl"}}
+
+"/pick " <> Sexy.Utils.stringify_query(%{id: 42, size: "xl"})
+#=> "/pick id=42-size=xl"
+```
+
+- What looks exactly like a number comes back as one, `42` or `9.5`. `0012` stays a string.
+- `stringify_query/1` raises on what couldn't be read back. Text typed by users doesn't
+  belong in a button: keep it in your database and put its id there.
+- Telegram allows 64 bytes of `callback_data`.
+- **Check in the handler that this user may do this**, not only when you show the button.
+  If `handle_command/1` and `handle_query/1` share their routes, anyone can type
+  `/pick id=42` by hand.
+
+A deep link, `https://t.me/my_bot?start=ref123`, arrives as the command `/start ref123`:
+
+```elixir
+Sexy.Utils.Bot.command_payload("/start ref123")
+#=> "ref123"
+```
 
 ### Passing state between screens
 
@@ -439,6 +475,48 @@ Sexy.Bot.notify(chat_id, %{text: "New message from Alice"},
 )
 ```
 
+#### Auto-delete
+
+```elixir
+Sexy.Bot.notify(chat_id, %{text: "Saved!"}, after: 3)
+```
+
+## Stops, crashes and repeated updates
+
+Telegram keeps an update until your handler has finished with it.
+
+- **At a stop** the bot takes no new updates and lets the handlers finish, up to 20 s.
+  Give the app at least 45 s to stop: `TimeoutStopSec` of systemd, `stop_grace_period`
+  of Docker Compose (10 s by default), `terminationGracePeriodSeconds` of Kubernetes (30 s).
+- **After a crash** Telegram sends the unfinished updates again, and with them some that
+  were finished. So a handler that moves money has to recognize a repeat. Let the database
+  decide, with the check and the change in one transaction:
+
+  ```elixir
+  Repo.transaction(fn ->
+    pending = from(i in Invoice, where: i.id == ^id and i.status == :pending)
+
+    # 1 the first time, 0 for a repeat or a double tap
+    case Repo.update_all(pending, set: [status: :paid]) do
+      {1, _} -> credit_wallet(id)
+      {0, _} -> :already_done
+    end
+  end)
+  ```
+
+- **A handler that raises** has finished: it is logged, its update is not repeated.
+- **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
+  are handled in order, so the user's next press waits for it. Other chats wait too: there
+  are as many queues as the machine has cores, on a server with one core a single one for
+  all chats.
+- **Run one copy of the bot per token.** Stop the old one before you start the new one.
+
+### Rate limits
+
+After a 429 `send/2` and `notify/3` wait as long as Telegram asks and try once more. In a
+handler they do so only up to 60 s. Beyond that you get the 429 as the answer, with the time
+in `response["parameters"]["retry_after"]`.
+
 ## Accepting Payments (Telegram Stars)
 
 Sexy has built-in support for Telegram Stars payments. Here is the full flow:
@@ -497,6 +575,10 @@ def handle_successful_payment(update) do
   show_home(chat_id)
 end
 ```
+
+After a crash the same payment may arrive a second time: `activate` has to look for its
+`telegram_payment_charge_id` before it credits anything. A unique index on that column is
+the simplest way.
 
 If you do not implement this callback, Sexy just logs the event.
 

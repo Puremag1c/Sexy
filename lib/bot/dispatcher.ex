@@ -11,7 +11,8 @@ defmodule Sexy.Bot.Dispatcher do
   without losing ordering. So it does when a process linked to a handler crashes.
 
   Note the ceiling: a slow handler delays other chats that hash into the same
-  partition (head-of-line blocking).
+  partition (head-of-line blocking). There are as many partitions as the machine has
+  cores, on a server with one core a single one for all chats.
   """
   # ponytail: hashed pool → HOL blocking within a partition. Per-chat
   # processes are the upgrade if that matters.

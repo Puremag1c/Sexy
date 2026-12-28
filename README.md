@@ -46,7 +46,7 @@ children = [
 ]
 ```
 
-An update is confirmed to Telegram once its handler has finished, so a deploy loses none. The bot takes up to 20 s for that: give the app at least 45 s to stop.
+An update is confirmed to Telegram once its handler has finished, so a deploy loses none. The bot takes up to 20 s for that: give the app at least 45 s to stop. See [Stops, crashes and repeated updates](#stops-crashes-and-repeated-updates).
 
 ### 3. Implement Session
 
@@ -149,6 +149,8 @@ def handle_info({:system_event, type, details}, state) do
 end
 ```
 
+If this process may crash and come back while the session goes on, let it take the events over with `Sexy.TDL.attach/2`.
+
 ### 4. Send commands
 
 ```elixir
@@ -172,6 +174,16 @@ User clicks button  ->  new message sent  ->  old message deleted  ->  state sav
 ```
 
 Every chat has one active screen. `Sexy.Bot.send/1` handles the full cycle: detect content type, call Telegram API, delete previous message via `Session.get_message_id/1`, save new mid via `Session.on_message_sent/4`.
+
+### Stops, crashes and repeated updates
+
+Sexy confirms an update to Telegram after your handler has finished. What this means for an app:
+
+- **A deploy loses nothing.** At a stop the bot takes no new updates and lets the handlers finish, up to 20 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
+- **After a crash some updates come twice.** Telegram can only be told "everything up to here", so it also repeats updates that were finished behind an unfinished one. Whatever moves money has to recognize a repeat: a payment by `telegram_payment_charge_id`, a "confirm" button by the status it changes.
+- **A handler that raises has finished.** It is logged and not repeated.
+- **Updates of one chat are handled in order.** The chats are spread over as many queues as the machine has cores, and a slow handler holds up its whole queue: on a server with one core, every chat. Long work belongs in a process of its own.
+- **One copy of the bot per token.** Stop the old one before you start the new one, or both handle the same updates.
 
 ### Object struct
 
@@ -351,6 +363,7 @@ Sexy.Bot.refund_star_payment(user_id, telegram_payment_charge_id)
 ```
 Sexy.TDL (Supervisor)
   |-- Sexy.TDL.Registry (ETS session storage)
+  |-- Sexy.TDL.Workers (Elixir Registry, for your workers)
   |-- AccountVisor (DynamicSupervisor)
         |-- Riser per session (one_for_all)
               |-- Handler (JSON -> structs -> events)
@@ -358,7 +371,7 @@ Sexy.TDL (Supervisor)
               |-- ...extra children from your app
 ```
 
-Open a session with `Sexy.TDL.open/3`, close with `Sexy.TDL.close/1`. Each session gets its own supervision subtree. Pass `children: [MyWorker]` in opts to inject app-specific processes.
+Open a session with `Sexy.TDL.open/3`, close it with `Sexy.TDL.close/1`: it returns once TDLib has closed its database, in about a second. Before the app stops, `Sexy.TDL.close_all/1` closes all of them side by side. Each session gets its own supervision subtree. Pass `children: [MyWorker]` in opts to inject app-specific processes.
 
 ### Auto-generated types
 
@@ -383,26 +396,41 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `build(map)` | Map -> Object struct |
 | `send(object, opts)` | Send to Telegram, manage mid lifecycle |
 | `notify(chat_id, msg, opts)` | Notification with dismiss/navigate |
-| `send_message(chat_id, text)` | Send text message |
+| `send_message(chat_id, text)` / `send_message(body)` | Send text message |
 | `send_photo(body)` / `send_photo(chat_id, file, name, text, kb)` | Send photo by file_id (JSON) or multipart upload |
 | `send_video(body)` / `send_video(chat_id, file, name, text, kb)` | Send video by file_id (JSON) or multipart upload |
 | `send_animation(body)` / `send_animation(chat_id, file, name, text, kb)` | Send animation by file_id (JSON) or multipart upload |
 | `send_document(chat_id, file, name, text, kb)` | Send document (multipart upload) |
-| `edit_text(body)` | Edit message text |
+| `send_poll(body)` | Send a poll |
+| `send_dice(chat_id, emoji)` | Send a dice animation |
+| `send_chat_action(chat_id, action)` | Show "typing" and the like |
+| `edit_text(body)` | Edit message text (`body` is a map here) |
 | `edit_reply_markup(body)` | Edit buttons |
+| `edit_media(body)` | Edit the media of a message |
+| `forward_message(body)` | Forward a message |
+| `copy_message(chat_id, from_chat_id, mid)` | Copy a message to another chat |
 | `delete_message(chat_id, mid, opts)` | Delete message. `after: seconds` for delayed deletion |
-| `answer_callback(id, text, alert)` | Answer callback query |
+| `answer_callback(id, text, alert)` / `answer_callback(map)` | Answer callback query |
 | `send_invoice(chat_id, title, desc, payload, cur, prices)` | Telegram Stars payment |
 | `answer_pre_checkout(pre_checkout_query_id)` | Approve pre-checkout query |
 | `refund_star_payment(user_id, charge_id)` | Refund a Stars payment |
+| `get_me()` | The bot itself |
+| `get_chat(chat_id)` / `get_chat_member(chat_id, user_id)` | Chat, member of a chat |
+| `get_user_photo(user_id)` | file_id of a user's profile photo |
+| `set_commands("start - Launch, help - Help")` / `delete_commands()` | The bot's menu |
+| `get_updates(offset)` | What the poller calls. Don't call it next to a running bot |
 | `request(body, method)` | Any Telegram Bot API method |
+
+`body` is a JSON string, unless the table says otherwise. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Three don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
 
 ### Sexy.TDL
 
 | Function | Description |
 |----------|-------------|
-| `open(session, config, opts)` | Start TDLib session |
-| `close(session)` | Stop session and cleanup |
+| `open(session, config, opts)` | Start TDLib session. Options: `app_pid`, `children`, `proxy` |
+| `attach(session, pid)` | Another receiver for the events, the caller by default |
+| `close(session)` | Close the database, stop TDLib and wait until it has left |
+| `close_all(timeout)` | Close all sessions side by side: `%{closed: n, left: [names]}` |
 | `transmit(session, msg)` | Send command to TDLib |
 | `default_config()` | Base TDLib config template |
 
@@ -433,10 +461,12 @@ Sexy.Bot.Sender             Object -> Telegram + mid lifecycle
 Sexy.Bot.Session            Behaviour: persistence + dispatch
 Sexy.Bot.Notification       Overlay/replace notifications
 Sexy.Bot.Poller             GenServer polling + routing
+Sexy.Bot.Dispatcher         Runs your callbacks, in order per chat
 Sexy.TDL                    TDLib supervisor + open/close/transmit API
 Sexy.TDL.Backend            Port to tdlib_json_cli binary
 Sexy.TDL.Handler            JSON deserialization + event routing
-Sexy.TDL.Registry           ETS session storage
+Sexy.TDL.Registry           ETS session storage + worker discovery
+Sexy.TDL.Binary             Finds or downloads tdlib_json_cli
 Sexy.TDL.Riser              Per-account supervisor
 Sexy.TDL.Object             2370 auto-generated TDLib object structs
 Sexy.TDL.Method             1010 auto-generated TDLib method structs

@@ -35,10 +35,11 @@ defmodule Sexy do
   ## Architecture
 
       Sexy.Bot (Supervisor)                Sexy.TDL (Supervisor)
-        └── Poller (GenServer)               ├── Registry (ETS)
-              ↓ routes updates               └── AccountVisor (DynamicSupervisor)
-              Session (your app)                   └── Riser per session
-              ↓ builds screens                           ├── Backend (Port)
-              Sender → Telegram API                      └── Handler (JSON→structs)
+        ├── Dispatchers (in order per chat)  ├── Registry (ETS)
+        └── Poller (GenServer)               └── AccountVisor (DynamicSupervisor)
+              ↓ hands updates to Dispatchers       └── Riser per session
+              Session (your app)                         ├── Handler (JSON→structs)
+              ↓ builds screens                           └── Backend (Port)
+              Sender → Telegram API
   """
 end

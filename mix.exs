@@ -75,6 +75,7 @@ defmodule Sexy.MixProject do
           Sexy.TDL.Handler,
           Sexy.TDL.Registry,
           Sexy.TDL.Riser,
+          Sexy.TDL.Binary,
           Sexy.TDL.Object,
           Sexy.TDL.Method
         ],

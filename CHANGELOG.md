@@ -38,7 +38,7 @@ See [UPGRADING.md](UPGRADING.md).
 - Telegram's reason for refusing `getUpdates` (a second copy of the bot, a webhook, a revoked token) and for not deleting a message is in the log.
 - `mix sexy.tdl.setup` run twice wrote its config twice, and suggested a directory under `/tmp` for the accounts.
 - Reading `Sexy.TDL.Registry` while `Sexy.TDL` isn't running answers `nil` or `[]` instead of raising.
-- Docs: the TDLib Quick Start stopped at the first event, because no text said that the app has to send the parameters. Its code is now run by a test. The screen lifecycle was described in the wrong order: the new message is sent first, then the old one is deleted.
+- Docs: the TDLib Quick Start stopped at the first event, because no text said that the app has to send the parameters. Its code is now run by a test, and so is the bot's. New in the README and the Bot Quick Start: what happens at a stop and after a crash, how to recognize a repeated update, values in buttons, rate limits. The README lists every function of `Sexy.Bot` and `Sexy.TDL`. The screen lifecycle was described in the wrong order: the new message is sent first, then the old one is deleted.
 
 ### Internal
 
