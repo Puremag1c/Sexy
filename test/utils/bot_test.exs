@@ -47,6 +47,16 @@ defmodule Sexy.Utils.BotTest do
 
   # ── parse_comand_and_query/1 ─────────────────────────────────
 
+  describe "parse_command_and_query/1" do
+    test "is the same as the old, misspelled name" do
+      for text <- ["/buy id=42-amount=100", "/start", "/buy@my_bot id=42"] do
+        assert Bot.parse_command_and_query(text) == Bot.parse_comand_and_query(text)
+      end
+
+      assert Bot.parse_command_and_query("/buy id=42") == {"buy", %{id: 42}}
+    end
+  end
+
   describe "parse_comand_and_query/1" do
     test "returns {command, query_map}" do
       assert Bot.parse_comand_and_query("/buy id=42-amount=100") ==

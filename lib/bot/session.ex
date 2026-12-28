@@ -33,7 +33,7 @@ defmodule Sexy.Bot.Session do
         # ── Dispatch ──
         @impl true
         def handle_command(update) do
-          {cmd, query} = Sexy.Utils.Bot.parse_comand_and_query(update.message.text)
+          {cmd, query} = Sexy.Utils.Bot.parse_command_and_query(update.message.text)
           case cmd do
             "start" -> MyApp.Screens.home(update)
             "help"  -> MyApp.Screens.help(update)
@@ -43,7 +43,7 @@ defmodule Sexy.Bot.Session do
 
         @impl true
         def handle_query(update) do
-          {cmd, query} = Sexy.Utils.Bot.parse_comand_and_query(update.callback_query.data)
+          {cmd, query} = Sexy.Utils.Bot.parse_command_and_query(update.callback_query.data)
           case cmd do
             "buy"  -> MyApp.Screens.buy(update, query)
             "back" -> MyApp.Screens.home(update)

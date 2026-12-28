@@ -2,8 +2,9 @@
 
 ## 0.16.0
 
+**Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.
+
 Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
-See [UPGRADING.md](UPGRADING.md).
 
 ### Added
 
@@ -15,6 +16,10 @@ See [UPGRADING.md](UPGRADING.md).
 
 ### Changed
 
+- **Breaking:** the answer of every call has atoms for keys, at every depth: `%{ok: true, result: %{message_id: 7}}`. It had strings, while updates had atoms. The type `tg_response` says so exactly, and dialyzer shows the patterns that are left.
+- An answer that is JSON but not Telegram's, a proxy's for example, is `%{ok: false, description: "HTTP 502: not an answer of Telegram"}`. It was handed on as it came, without an `ok`.
+- `set_commands/1` takes a list as well, `[%{command: "start", description: "Menu"}]`.
+- `Sexy.Utils.Bot.parse_command_and_query/1` is the right name of `parse_comand_and_query/1`. The old one stays.
 - `send_message/1`, `send_photo/1`, `send_video/1`, `send_animation/1`, `send_poll/1`, `edit_reply_markup/1`, `edit_media/1` and `forward_message/1` take a map, like `edit_text/1`. JSON still works.
 - `send/2` takes a plain map, like `notify/3`: `Sexy.Bot.send(%{chat_id: 1, text: "hi"})`. It raised `key :upload_type not found` without `build/1`.
 - `edit_text/1` and `answer_callback/1` take JSON as well, like the rest: one rule for all.

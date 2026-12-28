@@ -35,7 +35,8 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    {:sexy, "~> 0.16"}
+    # Three numbers: before 1.0 a minor version may break something, see Upgrading
+    {:sexy, "~> 0.16.0"}
   ]
 end
 ```
@@ -135,7 +136,7 @@ Add the dispatch callbacks to the same module:
   @impl true
   def handle_command(update) do
     chat_id = update.message.chat.id
-    {cmd, _query} = Sexy.Utils.Bot.parse_comand_and_query(update.message.text)
+    {cmd, _query} = Sexy.Utils.Bot.parse_command_and_query(update.message.text)
 
     case cmd do
       "start" -> show_home(chat_id)
@@ -147,7 +148,7 @@ Add the dispatch callbacks to the same module:
   @impl true
   def handle_query(update) do
     chat_id = update.callback_query.message.chat.id
-    {cmd, _query} = Sexy.Utils.Bot.parse_comand_and_query(update.callback_query.data)
+    {cmd, _query} = Sexy.Utils.Bot.parse_command_and_query(update.callback_query.data)
 
     case cmd do
       "home"  -> show_home(chat_id)
@@ -363,7 +364,7 @@ Buttons in separate lists stack vertically.
 `/pick id=42-size=xl` is a command with a query: `key=value` pairs, joined by `-`.
 
 ```elixir
-Sexy.Utils.Bot.parse_comand_and_query("/pick id=42-size=xl")
+Sexy.Utils.Bot.parse_command_and_query("/pick id=42-size=xl")
 #=> {"pick", %{id: 42, size: "xl"}}
 
 "/pick " <> Sexy.Utils.stringify_query(%{id: 42, size: "xl"})
@@ -579,7 +580,7 @@ Three things stay as they are, so look at them if your bot gets passwords or nam
 
 After a 429 `send/2` and `notify/3` wait as long as Telegram asks and try once more. In a
 handler they do so only up to 60 s. Beyond that you get the 429 as the answer, with the time
-in `response["parameters"]["retry_after"]`.
+in `answer.parameters.retry_after`.
 
 ## Tests without Telegram
 

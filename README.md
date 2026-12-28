@@ -32,7 +32,8 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, "~> 0.16"}]
+  # Three numbers: before 1.0 a minor version may break something, see UPGRADING.md
+  [{:sexy, "~> 0.16.0"}]
 end
 ```
 

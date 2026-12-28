@@ -63,8 +63,8 @@ defmodule Sexy.Bot.Notification do
     - `after: seconds` — auto-delete the notification after delay
 
   Returns the Telegram response of the send. If the message was sent but the
-  buttons could not be attached, returns that error map (`"ok" => false`) with
-  `"result"` holding the sent message, so `message_id` stays available.
+  buttons could not be attached, returns that error map (`ok: false`) with
+  `:result` holding the sent message, so `message_id` stays available.
   """
   @type navigate_opt :: {String.t(), String.t()} | {String.t(), (integer() -> String.t())}
 
@@ -94,22 +94,22 @@ defmodule Sexy.Bot.Notification do
     response = Sender.deliver(object, update_mid: opts[:replace])
 
     case response do
-      %{"ok" => true} ->
-        mid = response["result"]["message_id"]
+      %{ok: true} ->
+        mid = response[:result][:message_id]
         buttons = build_buttons(mid, opts)
         attached = edit_buttons(chat_id, mid, buttons)
         maybe_schedule_delete(chat_id, mid, opts)
 
         case attached do
-          %{"ok" => false} = error ->
+          %{ok: false} = error ->
             # The message went out but has no dismiss/navigate buttons — surface
-            # the partial failure ("ok" => false) while keeping the sent
+            # the partial failure (ok: false) while keeping the sent
             # message's result (mid) available to the caller.
             Logger.error(
-              "Sexy.Bot.Notification | failed to attach buttons: #{error["description"]}"
+              "Sexy.Bot.Notification | failed to attach buttons: #{error[:description]}"
             )
 
-            Map.put(error, "result", response["result"])
+            Map.put(error, :result, response[:result])
 
           _ ->
             response

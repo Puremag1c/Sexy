@@ -100,11 +100,12 @@ defmodule Sexy.Bot do
   alias Sexy.Utils.Object
 
   @typedoc """
-  Telegram's answer as it is, with strings for keys: `%{"ok" => true, "result" => ...}`, or
-  `%{"ok" => false, "description" => "..."}` when Telegram refuses, doesn't answer or wasn't
-  asked. A refusal also has `"error_code"`. Calls don't raise for any of these.
+  Telegram's answer, with atoms for keys at every depth, like an update:
+  `%{ok: true, result: ...}`, or `%{ok: false, description: "..."}` when Telegram refuses,
+  doesn't answer or wasn't asked. A refusal by Telegram also has `:error_code`. Calls don't
+  raise for any of these.
   """
-  @type tg_response :: %{optional(String.t()) => term()}
+  @type tg_response :: %{required(:ok) => boolean(), optional(atom()) => term()}
 
   @typedoc "The id of a chat, or the `\"@name\"` of a public channel or group."
   @type chat_id :: integer() | String.t()
@@ -205,7 +206,7 @@ defmodule Sexy.Bot do
   message, save new message id via Session.
 
   Returns Telegram's response. What can't be sent at all (no `chat_id`, a link without
-  its type) is an error like Telegram's own: `%{"ok" => false, "description" => ...}`.
+  its type) is an error like Telegram's own: `%{ok: false, description: ...}`.
 
   A plain map with the fields of an Object does as well as `build/1` of it.
 
@@ -431,14 +432,17 @@ defmodule Sexy.Bot do
   defdelegate get_user_photo(user_id), to: Sexy.Bot.Api
 
   @doc ~S"""
-  Set bot menu commands from a comma-separated string.
+  Set the menu of commands, as a comma-separated text or as Telegram's own list.
 
   ## Example
 
       Sexy.Bot.set_commands("start - Launch bot, help - Show help")
+      Sexy.Bot.set_commands([%{command: "start", description: "Launch bot"}])
+
+  For a scope or a language of their own: `request("setMyCommands", %{commands: [...], scope: ...})`.
   """
-  @spec set_commands(String.t()) :: tg_response()
-  defdelegate set_commands(string), to: Sexy.Bot.Api
+  @spec set_commands(String.t() | [map()]) :: tg_response()
+  defdelegate set_commands(commands), to: Sexy.Bot.Api
 
   @doc "Delete all bot menu commands."
   @spec delete_commands() :: tg_response()
@@ -491,8 +495,8 @@ defmodule Sexy.Bot do
     * `:timeout` — for the whole call, 60 seconds by default. A handler keeps its queue busy
       all that time: fetch large files in a process of your own
 
-  Any other failure is `{:error, answer}` with the usual map: `%{"ok" => false,
-  "description" => ...}`. The token isn't in it.
+  Any other failure is `{:error, answer}` with the usual map: `%{ok: false,
+  description: ...}`. The token isn't in it.
 
   ## Example
 

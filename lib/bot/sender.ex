@@ -17,7 +17,7 @@ defmodule Sexy.Bot.Sender do
   ## Content type detection
 
   See `Sexy.Utils.Object`. What can't be sent as it is written (no `chat_id`, a link
-  without its type, a sticker with a caption) is not sent: the answer is `%{"ok" => false, ...}`, as for an
+  without its type, a sticker with a caption) is not sent: the answer is `%{ok: false, ...}`, as for an
   error of Telegram.
   """
 
@@ -65,13 +65,13 @@ defmodule Sexy.Bot.Sender do
     message = send_with_retry(objtype, object, parse, text)
 
     case message do
-      %{"ok" => true} ->
+      %{ok: true} ->
         if update_mid, do: update_screen(objtype, object, message)
 
       error ->
         Logger.error(
           "Sexy.Bot.Sender | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
-            "#{error["description"]}"
+            "#{error[:description]}"
         )
 
         log_content(object)
@@ -141,7 +141,7 @@ defmodule Sexy.Bot.Sender do
     |> Api.request("send" <> Macro.camelize(objtype))
   end
 
-  defp refuse(why), do: %{"ok" => false, "description" => "not sent: " <> why}
+  defp refuse(why), do: %{ok: false, description: "not sent: " <> why}
 
   defp upload_target("file"), do: {"sendDocument", "document"}
   defp upload_target("photo_upload"), do: {"sendPhoto", "photo"}
@@ -190,7 +190,7 @@ defmodule Sexy.Bot.Sender do
 
     session.on_message_sent(
       object.chat_id,
-      message["result"]["message_id"],
+      message[:result][:message_id],
       mtype,
       object.update_data
     )

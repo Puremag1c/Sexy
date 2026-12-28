@@ -1,11 +1,15 @@
 # Versions at a glance
 
+Before 1.0 a new minor version, 0.15 to 0.16, may change what your code relies on. Ask for one of
+them only, `{:sexy, "~> 0.16.0"}` with three numbers. `"~> 0.15"` lets 0.16 in with the next
+`mix deps.update`.
+
 Find your version and read upwards from there: every line above it concerns you. "Do" is the
 least you have to do; the sections below have the details.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **0.16.0** | Every call takes a map, JSON still works | Nothing. Tests that write `{Sexy.Bot, :api_url}` into `:persistent_term`: plan to use `api_url:` |
+| **0.16.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -21,11 +25,14 @@ The same by call, for those that take or answer something else than they did:
 
 | Call | Before | Now | Since |
 |---|---|---|---|
+| The answer of every call | `%{"ok" => true, "result" => %{"message_id" => 7}}` | `%{ok: true, result: %{message_id: 7}}` | 0.16.0 |
+| `set_commands` | a text | a text, or a list of maps | 0.16.0 |
+| `Sexy.Utils.Bot.parse_comand_and_query` | the only name | `parse_command_and_query`, the old name works | 0.16.0 |
 | `send(screen)` | an Object only | an Object or a map | 0.16.0 |
-| `send(screen)` without `chat_id` | `:ok` | `%{"ok" => false}` | 0.15.0 |
+| `send(screen)` without `chat_id` | `:ok` | a refusal, `ok` is `false` | 0.15.0 |
 | `send([...])` | `:ok` | a list of answers | 0.10.0 |
 | `send`, `notify`, `delete_message`, `Sexy.TDL.open`, `Sexy.Bot` with an unknown option | ignored | `ArgumentError` | 0.14.0 |
-| `notify`, sent but without its buttons | `"ok" => true` | `"ok" => false` with the `"result"` | 0.10.0 |
+| `notify`, sent but without its buttons | `ok` is `true` | `ok` is `false`, and there is a `result` | 0.10.0 |
 | `Sexy.Utils.split_query("id=0012")` | the number 12 | the text `"0012"` | 0.14.0 |
 | `Sexy.Utils.stringify_query(map)` that can't be read back | a broken button | `ArgumentError` | 0.14.0 |
 | `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
@@ -37,7 +44,7 @@ The same by call, for those that take or answer something else than they did:
 | `send_message("@channel", text)` | raised | works | 0.16.0 |
 | `get_updates(offset)` | `{:ok, _}`, `{:error, _}` or `:error` | `{:ok, _}` or `{:error, _}` | 0.16.0 |
 | `get_user_photo(id)` without a photo | the id of some other photo | `nil` | 0.9.14 |
-| A proxy's HTML page instead of an answer | an exception | `%{"ok" => false}` | 0.10.0 |
+| A proxy's page instead of an answer | an exception | a refusal; the same for a proxy's JSON since 0.16.0 | 0.10.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
@@ -45,7 +52,106 @@ The same by call, for those that take or answer something else than they did:
 
 # Upgrading to 0.16.0
 
-Calls you have keep working. There is one thing to look at, in tests.
+What you give to a call stays as it is. What you read from its answer has to change.
+
+## Answers have atoms for keys
+
+* **Before:** updates had atoms for keys, answers had strings:
+  `%{"ok" => true, "result" => %{"message_id" => 7}}`.
+* **Now:** both have atoms, at every depth: `%{ok: true, result: %{message_id: 7}}`.
+
+**Nothing will tell you about a place you forgot.** `%{"ok" => true}` still compiles, but no
+answer matches it any more. The next clause takes a message that was sent for one that was not,
+and sends it again or reports an error. `answer["ok"]` is `nil`. So change the app and the
+version of Sexy in one commit and one deploy, in this order.
+
+### 1. Find who reads answers
+
+Look for the calls, and for the functions of your own that wrap them:
+
+```sh
+grep -rnE '\b(Sexy|Bot|Api)\.[a-z_]+[!?]?\(|import Sexy' lib
+```
+
+For each call ask who reads what it returns. Nobody, as with most of `answer_callback` and
+`delete_message`: there is nothing to do. Otherwise follow the value to its end, through your
+wrapper, out of `result` and into the next function. Write down the files it passes.
+
+### 2. Change the tests first
+
+* A stand-in that speaks HTTP (Bypass, a small Plug) answers with JSON. Leave it alone.
+* A mock of `Sexy.Bot` or of your wrapper, and a test that hands an answer to your function by
+  itself, have the old shape written in them. They **stay green while the app is broken**.
+  Give them atoms now, and the tests turn red where the code has to change.
+* A place without a test stays silent. Note it for step 5.
+
+### 3. Change the code
+
+| Before | Now |
+|---|---|
+| `%{"ok" => true, "result" => %{"message_id" => id}}` | `%{ok: true, result: %{message_id: id}}` |
+| `%{"ok" => false, "error_code" => 403}` | `%{ok: false, error_code: 403}` |
+| `answer["result"]["message_id"]` | `answer.result.message_id` |
+| `answer["error_code"]`, `answer["description"]` | `answer[:error_code]`, `answer[:description]`: not every answer has them |
+| `get_in(answer, ["parameters", "retry_after"])` | `get_in(answer, [:parameters, :retry_after])` |
+| `Map.get(chat, "username")` | `Map.get(chat, :username)` |
+| `%{answer \| "ok" => true}` | `%{answer \| ok: true}` |
+| `%{"ok" => false, "description" => "..."}` that your code makes to look like an answer | `%{ok: false, description: "..."}` |
+
+* **Change a pattern as a whole.** `%{ok: true, result: %{"username" => name}}` compiles and
+  never matches.
+* **Go on to the next function.** Half a change is worse than none: with `%{ok: true, result:
+  me}` in place and `me["id"]` two lines below, the code goes on with `nil`, where before the
+  change it would have stopped at the pattern.
+* **Look at defaults.** `answer["description"] || ""` and `|| 1` hide a key that you missed.
+* **Only keys change.** Values are what they were: `status: "administrator"`,
+  `description: "Bad Request: chat not found"`.
+
+### 4. What keeps its strings
+
+Don't search and replace over the whole project. These are no answers of Sexy:
+
+* what you ask Telegram for by yourself, with Req for example, and other services;
+* the parameters of Phoenix, JSON columns, arguments of Oban jobs. An answer that you have
+  saved as JSON comes back with strings too;
+* the body of a request that a stand-in decodes in a test: `Jason.decode!(body)["chat_id"]`.
+
+### 5. Check
+
+* Run this over the files from step 1. Every line left has to belong to step 4:
+
+  ```sh
+  grep -nE '"[a-z_]+" *=>|\["[a-z_]+"|[(,] *"[a-z_]+"\)' lib/my_app/telegram.ex lib/my_app/mailer.ex
+  ```
+
+* Run dialyzer, if you have it. `The pattern can never match the type` names each old pattern
+  behind a direct call of `Sexy.Bot`. It doesn't see `answer["ok"]`, nor behind a wrapper,
+  unless that has the spec `:: Sexy.Bot.tg_response()`. A clean run proves nothing.
+* Try the places without a test by hand: a message, a button, a file, a payment, somebody who
+  has blocked the bot.
+* After the deploy search the log for a success that is reported as a failure:
+  `%{ok: true` in a warning or an error.
+
+### If it is too much for one time
+
+Put this into your wrapper. It gives the old shape back, and you can go on place by place:
+
+```elixir
+def send(screen, opts \\ []), do: screen |> Sexy.Bot.send(opts) |> with_strings()
+
+# TODO: remove once every reader has atoms
+defp with_strings(answer), do: answer |> Jason.encode!() |> Jason.decode!()
+```
+
+Calls past the wrapper need the change at once. `delete_message` with `after:` answers
+`{:ok, pid}`, and `download/2` a tuple: those don't go through it.
+
+## A list of commands, and a name without a mistake
+
+* **Now:** `set_commands([%{command: "start", description: "Menu"}])` works like the text
+  `"start - Menu"`. `Sexy.Utils.Bot.parse_command_and_query/1` is the right name of
+  `parse_comand_and_query/1`.
+* **Do:** nothing. The text and the old name stay.
 
 ## Maps instead of JSON
 
