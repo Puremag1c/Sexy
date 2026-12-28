@@ -1,0 +1,431 @@
+defmodule Sexy.Bot.DeliveryTest do
+  # The whole bot against a Telegram that keeps updates the way the real one does
+  # (checked on api.telegram.org): an update is given out again and again until
+  # getUpdates comes with a higher offset, at most 100 at a time.
+  use ExUnit.Case, async: false
+
+  import ExUnit.CaptureLog
+
+  @moduletag :capture_log
+
+  defmodule Telegram do
+    use Agent
+
+    def start_link(_), do: Agent.start_link(fn -> %{pending: [], polls: 0} end, name: __MODULE__)
+
+    # [{id, chat, text}]
+    def put(updates) do
+      new =
+        for {id, chat, text} <- updates,
+            do: %{update_id: id, message: %{text: text, chat: %{id: chat}}}
+
+      Agent.update(__MODULE__, &%{&1 | pending: &1.pending ++ new})
+    end
+
+    def forget, do: Agent.update(__MODULE__, &%{&1 | pending: []})
+    def pending, do: Agent.get(__MODULE__, fn s -> Enum.map(s.pending, & &1.update_id) end)
+    def polls, do: Agent.get(__MODULE__, & &1.polls)
+
+    def get(offset, limit) do
+      Agent.get_and_update(__MODULE__, fn s ->
+        # An offset from before the ids started anew confirms nothing.
+        future? = s.pending != [] and offset > List.last(s.pending).update_id + 1
+
+        pending =
+          if future?, do: s.pending, else: Enum.filter(s.pending, &(&1.update_id >= offset))
+
+        {Enum.take(pending, limit), %{s | pending: pending, polls: s.polls + 1}}
+      end)
+    end
+  end
+
+  defmodule Session do
+    @behaviour Sexy.Bot.Session
+
+    @impl true
+    def handle_message(%{update_id: id, message: %{text: text}}) do
+      say({:started, id})
+      act(text)
+      say({:done, id})
+    end
+
+    defp act("sleep " <> ms), do: ms |> String.to_integer() |> Process.sleep()
+    # Until the test opens it, or for so long.
+    defp act("gate"), do: act("gate 60000")
+
+    defp act("gate " <> ms) do
+      until = System.monotonic_time(:millisecond) + String.to_integer(ms)
+
+      Stream.repeatedly(fn -> Process.sleep(5) end)
+      |> Enum.find(fn _ ->
+        :persistent_term.get({__MODULE__, :gate}, :closed) == :open or
+          System.monotonic_time(:millisecond) > until
+      end)
+    end
+
+    defp act("hang"), do: Process.sleep(:infinity)
+    defp act("raise"), do: raise("boom")
+    defp act("die"), do: Process.exit(self(), :kill)
+
+    # A crash that comes through a link, a moment after the handler has returned.
+    defp act("link") do
+      spawn_link(fn ->
+        Process.sleep(20)
+        exit(:linked_crash)
+      end)
+    end
+
+    defp act(_), do: :ok
+
+    defp say(message), do: send(:persistent_term.get(__MODULE__), message)
+
+    @impl true
+    def get_message_id(_), do: nil
+    @impl true
+    def on_message_sent(_, _, _, _), do: :ok
+    @impl true
+    def handle_command(_), do: :ok
+    @impl true
+    def handle_query(_), do: :ok
+    @impl true
+    def handle_chat_member(_), do: :ok
+  end
+
+  setup do
+    bypass = Bypass.open()
+    start_supervised!(Telegram)
+    :persistent_term.put(Session, self())
+
+    Bypass.stub(bypass, "POST", "/getUpdates", fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      %{"offset" => offset} = asked = Jason.decode!(body)
+      result = Telegram.get(offset, asked["limit"] || 100)
+      # The long poll, shortened.
+      if result == [], do: Process.sleep(20)
+
+      conn
+      |> Plug.Conn.put_resp_content_type("application/json")
+      |> Plug.Conn.resp(200, Jason.encode!(%{ok: true, result: result}))
+    end)
+
+    on_exit(fn ->
+      :persistent_term.erase({Session, :gate})
+      forget_everything()
+    end)
+
+    %{url: "http://localhost:#{bypass.port}"}
+  end
+
+  # As in a new VM.
+  defp forget_everything do
+    for key <- [:api_url, :session, :offset_ref], do: :persistent_term.erase({Sexy.Bot, key})
+  end
+
+  # Sexy.Bot's own children; the address is ours from the moment Config has set it.
+  defp start_bot(url) do
+    {:ok, {flags, [config | rest]}} = Sexy.Bot.init(token: "x", session: Session)
+    address = %{id: :address, start: {__MODULE__, :point_to, [url]}}
+    {:ok, bot} = Supervisor.start_link([config, address | rest], strategy: flags.strategy)
+    Process.unlink(bot)
+    on_exit(fn -> if Process.alive?(bot), do: kill(bot) end)
+    bot
+  end
+
+  def point_to(url) do
+    :persistent_term.put({Sexy.Bot, :api_url}, url)
+    :ignore
+  end
+
+  # kill -9 of the VM, as far as the bot can tell.
+  defp kill(bot) do
+    pids = [bot | tree(bot)]
+    for pid <- pids, do: Process.exit(pid, :kill)
+    wait_until(fn -> not Enum.any?(pids, &Process.alive?/1) end)
+    forget_everything()
+  end
+
+  defp tree(supervisor) do
+    for {_id, pid, type, modules} <- Supervisor.which_children(supervisor), is_pid(pid) do
+      if type == :supervisor and modules != [Task.Supervisor], do: [pid | tree(pid)], else: [pid]
+    end
+    |> List.flatten()
+  end
+
+  defp partition(chat),
+    do: GenServer.whereis({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat}})
+
+  defp wait_until(fun, tries \\ 250) do
+    cond do
+      fun.() -> :ok
+      tries == 0 -> flunk("condition not met in time")
+      true -> Process.sleep(20) && wait_until(fun, tries - 1)
+    end
+  end
+
+  defp done do
+    ids = messages(:done)
+    messages(:started)
+    ids
+  end
+
+  defp messages(kind) do
+    receive do
+      {^kind, id} -> [id | messages(kind)]
+    after
+      0 -> []
+    end
+  end
+
+  defp open_gate, do: :persistent_term.put({Session, :gate}, :open)
+
+  # Another chat for the same partition, and one for another.
+  defp chats do
+    [first | others] = Enum.to_list(1..200)
+    same = Enum.find(others, &(partition(&1) == partition(first)))
+    {first, same, Enum.find(others, &(partition(&1) != partition(first)))}
+  end
+
+  test "a stop loses nothing and repeats nothing", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put(for id <- 1..10, do: {id, 7, "sleep 30"})
+    assert_receive {:started, 1}, 2_000
+    # A poll that would confirm the batch under the old rule.
+    polls = Telegram.polls()
+    wait_until(fn -> Telegram.polls() > polls end)
+
+    :ok = Supervisor.stop(bot)
+    assert done() == Enum.to_list(1..10)
+    assert Telegram.pending() == []
+
+    bot = start_bot(url)
+    Telegram.put([{11, 7, "hi"}])
+    assert_receive {:done, 11}, 2_000
+    assert_received {:started, 11}
+    refute_received {:started, _}
+    Supervisor.stop(bot)
+  end
+
+  test "after a crash of the VM Telegram gives the unfinished ones again", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put(for id <- 1..10, do: {id, 7, "sleep 50"})
+    assert_receive {:done, 2}, 2_000
+    kill(bot)
+    before = done()
+    assert length(before) < 8
+
+    bot = start_bot(url)
+    assert_receive {:done, 10}, 3_000
+
+    assert Enum.sort(Enum.uniq([2, 10] ++ before ++ done())) |> Enum.reject(&(&1 == 1)) ==
+             Enum.to_list(2..10)
+
+    Supervisor.stop(bot)
+    assert Telegram.pending() == []
+  end
+
+  test "a crash of the poller repeats nothing", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put(for id <- 1..10, do: {id, 7, "sleep 40"})
+    assert_receive {:started, 2}, 2_000
+    poller = Process.whereis(Sexy.Bot.Poller)
+    Process.exit(poller, :kill)
+    wait_until(fn -> Process.whereis(Sexy.Bot.Poller) not in [nil, poller] end)
+
+    Telegram.put([{11, 7, "hi"}])
+    assert_receive {:done, 11}, 3_000
+    assert Enum.sort([11 | done()]) == Enum.to_list(1..11)
+    Supervisor.stop(bot)
+  end
+
+  test "a killed partition gets its updates again, in order", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put(for id <- 1..6, do: {id, 7, "sleep 60"})
+    assert_receive {:started, 2}, 2_000
+    Process.exit(partition(7), :kill)
+
+    assert_receive {:done, 6}, 3_000
+    assert done() == [1, 2, 3, 4, 5]
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+
+  test "an update that kills its partition each time is given up, aloud", %{url: url} do
+    bot = start_bot(url)
+
+    log =
+      capture_log(fn ->
+        Telegram.put([{1, 7, "die"}, {2, 7, "hi"}, {3, 7, "raise"}, {4, 7, "hi"}])
+        assert_receive {:done, 4}, 4_000
+        wait_until(fn -> Telegram.pending() == [] end)
+      end)
+
+    assert log =~ "update 1 "
+    assert done() == [2]
+    assert Process.alive?(bot)
+    Supervisor.stop(bot)
+  end
+
+  test "a crash linked to a handler leaves the queue alone", %{url: url} do
+    bot = start_bot(url)
+    holder = partition(7)
+    Telegram.put([{1, 7, "link"}, {2, 7, "sleep 60"}, {3, 7, "hi"}])
+    assert_receive {:done, 3}, 2_000
+    assert done() == [1, 2]
+    assert partition(7) == holder
+    Supervisor.stop(bot)
+  end
+
+  # More than Telegram gives out at a time, and handlers slower than a poll: work, not
+  # a handler that is stuck.
+  test "a long queue stays with Telegram until it is worked off", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put(for id <- 1..150, do: {id, rem(id, 60), "gate"})
+    assert_receive {:started, _}, 2_000
+    polls = Telegram.polls()
+    wait_until(fn -> Telegram.polls() > polls + 5 end)
+    kill(bot)
+    assert length(Telegram.pending()) == 150
+
+    open_gate()
+    bot = start_bot(url)
+    wait_until(fn -> Telegram.pending() == [] end)
+    assert Enum.sort(done()) == Enum.to_list(1..150)
+    Supervisor.stop(bot)
+  end
+
+  test "at the end of its time a stop starts nothing more, however many are busy", %{url: url} do
+    bot = start_bot(url)
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 500})
+    Telegram.put(for id <- 1..80, do: {id, rem(id, 40), "gate 800"})
+    assert_receive {:started, _}, 2_000
+
+    {time, :ok} = :timer.tc(fn -> Supervisor.stop(bot) end)
+    assert time < 1_500_000
+    # One in each partition, and nothing after it.
+    assert length(messages(:started)) < System.schedulers_online()
+    assert length(Telegram.pending()) == 80
+
+    open_gate()
+    bot = start_bot(url)
+    wait_until(fn -> Telegram.pending() == [] end)
+    assert Enum.sort(done()) == Enum.to_list(1..80)
+    Supervisor.stop(bot)
+  end
+
+  test "a crash of the poller's own code is no stop", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put([{1, 7, "sleep 600"} | for(id <- 2..10, do: {id, id, "hi"})])
+    assert_receive {:started, 1}, 2_000
+    wait_until(fn -> Telegram.polls() > 3 end)
+
+    # No such request: raises in the poller, which runs terminate/2.
+    {time, _} = :timer.tc(fn -> catch_exit(GenServer.call(Sexy.Bot.Poller, :no_such_call)) end)
+    assert time < 300_000
+    wait_until(fn -> Telegram.pending() == [] end)
+    assert Enum.sort(done()) == Enum.to_list(1..10)
+    Supervisor.stop(bot)
+  end
+
+  test "a poller that is stopped alone doesn't leave the bot deaf", %{url: url} do
+    bot = start_bot(url)
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 100})
+    Telegram.put(for id <- 1..5, do: {id, 7, "sleep 150"})
+    assert_receive {:started, 1}, 2_000
+
+    :ok = GenServer.stop(Sexy.Bot.Poller)
+    Telegram.put([{6, 7, "hi"}])
+    assert_receive {:done, 6}, 4_000
+    assert done() == [1, 2, 3, 4, 5]
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+
+  # Ten bots: the partition has to die while the poller is still handing out.
+  test "a partition that dies meanwhile doesn't change the order in a chat", %{url: url} do
+    for round <- 1..10 do
+      bot = start_bot(url)
+      first = round * 1_000
+      Telegram.put([{first, 7, "die"} | for(id <- 1..90, do: {first + id, 7, "hi"})])
+      assert_receive {:done, id} when id == first + 90, 4_000
+      assert done() == Enum.to_list((first + 1)..(first + 89))
+      Supervisor.stop(bot)
+    end
+  end
+
+  test "ids that start anew behind a handler that hangs are handled once", %{url: url} do
+    bot = start_bot(url)
+    {stuck, _same, other} = chats()
+    Telegram.put([{9_000, stuck, "hang"}])
+    assert_receive {:started, 9_000}, 2_000
+    Telegram.forget()
+    # More than one window of them.
+    Telegram.put(for id <- 100..350, do: {id, other, "hi"})
+    assert_receive {:done, 350}, 4_000
+    polls = Telegram.polls()
+    wait_until(fn -> Telegram.polls() > polls + 3 end)
+    assert done() == Enum.to_list(100..349)
+    assert Telegram.pending() == []
+    kill(bot)
+  end
+
+  test "a handler that hangs doesn't stop the bot", %{url: url} do
+    bot = start_bot(url)
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | stuck_after: 300})
+    {stuck, _same, other} = chats()
+
+    log =
+      capture_log(fn ->
+        Telegram.put([{1, stuck, "hang"} | for(id <- 2..350, do: {id, other, "hi"})])
+        assert_receive {:done, 350}, 5_000
+      end)
+
+    assert log =~ "update 1 "
+    assert length(done()) == 348
+    kill(bot)
+  end
+
+  test "a quick chat doesn't wait for a slow one", %{url: url} do
+    bot = start_bot(url)
+    {slow, _same, other} = chats()
+    Telegram.put([{1, slow, "sleep 1000"}])
+    assert_receive {:started, 1}, 2_000
+    Telegram.put([{2, other, "hi"}])
+    assert_receive {:done, 2}, 500
+    refute_received {:done, 1}
+    Supervisor.stop(bot)
+    assert_received {:done, 1}
+  end
+
+  test "what doesn't finish in time at a stop comes again at the next start", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put([{1, 7, "sleep 1500"}, {2, 7, "hi"}])
+    assert_receive {:started, 1}, 2_000
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 50})
+    [holder] = Enum.uniq([partition(7)])
+    Process.exit(holder, :kill)
+    {time, :ok} = :timer.tc(fn -> Supervisor.stop(bot) end)
+    assert time < 3_000_000
+    assert 2 in Telegram.pending()
+
+    # The same VM: what it remembers must not confirm them.
+    bot = start_bot(url)
+    assert_receive {:done, 2}, 5_000
+    Supervisor.stop(bot)
+    assert Telegram.pending() == []
+  end
+
+  # "If there are no new updates for at least a week, then identifier of the next
+  # update will be chosen randomly instead of sequentially."
+  test "ids that start anew from a lower number are not taken for old ones", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put([{9_000, 7, "hi"}])
+    assert_receive {:done, 9_000}, 2_000
+    wait_until(fn -> Telegram.pending() == [] end)
+
+    Telegram.put([{100, 7, "hi"}, {101, 7, "hi"}])
+    assert_receive {:done, 101}, 2_000
+    assert done() == [100]
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+end

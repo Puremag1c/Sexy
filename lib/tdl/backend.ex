@@ -13,15 +13,23 @@ defmodule Sexy.TDL.Backend do
   When opened with `proxy: "<path>"`, the binary is wrapped in
   `proxychains4 -f <path>`. The path must exist — a missing file fails the
   session synchronously with `{:port_failed, :proxy_conf_missing}`.
+
+  ## Stopping
+
+  TDLib is asked to close its database and the program to exit, and this process
+  waits until it has: about a second, 10 seconds at most. A program that has not
+  left by then is killed, with a warning.
   """
-  use GenServer
+  # Longer than the program gets to leave (:leave_within).
+  use GenServer, shutdown: 15_000
 
   alias Sexy.TDL.Registry
 
   require Logger
 
   # proxy_log: steps of a proxychains line whose ending hasn't arrived yet
-  defstruct [:name, :port, :buffer, proxy_log: ""]
+  # leave_within: ms the program gets to close its database and exit
+  defstruct [:name, :port, :buffer, proxy_log: "", leave_within: 10_000]
 
   # {:line, 512}, not bare :line: bare :line works at runtime (same 512-byte
   # chunks) but is outside OTP's open_port spec, so dialyzer concluded
@@ -41,6 +49,13 @@ defmodule Sexy.TDL.Backend do
   # nowhere: TDLib's own default is the pipe. The Handler takes the answer.
   @log_nowhere ~s({"@type":"setLogStream","log_stream":{"@type":"logStreamEmpty"},"@extra":"sexy_log"}\n)
 
+  # A TDLib that has closed by itself (after a logout) answers "close" with a mere
+  # "ok". Asked for its state it says "closed" at once; otherwise the news of it
+  # comes when the database is closed. Quotes inside a message are escaped in JSON,
+  # so no text can pass for it.
+  @close ~s({"@type":"close"}\n{"@type":"getAuthorizationState"}\n)
+  @closed ~s("@type":"authorizationStateClosed")
+
   # How TDLib ends a log record, right before the newline.
   @color_reset "\e[0m"
 
@@ -49,6 +64,9 @@ defmodule Sexy.TDL.Backend do
   end
 
   def init({name, proxy}) do
+    # terminate/2 has to run when the session is stopped.
+    Process.flag(:trap_exit, true)
+
     # The registry entry can be gone (session closed mid-restart) — stop
     # cleanly instead of crash-looping the whole Riser.
     case Registry.update(name, backend_pid: self()) do
@@ -56,8 +74,10 @@ defmodule Sexy.TDL.Backend do
         case open_port(name, proxy) do
           {:ok, port} ->
             Port.command(port, @log_nowhere)
-            {:os_pid, shell_pid} = Port.info(port, :os_pid)
-            Registry.update(name, shell_pid: shell_pid, tdlib_pid: tdlib_pid(shell_pid))
+            # One process under both names: proxychains4 is started with exec
+            # and turns into the binary itself.
+            {:os_pid, os_pid} = Port.info(port, :os_pid)
+            Registry.update(name, shell_pid: os_pid, tdlib_pid: os_pid)
             {:ok, %__MODULE__{name: name, buffer: "", port: port}}
 
           {:error, reason} ->
@@ -80,7 +100,8 @@ defmodule Sexy.TDL.Backend do
     Port.command(state.port, msg <> "\n")
     {:reply, :ok, state}
   rescue
-    ArgumentError -> {:stop, {:port_exited, :closed}, {:error, :no_port}, state}
+    ArgumentError ->
+      {:stop, {:port_exited, :closed}, {:error, :no_port}, %{state | port: nil}}
   end
 
   def handle_info({_from, {:data, data}}, state) do
@@ -105,10 +126,28 @@ defmodule Sexy.TDL.Backend do
     {:stop, {:port_exited, status}, %{state | port: nil}}
   end
 
-  def terminate(_reason, %{port: port}) when is_port(port) do
-    Port.close(port)
+  # The pipe broke, and no exit status came.
+  def handle_info({:EXIT, port, reason}, %{port: port} = state) do
+    {:stop, {:port_exited, reason}, %{state | port: nil}}
+  end
+
+  # Cut off without a word TDLib never closes its database, and goes on holding it
+  # for a second: too long for whoever moves the files or opens the session again.
+  def terminate(_reason, %{port: port} = state) when is_port(port) do
+    unregister(state.name)
+    Process.send_after(self(), :leave_timeout, state.leave_within)
+
+    with true <- Port.command(port, @close),
+         :closed <- await_closed(port, state.buffer),
+         true <- Port.command(port, "exit\n"),
+         :exited <- await_exit(port) do
+      :ok
+    else
+      :exited -> :ok
+      :timeout -> kill(state)
+    end
   rescue
-    # The port may already be closed (e.g. we are stopping because it died)
+    # The port is closed: the program had exited before us.
     ArgumentError -> :ok
   end
 
@@ -133,6 +172,86 @@ defmodule Sexy.TDL.Backend do
   def redact(request), do: request
 
   # Private
+
+  # From here on transmit/2 answers :no_backend at once, instead of waiting for a
+  # process that takes no more requests.
+  defp unregister(name) do
+    Registry.update_if(name, {:backend_pid, self()}, backend_pid: nil)
+  catch
+    # The Registry is down, and its table with it.
+    :exit, _ -> false
+  end
+
+  # What TDLib says while it closes stays here. An app reads "closed" as a session
+  # that Telegram has ended, and this one was stopped by the app itself.
+  defp await_closed(port, buffer) do
+    receive do
+      {^port, {:data, {:noeol, part}}} ->
+        await_closed(port, buffer <> part)
+
+      {^port, {:data, {:eol, tail}}} ->
+        if String.contains?(buffer <> tail, @closed),
+          do: :closed,
+          else: await_closed(port, "")
+
+      {^port, {:exit_status, _}} ->
+        :exited
+
+      {:EXIT, ^port, _} ->
+        :exited
+
+      :leave_timeout ->
+        :timeout
+    end
+  end
+
+  # Whatever TDLib still says counts for nothing: it says "closed" twice, once by
+  # itself and once in answer to @close.
+  defp await_exit(port) do
+    receive do
+      {^port, {:exit_status, _}} -> :exited
+      {:EXIT, ^port, _} -> :exited
+      :leave_timeout -> :timeout
+    end
+  end
+
+  @doc false
+  # For close/1: `ref` monitors the Backend of a session that has been stopped. One that
+  # had to be killed itself did not get to terminate/2: it hung in a write to a TDLib
+  # that no longer reads.
+  def gone(ref, name, os_pid) do
+    receive do
+      {:DOWN, ^ref, :process, _, :killed} when is_integer(os_pid) ->
+        Logger.warning("#{name}: TDLib (OS pid #{os_pid}) takes no requests, killing it")
+        kill_program(os_pid)
+
+      {:DOWN, ^ref, :process, _, _} ->
+        :ok
+    end
+  end
+
+  # The shell has kill built in: no program is needed that a small image may lack.
+  defp kill_program(os_pid),
+    do: System.cmd("/bin/sh", ["-c", "kill -9 #{os_pid}"], stderr_to_stdout: true)
+
+  # Closing the pipe is not enough: TDLib stuck in a connect to a silent proxy goes on
+  # and holds its database. The pid is its own as long as the port is open.
+  defp kill(%{port: port} = state) do
+    with {:os_pid, os_pid} <- Port.info(port, :os_pid) do
+      Logger.warning(
+        "#{state.name}: TDLib (OS pid #{os_pid}) did not close within #{state.leave_within} ms, " <>
+          "killing it"
+      )
+
+      kill_program(os_pid)
+      Process.send_after(self(), :leave_timeout, 1_000)
+
+      if await_exit(port) == :timeout,
+        do: Logger.error("#{state.name}: TDLib (OS pid #{os_pid}) is still there")
+    end
+
+    :ok
+  end
 
   defp open_port(name, proxy) do
     # Pure lookup (config → env → cache) — this runs on every Riser restart,
@@ -164,16 +283,6 @@ defmodule Sexy.TDL.Backend do
       e ->
         Logger.error("#{name}: unable to start port: #{inspect(e)}")
         {:error, e}
-    end
-  end
-
-  # With exec in the command both pids coincide; without a proxy the port
-  # spawns the binary directly — also coincides. pgrep stays for the case
-  # exec is ever dropped: the shell's child would then be the tdlib process.
-  defp tdlib_pid(shell_pid) do
-    case System.cmd("pgrep", ["-P", Integer.to_string(shell_pid)], stderr_to_stdout: true) do
-      {out, 0} -> out |> String.split() |> List.first() |> String.to_integer()
-      _ -> shell_pid
     end
   end
 
@@ -287,14 +396,11 @@ defmodule Sexy.TDL.Backend do
   # nothing for them, and during restarts its registry pid can be stale.
   defp forward_proxy_event(name, line) do
     text = line |> String.replace_prefix("[proxychains]", "") |> String.trim()
-    app_pid = Registry.get(name, :app_pid)
-    if is_pid(app_pid), do: send(app_pid, {:proxy_event, text})
+    Registry.send_to_app(name, {:proxy_event, text})
   end
 
-  defp forward_system_event(name, type, details) do
-    app_pid = Registry.get(name, :app_pid)
-    if is_pid(app_pid), do: send(app_pid, {:system_event, type, details})
-  end
+  defp forward_system_event(name, type, details),
+    do: Registry.send_to_app(name, {:system_event, type, details})
 
   defp strip_ansi(text), do: Regex.replace(~r/\e\[[0-9;]*m/, text, "")
 

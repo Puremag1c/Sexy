@@ -21,19 +21,26 @@ defmodule Sexy.Bot do
         kb: %{inline_keyboard: [[%{text: "Go", callback_data: "/go"}]]}
       })
 
-      # 2. Send it — old message is deleted, new one saved automatically
+      # 2. Send it: the old message is deleted, the new one saved automatically
       Sexy.Bot.send(object)
 
   ## Single-message pattern
 
   Each chat has **one active message** (screen). When you call `send/1`, Sexy:
 
-  1. Detects content type (text, photo, video, animation, document)
+  1. Detects content type (text, photo, video, voice, document, ...), see `Sexy.Utils.Object`
   2. Calls the appropriate Telegram API method
-  3. Deletes the previous message via `Session.get_message_id/1`
+  3. Once the new message is out, deletes the previous one (`Session.get_message_id/1`)
   4. Saves the new message id via `Session.on_message_sent/4`
 
   This creates an app-like experience where the UI updates in place.
+
+  ## Stopping
+
+  An update is confirmed to Telegram once its handler has finished. At a stop the bot
+  lets the handlers finish, up to 20 seconds: give the app at least 45 to stop. After a
+  crash Telegram repeats some updates, so whatever moves money has to recognize a repeat.
+  See "Delivery semantics" in `Sexy.Bot.Poller`.
 
   ## Sending files
 
@@ -90,8 +97,10 @@ defmodule Sexy.Bot do
 
   @type tg_response :: map()
 
+  @doc "Start the bot. Options: `:token` and `:session`, both required; any other raises."
   @spec start_link(keyword()) :: Supervisor.on_start()
   def start_link(opts) do
+    Keyword.validate!(opts, [:token, :session])
     token = Keyword.fetch!(opts, :token)
     session = Keyword.fetch!(opts, :session)
 
@@ -111,7 +120,7 @@ defmodule Sexy.Bot do
   @impl true
   def init(opts) do
     children = [
-      {Sexy.Bot.Config, Keyword.take(opts, [:token, :session])},
+      {Sexy.Bot.Config, opts},
       {Task.Supervisor, name: Sexy.Bot.TaskSupervisor},
       {PartitionSupervisor, child_spec: Sexy.Bot.Dispatcher, name: Sexy.Bot.Dispatchers},
       Sexy.Bot.Poller

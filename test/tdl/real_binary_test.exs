@@ -9,7 +9,7 @@ defmodule Sexy.TDL.RealBinaryTest do
   import ExUnit.CaptureLog
 
   alias Sexy.TDL
-  alias Sexy.TDL.{Method, Object}
+  alias Sexy.TDL.{Method, Object, Registry}
 
   @moduletag :tdlib
 
@@ -105,8 +105,76 @@ defmodule Sexy.TDL.RealBinaryTest do
     end
   end
 
-  defp ask(request) do
-    :ok = TDL.transmit("real", Map.put(request, :"@extra", "asked"))
+  @tag :tmp_dir
+  test "close/1 returns once TDLib has left, wherever it stands", %{tmp_dir: dir} do
+    set_up = %{
+      "waits for parameters" => fn _ -> :ok end,
+      "open" => &open_database(Path.join(dir, "open"), &1),
+      # Closed by itself, as after a logout. It answers "close" and says no more.
+      "closed already" => fn name ->
+        open_database(Path.join(dir, "closed"), name)
+        :ok = TDL.transmit(name, %Method.Close{})
+
+        assert_receive {:recv,
+                        %Object.UpdateAuthorizationState{
+                          authorization_state: %Object.AuthorizationStateClosed{}
+                        }},
+                       5_000
+      end
+    }
+
+    for {name, prepare} <- set_up do
+      {:ok, _pid} = TDL.open(name, %{}, app_pid: self())
+      prepare.(name)
+      events()
+      os_pid = Registry.get(name, :tdlib_pid)
+
+      {{time, :ok}, log} =
+        with_log([level: :warning], fn -> :timer.tc(fn -> TDL.close(name) end) end)
+
+      # A crash on the way out frees the caller too, before TDLib has left.
+      assert log == ""
+      assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
+      assert time < 3_000_000, "#{name}: #{time} us"
+      # What came before the closing may still be here, the closing itself not.
+      refute inspect(events(), limit: :infinity) =~ ~r/AuthorizationStateClos(ing|ed)/
+    end
+
+    # The database was closed properly: another TDLib takes it at once.
+    {:ok, _pid} = TDL.open("again", %{}, app_pid: self())
+    assert %Object.Ok{} = open_database(Path.join(dir, "open"), "again")
+  end
+
+  # SIGSTOP stands for whatever may keep it from answering. With a full pipe the Backend
+  # hangs in the write and has to be killed itself, which takes its 15 s.
+  for {what, full_pipe?} <- [{"is frozen", false}, {"is frozen, its pipe full", true}] do
+    @tag :tmp_dir
+    test "close/1 leaves no TDLib that #{what}, and its database opens again", %{tmp_dir: dir} do
+      assert %Object.Ok{} = open_database(Path.join(dir, "db"))
+      %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get("real")
+      :sys.replace_state(backend, &%{&1 | leave_within: 500})
+      assert {_, 0} = System.cmd("kill", ["-STOP", "#{os_pid}"])
+
+      if unquote(full_pipe?) do
+        text = String.duplicate("x", 300_000)
+        for _ <- 1..3, do: spawn(fn -> TDL.transmit("real", %Method.TestCallString{x: text}) end)
+        Process.sleep(200)
+      end
+
+      log = capture_log(fn -> assert :ok = TDL.close("real") end)
+      assert log =~ "TDLib (OS pid #{os_pid})"
+      assert log =~ "killing it"
+      Process.sleep(100)
+      assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
+
+      {:ok, _pid} = TDL.open("after", %{}, app_pid: self())
+      events()
+      assert %Object.Ok{} = open_database(Path.join(dir, "db"), "after")
+    end
+  end
+
+  defp ask(request, session \\ "real") do
+    :ok = TDL.transmit(session, Map.put(request, :"@extra", "asked"))
     assert_receive {:recv, %{"@extra": "asked"} = answer}, 5_000
     answer
   end
@@ -128,17 +196,11 @@ defmodule Sexy.TDL.RealBinaryTest do
     end
   end
 
-  defp open_database(dir) do
-    :ok = TDL.transmit("real", %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
+  defp open_database(dir, session \\ "real") do
+    :ok = TDL.transmit(session, %Method.SetNetworkType{type: %Object.NetworkTypeNone{}})
 
-    ask(%Method.SetTdlibParameters{
-      database_directory: dir,
-      api_id: 1,
-      api_hash: "x",
-      system_language_code: "en",
-      device_model: "x",
-      application_version: "x"
-    })
+    # As the quick start does it, api_id as a string included.
+    ask(%{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}, session)
   end
 
   defp await(texts) do

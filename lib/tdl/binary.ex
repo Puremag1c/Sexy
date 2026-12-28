@@ -9,8 +9,9 @@ defmodule Sexy.TDL.Binary do
      auto-detection.
   2. `SEXY_TDLIB_PATH` environment variable — same authority, for
      deployments where app config is inconvenient.
-  3. Per-user cache: `<user cache>/sexy/tdlib_json_cli-<tdlib version>-<target>`,
-     filled by `ensure_installed/0`.
+  3. Per-user cache:
+     `<user cache>/sexy/tdlib_json_cli-<tdlib version>-<target>-<sha256, 12 digits>`,
+     filled by `ensure_installed/0`. For a build of your own use 1 or 2.
 
   `ensure_installed/0` runs once at `Sexy.TDL` supervisor start (and from
   `mix sexy.tdl.install`): it downloads the platform binary from the GitHub
@@ -30,6 +31,16 @@ defmodule Sexy.TDL.Binary do
       Run `mix sexy.tdl.install` (or let Sexy.TDL download it at startup),
       or point config :sexy, :tdlib_binary at your own build.
       """
+  end
+
+  @doc """
+  Is the binary there? Pure lookup like `resolve!/0`, for a status page for
+  example. A configured path is checked too: `:error` if there is no such file.
+  """
+  @spec find() :: {:ok, String.t()} | :error
+  def find do
+    path = override() || existing_cache_path()
+    if path && File.exists?(path), do: {:ok, path}, else: :error
   end
 
   @doc "Idempotent: download the pinned binary unless already resolvable."
@@ -78,11 +89,24 @@ defmodule Sexy.TDL.Binary do
     do: Application.get_env(:sexy, :tdlib_binary) || System.get_env("SEXY_TDLIB_PATH")
 
   defp existing_cache_path do
-    path = cache_path(manifest(), target())
-    if File.exists?(path), do: path
+    manifest = manifest()
+    target = target()
+
+    with %{"sha256" => sha256} <- manifest["targets"][target],
+         path = cache_path(manifest, target, sha256),
+         true <- File.exists?(path) do
+      path
+    else
+      _ -> nil
+    end
   end
 
-  defp cache_path(manifest, target) do
+  # The checksum is in the name because the version is not enough: TDLib goes through
+  # many builds with the same one, and the types of a Sexy release fit only its own.
+  defp cache_path(manifest, target, sha256),
+    do: name_before_0_14(manifest, target) <> "-" <> String.slice(sha256, 0, 12)
+
+  defp name_before_0_14(manifest, target) do
     cache_dir = :filename.basedir(:user_cache, "sexy") |> to_string()
     Path.join(cache_dir, "tdlib_json_cli-#{manifest["tdlib_version"]}-#{target}")
   end
@@ -93,8 +117,15 @@ defmodule Sexy.TDL.Binary do
 
     case manifest["targets"][target] do
       %{"asset" => asset, "sha256" => sha256} ->
-        url = manifest["release_url"] <> "/" <> asset
-        do_download(url, sha256, cache_path(manifest, target))
+        dest = cache_path(manifest, target, sha256)
+
+        # The very same file, downloaded by an earlier Sexy, needs no network.
+        with {:ok, body} <- File.read(name_before_0_14(manifest, target)),
+             :ok <- verify_sha256(body, sha256) do
+          install(body, dest)
+        else
+          _ -> do_download(manifest["release_url"] <> "/" <> asset, sha256, dest)
+        end
 
       nil ->
         available = manifest["targets"] |> Map.keys() |> Enum.join(", ")
@@ -110,14 +141,19 @@ defmodule Sexy.TDL.Binary do
 
     with {:ok, body} <- fetch(url),
          :ok <- verify_sha256(body, expected_sha256) do
-      File.mkdir_p!(Path.dirname(dest))
-      tmp = dest <> ".tmp"
-      File.write!(tmp, body)
-      File.chmod!(tmp, 0o755)
-      File.rename!(tmp, dest)
-      Logger.info("Sexy.TDL: installed #{dest}")
-      :ok
+      install(body, dest)
     end
+  end
+
+  defp install(body, dest) do
+    File.mkdir_p!(Path.dirname(dest))
+    # Two apps of one user may be at it together.
+    tmp = "#{dest}.#{System.pid()}.tmp"
+    File.write!(tmp, body)
+    File.chmod!(tmp, 0o755)
+    File.rename!(tmp, dest)
+    Logger.info("Sexy.TDL: installed #{dest}")
+    :ok
   end
 
   defp fetch(url) do

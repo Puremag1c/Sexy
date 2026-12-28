@@ -272,6 +272,9 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
 
   # Write to a temp file and rename over the target only on success, so a
   # malformed types.json can't destroy the previously generated modules.
+  #
+  # The structs stand side by side, not inside their parent: nested, each one costs
+  # the compiler the more the later it comes, minutes and gigabytes for all of them.
   defp generate_module(path, module_name, json, keys) do
     Logger.info("Writing #{module_name}...")
     tmp = path <> ".tmp"
@@ -283,20 +286,20 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
       This module was generated using Telegram's TDLib documentation. It contains
       #{Enum.count(keys)} submodules (= structs).
       \"""
+    end
     """)
 
     for key <- keys do
-      IO.write(fd, build_type(key, Map.get(json, key)))
+      IO.write(fd, ["\n", build_type(module_name, key, Map.get(json, key))])
     end
 
-    IO.write(fd, "end")
     File.close(fd)
     File.rename!(tmp, path)
   end
 
-  defp build_type(key, json_type) do
+  defp build_type(parent, key, json_type) do
     key = identifier!(key)
-    module_name = Sexy.Utils.titlecase_once(key)
+    module_name = "#{parent}.#{Sexy.Utils.titlecase_once(key)}"
 
     %{"url" => url, "fields" => fields} = json_type
     desc = json_type |> Map.get("desc") |> escape_doc()

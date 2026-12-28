@@ -96,6 +96,70 @@ defmodule Sexy.UtilsTest do
     end
   end
 
+  # ── There and back ───────────────────────────────────────────
+
+  describe "what stringify_query/1 writes, get_query/1 reads" do
+    for value <- [
+          0,
+          42,
+          -1_001_234_567_890,
+          9.9,
+          59.97,
+          -0.5,
+          100.0,
+          55.751244,
+          37.618423,
+          0.004,
+          1.0e-7,
+          -2.5e-9,
+          1.5e300,
+          true,
+          false,
+          "hello",
+          "0012",
+          "-0",
+          "007",
+          "a=b",
+          "dGVzdA==",
+          "2026-12-28",
+          "550e8400-e29b-41d4-a716-446655440000",
+          "https://example.com/a/",
+          "два слова",
+          "-",
+          ""
+        ] do
+      test "#{inspect(value)}" do
+        query = %{id: 7, name: unquote(value), page: 2}
+        assert Utils.get_query("/cmd " <> Utils.stringify_query(query)) == query
+        alone = %{name: unquote(value)}
+        assert Utils.get_query("/cmd " <> Utils.stringify_query(alone)) == alone
+      end
+    end
+
+    test "money keeps two decimals, whatever arithmetic has left behind them" do
+      assert Utils.stringify_query(%{price: 19.99 * 3}) == "price=59.97"
+      assert Utils.stringify_query(%{price: 0.1 + 0.2}) == "price=0.30"
+      assert Utils.stringify_value(1_000_000.1 + 0.2) == "1000000.30"
+    end
+
+    test "a value that would be read as another pair raises" do
+      assert_raise ArgumentError, ~r/name/, fn ->
+        Utils.stringify_query(%{name: "x-page=3"})
+      end
+    end
+
+    test "a key that can't be told from the value before it raises" do
+      assert_raise ArgumentError, fn -> Utils.stringify_query(%{id: 1, paid?: true}) end
+      assert Utils.stringify_query(%{paid?: true}) == "paid?=true"
+    end
+
+    test "numbers from outside that don't fit a float stay text" do
+      huge = String.duplicate("9", 400) <> ".5"
+      assert Utils.split_query("price=#{huge}") == %{price: huge}
+      assert Utils.split_query("price=1.0e999") == %{price: "1.0e999"}
+    end
+  end
+
   # ── get_and_avoid_nil/3 ──────────────────────────────────────
 
   describe "get_and_avoid_nil/3" do

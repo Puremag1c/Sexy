@@ -1,6 +1,17 @@
 defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
   use ExUnit.Case, async: false
 
+  # Each struct nested in one module makes the compiler carry all the earlier ones
+  # along: 1200 took 2.2 GB and 33 s, side by side they take 0.2 GB and 8 s.
+  test "the shipped structs are not nested in one module" do
+    for {file, count} <- [{"object", 2370}, {"method", 1010}] do
+      source = File.read!("lib/tdl/#{file}.ex")
+      refute source =~ ~r/^[ \t]+defmodule /m
+      # and the parent itself
+      assert length(Regex.scan(~r/^defmodule /m, source)) == count + 1
+    end
+  end
+
   @tag :tmp_dir
   test "escapes hostile doc text and writes atomically", %{tmp_dir: tmp} do
     File.cd!(tmp, fn ->
@@ -26,7 +37,7 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       refute object =~ ~r/(?<!\\)#\{1/
       # the file is valid Elixir and the heredoc didn't break
       assert {:ok, _ast} = Code.string_to_quoted(object)
-      assert object =~ "defmodule Evil do"
+      assert object =~ "\ndefmodule Sexy.TDL.Object.Evil do"
 
       # a malformed types.json must not destroy previously generated files
       File.write!("types.json", "not json at all")
@@ -64,10 +75,10 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       method = File.read!("lib/tdl/method.ex")
 
       # abstract @class and concrete type land in Object, function in Method
-      assert object =~ "defmodule MessageContent do"
+      assert object =~ "\ndefmodule Sexy.TDL.Object.MessageContent do"
       assert object =~ ~s(defstruct "@type": "messageText")
       assert object =~ "text: nil, is_pinned: nil, ids: nil"
-      assert method =~ "defmodule GetMe do"
+      assert method =~ "\ndefmodule Sexy.TDL.Method.GetMe do"
       # //- continuation is folded into the description
       assert object =~ "with a continuation line"
       # docs table renders the legacy cosmetic types + the doxygen URL mangling

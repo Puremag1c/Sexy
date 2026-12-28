@@ -101,8 +101,29 @@ defmodule Sexy.Utils.ObjectTest do
                "photo_upload"
     end
 
-    test "non-binary media does not crash → unknown" do
-      assert Object.detect_object_type(%Object{media: {:photo, "/tmp/x.jpg"}}) == "unknown"
+    for {id, type} <- [
+          {"AwACAgIAA", "voice"},
+          {"BQACAgIAA", "document"},
+          {"CAACAgIAA", "sticker"},
+          {"CQACAgIAA", "audio"},
+          {"DQACAgIAA", "video_note"}
+        ] do
+      test "media #{id} → #{type}" do
+        assert Object.detect_object_type(%Object{media: unquote(id)}) == unquote(type)
+      end
+    end
+
+    test "{type, file_id or link} is what it says" do
+      for type <- ~w(photo video animation document audio voice video_note sticker)a do
+        assert Object.detect_object_type(%Object{media: {type, "https://example.com/x"}}) ==
+                 to_string(type)
+      end
+    end
+
+    test "other media does not crash → unknown" do
+      for media <- ["https://example.com/x.jpg", {:poll, "AgAC"}, {:photo, nil}, 42] do
+        assert Object.detect_object_type(%Object{media: media}) == "unknown"
+      end
     end
   end
 

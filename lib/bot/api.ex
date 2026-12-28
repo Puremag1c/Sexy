@@ -48,9 +48,17 @@ defmodule Sexy.Bot.Api do
   # drops.
   @json_timeout 15_000
 
+  # What Telegram asks for in a busy group (20 messages a minute). It may also ask for
+  # hours, and other chats wait behind the handler of an update.
+  @max_retry_after 60
+
   @doc """
   Run `fun` (an API call returning a `tg_response`) and, on a Telegram 429 rate
   limit, sleep the advertised `retry_after` and try once more.
+
+  In the handler of an update no longer than a minute, because other chats wait behind
+  it: if Telegram asks for more, its answer is returned at once, with the time in
+  `response["parameters"]["retry_after"]`.
 
   Safe to retry: a 429 means the request was rejected, not executed, and both
   send and edit are idempotent. Non-429 responses (incl. permanent errors like
@@ -59,11 +67,17 @@ defmodule Sexy.Bot.Api do
   @spec with_429_retry((-> tg_response())) :: tg_response()
   def with_429_retry(fun) do
     case fun.() do
-      %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => s}}
+      %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => s}} =
+          response
       when is_number(s) ->
-        Logger.warning("Sexy.Bot.Api | rate limited, retrying in #{s}s")
-        Process.sleep(round(s * 1000))
-        fun.()
+        if s > @max_retry_after and Process.get({Sexy.Bot, :handles_updates}) do
+          Logger.warning("Sexy.Bot.Api | rate limited for #{s}s, not sent")
+          response
+        else
+          Logger.warning("Sexy.Bot.Api | rate limited, retrying in #{s}s")
+          Process.sleep(round(s * 1000))
+          fun.()
+        end
 
       response ->
         response
@@ -108,7 +122,9 @@ defmodule Sexy.Bot.Api do
   @spec get_updates(integer()) :: {:ok, [map()]} | :error | {:error, term()}
   def get_updates(offset) do
     url = api_url() <> "/getUpdates"
-    body = Jason.encode!(%{offset: offset, timeout: 1})
+    # []: every kind of update but chat_member and reactions. Without it Telegram goes on
+    # with the last list it was given, by whoever used the token before.
+    body = Jason.encode!(%{offset: offset, timeout: 1, allowed_updates: []})
 
     # Repeating getUpdates with the same offset is harmless.
     case HTTP.post_repeatable(url, "application/json", body, 10_000) do
@@ -118,11 +134,37 @@ defmodule Sexy.Bot.Api do
           {:error, _} -> {:error, :invalid_json}
         end
 
-      {:ok, status, _body} ->
+      {:ok, status, resp_body} ->
+        log_refusal(status, resp_body)
         {:error, {:http_status, status}}
 
       {:error, reason} ->
         {:error, reason}
+    end
+  end
+
+  # A second copy of the bot, a webhook, a revoked token: Telegram says which.
+  defp log_refusal(status, body) do
+    with {:ok, %{"description" => description}} <- Jason.decode(body) do
+      Logger.error("Sexy.Bot.Api | Telegram refuses getUpdates (#{status}): #{description}")
+    end
+  end
+
+  @doc false
+  # Telegram takes the updates below `offset` for received. What it answers stays with
+  # it for the next poll.
+  def confirm_updates(offset) do
+    body = Jason.encode!(%{offset: offset, limit: 1, timeout: 0})
+
+    case HTTP.post_repeatable(api_url() <> "/getUpdates", "application/json", body, 5_000) do
+      {:ok, 200, _body} ->
+        :ok
+
+      other ->
+        Logger.warning(
+          "Sexy.Bot.Api | the last updates could not be confirmed, Telegram will give them " <>
+            "again: #{inspect(other)}"
+        )
     end
   end
 
@@ -254,7 +296,7 @@ defmodule Sexy.Bot.Api do
   """
   @spec delete_message(integer(), integer(), keyword()) :: tg_response() | {:ok, pid()}
   def delete_message(chat_id, message_id, opts \\ []) do
-    case Keyword.get(opts, :after) do
+    case Keyword.validate!(opts, [:after])[:after] do
       nil ->
         Jason.encode!(%{chat_id: chat_id, message_id: message_id})
         |> then(&do_request("deleteMessage", &1))
@@ -262,8 +304,29 @@ defmodule Sexy.Bot.Api do
       seconds when is_number(seconds) ->
         Task.Supervisor.start_child(Sexy.Bot.TaskSupervisor, fn ->
           Process.sleep(trunc(seconds * 1000))
-          delete_message(chat_id, message_id)
+          clear_away(chat_id, message_id)
         end)
+    end
+  end
+
+  @doc false
+  # Delete a message where nobody looks at the answer. It stays in the chat, buttons
+  # and all, if Telegram refuses: the message is older than 48 hours, or already gone.
+  def clear_away(chat_id, message_id) do
+    case delete_message(chat_id, message_id) do
+      %{"ok" => true} = response ->
+        response
+
+      response ->
+        level = if response["error_code"] == 400, do: :info, else: :warning
+
+        Logger.log(
+          level,
+          "Sexy.Bot.Api | message #{message_id} in chat #{chat_id} was not deleted: " <>
+            "#{response["description"]}"
+        )
+
+        response
     end
   end
 
@@ -321,13 +384,20 @@ defmodule Sexy.Bot.Api do
 
   @spec set_commands(String.t()) :: tg_response()
   def set_commands(string) do
+    # A comma starts the next command only if one follows: "name -". Any other comma,
+    # and any later dash, belongs to the description.
     commands =
       string
-      |> String.split(",")
-      |> Enum.map(&String.trim/1)
+      |> String.split(~r/,(?=\s*[A-Za-z0-9_]+\s*-)/)
       |> Enum.map(fn el ->
-        [cmd, desc] = String.split(el, "-")
-        %{command: String.trim(cmd), description: String.trim(desc)}
+        case String.split(el, "-", parts: 2) do
+          [cmd, desc] ->
+            %{command: String.trim(cmd), description: String.trim(desc)}
+
+          _ ->
+            raise ArgumentError,
+                  "expected \"command - description, ...\", got: #{inspect(el)}"
+        end
       end)
 
     Jason.encode!(%{commands: commands})

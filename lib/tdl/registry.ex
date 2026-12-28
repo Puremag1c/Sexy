@@ -2,7 +2,7 @@ defmodule Sexy.TDL.Registry do
   @moduledoc """
   ETS-based session registry for TDLib sessions.
 
-  Stores per-session metadata (pids, config, encryption keys) in a public ETS table
+  Stores per-session metadata (pids, config) in a public ETS table
   with read concurrency enabled. Write operations go through the GenServer to
   ensure serialization.
 
@@ -16,17 +16,24 @@ defmodule Sexy.TDL.Registry do
     * `:backend_pid` — Backend GenServer pid
     * `:handler_pid` — Handler GenServer pid
     * `:app_pid` — target process for events
-    * `:encryption_key` — database encryption key
-    * `:shell_pid` — port's OS pid (the spawned shell / wrapped process)
-    * `:tdlib_pid` — OS pid of the tdlib process itself
+    * `:tdlib_pid` — OS pid of the tdlib process. A `:tdlib_binary` that is a
+      wrapper script of yours must start the program with `exec`, or this is the
+      script's pid
+    * `:shell_pid` — the same pid
+    * `:closing` — `true` once `Sexy.TDL.close/1` has begun
 
   ## Worker discovery
 
   Client workers (Sorter, Updater, Sender, etc.) register via `Sexy.TDL.Workers`
   (Elixir `Registry`). Use `register_worker/2`, `get_worker/2`, `list_workers/1`
   for discovery. Workers auto-unregister when they die — no stale PIDs.
+
+  Reading works without `Sexy.TDL` running too, on a machine that holds no
+  sessions for example: there are none, so the answer is `nil` or `[]`.
   """
   use GenServer
+
+  require Logger
 
   defstruct [
     :name,
@@ -35,9 +42,9 @@ defmodule Sexy.TDL.Registry do
     :backend_pid,
     :handler_pid,
     :app_pid,
-    :encryption_key,
     :shell_pid,
-    :tdlib_pid
+    :tdlib_pid,
+    closing: false
   ]
 
   @type t :: %__MODULE__{}
@@ -62,9 +69,11 @@ defmodule Sexy.TDL.Registry do
 
   @spec get(String.t()) :: t() | nil
   def get(session_name) do
-    case :ets.lookup(@name, session_name) do
-      [{_key, value}] -> value
-      [] -> nil
+    with true <- running?(),
+         [{_key, value}] <- :ets.lookup(@name, session_name) do
+      value
+    else
+      _ -> nil
     end
   end
 
@@ -84,14 +93,50 @@ defmodule Sexy.TDL.Registry do
     GenServer.call(@name, {:update, session_name, change})
   end
 
+  @doc false
+  # Only if `field` still holds `value`: the name may belong to another session by now.
+  @spec update_if(String.t(), {atom(), term()}, keyword()) :: boolean()
+  def update_if(session_name, {field, value}, change) do
+    GenServer.call(@name, {:update_if, session_name, field, value, change})
+  end
+
   @spec drop(String.t()) :: true
   def drop(session_name) do
     GenServer.call(@name, {:drop, session_name})
   end
 
+  @doc false
+  # For a session that has just stopped: its entry goes at once, not when the
+  # Registry hears of it. One opened under the same name meanwhile stays.
+  @spec drop_dead(String.t()) :: :ok
+  def drop_dead(session_name) do
+    GenServer.call(@name, {:drop_dead, session_name})
+  end
+
   @spec list() :: [{String.t(), t()}]
   def list do
-    :ets.tab2list(@name)
+    if running?(), do: :ets.tab2list(@name), else: []
+  end
+
+  defp running?, do: :ets.whereis(@name) != :undefined
+
+  @doc false
+  # Hands an event to the session's receiver. If that has died the event is lost,
+  # which each sending process says once per receiver.
+  def send_to_app(session_name, message) do
+    case get(session_name, :app_pid) do
+      nil -> :ok
+      pid -> if Process.alive?(pid), do: send(pid, message), else: complain(session_name, pid)
+    end
+  end
+
+  defp complain(session_name, pid) do
+    if Process.put({__MODULE__, :lost, session_name}, pid) != pid do
+      Logger.warning(
+        "#{session_name}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
+          "dropped until another process takes over with Sexy.TDL.attach/2"
+      )
+    end
   end
 
   # Worker discovery (delegates to Sexy.TDL.Workers registry)
@@ -111,25 +156,33 @@ defmodule Sexy.TDL.Registry do
   @doc "Look up a worker PID by session and role. Returns `nil` if not found or dead."
   @spec get_worker(String.t(), atom()) :: pid() | nil
   def get_worker(session_name, role) do
-    case Elixir.Registry.lookup(Sexy.TDL.Workers, {session_name, role}) do
-      [{pid, _}] -> pid
-      [] -> nil
+    with true <- workers_running?(),
+         [{pid, _}] <- Elixir.Registry.lookup(Sexy.TDL.Workers, {session_name, role}) do
+      pid
+    else
+      _ -> nil
     end
   end
 
   @doc "List all registered workers for a session as `[{role, pid}]`."
   @spec list_workers(String.t()) :: [{atom(), pid()}]
   def list_workers(session_name) do
-    Elixir.Registry.select(Sexy.TDL.Workers, [
-      {{{session_name, :"$1"}, :"$2", :_}, [], [{{:"$1", :"$2"}}]}
-    ])
+    if workers_running?() do
+      Elixir.Registry.select(Sexy.TDL.Workers, [
+        {{{session_name, :"$1"}, :"$2", :_}, [], [{{:"$1", :"$2"}}]}
+      ])
+    else
+      []
+    end
   end
+
+  defp workers_running?, do: is_pid(Process.whereis(Sexy.TDL.Workers))
 
   # Server callbacks
 
   def handle_call({:set, key, value}, _from, state) do
     reply = :ets.insert(state.table, {key, value})
-    {:reply, reply, state}
+    {:reply, reply, monitor_supervisor(state, key, value.supervisor_pid)}
   end
 
   def handle_call({:update, session_name, change}, _from, state) do
@@ -138,22 +191,19 @@ defmodule Sexy.TDL.Registry do
         new_struct = struct(struct, change)
         :ets.insert(state.table, {session_name, new_struct})
 
-        # Monitor the session supervisor: when it dies (crash-looped session,
-        # temporary Riser given up), its entry is dropped automatically —
-        # no stale pids accumulate.
-        state =
-          case change[:supervisor_pid] do
-            pid when is_pid(pid) ->
-              ref = Process.monitor(pid)
-              %{state | monitors: Map.put(state.monitors, ref, session_name)}
-
-            _ ->
-              state
-          end
-
-        {:reply, true, state}
+        {:reply, true, monitor_supervisor(state, session_name, change[:supervisor_pid])}
 
       [] ->
+        {:reply, false, state}
+    end
+  end
+
+  def handle_call({:update_if, key, field, value, change}, _from, state) do
+    case :ets.lookup(state.table, key) do
+      [{_key, %{^field => ^value} = struct}] ->
+        {:reply, :ets.insert(state.table, {key, struct(struct, change)}), state}
+
+      _ ->
         {:reply, false, state}
     end
   end
@@ -163,13 +213,21 @@ defmodule Sexy.TDL.Registry do
     {:reply, reply, state}
   end
 
+  def handle_call({:drop_dead, key}, _from, state) do
+    with [{_key, %{supervisor_pid: pid}}] when is_pid(pid) <- :ets.lookup(state.table, key),
+         false <- Process.alive?(pid) do
+      :ets.delete(state.table, key)
+    end
+
+    {:reply, :ok, state}
+  end
+
   def handle_info({:DOWN, ref, :process, pid, _reason}, state) do
     {name, monitors} = Map.pop(state.monitors, ref)
 
     # Drop only if the entry still belongs to the dead supervisor —
     # the session may have been re-opened in the meantime.
-    with true <- is_binary(name),
-         [{^name, %{supervisor_pid: ^pid}}] <- :ets.lookup(state.table, name) do
+    with [{^name, %{supervisor_pid: ^pid}}] <- :ets.lookup(state.table, name) do
       :ets.delete(state.table, name)
     end
 
@@ -177,8 +235,15 @@ defmodule Sexy.TDL.Registry do
   end
 
   def handle_info(msg, state) do
-    require Logger
     Logger.debug("Sexy.TDL.Registry ignored message: #{inspect(msg)}")
     {:noreply, state}
   end
+
+  # When a session's supervisor dies (a crash loop it gave up on), its entry is
+  # dropped by itself: no stale pids accumulate.
+  defp monitor_supervisor(state, session_name, pid) when is_pid(pid) do
+    %{state | monitors: Map.put(state.monitors, Process.monitor(pid), session_name)}
+  end
+
+  defp monitor_supervisor(state, _session_name, _no_pid), do: state
 end

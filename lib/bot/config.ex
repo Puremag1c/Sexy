@@ -1,7 +1,7 @@
 defmodule Sexy.Bot.Config do
   @moduledoc false
   # Owns process-independent bot state: the persistent_term config entries and
-  # the atomics ref holding the poller offset. Being the supervisor's first
+  # the table of updates in work (Sexy.Bot.Updates). Being the supervisor's first
   # child guarantees the config exists before the Poller starts and is erased
   # when the bot stops — a stopped bot must not keep sending with a stale token.
   use GenServer
@@ -19,19 +19,15 @@ defmodule Sexy.Bot.Config do
     :persistent_term.put({Sexy.Bot, :api_url}, "https://api.telegram.org/bot#{token}")
     :persistent_term.put({Sexy.Bot, :session}, session)
 
-    # The getUpdates offset lives outside the Poller so a poller crash never
-    # replays the already-dispatched batch. Atomics, not persistent_term:
-    # the value changes every poll and frequent persistent_term writes
-    # trigger global GC. The ref survives bot restarts within the VM.
-    if :persistent_term.get({Sexy.Bot, :offset_ref}, nil) == nil do
-      :persistent_term.put({Sexy.Bot, :offset_ref}, :atomics.new(1, signed: true))
-    end
+    :ok = Sexy.Bot.Updates.init()
 
     {:ok, :ok}
   end
 
   @impl true
   def terminate(_reason, _state) do
+    # Here and not in the Poller, which may have crashed: this is the last to stop.
+    Sexy.Bot.Updates.rewind()
     :persistent_term.erase({Sexy.Bot, :api_url})
     :persistent_term.erase({Sexy.Bot, :session})
     # offset_ref stays: the offset must survive a bot restart in the same VM

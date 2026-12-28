@@ -10,21 +10,15 @@ defmodule Sexy.Bot.Sender do
   2. Builds the request body, merges `Object.params` into it, and calls
      `Sexy.Bot.Api` (`send_message`, `request`, `request_multipart`)
   3. If `update_mid: true` (default):
-     - Deletes the old message via `Session.get_message_id/1`
+     - Once the new message is out, deletes the old one (`Session.get_message_id/1`).
+       If the new one can't be sent, the old screen stays
      - Saves the new message id via `Session.on_message_sent/4`
 
   ## Content type detection
 
-  | Object field | Type | API method |
-  |---|---|---|
-  | `media: nil` | text | `sendMessage` |
-  | `upload_type: :document` (or `media: "file"`) | document | `sendDocument` (multipart) |
-  | `upload_type: :photo` | photo | `sendPhoto` (multipart) |
-  | `upload_type: :video` | video | `sendVideo` (multipart) |
-  | `upload_type: :animation` | animation | `sendAnimation` (multipart) |
-  | `media` starts with `"A"` | photo | `sendPhoto` (by file_id) |
-  | `media` starts with `"B"` | video | `sendVideo` (by file_id) |
-  | `media` starts with `"C"` | animation | `sendAnimation` (by file_id) |
+  See `Sexy.Utils.Object`. What can't be sent as it is written (a link without its type,
+  a sticker with a caption) is not sent: the answer is `%{"ok" => false, ...}`, as for an
+  error of Telegram.
   """
 
   alias Sexy.Bot.Api
@@ -38,7 +32,8 @@ defmodule Sexy.Bot.Sender do
   failures are visible to the caller.
 
   A rate-limited request (Telegram 429) is retried once after the
-  `retry_after` interval Telegram asks for; the call blocks for that time.
+  `retry_after` interval Telegram asks for; the call blocks for that time. The
+  handler of an update doesn't wait more than a minute: it gets the 429.
 
   ## Options
 
@@ -49,18 +44,19 @@ defmodule Sexy.Bot.Sender do
 
   @spec deliver(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
           tg_response() | [tg_response() | :ok] | :ok
-  def deliver(items, opts \\ [])
+  def deliver(items, opts \\ []) do
+    [update_mid: update_mid] = Keyword.validate!(opts, update_mid: true)
 
-  def deliver(items, opts) when is_list(items) do
-    Enum.map(items, &deliver(&1, opts))
+    if is_list(items),
+      do: Enum.map(items, &deliver_one(&1, update_mid)),
+      else: deliver_one(items, update_mid)
   end
 
-  def deliver(%{chat_id: nil} = item, _opts) do
+  defp deliver_one(%{chat_id: nil} = item, _update_mid) do
     Logger.warning("Sexy.Bot.Sender | chat_id is nil\n#{inspect(item, pretty: true)}")
   end
 
-  def deliver(object, opts) do
-    update_mid = Keyword.get(opts, :update_mid, true)
+  defp deliver_one(object, update_mid) do
     objtype = Utils.Object.detect_object_type(object)
     {parse, text} = parse_mode(object)
     message = send_with_retry(objtype, object, parse, text)
@@ -100,6 +96,25 @@ defmodule Sexy.Bot.Sender do
     |> Api.send_message()
   end
 
+  defp send_by_type("unknown", object, _parse, _text) do
+    refuse(
+      "can't tell what media #{inspect(object.media)} is, name its type: " <>
+        "media: {:photo, file_id or link}"
+    )
+  end
+
+  # Telegram would send it and drop the text without a word.
+  defp send_by_type(objtype, _object, _parse, text)
+       when objtype in ["sticker", "video_note"] and text not in [nil, ""],
+       do: refuse("a #{objtype} has no caption, send the text as a message of its own")
+
+  defp send_by_type(objtype, %{file: nil}, _parse, _text)
+       when objtype in ["file", "photo_upload", "video_upload", "animation_upload"] do
+    raise ArgumentError,
+          "Sexy.Bot.Sender | an upload needs file: content or {:path, path}. " <>
+            "To send a file Telegram already has: media: {:photo, file_id} without upload_type"
+  end
+
   defp send_by_type(objtype, object, parse, text)
        when objtype in ["file", "photo_upload", "video_upload", "animation_upload"] do
     {method, field} = upload_target(objtype)
@@ -113,11 +128,13 @@ defmodule Sexy.Bot.Sender do
   defp send_by_type(objtype, object, parse, text) do
     object
     |> caption_body(parse, text)
-    |> Map.put(objtype, object.media)
+    |> Map.put(objtype, with({_type, media} <- object.media, do: media))
     |> with_params(object.params)
     |> Jason.encode!()
-    |> Api.request("send" <> String.capitalize(objtype))
+    |> Api.request("send" <> Macro.camelize(objtype))
   end
+
+  defp refuse(why), do: %{"ok" => false, "description" => "not sent: " <> why}
 
   defp upload_target("file"), do: {"sendDocument", "document"}
   defp upload_target("photo_upload"), do: {"sendPhoto", "photo"}
@@ -162,7 +179,7 @@ defmodule Sexy.Bot.Sender do
     mtype = if objtype == "txt", do: "txt", else: "media"
     session = session_module()
     old_mid = session.get_message_id(object.chat_id)
-    if old_mid, do: Api.delete_message(object.chat_id, old_mid)
+    if old_mid, do: Api.clear_away(object.chat_id, old_mid)
 
     session.on_message_sent(
       object.chat_id,

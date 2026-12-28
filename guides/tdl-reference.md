@@ -6,20 +6,23 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 
 ## Configuration
 
-Two application-level keys (set in `config/config.exs` or via `mix sexy.tdl.setup`):
+One application-level key, optional:
 
 ```elixir
 config :sexy,
-  tdlib_binary: "/usr/local/bin/tdlib_json_cli",  # optional — omit to auto-download a prebuilt binary
-  tdlib_data_root: "/tmp/tdlib_data"              # root for per-session files
+  tdlib_binary: "/usr/local/bin/tdlib_json_cli"  # omit to auto-download a prebuilt binary
 ```
+
+(`mix sexy.tdl.setup` also writes `:tdlib_data_root`. Sexy doesn't read it: it is a place
+for your app to keep the root of the folders below.)
 
 Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `priv/tdlib/manifest.json` at startup into the user cache (sha256-verified;
 `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
 `Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
 session fails, it does not fall back to auto-download. Sexy starts the binary
-with one argument, TDLib's log level (0, off); a wrapper script has to pass it on.
+with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
+start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -29,6 +32,11 @@ Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 | `database_directory` | TDLib database for this account |
 | `files_directory` | downloaded media for this account |
 | `api_id` / `api_hash` | credentials from [my.telegram.org](https://my.telegram.org) |
+| `database_encryption_key` | encrypts the database; a database made without a key doesn't open with one |
+
+`open/3` only starts TDLib and keeps this config. **Your app sends it** when TDLib asks,
+with `AuthorizationStateWaitTdlibParameters`, after every start of the program: the
+[Quick Start](tdl-quickstart.md) has the code.
 
 ### Per-account folder layout
 
@@ -62,7 +70,30 @@ session restarts together — Backend, Handler, and every worker you injected. A
 app worker will therefore restart the TDLib port too. Keep crash-prone logic out of the
 Riser's children, or isolate it under its own supervisor passed as one child.
 
-`close/1` stops the Riser (all children) and drops the session from the registry.
+`close/1` stops your children first, then asks TDLib to close its database, waits until
+the program has exited and drops the session from the registry: about a second, 10 at
+most. Then the files are free. TDLib's own "closed" update stays inside, so an
+`AuthorizationStateClosed` you do receive is never the echo of your `close/1`. Many
+sessions close side by side with `Sexy.TDL.close_all/1`, which also names those that didn't
+make it in time:
+
+```elixir
+%{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
+```
+
+**A session that keeps failing dies for good**, and its children with it, the receiver of
+the events too if it is one of them. To hear of that, monitor the session's pid from a
+process outside:
+
+```elixir
+{:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
+ref = Process.monitor(pid)
+
+# later: Sexy.TDL.Registry.get("my_account", :supervisor_pid) is the same pid
+
+def handle_info({:DOWN, ^ref, :process, _pid, {:shutdown, :closed}}, state), do: ...  # close/1
+def handle_info({:DOWN, ^ref, :process, _pid, _reason}, state), do: ...               # it died
+```
 
 ## Injecting your own workers (`children:` option)
 
@@ -104,7 +135,11 @@ Sexy.TDL.Registry.list_workers("my_account")          # [{role, pid}]
 
 ## Event model
 
-Everything reaches your `app_pid` as a plain message. Handle these three shapes:
+Everything reaches your `app_pid` as a plain message. If that process dies, the session
+goes on without it: events are dropped, and the log says so. `Sexy.TDL.attach/2` names a
+new receiver.
+
+Handle these three shapes:
 
 ```elixir
 def handle_info({:recv, struct}, state), do: ...          # a TDLib object

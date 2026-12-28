@@ -10,68 +10,70 @@ The `tdlib_json_cli` binary is downloaded automatically for your platform on
 first start (checksum-verified; prefetch with `mix sexy.tdl.install` in
 CI/Docker). Only set `:tdlib_binary` if you want your own build.
 
-## 1. Configure
-
-```elixir
-# config/config.exs
-config :sexy,
-  tdlib_data_root: "/tmp/tdlib_data"
-```
-
-Or use the interactive wizard:
-
-```bash
-mix sexy.tdl.setup
-```
-
-## 2. Add to supervision tree
+## 1. Add to supervision tree
 
 ```elixir
 children = [
-  Sexy.TDL
+  Sexy.TDL,
+  {MyApp.TDLWorker, api_id: "12345", api_hash: "abc123def456"}
 ]
 ```
 
-## 3. Open a session
+## 2. Open a session and log in
 
-```elixir
-config = %{Sexy.TDL.default_config() |
-  api_id: "12345",
-  api_hash: "abc123def456",
-  database_directory: "/tmp/tdlib_data/my_account"
-}
+The worker opens a session and receives all of TDLib's events as messages. TDLib
+does nothing until it has its parameters: it asks for them first, and the app sends
+the same config it passed to `open/3`. Then it asks for the phone number, the code
+and, if the account has one, the password.
 
-{:ok, _pid} = Sexy.TDL.open("my_account", config, app_pid: self())
-```
-
-## 4. Handle events
-
-All TDLib events arrive as messages to the `app_pid` process:
+Keep `database_directory` out of `/tmp`: the account's login lives there.
 
 ```elixir
 defmodule MyApp.TDLWorker do
   use GenServer
 
+  alias Sexy.TDL
+  alias Sexy.TDL.{Method, Object}
+
+  @session "my_account"
+
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 
   def init(opts) do
-    config = %{Sexy.TDL.default_config() |
+    config = %{TDL.default_config() |
       api_id: opts[:api_id],
       api_hash: opts[:api_hash],
-      database_directory: "/tmp/tdlib_data/my_account"
+      database_directory: "/var/lib/my_app/tdlib/my_account"
     }
 
-    {:ok, _} = Sexy.TDL.open("my_account", config, app_pid: self())
-    {:ok, %{}}
+    case TDL.open(@session, config, app_pid: self()) do
+      {:ok, _pid} ->
+        :ok
+
+      # This worker crashed and is back, its session went on without it: take the
+      # events over and ask where TDLib stands.
+      {:error, {:already_started, _pid}} ->
+        :ok = TDL.attach(@session)
+        TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
+    end
+
+    {:ok, config}
   end
 
   # TDLib authorization flow
-  def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{authorization_state: state}}, s) do
-    handle_auth(state, s)
+  def handle_info({:recv, %Object.UpdateAuthorizationState{authorization_state: auth}}, config) do
+    handle_auth(auth, config)
+    {:noreply, config}
+  end
+
+  # The answer to GetAuthorizationState
+  def handle_info({:recv, %{"@extra": "auth"} = auth}, config) do
+    handle_auth(auth, config)
+    {:noreply, config}
   end
 
   # New incoming message
-  def handle_info({:recv, %Sexy.TDL.Object.UpdateNewMessage{message: msg}}, state) do
+  def handle_info({:recv, %Object.UpdateNewMessage{message: msg}}, state) do
     IO.puts("New message in chat #{msg.chat_id}")
     {:noreply, state}
   end
@@ -85,18 +87,25 @@ defmodule MyApp.TDLWorker do
     {:noreply, state}
   end
 
-  defp handle_auth(%Sexy.TDL.Object.AuthorizationStateWaitPhoneNumber{}, state) do
-    Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetAuthenticationPhoneNumber{
-      phone_number: "+1234567890"
-    })
-    {:noreply, state}
+  defp handle_auth(%Object.AuthorizationStateWaitTdlibParameters{}, config) do
+    TDL.transmit(@session, config)
   end
 
-  defp handle_auth(_state, s), do: {:noreply, s}
+  defp handle_auth(%Object.AuthorizationStateWaitPhoneNumber{}, _config) do
+    TDL.transmit(@session, %Method.SetAuthenticationPhoneNumber{phone_number: "+1234567890"})
+  end
+
+  # AuthorizationStateWaitCode: send Method.CheckAuthenticationCode,
+  # AuthorizationStateWaitPassword: Method.CheckAuthenticationPassword,
+  # AuthorizationStateReady: logged in.
+  defp handle_auth(auth, _config), do: IO.inspect(auth, label: "TDLib")
 end
 ```
 
-## 5. Send commands
+If the program dies, Sexy starts it again and TDLib asks for its parameters anew: the
+worker needs nothing extra for that.
+
+## 3. Send commands
 
 ```elixir
 # Get current user info
@@ -121,11 +130,13 @@ Sexy.TDL.transmit("my_account", %{
 })
 ```
 
-## 6. Close session
+## 4. Close session
 
 ```elixir
 Sexy.TDL.close("my_account")
 ```
+
+It returns once TDLib has closed its database and exited, in about a second.
 
 ## Auto-generated types
 

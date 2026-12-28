@@ -1,7 +1,7 @@
 defmodule Sexy.Bot.PollerTest do
   use ExUnit.Case, async: false
 
-  alias Sexy.Bot.Poller
+  alias Sexy.Bot.{Poller, Updates}
 
   defmodule TestSession do
     @behaviour Sexy.Bot.Session
@@ -65,9 +65,8 @@ defmodule Sexy.Bot.PollerTest do
 
   setup do
     bypass = Bypass.open()
+    start_supervised!({Sexy.Bot.Config, token: "x", session: TestSession})
     :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:#{bypass.port}")
-    :persistent_term.put({Sexy.Bot, :session}, TestSession)
-    :persistent_term.put({Sexy.Bot, :offset_ref}, :atomics.new(1, signed: true))
     :persistent_term.put({TestSession, :test_pid}, self())
 
     start_supervised!(
@@ -82,6 +81,12 @@ defmodule Sexy.Bot.PollerTest do
     %{bypass: bypass}
   end
 
+  # One poll, as the loop does it. Returns the offset Telegram was asked with.
+  defp poll do
+    {:noreply, %{asked: asked}} = Poller.handle_cast(:update, %{asked: nil, stuck_after: 5_000})
+    asked
+  end
+
   defp expect_updates(bypass, updates) do
     Bypass.expect_once(bypass, "POST", "/getUpdates", fn conn ->
       conn
@@ -90,37 +95,44 @@ defmodule Sexy.Bot.PollerTest do
     end)
   end
 
-  defp stub_api(bypass, path, tag, test_pid) do
+  defp stub_api(bypass, path, tag, test_pid, result \\ true) do
     Bypass.stub(bypass, "POST", path, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       send(test_pid, {:api, tag, Jason.decode!(body)})
 
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true, "result" => true}))
+      |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true, "result" => result}))
     end)
   end
 
   # ── Offset handling ─────────────────────────────────────────
 
   describe "offset handling" do
+    setup do
+      :atomics.put(:persistent_term.get({Sexy.Bot, :offset_ref}), 1, 500)
+    end
+
     test "empty poll keeps the current offset", %{bypass: bypass} do
       expect_updates(bypass, [])
-      assert {:noreply, 500} = Poller.handle_cast(:update, 500)
+      assert poll() == 500
+      assert Updates.offset() == 500
     end
 
-    test "transport error keeps the current offset", %{bypass: bypass} do
+    test "transport error keeps the current offset, and nothing counts as confirmed",
+         %{bypass: bypass} do
       Bypass.down(bypass)
-      assert {:noreply, 500} = Poller.handle_cast(:update, 500)
+      assert poll() == nil
+      assert Updates.offset() == 500
     end
 
-    test "offset survives a poller restart", %{bypass: bypass} do
-      expect_updates(bypass, [%{update_id: 100, message: %{text: "hi", chat: %{id: 1}}}])
-      assert {:noreply, 101} = Poller.handle_cast(:update, 0)
-
-      # A restarted poller must resume from the saved offset, not 0
-      assert {:ok, 101} = Poller.init(:ok)
-      assert_receive :poll
+    test "the offset moves on once the handler has finished", %{bypass: bypass} do
+      expect_updates(bypass, [%{update_id: 600, message: %{text: "slow", chat: %{id: 1}}}])
+      assert poll() == 500
+      assert Updates.offset() == 600
+      assert_receive {:called, :handle_message, %{update_id: 600}}
+      :ok = GenServer.call({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, 1}}, :finish)
+      assert Updates.offset() == 601
     end
   end
 
@@ -141,7 +153,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      assert {:noreply, 10} = Poller.handle_cast(:update, 0)
+      poll()
 
       assert_receive {:called, :handle_command, %{update_id: 1}}
       assert_receive {:called, :handle_message, %{update_id: 2}}
@@ -161,7 +173,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      Poller.handle_cast(:update, 0)
+      poll()
 
       # serial per-chat dispatch: the slow update must finish first
       assert_receive {:called, :handle_message, %{update_id: first}}, 1_000
@@ -178,7 +190,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      Poller.handle_cast(:update, 0)
+      poll()
 
       assert_receive {:called, :handle_message, %{update_id: 61}}, 1_000
     end
@@ -191,7 +203,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      assert {:noreply, 22} = Poller.handle_cast(:update, 0)
+      poll()
 
       assert_receive {:called, :handle_query, %{update_id: 20}}
       assert_receive {:called, :handle_message, %{update_id: 21}}
@@ -212,7 +224,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      assert {:noreply, 73} = Poller.handle_cast(:update, 0)
+      poll()
 
       # missing handle_pre_checkout → library must approve within 10s or the payment dies
       assert_receive {:api, :pre_checkout_answer,
@@ -243,7 +255,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      Poller.handle_cast(:update, 0)
+      poll()
 
       assert_receive {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
       assert_receive {:api, :answer, %{"callback_query_id" => "q1"}}
@@ -271,7 +283,7 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       expect_updates(bypass, updates)
-      Poller.handle_cast(:update, 0)
+      poll()
 
       assert_receive {:called, :handle_transit, {5, "order", %{id: 42}}}
       assert_receive {:api, :delete, %{"chat_id" => 5, "message_id" => 9}}
@@ -280,6 +292,35 @@ defmodule Sexy.Bot.PollerTest do
       assert_receive {:api, :answer, %{"callback_query_id" => "q2"}}
       refute_receive {:api, :delete, _}
       refute_receive {:called, :handle_transit, _}
+    end
+
+    # The button as Notification makes it, pressed.
+    for {path, cmd, query} <- [
+          {"/message mid=42", "message", %{mid: 42}},
+          {"/run cmd=stop-id=1", "run", %{cmd: "stop", id: 1}},
+          {"/show-all id=1", "show-all", %{id: 1}},
+          {"/42", "42", %{}},
+          {"/order id=0012", "order", %{id: "0012"}}
+        ] do
+      test "navigate to #{path} deletes the notification and passes all on", %{bypass: bypass} do
+        stub_api(bypass, "/sendMessage", :send, self(), %{message_id: 777})
+        stub_api(bypass, "/editMessageReplyMarkup", :buttons, self())
+        stub_api(bypass, "/deleteMessage", :delete, self())
+        stub_api(bypass, "/answerCallbackQuery", :answer, self())
+
+        Sexy.Bot.notify(5, %{text: "news"}, navigate: {"Open", unquote(path)})
+        assert_receive {:api, :buttons, %{"reply_markup" => markup}}
+        markup = if is_binary(markup), do: Jason.decode!(markup), else: markup
+        [[%{"callback_data" => data}] | _] = markup["inline_keyboard"]
+
+        query = %{id: "q", data: data, message: %{chat: %{id: 5}}}
+        expect_updates(bypass, [%{update_id: 50, callback_query: query}])
+        poll()
+
+        assert_receive {:api, :delete, %{"message_id" => 777}}
+        expected = {5, unquote(cmd), unquote(Macro.escape(query))}
+        assert_receive {:called, :handle_transit, ^expected}
+      end
     end
   end
 end

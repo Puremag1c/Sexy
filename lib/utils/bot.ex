@@ -54,13 +54,44 @@ defmodule Sexy.Utils.Bot do
 
       iex> Sexy.Utils.Bot.get_command_name("/start some_param")
       "start"
+
+      iex> Sexy.Utils.Bot.get_command_name("/start@my_bot")
+      "start"
   """
   @spec get_command_name(String.t()) :: String.t()
   def get_command_name(string) do
-    string
-    |> String.trim("/")
-    |> String.split(" ", parts: 2)
-    |> List.first()
+    name =
+      string
+      |> String.trim("/")
+      |> String.split(" ", parts: 2)
+      |> List.first()
+
+    # In groups Telegram completes a command with the name of the bot.
+    if String.starts_with?(string, "/"),
+      do: name |> String.split("@", parts: 2) |> List.first(),
+      else: name
+  end
+
+  @doc """
+  What stands after the command, as it was sent, or `nil`.
+
+  For deep links: `https://t.me/my_bot?start=ref123` arrives as `/start ref123`, which
+  is not a `key=value` query, so `parse_comand_and_query/1` finds nothing in it.
+
+  ## Example
+
+      iex> Sexy.Utils.Bot.command_payload("/start ref123")
+      "ref123"
+
+      iex> Sexy.Utils.Bot.command_payload("/start")
+      nil
+  """
+  @spec command_payload(String.t()) :: String.t() | nil
+  def command_payload(string) do
+    case String.split(string, " ", parts: 2) do
+      [_command, payload] when payload != "" -> payload
+      _ -> nil
+    end
   end
 
   @doc """

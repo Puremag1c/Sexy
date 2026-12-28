@@ -26,6 +26,22 @@ defmodule Sexy.BotTest do
     assert_raise KeyError, fn -> Sexy.Bot.start_link(session: Sexy.Bot.Session) end
   end
 
+  test "raises on an option it does not know" do
+    assert_raise ArgumentError, ~r/sesion/, fn ->
+      Sexy.Bot.start_link(token: "abc", session: Sexy.Bot.Session, sesion: X)
+    end
+
+    # Before anything is sent: there is no server here at all.
+    for call <- [
+          fn -> Sexy.Bot.notify(1, %{text: "x"}, dissmis_text: "Close") end,
+          fn -> Sexy.Bot.send(Sexy.Bot.build(%{chat_id: 1}), update_mdi: false) end,
+          fn -> Sexy.Bot.send([], update_mdi: false) end,
+          fn -> Sexy.Bot.delete_message(1, 2, afer: 5) end
+        ] do
+      assert_raise ArgumentError, ~r/dissmis_text|update_mdi|afer/, call
+    end
+  end
+
   test "supervision tree wires Config, TaskSupervisor, Dispatchers and Poller" do
     {:ok, {_flags, children}} = Sexy.Bot.init(token: "x", session: Sexy.Bot.Session)
     ids = Enum.map(children, fn spec -> Supervisor.child_spec(spec, []).id end)

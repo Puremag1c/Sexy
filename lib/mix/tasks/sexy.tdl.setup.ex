@@ -70,7 +70,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   end
 
   defp prompt_data_root do
-    default = "/tmp/tdlib_data"
+    # Not /tmp: systems clean it up, and the accounts' logins live here.
+    default = :filename.basedir(:user_data, "sexy") |> to_string() |> Path.join("tdlib")
     input = prompt("Data root directory for sessions [#{default}]:")
     if input == "", do: default, else: input
   end
@@ -90,7 +91,7 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if File.exists?(config_path) do
       content = File.read!(config_path)
 
-      if String.contains?(content, ":tdlib_data_root") do
+      if String.contains?(content, "tdlib_data_root:") do
         Mix.shell().info("\nConfig already contains :tdlib_data_root. Skipping config write.")
         Mix.shell().info("Verify your config/config.exs has:")
         Mix.shell().info(snippet)
