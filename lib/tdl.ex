@@ -214,10 +214,14 @@ defmodule Sexy.TDL do
 
       with {:error, {:already_started, _pid}} <- Sexy.TDL.open(name, config, app_pid: self()),
            do: Sexy.TDL.attach(name)
+
+  Answers `{:error, :not_found}` for a session that is being closed, too.
   """
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
   def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
-    if Registry.update(session_name, app_pid: pid), do: :ok, else: {:error, :not_found}
+    if Registry.update_if(session_name, {:closing, false}, app_pid: pid),
+      do: :ok,
+      else: {:error, :not_found}
   end
 
   @doc """
@@ -225,7 +229,7 @@ defmodule Sexy.TDL do
 
   Returns once TDLib has closed its database and its OS process is gone, so the
   database directory may be moved, and opened again, right away. That takes about a
-  second. A TDLib that hasn't left after 10 seconds is cut off with a warning in the
+  second. A TDLib that hasn't left after 10 seconds is killed, with a warning in the
   log.
 
   TDLib's own "closed" update is not passed on for a session closed this way.
@@ -234,6 +238,7 @@ defmodule Sexy.TDL do
   def close(session_name) do
     case Registry.get(session_name, :supervisor_pid) do
       pid when is_pid(pid) ->
+        Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
         result = stop_session(pid)
         Registry.drop_dead(session_name)
         result

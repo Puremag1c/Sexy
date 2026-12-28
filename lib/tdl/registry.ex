@@ -20,6 +20,7 @@ defmodule Sexy.TDL.Registry do
       wrapper script of yours must start the program with `exec`, or this is the
       script's pid
     * `:shell_pid` — the same pid
+    * `:closing` — `true` once `Sexy.TDL.close/1` has begun
 
   ## Worker discovery
 
@@ -42,7 +43,8 @@ defmodule Sexy.TDL.Registry do
     :handler_pid,
     :app_pid,
     :shell_pid,
-    :tdlib_pid
+    :tdlib_pid,
+    closing: false
   ]
 
   @type t :: %__MODULE__{}
@@ -89,6 +91,13 @@ defmodule Sexy.TDL.Registry do
     # misspelled key (and raising there would crash the shared Registry).
     _ = struct!(__MODULE__, change)
     GenServer.call(@name, {:update, session_name, change})
+  end
+
+  @doc false
+  # Only if `field` still holds `value`: the name may belong to another session by now.
+  @spec update_if(String.t(), {atom(), term()}, keyword()) :: boolean()
+  def update_if(session_name, {field, value}, change) do
+    GenServer.call(@name, {:update_if, session_name, field, value, change})
   end
 
   @spec drop(String.t()) :: true
@@ -185,6 +194,16 @@ defmodule Sexy.TDL.Registry do
         {:reply, true, monitor_supervisor(state, session_name, change[:supervisor_pid])}
 
       [] ->
+        {:reply, false, state}
+    end
+  end
+
+  def handle_call({:update_if, key, field, value, change}, _from, state) do
+    case :ets.lookup(state.table, key) do
+      [{_key, %{^field => ^value} = struct}] ->
+        {:reply, :ets.insert(state.table, {key, struct(struct, change)}), state}
+
+      _ ->
         {:reply, false, state}
     end
   end

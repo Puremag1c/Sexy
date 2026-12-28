@@ -18,7 +18,7 @@ defmodule Sexy.TDL.Backend do
 
   TDLib is asked to close its database and the program to exit, and this process
   waits until it has: about a second, 10 seconds at most. A program that has not
-  left by then is cut off with a warning.
+  left by then is killed, with a warning.
   """
   # Longer than the program gets to leave (:leave_within).
   use GenServer, shutdown: 15_000
@@ -144,7 +144,7 @@ defmodule Sexy.TDL.Backend do
       :ok
     else
       :exited -> :ok
-      :timeout -> cut_off(state)
+      :timeout -> kill(state)
     end
   rescue
     # The port is closed: the program had exited before us.
@@ -176,7 +176,7 @@ defmodule Sexy.TDL.Backend do
   # From here on transmit/2 answers :no_backend at once, instead of waiting for a
   # process that takes no more requests.
   defp unregister(name) do
-    Registry.update(name, backend_pid: nil)
+    Registry.update_if(name, {:backend_pid, self()}, backend_pid: nil)
   catch
     # The Registry is down, and its table with it.
     :exit, _ -> false
@@ -215,15 +215,24 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  defp cut_off(%{port: port} = state) do
-    {:os_pid, os_pid} = Port.info(port, :os_pid)
+  # Closing the pipe is not enough: TDLib stuck in a connect to a silent proxy goes on
+  # and holds its database. The pid is its own as long as the port is open. The
+  # shell has kill built in: no program is needed that a small image may lack.
+  defp kill(%{port: port} = state) do
+    with {:os_pid, os_pid} <- Port.info(port, :os_pid) do
+      Logger.warning(
+        "#{state.name}: TDLib (OS pid #{os_pid}) did not close within #{state.leave_within} ms, " <>
+          "killing it"
+      )
 
-    Logger.warning(
-      "#{state.name}: TDLib (OS pid #{os_pid}) did not close within #{state.leave_within} ms, " <>
-        "cutting it off. It may hold its database for a while yet"
-    )
+      System.cmd("/bin/sh", ["-c", "kill -9 #{os_pid}"], stderr_to_stdout: true)
+      Process.send_after(self(), :leave_timeout, 1_000)
 
-    Port.close(port)
+      if await_exit(port) == :timeout,
+        do: Logger.error("#{state.name}: TDLib (OS pid #{os_pid}) is still there")
+    end
+
+    :ok
   end
 
   defp open_port(name, proxy) do

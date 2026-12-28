@@ -96,6 +96,29 @@ defmodule Sexy.TDLTest do
       assert :ok = Task.await(closing)
     end
 
+    test "a session that is being closed takes no new receiver" do
+      assert {:ok, _pid} = TDL.open("c8", %{}, app_pid: self())
+      closing = Task.async(fn -> TDL.close("c8") end)
+      wait_until(fn -> Registry.get("c8", :backend_pid) == nil end)
+      assert {:error, {:already_started, _}} = TDL.open("c8", %{}, app_pid: self())
+      assert TDL.attach("c8") == {:error, :not_found}
+      assert :ok = Task.await(closing)
+    end
+
+    # Its supervisor was killed, and the name taken again at once.
+    test "what is left of a killed session doesn't touch the next one" do
+      assert {:ok, old} = TDL.open("c9", %{}, app_pid: self())
+      backend = Registry.get("c9", :backend_pid)
+      ref = Process.monitor(backend)
+      # It works these off before it notices.
+      for _ <- 1..20_000, do: send(backend, {:port, {:data, {:eol, ~s({"@type":"ok"})}}})
+      Process.exit(old, :kill)
+      wait_until(fn -> match?({:ok, _}, TDL.open("c9", %{}, app_pid: self())) end)
+      assert_receive {:DOWN, ^ref, _, _, _}, 5_000
+      assert :ok = TDL.transmit("c9", ~s({"@type":"getMe"}))
+      assert :ok = TDL.close("c9")
+    end
+
     test "close/1 of a session that is being closed waits for it too" do
       assert {:ok, _pid} = TDL.open("c4", %{}, app_pid: self())
       os_pid = Registry.get("c4", :tdlib_pid)
@@ -137,16 +160,17 @@ defmodule Sexy.TDLTest do
   end
 
   @tag :tmp_dir
-  test "a program that does not leave is cut off, aloud", %{tmp_dir: tmp} do
-    program(tmp, "while IFS= read -r line; do :; done")
+  test "a program that does not leave is killed, aloud", %{tmp_dir: tmp} do
+    # Closing its input is not enough: it is busy elsewhere, as behind a silent proxy.
+    program(tmp, "while :; do sleep 0.05; done")
     assert {:ok, _pid} = TDL.open("c6", %{}, app_pid: self())
     backend = Registry.get("c6", :backend_pid)
     os_pid = Registry.get("c6", :tdlib_pid)
     :sys.replace_state(backend, &%{&1 | leave_within: 100})
 
     log = capture_log(fn -> assert :ok = TDL.close("c6") end)
+    refute running?(os_pid)
     assert log =~ "c6: TDLib (OS pid #{os_pid}) did not close within 100 ms"
-    wait_until(fn -> not running?(os_pid) end)
   end
 
   test "the death of the program itself restarts it" do
