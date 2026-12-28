@@ -15,15 +15,17 @@ options that were ignored so far.
   - Give the app at least 45 s to stop: `TimeoutStopSec` of systemd (90 by default),
     `stop_grace_period` of Docker Compose (10 by default), `terminationGracePeriodSeconds`
     of Kubernetes (30 by default). An app that is killed earlier loses nothing, but
-    some updates are handled twice.
+    more updates are handled twice.
   - Put `Sexy.Bot` **after** your Repo and everything else the handlers use in the
     supervision tree: children stop in reverse order, and the handlers still work then.
-  - Make payments safe to repeat: look for `telegram_payment_charge_id` before you
-    credit one. After a crash Telegram also repeats updates that were handled just
-    before it.
+  - Make everything that moves money or can't be undone safe to repeat: payments by
+    `telegram_payment_charge_id`, a button "confirm" by the status it changes. Telegram
+    can only be told "everything up to here". So after a crash, or a stop that ran out
+    of its 20 s, it also repeats updates that were finished behind an unfinished one.
   - A handler that raises has finished, its update is not repeated.
-  - An update whose handler takes so long that 100 newer ones stand behind it is no
-    longer waited for. An error in the log says so.
+  - Long work belongs in a process of its own. When 100 updates stand behind a handler
+    that takes more than 5 s, the bot goes on without waiting for it and its queue. An
+    error in the log says so: these are lost if the bot stops or dies before they end.
 
 ## A crash of a linked process stays away from the handlers
 
@@ -47,7 +49,7 @@ options that were ignored so far.
 * **Before:** `Sexy.TDL.close/1` returned at once, and TDLib held its database for
   about a second more.
 * **Now:** it returns when TDLib has closed the database and the program has left,
-  usually after a second. A program that doesn't leave within 10 s is cut off with
+  usually after a second. A program that doesn't leave within 10 s is killed, with
   a warning.
 * **Do:**
   - Drop your own waiting for the program after `close/1`.
@@ -88,9 +90,10 @@ options that were ignored so far.
 ## Rate limits of more than a minute
 
 * **Before:** `send/2` and `notify/3` slept as long as Telegram asked, then tried again.
-* **Now:** up to 60 s. Otherwise you get the 429 at once, with the time in
-  `response["parameters"]["retry_after"]`.
-* **Do:** in mailings, look for `"error_code" => 429` and come back later.
+* **Now:** so they do in your own processes. In the handler of an update, which other
+  chats wait behind, they sleep up to 60 s. If Telegram asks for more, you get the 429
+  at once, with the time in `response["parameters"]["retry_after"]`.
+* **Do:** nothing, unless you send mailings from a handler. Start a process for them.
 
 ## The TDLib binary in the cache
 

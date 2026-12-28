@@ -19,7 +19,7 @@ See [UPGRADING.md](UPGRADING.md).
 - **Breaking:** `Sexy.Utils.stringify_query/1` raises on a query that `split_query/1` would read as another one.
 - `split_query/1` and `get_query/1` take only what looks exactly like a number for one: `0012` stays text. A value may contain `=`.
 - `get_updates/1` asks for the usual kinds of updates every time (`allowed_updates: []`). Without it Telegram went on with the list it was last given, by another framework for example, and buttons or payments could be missing.
-- After a 429 that asks for more than a minute, the answer is returned at once. The sender used to sleep, for hours if told so, and other chats waited behind it.
+- The handler of an update no longer sleeps through a 429 that asks for more than a minute: it gets the answer at once. Other chats waited behind it, for hours if Telegram said so. The app's own processes wait as before.
 - A command in a group, `/start@my_bot`, is `"start"` for `get_command_name/1` and `parse_comand_and_query/1`.
 - The cached TDLib binary has its checksum in the name. The file of 0.13 is taken over without a download.
 
@@ -30,7 +30,7 @@ See [UPGRADING.md](UPGRADING.md).
 - `notify/3` with `navigate: {"Open", "/message mid=42"}` deleted message 42 instead of the notification, and the app's `mid` and `cmd` never reached `handle_transit/3`.
 - Numbers in button data lost everything after two decimals: `55.751244` came back as `55.75`, `0.004` as `0.0`. Money is written as before.
 - Voice messages, documents, stickers and audio files sent by file_id went to the wrong method. Media whose type can't be told, a link for example, is refused with a reason and without a request.
-- `Sexy.TDL.close/1` returned while TDLib still held its database, which it never closed properly. Now it waits until TDLib has closed it and left.
+- `Sexy.TDL.close/1` returned while TDLib still held its database, which it never closed properly. Now it waits until TDLib has closed it and left, and kills a TDLib that doesn't within 10 s.
 - Two simultaneous `Sexy.TDL.open/3` calls with one name started two TDLibs on one database.
 - Events for a receiver that had died were dropped in silence. Now the first one is reported.
 - No session opened on a system without `pgrep`.
