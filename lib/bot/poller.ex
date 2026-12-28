@@ -14,8 +14,9 @@ defmodule Sexy.Bot.Poller do
   is not repeated.
 
   **Handlers with side effects (payments!) must recognize a repeated update**, by
-  `update_id` or by the payment's own id. After a crash Telegram repeats updates that
-  were handled just before it as well: everything newer than the oldest unfinished one.
+  `update_id` or by the payment's own id. After a crash, or a stop that ran out of time,
+  Telegram repeats finished updates as well: all that are newer than the oldest
+  unfinished one.
 
   Updates of the **same chat are processed in order** (they land in the same
   dispatcher partition); different chats run concurrently.
@@ -25,9 +26,9 @@ defmodule Sexy.Bot.Poller do
   `stop_grace_period` of Docker Compose, which is 10 by default). What is still
   unfinished then comes again at the next start.
 
-  Telegram gives out 100 updates at a time. If 100 more come in behind one that is
-  still in work, the bot goes on without waiting for it and logs an error: that update
-  is lost if the bot dies before its handler ends.
+  Telegram gives out 100 updates at a time. If 100 are waiting behind a handler that
+  takes more than 5 seconds, the bot goes on without waiting for it and its queue, and
+  logs an error: these updates are lost if the bot stops or dies before they are done.
 
   ## Routing rules
 
@@ -69,6 +70,9 @@ defmodule Sexy.Bot.Poller do
   # More than one Bot API call of a handler may take (15 s).
   @finish_within 20_000
 
+  # A handler that takes longer than this is not just slow: Updates.let_go/2.
+  @stuck_after 5_000
+
   # Server
 
   def start_link(_g) do
@@ -81,14 +85,14 @@ defmodule Sexy.Bot.Poller do
     # terminate/2 has to run when the bot is stopped.
     Process.flag(:trap_exit, true)
     send(self(), :poll)
-    {:ok, %{asked: nil, finish_within: @finish_within}}
+    {:ok, %{asked: nil, finish_within: @finish_within, stuck_after: @stuck_after}}
   end
 
   # The loop is driven by send_after, not GenServer timeouts — a GenServer
   # timeout is cancelled by ANY arriving message, so a single stray message
   # (e.g. a socket message leaked by the HTTP pool) would stop polling forever.
   def handle_info(:poll, state) do
-    {asked, delay} = poll(state.asked)
+    {asked, delay} = poll(state)
     Process.send_after(self(), :poll, delay)
     {:noreply, %{state | asked: asked}}
   end
@@ -100,20 +104,24 @@ defmodule Sexy.Bot.Poller do
 
   # One-off extra poll; the send_after loop keeps its own schedule.
   def handle_cast(:update, state) do
-    {asked, _delay} = poll(state.asked)
+    {asked, _delay} = poll(state)
     {:noreply, %{state | asked: asked}}
   end
 
   # The Dispatchers are stopped after this process, so they still work: let them
   # finish, then tell Telegram, or it would give all of that again.
-  def terminate(_reason, state) do
+  def terminate(reason, state)
+      when reason in [:normal, :shutdown] or elem(reason, 0) == :shutdown do
     deadline = now() + state.finish_within
     for pid <- dispatchers(), do: await_finish(pid, deadline)
 
+    Updates.close()
     offset = Updates.offset()
     if offset not in [0, state.asked], do: Api.confirm_updates(offset)
-    Updates.rewind()
   end
+
+  # A crash. The next poller goes on where this one was.
+  def terminate(_reason, _state), do: :ok
 
   # Client
 
@@ -144,13 +152,13 @@ defmodule Sexy.Bot.Poller do
   defp now, do: System.monotonic_time(:millisecond)
 
   # Errors keep the last offset asked and back off instead of hot-looping.
-  defp poll(asked) do
+  defp poll(%{asked: asked, stuck_after: stuck_after}) do
     offset = Updates.offset()
 
     case Api.get_updates(offset) do
       {:ok, updates} ->
-        Updates.confirmed(offset)
-        {offset, dispatch(updates, offset)}
+        Updates.confirmed(offset, for(u <- updates, do: u.update_id))
+        {offset, dispatch(updates, stuck_after)}
 
       {:error, error} ->
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
@@ -166,26 +174,36 @@ defmodule Sexy.Bot.Poller do
   # partitions: a poison update can never crash the polling loop itself, and
   # updates of the same chat land in the same partition — processed in order.
   # Returns the time until the next poll.
-  defp dispatch(updates, offset) do
-    new = Enum.count(updates, &hand_out/1)
+  defp dispatch(updates, stuck_after) do
+    # A chat keeps its dispatcher for the whole batch, even one that has died meanwhile:
+    # its successor would get the later updates first. The next poll hands out all of
+    # them again.
+    dispatchers = for u <- updates, key = chat_key(u), uniq: true, do: {key, dispatcher(key)}
+    dispatchers = Map.new(dispatchers)
 
-    # Nothing but known ones, no room for more, and the oldest is still in work.
-    if new == 0 and length(updates) >= @batch and Updates.offset() == offset do
-      Updates.let_go(Enum.at(updates, div(@batch, 2) - 1).update_id)
-      0
-    else
-      @poll_interval
-    end
+    new = Enum.count(updates, &hand_out(&1, dispatchers[chat_key(&1)]))
+    full? = new == 0 and length(updates) >= @batch
+
+    # Nothing but known ones, and no room for more. In a long queue that is as it should
+    # be: the rest waits with Telegram. Behind a handler that is stuck it is not.
+    if full? and Updates.let_go(middle(updates), stuck_after) > 0,
+      do: 0,
+      else: @poll_interval
+  end
+
+  defp middle(updates), do: Enum.at(updates, div(@batch, 2) - 1).update_id
+
+  # Without one the poll has to end here: passing over an update and taking the next
+  # would confirm it.
+  defp dispatcher(key) do
+    GenServer.whereis({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, key}}) ||
+      exit(:no_dispatcher)
   end
 
   # False for an update that is already in work, or done.
-  defp hand_out(%{update_id: id} = u) do
-    dispatcher = {:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat_key(u)}}
-    # Without one the poll has to end here: passing over this update and taking the
-    # next would confirm it.
-    pid = GenServer.whereis(dispatcher) || exit(:no_dispatcher)
-    new? = Updates.take?(id, pid)
-    if new?, do: GenServer.cast(pid, {:dispatch, id, fn -> match_update(u) end})
+  defp hand_out(%{update_id: id} = u, dispatcher) do
+    new? = Updates.take?(id, dispatcher)
+    if new?, do: GenServer.cast(dispatcher, {:dispatch, id, fn -> match_update(u) end})
     new?
   end
 

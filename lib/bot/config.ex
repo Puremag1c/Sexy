@@ -26,6 +26,8 @@ defmodule Sexy.Bot.Config do
 
   @impl true
   def terminate(_reason, _state) do
+    # Here and not in the Poller, which may have crashed: this is the last to stop.
+    Sexy.Bot.Updates.rewind()
     :persistent_term.erase({Sexy.Bot, :api_url})
     :persistent_term.erase({Sexy.Bot, :session})
     # offset_ref stays: the offset must survive a bot restart in the same VM

@@ -14,13 +14,16 @@ defmodule Sexy.Bot.Updates do
 
   @table __MODULE__
 
-  # {update_id, dispatcher, how many times its handler was started, state}, where
+  # {update_id, dispatcher, how many times its handler was started, state, when it was
+  # started last}, where the state is
   #   :open    not finished, holds the offset back
-  #   :let_go  not finished, Telegram may forget it (let_go/1)
+  #   :let_go  not finished, Telegram may forget it (let_go/2)
   #   :done    finished, stays until Telegram has forgotten it
   #
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
+  #
+  # Besides, {:closing} once the bot stops.
 
   def init do
     :ets.new(@table, [:named_table, :public, :ordered_set])
@@ -37,29 +40,36 @@ defmodule Sexy.Bot.Updates do
 
   @doc "The offset to ask Telegram with."
   def offset do
-    case :ets.select(@table, [{{:"$1", :_, :_, :open}, [], [:"$1"]}], 1) do
+    case :ets.select(@table, [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
       {[oldest], _} -> oldest
       :"$end_of_table" -> :atomics.get(offset_ref(), 1)
     end
   end
 
-  @doc "Telegram has been asked with this offset: it won't repeat what is below."
-  def confirmed(offset) do
-    :ets.select_delete(@table, [{{:"$1", :_, :_, :done}, [{:<, :"$1", offset}], [true]}])
+  @doc """
+  Forget the finished updates below `offset`: Telegram has been asked with it.
+
+  Not those it has given again all the same (`repeated`). It takes an offset from
+  before the ids began anew for none at all.
+  """
+  def confirmed(offset, repeated) do
+    finished = [{{:"$1", :_, :_, :done, :_}, [{:<, :"$1", offset}], [:"$1"]}]
+    for id <- :ets.select(@table, finished) -- repeated, do: :ets.delete(@table, id)
+    :ok
   end
 
   @doc "Is this update to be handled by `dispatcher`? Not if it already was, or is being."
   def take?(id, dispatcher) do
     case :ets.lookup(@table, id) do
       [] ->
-        :ets.insert(@table, {id, dispatcher, 0, :open})
+        :ets.insert(@table, {id, dispatcher, 0, :open, nil})
         :atomics.put(offset_ref(), 1, id + 1)
         true
 
-      [{_, _, _, :done}] ->
+      [{_, _, _, :done, _}] ->
         false
 
-      [{_, holder, starts, _}] ->
+      [{_, holder, starts, _, _}] ->
         not Process.alive?(holder) and take_over?(id, dispatcher, starts)
     end
   end
@@ -75,32 +85,57 @@ defmodule Sexy.Bot.Updates do
     false
   end
 
-  defp take_over?(id, dispatcher, _starts), do: :ets.update_element(@table, id, {2, dispatcher})
+  defp take_over?(id, dispatcher, _starts),
+    do: :ets.update_element(@table, id, [{2, dispatcher}, {5, nil}])
 
-  def started(id), do: :ets.update_counter(@table, id, {3, 1}, {id, self(), 0, :open})
+  @doc "The handler of the update starts now, unless the bot is closing."
+  def start?(id) do
+    if :ets.member(@table, :closing) do
+      false
+    else
+      :ets.update_counter(@table, id, {3, 1}, {id, self(), 0, :open, nil})
+      :ets.update_element(@table, id, {5, now()})
+    end
+  end
 
   def done(id), do: :ets.update_element(@table, id, {4, :done})
 
   @doc """
-  Stop holding the offset back for the updates up to `id`, however far they are.
+  Stop holding the offset back for the oldest updates, as far as each of them waits for
+  a handler that has been at work for more than `stuck_after` ms. Up to the id `last`.
 
-  For when nothing else gets through any more. If the bot dies now, they are lost.
+  For when nothing else gets through any more. Returns how many they are.
   """
-  def let_go(id) do
-    open = [{{:"$1", :_, :_, :open}, [{:"=<", :"$1", id}], [:"$1"]}]
-    [oldest | _] = ids = :ets.select(@table, open)
+  def let_go(last, stuck_after) do
+    at_work = [{{:_, :"$1", :_, :"$2", :"$3"}, still_at_work(stuck_after), [:"$1"]}]
+    stuck = :ets.select(@table, at_work)
+    open = [{{:"$1", :"$2", :_, :open, :_}, [{:"=<", :"$1", last}], [{{:"$1", :"$2"}}]}]
 
-    Logger.error(
-      "Sexy.Bot | the handler of update #{oldest} takes so long that new updates " <>
-        "don't get through. Going on without waiting for #{length(ids)} unfinished: " <>
-        "they are lost if the bot dies before they end"
-    )
+    ids =
+      for {id, _} <- Enum.take_while(:ets.select(@table, open), &(elem(&1, 1) in stuck)), do: id
+
+    if ids != [] do
+      Logger.error(
+        "Sexy.Bot | update #{hd(ids)} is held up by a handler that takes more than " <>
+          "#{stuck_after} ms, and new updates don't get through. Going on without waiting " <>
+          "for #{length(ids)} unfinished: they are lost if the bot stops or dies first"
+      )
+    end
 
     Enum.each(ids, &:ets.update_element(@table, &1, {4, :let_go}))
+    length(ids)
   end
 
-  @doc "The bot stops here: the next one in this VM is to begin with the unfinished ones."
+  defp still_at_work(stuck_after),
+    do: [{:"/=", :"$2", :done}, {:is_integer, :"$3"}, {:<, :"$3", now() - stuck_after}]
+
+  @doc "From here on no handler is started: what is unfinished now stays with Telegram."
+  def close, do: :ets.insert(@table, {:closing})
+
+  @doc "The table goes, and the next bot in this VM is to begin with the unfinished ones."
   def rewind, do: :atomics.put(offset_ref(), 1, offset())
 
   defp offset_ref, do: :persistent_term.get({Sexy.Bot, :offset_ref})
+
+  defp now, do: System.monotonic_time(:millisecond)
 end

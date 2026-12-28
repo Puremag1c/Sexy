@@ -15,7 +15,9 @@ defmodule Sexy.Bot.Dispatcher do
   """
   # ponytail: hashed pool → HOL blocking within a partition. Per-chat
   # processes are the upgrade if that matters.
-  use GenServer
+  # When the bot stops, the Poller waits for the handlers. Whatever is still at work
+  # after that has had its time, and the partitions are stopped one after another.
+  use GenServer, shutdown: :brutal_kill
 
   alias Sexy.Bot.Updates
 
@@ -27,13 +29,18 @@ defmodule Sexy.Bot.Dispatcher do
   def init(:ok) do
     # A handler's Task that crashes would take the whole queue along.
     Process.flag(:trap_exit, true)
+    # Sexy.Bot.Api.with_429_retry/1 looks whether chats wait behind it.
+    Process.put({Sexy.Bot, :handles_updates}, true)
     {:ok, :ok}
   end
 
   @impl true
   def handle_cast({:dispatch, id, fun}, state) do
-    Updates.started(id)
+    if Updates.start?(id), do: handle(id, fun)
+    {:noreply, state}
+  end
 
+  defp handle(id, fun) do
     try do
       fun.()
     rescue
@@ -48,7 +55,6 @@ defmodule Sexy.Bot.Dispatcher do
 
     # A crash counts too: the same update would crash the same way again.
     Updates.done(id)
-    {:noreply, state}
   end
 
   # Answered once everything dispatched before is done.
