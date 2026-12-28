@@ -228,22 +228,22 @@ defmodule Sexy.Bot.ApiTest do
   end
 
   describe "with_429_retry/1" do
-    test "a pause of minutes is the caller's to decide on" do
-      limited = %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => 900}}
+    @limited %{"ok" => false, "error_code" => 429, "parameters" => %{"retry_after" => 900}}
+
+    # Other chats wait behind the handler.
+    test "a handler of an update doesn't sleep for minutes" do
+      {:ok, dispatcher} = Sexy.Bot.Dispatcher.start_link([])
       me = self()
+      handler = fn -> send(me, {:answer, Api.with_429_retry(fn -> @limited end)}) end
+      start_supervised!({Sexy.Bot.Config, token: "x", session: nil})
+      GenServer.cast(dispatcher, {:dispatch, 1, handler})
+      assert_receive {:answer, @limited}, 1_000
+    end
 
-      answer =
-        Task.async(fn ->
-          Api.with_429_retry(fn ->
-            send(me, :called)
-            limited
-          end)
-        end)
-        |> Task.await(1_000)
-
-      assert answer == limited
-      assert_received :called
-      refute_received :called
+    test "a process of the app's own waits as long as Telegram asks" do
+      task = Task.async(fn -> Api.with_429_retry(fn -> @limited end) end)
+      assert Task.yield(task, 100) == nil
+      Task.shutdown(task, :brutal_kill)
     end
   end
 
