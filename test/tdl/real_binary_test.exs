@@ -145,6 +145,34 @@ defmodule Sexy.TDL.RealBinaryTest do
     assert %Object.Ok{} = open_database(Path.join(dir, "open"), "again")
   end
 
+  # SIGSTOP stands for whatever may keep it from answering. With a full pipe the Backend
+  # hangs in the write and has to be killed itself, which takes its 15 s.
+  for {what, full_pipe?} <- [{"is frozen", false}, {"is frozen, its pipe full", true}] do
+    @tag :tmp_dir
+    test "close/1 leaves no TDLib that #{what}, and its database opens again", %{tmp_dir: dir} do
+      assert %Object.Ok{} = open_database(Path.join(dir, "db"))
+      %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get("real")
+      :sys.replace_state(backend, &%{&1 | leave_within: 500})
+      assert {_, 0} = System.cmd("kill", ["-STOP", "#{os_pid}"])
+
+      if unquote(full_pipe?) do
+        text = String.duplicate("x", 300_000)
+        for _ <- 1..3, do: spawn(fn -> TDL.transmit("real", %Method.TestCallString{x: text}) end)
+        Process.sleep(200)
+      end
+
+      log = capture_log(fn -> assert :ok = TDL.close("real") end)
+      assert log =~ "TDLib (OS pid #{os_pid})"
+      assert log =~ "killing it"
+      Process.sleep(100)
+      assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
+
+      {:ok, _pid} = TDL.open("after", %{}, app_pid: self())
+      events()
+      assert %Object.Ok{} = open_database(Path.join(dir, "db"), "after")
+    end
+  end
+
   defp ask(request, session \\ "real") do
     :ok = TDL.transmit(session, Map.put(request, :"@extra", "asked"))
     assert_receive {:recv, %{"@extra": "asked"} = answer}, 5_000

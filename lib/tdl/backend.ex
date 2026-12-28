@@ -215,9 +215,27 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
+  @doc false
+  # For close/1: `ref` monitors the Backend of a session that has been stopped. One that
+  # had to be killed itself did not get to terminate/2: it hung in a write to a TDLib
+  # that no longer reads.
+  def gone(ref, name, os_pid) do
+    receive do
+      {:DOWN, ^ref, :process, _, :killed} when is_integer(os_pid) ->
+        Logger.warning("#{name}: TDLib (OS pid #{os_pid}) takes no requests, killing it")
+        kill_program(os_pid)
+
+      {:DOWN, ^ref, :process, _, _} ->
+        :ok
+    end
+  end
+
+  # The shell has kill built in: no program is needed that a small image may lack.
+  defp kill_program(os_pid),
+    do: System.cmd("/bin/sh", ["-c", "kill -9 #{os_pid}"], stderr_to_stdout: true)
+
   # Closing the pipe is not enough: TDLib stuck in a connect to a silent proxy goes on
-  # and holds its database. The pid is its own as long as the port is open. The
-  # shell has kill built in: no program is needed that a small image may lack.
+  # and holds its database. The pid is its own as long as the port is open.
   defp kill(%{port: port} = state) do
     with {:os_pid, os_pid} <- Port.info(port, :os_pid) do
       Logger.warning(
@@ -225,7 +243,7 @@ defmodule Sexy.TDL.Backend do
           "killing it"
       )
 
-      System.cmd("/bin/sh", ["-c", "kill -9 #{os_pid}"], stderr_to_stdout: true)
+      kill_program(os_pid)
       Process.send_after(self(), :leave_timeout, 1_000)
 
       if await_exit(port) == :timeout,

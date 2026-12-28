@@ -239,7 +239,10 @@ defmodule Sexy.TDL do
     case Registry.get(session_name, :supervisor_pid) do
       pid when is_pid(pid) ->
         Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
+        %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get(session_name) || %Registry{}
+        ref = is_pid(backend) && Process.monitor(backend)
         result = stop_session(pid)
+        if ref, do: Backend.gone(ref, session_name, os_pid)
         Registry.drop_dead(session_name)
         result
 

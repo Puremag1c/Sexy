@@ -23,6 +23,9 @@ options that were ignored so far.
     can only be told "everything up to here". So after a crash, or a stop that ran out
     of its 20 s, it also repeats updates that were finished behind an unfinished one.
   - A handler that raises has finished, its update is not repeated.
+  - Stop the old copy of the app before you start the new one. While two copies run on
+    one token, as in a rolling update of Kubernetes, both get the updates that are
+    still in work, and both handle them.
   - Long work belongs in a process of its own. When 100 updates stand behind a handler
     that takes more than 5 s, the bot goes on without waiting for it and its queue. An
     error in the log says so: these are lost if the bot stops or dies before they end.
