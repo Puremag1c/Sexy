@@ -38,6 +38,7 @@ One app can run several bots, also bots that are opened while it runs. Every cal
 
 - The bot's token was in the log when a supervisor reported a crash of the bot or of one of its parts, and in the error for a misspelled option.
 - A bot that was started with another token in the same VM went on from the place of the first one, and confirmed updates that nobody had seen. Each bot has its own place now.
+- On OTP 29 one to three of a hundred calls that opened a new connection failed with `HTTP error: {:failed_connect, ... :closed}`, uploads above all: Telegram now and then closes a connection whose first TLS message comes in two packets, and OTP 29's is that long. Sexy opens it once more within the time of the call. The request hasn't left at that point, so nothing is sent twice.
 - The log always says when the HTTP client was restarted after a crash. A request that met the crash halfway brought its settings back without a word.
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.

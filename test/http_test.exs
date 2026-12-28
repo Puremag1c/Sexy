@@ -394,6 +394,65 @@ defmodule Sexy.HTTPTest do
     handshake_loop(listen)
   end
 
+  # Telegram does this now and then, see reconnect/2.
+  describe "a connection closed during the TLS handshake" do
+    test "is opened once more, and only once" do
+      port = handshake_peer(fn _conn -> :close end)
+
+      assert {:error, {:failed_connect, _}} = post_tls(port, 5_000)
+      assert_received {:hello, 1}
+      assert_received {:hello, 2}
+      refute_receive {:hello, 3}, 100
+    end
+
+    test "the second try has the time that is left, and its result is the answer" do
+      port =
+        handshake_peer(fn
+          1 -> Process.sleep(400) && :close
+          _again -> Process.sleep(:infinity)
+        end)
+
+      {ms, result} = elapsed_ms(fn -> post_tls(port, 600) end)
+
+      assert_received {:hello, 2}
+      assert inspect(result) =~ "timeout"
+      assert ms < 900
+    end
+
+    test "one that gets no answer isn't opened again" do
+      port = handshake_peer(fn _conn -> Process.sleep(:infinity) end)
+
+      assert {:error, _timeout} = post_tls(port, 300)
+      assert_received {:hello, 1}
+      refute_receive {:hello, 2}, 100
+    end
+  end
+
+  defp post_tls(port, timeout),
+    do: HTTP.post("https://127.0.0.1:#{port}/x", "application/json", "{}", timeout)
+
+  # Tells the test of every first TLS message, `then` says what becomes of the connection.
+  defp handshake_peer(then) do
+    {:ok, listen} =
+      :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
+
+    {:ok, port} = :inet.port(listen)
+    test = self()
+
+    pid = spawn(fn -> hello_loop(listen, test, then, 1) end)
+    :ok = :gen_tcp.controlling_process(listen, pid)
+    on_exit(fn -> Process.exit(pid, :kill) end)
+    port
+  end
+
+  defp hello_loop(listen, test, then, conn) do
+    {:ok, socket} = :gen_tcp.accept(listen)
+    {:ok, _hello} = :gen_tcp.recv(socket, 0)
+    send(test, {:hello, conn})
+    with :close <- then.(conn), do: :gen_tcp.close(socket)
+    hello_loop(listen, test, then, conn + 1)
+  end
+
   test "ssl_opts trust castore's bundle, not the host's" do
     opts = HTTP.ssl_opts()
     assert opts[:verify] == :verify_peer

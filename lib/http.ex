@@ -263,20 +263,43 @@ defmodule Sexy.HTTP do
         {content_type, data} -> {to_charlist(url), headers, to_charlist(content_type), data}
       end
 
-    http_opts =
-      [
-        ssl: ssl_opts(),
-        timeout: timeout,
-        connect_timeout: min(timeout, @connect_timeout),
-        autoredirect: false
-      ] ++ no_autoretry()
-
     opts = [body_format: :binary] ++ options
 
+    call = fn timeout ->
+      http_opts =
+        [
+          ssl: ssl_opts(),
+          timeout: timeout,
+          connect_timeout: min(timeout, @connect_timeout),
+          autoredirect: false
+        ] ++ no_autoretry()
+
+      call_httpc(profile, method, request, http_opts, opts, :first)
+    end
+
     with :ok <- ensure_started(profile),
-         {:ok, {{_version, status, _reason}, _headers, body}} <-
-           call_httpc(profile, method, request, http_opts, opts, :first) do
+         {:ok, {{_version, status, _reason}, _headers, body}} <- reconnect(call, timeout) do
       {:ok, status, body}
+    end
+  end
+
+  # Telegram closes 1 to 3% of the new connections whose first TLS message comes in two
+  # packets, and that of OTP 29 does: its post-quantum key makes it 1.5 KB long. The next
+  # try works in 97% of the cases (242 measured, 2026-12-28). httpc says failed_connect
+  # only before it has sent anything, so the request can't arrive twice. Not after a
+  # timeout: that has used up the time for a second try.
+  defp reconnect(call, timeout) do
+    started = System.monotonic_time(:millisecond)
+
+    with {:error, {:failed_connect, [_address | tried]}} = error <- call.(timeout) do
+      left = timeout - (System.monotonic_time(:millisecond) - started)
+
+      if left > 0 and Enum.any?(tried, &(elem(&1, 2) in [:closed, :econnreset])) do
+        Logger.debug("Sexy.HTTP: a new connection was closed before the request, once more")
+        call.(left)
+      else
+        error
+      end
     end
   end
 
