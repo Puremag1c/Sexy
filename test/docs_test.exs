@@ -11,6 +11,14 @@ defmodule Sexy.DocsTest do
     end
   end
 
+  test "the pages say that this version is not on Hex, as long as it isn't" do
+    dev? = Mix.Project.config()[:version] =~ "-dev"
+    [changes | _] = Regex.run(~r/^## .*$/m, File.read!("CHANGELOG.md"))
+
+    assert File.read!("README.md") =~ "is not on Hex yet" == dev?
+    assert changes =~ "not released yet" == dev?
+  end
+
   test "the reference tells what raises" do
     :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:1")
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)

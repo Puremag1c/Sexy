@@ -35,8 +35,7 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    # Three numbers: before 1.0 a minor version may break something, see Upgrading
-    {:sexy, "~> 0.16.0"}
+    {:sexy, "~> 1.0"}
   ]
 end
 ```

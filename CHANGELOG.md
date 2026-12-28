@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.0
+## 1.0.0 (not released yet)
 
 **Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.
 
@@ -16,7 +16,7 @@ Every call takes a map, a payment can be refused, and a file that somebody has s
 
 ### Changed
 
-- **Breaking:** the answer of every call has atoms for keys, at every depth: `%{ok: true, result: %{message_id: 7}}`. It had strings, while updates had atoms. The type `tg_response` says so exactly, and dialyzer shows the patterns that are left.
+- **Breaking:** the answer of every call has atoms for keys, at every depth: `%{ok: true, result: %{message_id: 7}}`. It had strings, while updates had atoms. The type `tg_response` says so exactly, so dialyzer names old patterns like `%{"ok" => true}`. It sees neither `answer["ok"]` nor what is inside `result`.
 - An answer that is JSON but not Telegram's, a proxy's for example, is `%{ok: false, description: "HTTP 502: not an answer of Telegram"}`. It was handed on as it came, without an `ok`.
 - `set_commands/1` takes a list as well, `[%{command: "start", description: "Menu"}]`.
 - `Sexy.Utils.Bot.parse_command_and_query/1` is the right name of `parse_comand_and_query/1`. The old one stays.
@@ -27,7 +27,7 @@ Every call takes a map, a payment can be refused, and a file that somebody has s
 - `get_updates/1` answers `{:error, :unexpected_format}` where it answered a bare `:error`.
 - `get_user_photo/1` logs a warning when Telegram fails. Its `nil` looked like "no photo".
 - `request/2` takes the method first: `request("getChat", %{chat_id: 1})`, with a map or JSON. `request(json, "getChat")` still works.
-- `request/2` with a method that is no name, as when two strings are mixed up, says so in its answer. Telegram used to be asked, and answered "Not Found".
+- `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
 - The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
 
 ### Fixed

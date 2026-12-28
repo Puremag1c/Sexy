@@ -546,8 +546,11 @@ defmodule Sexy.Bot.ApiTest do
       sent = ~s({"ok":true,"result":{"message_id":7,"chat":{"id":5},"entities":[{"type":"b"}]}})
       Bypass.expect(bypass, &Plug.Conn.resp(&1, 200, sent))
 
-      answer = Sexy.Bot.send(%{chat_id: 5, text: "hi"}, update_mid: false)
-      assert answer |> Jason.encode!() |> Jason.decode!() == Jason.decode!(sent)
+      guide = File.read!("UPGRADING.md")
+      [wrapper] = Regex.run(~r/^def deliver.*?with_strings\(answer\).*?$/ms, guide)
+      {{:module, app, _, _}, _} = Code.eval_string("defmodule Sexy.OldShape do\n#{wrapper}\nend")
+
+      assert app.deliver(%{chat_id: 5, text: "hi"}, update_mid: false) == Jason.decode!(sent)
     end
 
     # A proxy in between has JSON of its own. Its keys come from a stranger, and an atom

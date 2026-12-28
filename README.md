@@ -12,6 +12,9 @@
   <sub>Sexy.Bot for Bot API. Sexy.TDL for TDLib. Use one or both.</sub>
 </p>
 
+> This page describes 1.0.0, which is not on Hex yet. The version there is 0.15:
+> `{:sexy, "~> 0.15.0"}`, with [its own pages](https://hexdocs.pm/sexy/0.15.0/readme.html).
+
 ---
 
 ## What is Sexy?
@@ -32,8 +35,7 @@ Both can run in the same application simultaneously.
 ```elixir
 # mix.exs
 defp deps do
-  # Three numbers: before 1.0 a minor version may break something, see UPGRADING.md
-  [{:sexy, "~> 0.16.0"}]
+  [{:sexy, "~> 1.0"}]
 end
 ```
 

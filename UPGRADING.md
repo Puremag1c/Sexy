@@ -1,15 +1,11 @@
 # Versions at a glance
 
-Before 1.0 a new minor version, 0.15 to 0.16, may change what your code relies on. Ask for one of
-them only, `{:sexy, "~> 0.16.0"}` with three numbers. `"~> 0.15"` lets 0.16 in with the next
-`mix deps.update`.
-
-Find your version and read upwards from there: every line above it concerns you. "Do" is the
-least you have to do; the sections below have the details.
+`"~> 0.15"` in your `mix.exs` doesn't let 1.0.0 in. Nothing changes for you until you ask for it
+with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **0.16.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -25,10 +21,10 @@ The same by call, for those that take or answer something else than they did:
 
 | Call | Before | Now | Since |
 |---|---|---|---|
-| The answer of every call | `%{"ok" => true, "result" => %{"message_id" => 7}}` | `%{ok: true, result: %{message_id: 7}}` | 0.16.0 |
-| `set_commands` | a text | a text, or a list of maps | 0.16.0 |
-| `Sexy.Utils.Bot.parse_comand_and_query` | the only name | `parse_command_and_query`, the old name works | 0.16.0 |
-| `send(screen)` | an Object only | an Object or a map | 0.16.0 |
+| The answer of every call | `%{"ok" => true, "result" => %{"message_id" => 7}}` | `%{ok: true, result: %{message_id: 7}}` | 1.0.0 |
+| `set_commands` | a text | a text, or a list of maps | 1.0.0 |
+| `Sexy.Utils.Bot.parse_comand_and_query` | the only name | `parse_command_and_query`, the old name works | 1.0.0 |
+| `send(screen)` | an Object only | an Object or a map | 1.0.0 |
 | `send(screen)` without `chat_id` | `:ok` | a refusal, `ok` is `false` | 0.15.0 |
 | `send([...])` | `:ok` | a list of answers | 0.10.0 |
 | `send`, `notify`, `delete_message`, `Sexy.TDL.open`, `Sexy.Bot` with an unknown option | ignored | `ArgumentError` | 0.14.0 |
@@ -37,20 +33,20 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.Utils.stringify_query(map)` that can't be read back | a broken button | `ArgumentError` | 0.14.0 |
 | `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
 | `file: "/a/path"` | documented, sent the path as content | content; a path is `{:path, path}` | 0.12.0 |
-| `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 0.16.0 |
-| `edit_text(map)`, `answer_callback(map)` | a map only | a map, or JSON | 0.16.0 |
-| `request` | `(json, method)` | `(method, map)`, the old order works | 0.16.0 |
-| `answer_pre_checkout` | could only approve | `error: "text"` refuses | 0.16.0 |
-| `send_message("@channel", text)` | raised | works | 0.16.0 |
-| `get_updates(offset)` | `{:ok, _}`, `{:error, _}` or `:error` | `{:ok, _}` or `{:error, _}` | 0.16.0 |
+| `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 1.0.0 |
+| `edit_text(map)`, `answer_callback(map)` | a map only | a map, or JSON | 1.0.0 |
+| `request` | `(json, method)` | `(method, params)`, a map or JSON, the old order works | 1.0.0 |
+| `answer_pre_checkout` | could only approve | `error: "text"` refuses | 1.0.0 |
+| `send_message("@channel", text)` | raised | works | 1.0.0 |
+| `get_updates(offset)` | `{:ok, _}`, `{:error, _}` or `:error` | `{:ok, _}` or `{:error, _}` | 1.0.0 |
 | `get_user_photo(id)` without a photo | the id of some other photo | `nil` | 0.9.14 |
-| A proxy's page instead of an answer | an exception | a refusal; the same for a proxy's JSON since 0.16.0 | 0.10.0 |
+| A proxy's page instead of an answer | an exception | a refusal; the same for a proxy's JSON since 1.0.0 | 0.10.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
 ---
 
-# Upgrading to 0.16.0
+# Upgrading to 1.0.0
 
 What you give to a call stays as it is. What you read from its answer has to change.
 
@@ -64,8 +60,7 @@ What you give to a call stays as it is. What you read from its answer has to cha
 more. Where nothing else follows, you get a `CaseClauseError`, `WithClauseError` or `MatchError`.
 Where another clause follows, it is quiet: a message that was sent is taken for one that was not,
 and is sent again or reported as an error. `answer["ok"]` is `nil`, without a word. So change the
-app and the version of Sexy in one commit and one deploy, in this order. After it you are done:
-the other sections of 0.16.0 ask for nothing.
+app and the version of Sexy in one commit and one deploy, in this order.
 
 ### 1. Find who reads answers
 
@@ -85,7 +80,7 @@ wrapper, out of `result` and into the next function. Write down the files it pas
 
 ### 2. Raise the version, then change the tests
 
-Set `{:sexy, "~> 0.16.0"}` in `mix.exs`, run `mix deps.get` and `mix test`. What turns red now has
+Set `{:sexy, "~> 1.0"}` in `mix.exs`, run `mix deps.get` and `mix test`. What turns red now has
 a test that goes through a stand-in for Telegram. Other tests **stay green while the app is
 broken**, because the old shape is written in them:
 
@@ -161,7 +156,7 @@ was saved, or save it anew.
 Put this into your wrapper. It gives the old shape back, and you can go on place by place:
 
 ```elixir
-def send(screen, opts \\ []), do: screen |> Sexy.Bot.send(opts) |> with_strings()
+def deliver(screen, opts \\ []), do: screen |> Sexy.Bot.send(opts) |> with_strings()
 
 # TODO: remove once every reader has atoms
 defp with_strings(answer), do: answer |> Jason.encode!() |> Jason.decode!()
@@ -212,8 +207,8 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 
 # Older versions
 
-The sections from here on show answers as they were then, `%{"ok" => false}`. If you go to 0.16.0
-or later in one step, write `%{ok: false}` wherever they tell you to look at an answer.
+The sections from here on show answers as they were then, `%{"ok" => false}`. If you go to 1.0.0
+in one step, write `%{ok: false}` wherever they tell you to look at an answer.
 
 # Upgrading to 0.15.0
 
