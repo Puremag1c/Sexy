@@ -16,8 +16,8 @@ defmodule Sexy.Bot.Sender do
 
   ## Content type detection
 
-  See `Sexy.Utils.Object`. What can't be sent as it is written (a link without its type,
-  a sticker with a caption) is not sent: the answer is `%{"ok" => false, ...}`, as for an
+  See `Sexy.Utils.Object`. What can't be sent as it is written (no `chat_id`, a link
+  without its type, a sticker with a caption) is not sent: the answer is `%{"ok" => false, ...}`, as for an
   error of Telegram.
   """
 
@@ -43,7 +43,7 @@ defmodule Sexy.Bot.Sender do
   @type tg_response :: map()
 
   @spec deliver(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
-          tg_response() | [tg_response() | :ok] | :ok
+          tg_response() | [tg_response()]
   def deliver(items, opts \\ []) do
     [update_mid: update_mid] = Keyword.validate!(opts, update_mid: true)
 
@@ -53,7 +53,9 @@ defmodule Sexy.Bot.Sender do
   end
 
   defp deliver_one(%{chat_id: nil} = item, _update_mid) do
-    Logger.warning("Sexy.Bot.Sender | chat_id is nil\n#{inspect(item, pretty: true)}")
+    Logger.warning("Sexy.Bot.Sender | chat_id is nil, message not sent")
+    log_content(item)
+    refuse("chat_id is nil")
   end
 
   defp deliver_one(object, update_mid) do
@@ -66,11 +68,20 @@ defmodule Sexy.Bot.Sender do
         if update_mid, do: update_screen(objtype, object, message)
 
       error ->
-        Logger.error("Sexy.Bot.Sender | Failed to send message: #{error["description"]}")
-        Logger.info(inspect(object, pretty: true))
+        Logger.error(
+          "Sexy.Bot.Sender | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
+            "#{error["description"]}"
+        )
+
+        log_content(object)
     end
 
     message
+  end
+
+  # Names, free text, links that log somebody in or pay: not for the log of a server.
+  defp log_content(object) do
+    Logger.debug(fn -> "Sexy.Bot.Sender | not sent: #{inspect(object, pretty: true)}" end)
   end
 
   # Telegram rate limit: wait the advertised retry_after once and retry.
@@ -96,12 +107,9 @@ defmodule Sexy.Bot.Sender do
     |> Api.send_message()
   end
 
-  defp send_by_type("unknown", object, _parse, _text) do
-    refuse(
-      "can't tell what media #{inspect(object.media)} is, name its type: " <>
-        "media: {:photo, file_id or link}"
-    )
-  end
+  # Without the media itself: this goes to the log, and a link may open something.
+  defp send_by_type("unknown", _object, _parse, _text),
+    do: refuse("can't tell what the media is, name its type: media: {:photo, file_id or link}")
 
   # Telegram would send it and drop the text without a word.
   defp send_by_type(objtype, _object, _parse, text)

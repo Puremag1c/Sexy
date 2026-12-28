@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.0
+
+One slow chat no longer stops the bot on a small server, messages stay out of the server's log, and an app can ask whether its bot hears Telegram.
+See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `Sexy.Bot.health/0`: when Telegram last answered the bot, and when and why a poll last failed. A second copy of the bot on the same token, a forgotten webhook or a revoked token made the bot deaf, and only the log knew.
+
+### Changed
+
+- A bot has at least 16 queues for its chats. There were as many as the server has cores, so on one core a single slow handler held up every chat.
+- What people write to the bot and what it answers is logged at the level `debug` only: names, free text, links that log somebody in or pay. A message that could not be sent, an update without a callback, a crash of a handler and a broken line of TDLib name the chat or the update, the type and the reason. In the values that Elixir quotes with a crash strings are `"[hidden]"`.
+- The log names the update whose handler has crashed, and where a handler exited.
+- `Sexy.Bot.send/2` answers an Object without `chat_id` with `%{"ok" => false, "description" => ...}`, as any other failure. It answered `:ok`.
+
 ## 0.14.0
 
 A restart no longer loses what users have sent, closing a TDLib session waits until it has closed, and what was dropped or changed in silence now arrives or says so. The library builds in seconds instead of minutes.

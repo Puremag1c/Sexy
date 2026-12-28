@@ -23,7 +23,8 @@ defmodule Sexy.Bot.Updates do
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
   #
-  # Besides, {:closing, poller} from the stop of a Poller to the start of the next.
+  # Besides, {:closing, poller} from the stop of a Poller to the start of the next,
+  # {:last_ok, at} and {:last_error, at, reason}: how the last polls went.
 
   def init do
     :ets.new(@table, [:named_table, :public, :ordered_set])
@@ -148,6 +149,31 @@ defmodule Sexy.Bot.Updates do
   def close, do: :ets.insert(@table, {:closing, self()})
 
   def reopen, do: :ets.delete(@table, :closing)
+
+  @doc "Telegram has answered a poll."
+  def answered, do: :ets.insert(@table, {:last_ok, DateTime.utc_now()})
+
+  @doc "A poll has failed."
+  def failed(reason), do: :ets.insert(@table, {:last_error, DateTime.utc_now(), reason})
+
+  def health do
+    ok_at =
+      case :ets.lookup(@table, :last_ok) do
+        [{_, at}] -> at
+        [] -> nil
+      end
+
+    {error_at, error} =
+      case :ets.lookup(@table, :last_error) do
+        [{_, at, reason}] -> {at, reason}
+        [] -> {nil, nil}
+      end
+
+    %{last_ok_at: ok_at, last_error_at: error_at, last_error: error}
+  rescue
+    # No table: the bot isn't running, and nothing has heard from Telegram.
+    ArgumentError -> %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+  end
 
   @doc "The table goes, and the next bot in this VM is to begin with the unfinished ones."
   def rewind, do: :atomics.put(offset_ref(), 1, offset())

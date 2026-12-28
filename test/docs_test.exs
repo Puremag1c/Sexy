@@ -61,5 +61,25 @@ defmodule Sexy.DocsTest do
     assert_received {"answerCallbackQuery", %{"callback_query_id" => "q1"}}
   end
 
+  test "the health check of the quick start works as it is written" do
+    [check] =
+      Regex.run(~r/```elixir\n(def bot_ok\? do.*?)\n```/s, guide(), capture: :all_but_first)
+
+    [{checker, _}] = Code.compile_string("defmodule Sexy.DocsTest.Check do\n#{check}\nend")
+
+    refute checker.bot_ok?()
+
+    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :offset_ref}) end)
+    start_supervised!({Sexy.Bot.Config, token: "x", session: nil})
+    refute checker.bot_ok?()
+    Sexy.Bot.Updates.failed(:timeout)
+    refute checker.bot_ok?()
+    Sexy.Bot.Updates.answered()
+    assert checker.bot_ok?()
+    Sexy.Bot.Updates.failed({:http_status, 409})
+    Sexy.Bot.Updates.answered()
+    refute checker.bot_ok?()
+  end
+
   defp guide, do: File.read!("guides/bot-quickstart.md")
 end

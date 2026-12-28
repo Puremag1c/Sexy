@@ -1,6 +1,8 @@
 defmodule Sexy.Bot.PollerTest do
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias Sexy.Bot.{Poller, Updates}
 
   defmodule TestSession do
@@ -16,7 +18,34 @@ defmodule Sexy.Bot.PollerTest do
     def on_message_sent(_c, _m, _t, _u), do: :ok
     @impl true
     def handle_command(%{message: %{text: "/boom"}}), do: raise("boom")
+
+    def handle_command(%{message: %{text: "/crash " <> how} = message}),
+      do: how |> String.split() |> hd() |> crash(message)
+
     def handle_command(u), do: notify(:handle_command, u)
+    # What Elixir quotes in the log when a handler falls over a message.
+    defp crash("key", message), do: message.photo
+    defp crash("args", message), do: String.upcase(message)
+    defp crash("throw", message), do: throw(message)
+    defp crash("exit", message), do: exit({:shutdown, [message | "improper list"]})
+    defp crash("call", message), do: GenServer.call(NobodyHome, {:save, message})
+
+    defp crash("struct", message),
+      do: %{photo: _} = struct!(Sexy.Utils.Object, text: message.text)
+
+    defp crash("raise", _message), do: raise("disk is full")
+
+    defp crash("match", message) do
+      %{photo: photo} = message
+      photo
+    end
+
+    defp crash("case", message) do
+      case message do
+        %{photo: photo} -> photo
+      end
+    end
+
     @impl true
     def handle_query(u), do: notify(:handle_query, u)
     @impl true
@@ -95,6 +124,15 @@ defmodule Sexy.Bot.PollerTest do
     end)
   end
 
+  # Until the handlers are done with them.
+  defp handle_all(bypass, updates) do
+    expect_updates(bypass, updates)
+    poll()
+
+    for {_, pid, _, _} <- PartitionSupervisor.which_children(Sexy.Bot.Dispatchers),
+        do: :ok = GenServer.call(pid, :finish)
+  end
+
   defp stub_api(bypass, path, tag, test_pid, result \\ true) do
     Bypass.stub(bypass, "POST", path, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -133,6 +171,60 @@ defmodule Sexy.Bot.PollerTest do
       assert_receive {:called, :handle_message, %{update_id: 600}}
       :ok = GenServer.call({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, 1}}, :finish)
       assert Updates.offset() == 601
+    end
+  end
+
+  # ── Health ──────────────────────────────────────────────────
+
+  describe "Sexy.Bot.health/0" do
+    defp answer(bypass, status, body) do
+      Bypass.expect(bypass, "POST", "/getUpdates", fn conn ->
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.resp(status, Jason.encode!(body))
+      end)
+    end
+
+    defp just_now?(at), do: DateTime.diff(DateTime.utc_now(), at) in 0..2
+
+    test "nothing yet before the first poll" do
+      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+    end
+
+    # A second copy of the bot, or a webhook: getMe goes on answering, and only the
+    # poller knows that the bot is deaf. Both copies get an answer now and then, so the
+    # error has to outlive the next success.
+    @tag :capture_log
+    test "keeps the last success and the last error apart", %{bypass: bypass} do
+      answer(bypass, 200, %{ok: true, result: []})
+      poll()
+      assert %{last_ok_at: ok, last_error_at: nil, last_error: nil} = Sexy.Bot.health()
+      assert just_now?(ok)
+
+      answer(bypass, 409, %{ok: false, description: "Conflict: terminated by other"})
+      poll()
+      assert %{last_ok_at: ^ok, last_error_at: at} = health = Sexy.Bot.health()
+      assert health.last_error == {:http_status, 409}
+      assert just_now?(at)
+
+      answer(bypass, 200, %{ok: true, result: []})
+      poll()
+      assert %{last_ok_at: later, last_error_at: ^at} = Sexy.Bot.health()
+      assert DateTime.after?(later, ok)
+
+      answer(bypass, 200, %{ok: true})
+      poll()
+      assert Sexy.Bot.health().last_error == :unexpected_format
+
+      Bypass.down(bypass)
+      poll()
+      assert %{last_ok_at: ^later, last_error: error} = Sexy.Bot.health()
+      assert error not in [nil, :unexpected_format]
+    end
+
+    test "of a bot that isn't running" do
+      stop_supervised!(Sexy.Bot.Config)
+      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
     end
   end
 
@@ -193,6 +285,83 @@ defmodule Sexy.Bot.PollerTest do
       poll()
 
       assert_receive {:called, :handle_message, %{update_id: 61}}, 1_000
+    end
+
+    # Whatever people write to the bot: names, free text. Not for the log of a server.
+    test "the log names an unknown update without its content", %{bypass: bypass} do
+      from = %{id: 9, first_name: "Olena", username: "olena_k"}
+      edited = %{chat: %{id: 9}, from: from, text: "my passport is 42"}
+      handle = fn -> handle_all(bypass, [%{update_id: 70, edited_message: edited}]) end
+
+      log = capture_log([level: :info], handle)
+      assert log =~ "update 70"
+      assert log =~ "edited_message"
+      for content <- ["Olena", "olena_k", "passport"], do: refute(log =~ content)
+    end
+
+    test "and at the level debug with it", %{bypass: bypass} do
+      update = %{update_id: 71, edited_message: %{chat: %{id: 9}, text: "my passport is 42"}}
+      assert capture_log(fn -> handle_all(bypass, [update]) end) =~ "my passport is 42"
+    end
+
+    # `%{text: text} = message` meets a photo: Elixir quotes the message in the error.
+    for {how, reason} <- [
+          key: "key :photo not found",
+          args: "no function clause matching in String.upcase/2",
+          match: "no match of right hand side value",
+          case: "no case clause matching",
+          struct: "%Sexy.Utils.Object{",
+          throw: "(throw)",
+          exit: "(exit)",
+          call: "NobodyHome",
+          raise: "disk is full"
+        ] do
+      test "a crash of a handler (#{how}) is logged without what was written",
+           %{bypass: bypass} do
+        crash = fn id ->
+          from = %{id: 4242, first_name: "Olena"}
+          message = %{text: "/crash #{unquote(how)} my passport", chat: %{id: 1}, from: from}
+          fn -> handle_all(bypass, [%{update_id: id, message: message}]) end
+        end
+
+        log = capture_log([level: :info], crash.(80))
+        assert log =~ "update 80"
+        assert log =~ unquote(reason)
+        # The other two are the last call of the handler, which leaves no trace of it.
+        if unquote(how) not in [:args, :call], do: assert(log =~ "test/bot/poller_test.exs:")
+        for content <- ["Olena", "passport"], do: refute(log =~ content)
+
+        # What is not text stays: it tells which update it was, and how it looked.
+        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call],
+          do: assert(log =~ "first_name:" and log =~ "4242")
+
+        log = capture_log(crash.(81))
+        if unquote(how) != :raise, do: assert(log =~ "my passport")
+        # The queue goes on.
+        assert Updates.offset() == 82
+      end
+    end
+
+    test "nor does the crash of a process linked to a handler show it" do
+      stacktrace = [{Mod, :fun, ["my passport"], []}]
+
+      handle = fn ->
+        for reason <- [
+              {:function_clause, stacktrace},
+              {{:badmatch, %{text: "my passport"}}, stacktrace},
+              {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
+              :linked_crash
+            ],
+            do: Sexy.Bot.Dispatcher.handle_info({:EXIT, self(), reason}, :ok)
+      end
+
+      log = capture_log([level: :info], handle)
+      assert log =~ "no function clause matching in Mod.fun/1"
+      assert log =~ "no match of right hand side value"
+      assert log =~ "key :photo not found"
+      assert log =~ ":linked_crash"
+      refute log =~ "passport"
+      assert capture_log(handle) =~ "my passport"
     end
 
     test "callback_query without :data routes to handle_query and doesn't kill the batch",

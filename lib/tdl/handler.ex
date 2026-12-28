@@ -46,7 +46,9 @@ defmodule Sexy.TDL.Handler do
         end
 
       {:error, _} ->
-        Logger.warning("#{session}: invalid JSON from backend: #{inspect(text)}")
+        # Cut or broken, it may still be somebody's message.
+        Logger.warning("#{session}: invalid JSON from backend, #{byte_size(text)} bytes")
+        Logger.debug(fn -> "#{session}: invalid JSON from backend: #{inspect(text)}" end)
     end
 
     {:noreply, session}

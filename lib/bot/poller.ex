@@ -158,14 +158,17 @@ defmodule Sexy.Bot.Poller do
 
     case Api.get_updates(offset) do
       {:ok, updates} ->
+        Updates.answered()
         Updates.confirmed(offset, for(u <- updates, do: u.update_id))
         {offset, dispatch(updates, stuck_after)}
 
       {:error, error} ->
+        Updates.failed(error)
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
         {asked, @backoff}
 
       :error ->
+        Updates.failed(:unexpected_format)
         Logger.log(:error, "Sexy.Bot.Poller | getUpdates returned an unexpected format")
         {asked, @backoff}
     end
@@ -247,8 +250,12 @@ defmodule Sexy.Bot.Poller do
   defp match_update(%{my_chat_member: _chat_member} = u),
     do: apply_chat_member(u)
 
-  defp match_update(u),
-    do: Logger.warning("Unknown update in poller\n\n#{inspect(u, pretty: true)}")
+  # What people write is not for the log of a server.
+  defp match_update(%{update_id: id} = u) do
+    kind = u |> Map.delete(:update_id) |> Map.keys() |> Enum.join(", ")
+    Logger.warning("Sexy.Bot | Unknown update #{id}: there is no callback for #{kind}")
+    Logger.debug(fn -> "Sexy.Bot | Unknown update #{inspect(u, pretty: true)}" end)
+  end
 
   defp handle_builtin_delete(query) do
     case Utils.get_query(Map.get(query, :data, "")) do

@@ -35,7 +35,7 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    {:sexy, "~> 0.14"}
+    {:sexy, "~> 0.15"}
   ]
 end
 ```
@@ -506,10 +506,43 @@ Telegram keeps an update until your handler has finished with it.
 
 - **A handler that raises** has finished: it is logged, its update is not repeated.
 - **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
-  are handled in order, so the user's next press waits for it. Other chats wait too: there
-  are as many queues as the machine has cores, on a server with one core a single one for
-  all chats.
+  are handled in order, so the user's next press waits for it. Some other chats wait too:
+  all chats share 16 queues, or as many as the server has cores if those are more.
+- **Up to 16 handlers run at once**, and each may want a database connection. Don't call
+  other services inside a transaction: ten handlers that wait there hold ten connections,
+  the whole pool of a usual Ecto app.
 - **Run one copy of the bot per token.** Stop the old one before you start the new one.
+
+### Is the bot alive?
+
+A second copy of the bot on the same token, a forgotten webhook or a revoked token make
+the bot deaf, while its process lives and `get_me/0` may still answer. `Sexy.Bot.health/0`
+knows when Telegram last answered and what went wrong last. A check for the health page of
+your app:
+
+```elixir
+def bot_ok? do
+  %{last_ok_at: ok, last_error_at: failed, last_error: error} = Sexy.Bot.health()
+  recent? = fn at -> at != nil and DateTime.diff(DateTime.utc_now(), at) < 60 end
+
+  # Two copies on one token take turns, so a 409 counts even if the last poll went well.
+  recent?.(ok) and not (error == {:http_status, 409} and recent?.(failed))
+end
+```
+
+### What is in the log
+
+What people write to the bot and what it answers is logged at the level `debug` only. The
+levels above name the chat, the type and the reason: a message that could not be sent, an
+update without a callback, a crash of a handler. Where Elixir quotes a value with an error,
+the strings in it are hidden:
+
+```
+** (MatchError) no match of right hand side value: %{chat: %{id: 5, first_name: "[hidden]"}}
+```
+
+Two things stay as they are: the message of an exception, `raise "no user #{name}"` for
+example, and Telegram's own reason, which may quote a button's broken link.
 
 ### Rate limits
 

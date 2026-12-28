@@ -92,6 +92,10 @@ defmodule Sexy.Bot do
   use Supervisor
   import Kernel, except: [send: 2]
 
+  # Handlers mostly wait for the network, so the number of cores says little about how
+  # many can be at work. With one queue a slow handler holds up every chat.
+  @min_queues 16
+
   alias Sexy.Bot.{Notification, Sender}
   alias Sexy.Utils.Object
 
@@ -122,7 +126,10 @@ defmodule Sexy.Bot do
     children = [
       {Sexy.Bot.Config, opts},
       {Task.Supervisor, name: Sexy.Bot.TaskSupervisor},
-      {PartitionSupervisor, child_spec: Sexy.Bot.Dispatcher, name: Sexy.Bot.Dispatchers},
+      {PartitionSupervisor,
+       child_spec: Sexy.Bot.Dispatcher,
+       name: Sexy.Bot.Dispatchers,
+       partitions: max(System.schedulers_online(), @min_queues)},
       Sexy.Bot.Poller
     ]
 
@@ -152,6 +159,9 @@ defmodule Sexy.Bot do
   Handles the full single-message lifecycle: detect type, call API, delete old
   message, save new message id via Session.
 
+  Returns Telegram's response. What can't be sent at all (no `chat_id`, a link without
+  its type) is an error like Telegram's own: `%{"ok" => false, "description" => ...}`.
+
   For a list of Objects, returns the list of per-item Telegram responses
   (in order), so partial failures are visible.
 
@@ -171,7 +181,7 @@ defmodule Sexy.Bot do
       Sexy.Bot.send(object, update_mid: false)
   """
   @spec send(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
-          tg_response() | [tg_response() | :ok] | :ok
+          tg_response() | [tg_response()]
   def send(object, opts \\ []), do: Sender.deliver(object, opts)
 
   @doc """
@@ -188,6 +198,33 @@ defmodule Sexy.Bot do
   """
   @spec notify(integer(), map(), keyword()) :: tg_response()
   def notify(chat_id, msg, opts \\ []), do: Notification.notify(chat_id, msg, opts)
+
+  @doc """
+  Does the bot hear Telegram? For the health check of your app.
+
+  A bot can be deaf while its process lives and `get_me/0` answers. The log says why, and
+  this function says it to your code:
+
+    * `:last_ok_at` — when Telegram last answered a poll. That is every second or so. A
+      bot that has just started or isn't running has `nil`
+    * `:last_error_at`, `:last_error` — the last poll that failed, and why. A later success
+      doesn't erase them: when two copies of a bot share a token, each gets an answer now
+      and then
+
+  | `last_error` | Meaning |
+  |---|---|
+  | `{:http_status, 409}` | another copy of the bot polls with this token, or a webhook is set |
+  | `{:http_status, 401}` or `404` | the token is revoked or wrong |
+  | anything else | the network, or Telegram itself |
+
+  The quick start has a check to copy. This function reads memory and sends nothing.
+  """
+  @spec health() :: %{
+          last_ok_at: DateTime.t() | nil,
+          last_error_at: DateTime.t() | nil,
+          last_error: term()
+        }
+  defdelegate health(), to: Sexy.Bot.Updates
 
   # ── Telegram API ──────────────────────────────────────────────
 
