@@ -184,7 +184,7 @@ Sexy confirms an update to Telegram after your handler has finished. What this m
 - **A deploy loses nothing.** At a stop the bot takes no new updates and lets the handlers finish, up to 20 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
 - **After a crash some updates come twice.** Telegram can only be told "everything up to here", so it also repeats updates that were finished behind an unfinished one. Whatever moves money has to recognize a repeat: a payment by `telegram_payment_charge_id`, a "confirm" button by the status it changes.
 - **A handler that raises has finished.** It is logged and not repeated.
-- **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason. The words of an exception itself stay: `raise "no user #{name}"` is logged as it is.
+- **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason. The message of an exception and crashes of your own processes [stay as they are](guides/bot-quickstart.md#what-is-in-the-log).
 - **Updates of one chat are handled in order.** The chats are spread over at least 16 queues (more on a server with more cores), and a slow handler holds up its whole queue. Long work belongs in a process of its own.
 - **One copy of the bot per token.** Stop the old one before you start the new one, or both handle the same updates.
 

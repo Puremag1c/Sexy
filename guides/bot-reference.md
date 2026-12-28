@@ -21,7 +21,9 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
    is: nothing is added, no `parse_mode` either. The JSON of the map, as a string, works too.
 2. **A screen is a map** with the fields of an Object. `build/1` turns it into a struct and
    tells a misspelled field; `send/2` and `notify/3` do that by themselves.
-3. **A chat** is an id or the `"@name"` of a public channel or group.
+3. **A chat** is an id or the `"@name"` of a public channel or group. With a name use
+   `send(screen, update_mid: false)`: a channel has no screen, and the callbacks that keep one
+   expect an id.
 4. **Buttons** are a map, `%{inline_keyboard: [[%{text: "Yes", callback_data: "/yes"}]]}`.
 5. **A file** to upload is its content, or `{:path, path}` for one on the disk. A plain string
    is content, never a path.
@@ -94,11 +96,13 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 |---|---|
 | `KeyError` | A screen with a field that an Object doesn't have |
 | `ArgumentError` | An option the function doesn't know |
+| `ArgumentError` | A screen with `upload_type:` but no `file:`, or with `params:` that name a field Sexy sets itself |
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
 | `ArgumentError` | At the start: no token, or an `api_url:` that is no address |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
 | `ArgumentError` | Any call to Telegram while the bot isn't running |
-| `FunctionClauseError` | `params` that are neither a map nor a string |
+| `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example |
+| `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters |
 | `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |
 
 ## What the callbacks get
@@ -112,7 +116,7 @@ it returns is ignored.
 | `message`, any other | `handle_message(update)` | required |
 | `callback_query` | `handle_query(update)` | required |
 | `my_chat_member` | `handle_chat_member(update)` | required |
-| `message` with `successful_payment` | `handle_successful_payment(update)` | a warning with the id of the payment |
+| `message` with `successful_payment` | `handle_successful_payment(update)` | a warning with the id of the payment and of the payer |
 | `pre_checkout_query` | `handle_pre_checkout(update)` | the payment is approved |
 | `poll`, `poll_answer` | `handle_poll(update)` | a line in the log |
 | the button of `notify/3` with `navigate:` | `handle_transit(chat_id, command, query)` | nothing happens |

@@ -215,7 +215,8 @@ defmodule Sexy.Bot do
   ## Options
 
     * `:update_mid` — `true` (default) to manage the active message,
-      `false` to send without touching screen state
+      `false` to send without touching screen state. With the `"@name"` of a channel for a
+      `chat_id` use `false`: the callbacks that keep the screen would get the name for an id
 
   ## Examples
 

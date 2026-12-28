@@ -568,8 +568,12 @@ the strings in it are hidden:
 ** (MatchError) no match of right hand side value: %{chat: %{id: 5, first_name: "[hidden]"}}
 ```
 
-Two things stay as they are: the message of an exception, `raise "no user #{name}"` for
-example, and Telegram's own reason, which may quote a button's broken link.
+Three things stay as they are, so look at them if your bot gets passwords or names:
+
+- the message of an exception, whoever raises it: `raise "no user #{name}"` for example;
+- the crash of a process of your own, a `Task` or a GenServer: Elixir logs it, not Sexy, and
+  quotes the values;
+- Telegram's own reason, which may quote a button's broken link.
 
 ### Rate limits
 

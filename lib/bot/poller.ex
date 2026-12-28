@@ -316,8 +316,10 @@ defmodule Sexy.Bot.Poller do
     if function_exported?(session(), :handle_successful_payment, 1) do
       session().handle_successful_payment(u)
     else
+      charge_id = u.message.successful_payment[:telegram_payment_charge_id]
+
       Logger.warning(
-        "Sexy.Bot | payment #{u.message.successful_payment[:telegram_payment_charge_id]} has " <>
+        "Sexy.Bot | payment #{inspect(charge_id)} of user #{inspect(u.message[:from][:id])} has " <>
           "arrived, and there is no handle_successful_payment/1 to take it"
       )
     end

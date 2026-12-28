@@ -27,10 +27,10 @@ See [UPGRADING.md](UPGRADING.md).
 
 ### Fixed
 
-- A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.10, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
+- A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
-- A payment without `handle_successful_payment/1` is a warning with its id, enough for a refund. It was a line at `info` without one.
+- A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
 
 ## 0.15.0
 

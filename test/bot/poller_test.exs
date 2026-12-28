@@ -452,10 +452,18 @@ defmodule Sexy.Bot.PollerTest do
     test "a payment that no callback takes is a warning with its id", %{bypass: bypass} do
       :persistent_term.put({Sexy.Bot, :session}, MinimalSession)
       payment = %{telegram_payment_charge_id: "ch_1", total_amount: 100, currency: "XTR"}
-      update = %{update_id: 74, message: %{successful_payment: payment, chat: %{id: 3}}}
+      # In a group the payer is not the chat.
+      message = %{successful_payment: payment, chat: %{id: -100}, from: %{id: 4242}}
 
-      log = capture_log([level: :warning], fn -> handle_all(bypass, [update]) end)
-      assert log =~ "ch_1" and log =~ "handle_successful_payment/1"
+      updates = [
+        %{update_id: 74, message: message},
+        %{update_id: 75, message: Map.delete(message, :from)}
+      ]
+
+      log = capture_log([level: :warning], fn -> handle_all(bypass, updates) end)
+      assert log =~ ~s|payment "ch_1" of user 4242|
+      assert log =~ "handle_successful_payment/1"
+      refute log =~ "crashed"
     end
   end
 

@@ -102,7 +102,10 @@ defmodule Sexy.Bot.Api do
   end
 
   defp json(method, params) when is_map(params), do: Utils.to_json!(params, method)
-  defp json(_method, json) when is_binary(json) or is_list(json), do: json
+  # A list is iodata. A keyword list is a mistake, and would fail far from here.
+  defp json(_method, json)
+       when is_binary(json) or (is_list(json) and not is_tuple(hd(json))),
+       do: json
 
   defp do_multipart(method, fields, upload, opts \\ []) do
     url = api_url() <> "/" <> method

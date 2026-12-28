@@ -20,7 +20,11 @@ defmodule Sexy.DocsTest do
           {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1}, silent: true) end},
           {ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q", error: "") end},
           {ArgumentError, fn -> Sexy.Bot.set_commands("start") end},
+          {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1, upload_type: :photo}) end},
+          {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1, params: %{text: "hi"}}) end},
           {FunctionClauseError, fn -> Sexy.Bot.send_photo(nil) end},
+          {FunctionClauseError, fn -> Sexy.Bot.send_photo(chat_id: 1, photo: "AgAC") end},
+          {Jason.EncodeError, fn -> Sexy.Bot.send_message(1, <<0xD0>>) end},
           {Protocol.UndefinedError, fn -> Sexy.Bot.send_photo(%{chat_id: self()}) end}
         ],
         do: assert_raise(error, call)
