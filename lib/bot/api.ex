@@ -32,8 +32,8 @@ defmodule Sexy.Bot.Api do
   connection the result is `%{ok: false, ...}` and nobody knows whether
   Telegram executed the call, so repeating it yourself can duplicate a message.
   Two things are tried once more by themselves, because nothing was executed: a call that
-  Telegram rejected with 429 (`with_429_retry/1`), and one whose new connection was closed
-  before the request went out.
+  Telegram rejected with 429 (`with_429_retry/1`), and one that got no connection,
+  so that the request never went out.
   """
 
   alias Sexy.Bot.Config

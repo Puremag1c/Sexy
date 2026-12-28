@@ -394,8 +394,19 @@ defmodule Sexy.HTTPTest do
     handshake_loop(listen)
   end
 
+  # In two packets Telegram closes the connection now and then, see ssl_opts/0. Some 1400
+  # bytes go into one. Only OTP 29 and later would send more by themselves.
+  test "the first TLS message fits into one packet, with every key exchange still on offer" do
+    port = handshake_peer(fn _conn -> :close end)
+    assert {:error, _closed} = post_tls(port, 5_000)
+    assert_received {:hello_size, size}
+    assert size < 1_200
+
+    assert Enum.sort(HTTP.ssl_opts()[:supported_groups]) == Enum.sort(:ssl.groups(:default))
+  end
+
   # Telegram does this now and then, see reconnect/2.
-  describe "a connection closed during the TLS handshake" do
+  describe "a connection that fails before the request" do
     test "is opened once more, and only once" do
       port = handshake_peer(fn _conn -> :close end)
 
@@ -419,7 +430,19 @@ defmodule Sexy.HTTPTest do
       assert ms < 900
     end
 
-    test "one that gets no answer isn't opened again" do
+    # Opening may take 8 of the 15 seconds that a message has.
+    test "one that isn't opened in time is tried once more too, if the call has time left" do
+      port = handshake_peer(fn _conn -> Process.sleep(:infinity) end)
+
+      {ms, result} = elapsed_ms(fn -> post_tls(port, 8_300) end)
+
+      assert {:error, _timeout} = result
+      assert_received {:hello, 1}
+      assert_received {:hello, 2}
+      assert ms < 9_000
+    end
+
+    test "but not if it has none" do
       port = handshake_peer(fn _conn -> Process.sleep(:infinity) end)
 
       assert {:error, _timeout} = post_tls(port, 300)
@@ -447,9 +470,13 @@ defmodule Sexy.HTTPTest do
 
   defp hello_loop(listen, test, then, conn) do
     {:ok, socket} = :gen_tcp.accept(listen)
-    {:ok, _hello} = :gen_tcp.recv(socket, 0)
+    {:ok, <<22, _version::16, size::16, _hello::binary>>} = :gen_tcp.recv(socket, 0)
     send(test, {:hello, conn})
-    with :close <- then.(conn), do: :gen_tcp.close(socket)
+    send(test, {:hello_size, size})
+
+    # On its own: a silent one must not hold up the next.
+    pid = spawn_link(fn -> with(:close <- then.(conn), do: :gen_tcp.close(socket)) end)
+    :ok = :gen_tcp.controlling_process(socket, pid)
     hello_loop(listen, test, then, conn + 1)
   end
 
