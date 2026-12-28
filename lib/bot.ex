@@ -238,7 +238,7 @@ defmodule Sexy.Bot do
     unless is_binary(token) and token != "" do
       raise ArgumentError,
             "Sexy.Bot :token must be a non-empty string, got: #{inspect(token)}. " <>
-              "Is your BOT_TOKEN environment variable set?"
+              "If it comes from an environment variable, is that set?"
     end
 
     # nil too: a test that has lost the address of its stand-in must not reach Telegram.
@@ -357,6 +357,9 @@ defmodule Sexy.Bot do
   done. The handler of an update may close its own bot: then `:ok` comes at once, and the bot
   stops when the handler has returned.
 
+  The webhook of the bot is removed, so that Telegram keeps what comes until the next
+  `open/1`. If Telegram refuses that, the log has an error.
+
   A bot from the list of your supervisor isn't closed here, the supervisor would start it
   again: `{:error, :not_found}`.
   """
@@ -369,12 +372,20 @@ defmodule Sexy.Bot do
         {:error, :not_found}
 
       Process.get({__MODULE__, :handles_updates}) == {:bot, name} ->
-        spawn(fn -> stop(pid) end)
+        spawn(fn -> stop(pid, name) end)
         :ok
 
       true ->
-        stop(pid)
+        stop(pid, name)
     end
+  end
+
+  # A webhook goes with its bot: Sexy.Bot.Webhook.Keeper removes it when all is done.
+  defp leave(name) do
+    Config.work_for(name, &Sexy.Bot.Updates.leave/0)
+  rescue
+    # Gone since we looked: Supervisor.stop/2 says so.
+    ArgumentError -> :ok
   end
 
   defp opened?(pid) do
@@ -384,7 +395,8 @@ defmodule Sexy.Bot do
 
   # Not DynamicSupervisor.terminate_child/2: Sexy.Bots would wait for this one, and open and
   # close no other meanwhile.
-  defp stop(pid) do
+  defp stop(pid, name) do
+    leave(name)
     Supervisor.stop(pid, {:shutdown, :closed})
   catch
     :exit, {:noproc, _} -> {:error, :not_found}

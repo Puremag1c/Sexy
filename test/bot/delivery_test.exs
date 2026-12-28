@@ -118,7 +118,9 @@ defmodule Sexy.Bot.DeliveryTest do
 
   # As in a new VM.
   defp forget_everything do
-    for key <- [:api_url, :session, :offset_ref], do: :persistent_term.erase({Sexy.Bot, key})
+    # Whatever the bot keeps there, not a list of it: a key that was added later stayed
+    # behind after kill/1, and the next test found a bot that wasn't running.
+    for {{Sexy.Bot, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
     Registry.delete_meta(Sexy.Bot.Registry, {:offset, Sexy.Bot.Config.id("x")})
   end
 

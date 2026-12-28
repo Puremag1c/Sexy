@@ -17,7 +17,7 @@ defmodule Sexy.Bot.Updates do
   # {update_id, dispatcher, how many times its handler was started, state, when it was
   # started last or finished}, where the state is
   #   :open    not finished, holds the offset back
-  #   :let_go  not finished, Telegram may forget it (let_go/2)
+  #   :let_go  not finished, Telegram may forget it (let_go/2, let_go_many/2)
   #   :done    finished, stays until Telegram has forgotten it. With :told for a dispatcher
   #            once a webhook has answered so
   #
@@ -96,10 +96,11 @@ defmodule Sexy.Bot.Updates do
     :ets.select_replace(table(), [{{:"$1", holder, starts, state, at}, is_it, [taken]}]) == 1
   end
 
-  @doc "Who has the update, or `:done`. `nil` for one that isn't here."
+  @doc "Who has the update, or `:done`, or `:let_go`. `nil` for one that isn't here."
   def holder(id) do
     case :ets.lookup(table(), id) do
       [{_, _, _, :done, _}] -> :done
+      [{_, _, _, :let_go, _}] -> :let_go
       [{_, holder, _, _, _}] -> holder
       [] -> nil
     end
@@ -148,13 +149,40 @@ defmodule Sexy.Bot.Updates do
   For when nothing else gets through any more. Returns how many they are.
   """
   def let_go(last, stuck_after) do
-    at_work = [{{:_, :"$1", :_, :"$2", :"$3"}, still_at_work(stuck_after), [:"$1"]}]
-    stuck = :ets.select(table(), at_work)
+    stuck = at_work_for(stuck_after)
     open = [{{:"$1", :"$2", :_, :open, :_}, [{:"=<", :"$1", last}], [{{:"$1", :"$2"}}]}]
 
     ids =
       for {id, _} <- Enum.take_while(:ets.select(table(), open), &(elem(&1, 1) in stuck)), do: id
 
+    go_on_without(ids, stuck_after)
+  end
+
+  @doc """
+  The same for a webhook, which has no offset: every update that waits for such a handler,
+  once they are `at_least`. Telegram is then told that they have come through.
+
+  Telegram holds back all chats as soon as 80 of them wait for an answer.
+  """
+  def let_go_many(at_least, stuck_after) do
+    # Nearly always nobody: the table is then read once, not twice.
+    with [_ | _] = stuck <- at_work_for(stuck_after),
+         open = [{{:"$1", :"$2", :_, :open, :_}, [], [{{:"$1", :"$2"}}]}],
+         ids = for({id, holder} <- :ets.select(table(), open), holder in stuck, do: id),
+         true <- length(ids) >= at_least do
+      go_on_without(ids, stuck_after)
+    else
+      _ -> 0
+    end
+  end
+
+  # The dispatchers whose handler has been at work for longer than that.
+  defp at_work_for(stuck_after) do
+    at_work = [{{:_, :"$1", :_, :"$2", :"$3"}, still_at_work(stuck_after), [:"$1"]}]
+    :ets.select(table(), at_work)
+  end
+
+  defp go_on_without(ids, stuck_after) do
     if ids != [] do
       Logger.error(
         "#{Config.tag("Sexy.Bot")} | update #{hd(ids)} is held up by a handler that takes more than " <>
@@ -167,7 +195,11 @@ defmodule Sexy.Bot.Updates do
     length(ids)
   end
 
-  defp let_go(id), do: :ets.update_element(table(), id, {4, :let_go})
+  # Only one that is still open: its handler may have finished since we looked.
+  defp let_go(id) do
+    row = fn state -> {:"$1", :"$2", :"$3", state, :"$4"} end
+    :ets.select_replace(table(), [{row.(:open), [{:"=:=", :"$1", id}], [{row.(:let_go)}]}])
+  end
 
   defp still_at_work(stuck_after),
     do: [{:"/=", :"$2", :done}, {:is_integer, :"$3"}, {:<, :"$3", now() - stuck_after}]
@@ -179,6 +211,10 @@ defmodule Sexy.Bot.Updates do
     :ets.delete(table(), :closing)
     :ets.delete(table(), :refusing)
   end
+
+  @doc "The bot is closed by `Sexy.Bot.close/1`: its webhook is to go with it."
+  def leave, do: :ets.insert(table(), {:leaving, true})
+  def leaving?, do: :ets.member(table(), :leaving)
 
   @doc "A webhook lets nothing new in from here on, what it has is still handled."
   def refuse, do: :ets.insert(table(), {:refusing, true})

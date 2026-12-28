@@ -66,10 +66,11 @@ app and the version of Sexy in one commit and one deploy, in this order.
 
 ### 1. Find who reads answers
 
-List every file that uses the library, and look under which name:
+List every file that uses the library, and look under which name. Search wherever you keep code
+that runs on the server, scripts too:
 
 ```sh
-grep -rn 'Sexy' lib
+grep -rn 'Sexy' lib priv
 ```
 
 `alias Sexy.Bot, as: Tg`, `import`, `defdelegate`, `&Sexy.Bot.get_chat/1`, a module attribute, a
@@ -136,10 +137,11 @@ was saved, or save it anew.
 
 ### 5. Check
 
-* Search for the keys that are left. Every line has to belong to step 4:
+* Search for the keys that are left, in the folders of step 1. What it finds has to belong to
+  step 4, or be no key of an answer at all:
 
   ```sh
-  grep -rnE '"[a-z_]+" *=>|\["[a-z_]+"|[(,] *"[a-z_]+" *[,)]|~w\(' lib
+  grep -rnE '"[a-z_]+" *(=>|->|in )|\["[a-z_]+"|[{(,] *"[a-z_]+" *[,)]|^ *"[a-z_]+",?$|== *"[a-z_]+"|~w' lib priv
   ```
 
   If that is too much to read, search in the files of step 1 only.

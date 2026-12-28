@@ -22,19 +22,30 @@ defmodule Sexy.Bot.Webhook do
   Every bot gives Telegram a secret of its own, made from its token, and Telegram sends it
   with each update. It tells the bots apart. A request with none, or with that of a bot that
   isn't running, is answered 401 and not read. Telegram repeats it every 5 seconds for as
-  long as it keeps the update, so a bot that is started later misses nothing. For one that
-  is closed for good, call `Sexy.Bot.request("deleteWebhook", %{})` before you close it.
+  long as it keeps the update, so a bot that is started later misses nothing.
+  `Sexy.Bot.close/1` takes the webhook of its bot along.
 
   ## Delivery
 
-  At least once and in order within a chat, as with polling (`Sexy.Bot.Poller`):
+  At least once, as with polling (`Sexy.Bot.Poller`):
 
     * **200** goes out after the handler has finished, not before. If the server dies,
       Telegram brings the update again. It keeps a message for a day, the press of a
       button for two and a half minutes
     * **425** means "not now, come again in a second": the handler takes more than 2 seconds,
       its process was killed, or the bot is stopping. An update that is handled meanwhile
-      isn't handled again when it comes back
+      isn't handled again when it comes back. Only the request that brings an update waits
+      those 2 seconds, one that comes again is answered at once
+
+  **The order** holds within a kind: the messages of a chat among themselves, and the
+  presses of one person. Telegram brings each kind by itself, so a press and a message, or
+  the unblocking of the bot and the `/start` after it, may come the other way round, mostly
+  after the server was away. A bot that polls gets them in one row.
+
+  **A handler that hangs** holds up the chats of its queue. Telegram brings nothing more to
+  any chat once 80 of them wait for an answer. So when 40 updates wait behind handlers that
+  have been at work for more than 5 seconds, they are answered 200 unhandled, with an error
+  in the log. They are handled when the handler lets them, and lost if the bot stops first.
 
   Put the bots **after** your site in the list of the supervisor. Then they stop first and
   can still tell Telegram what is done. The other way round it comes again after a deploy.
@@ -48,8 +59,12 @@ defmodule Sexy.Bot.Webhook do
 
   Every 30 seconds the bot asks Telegram how it goes. An address that somebody has changed is
   set again. That, and whatever Telegram has met with at the address, is an error in the log
-  and in `Sexy.Bot.health/0`. The webhook stays when the bot stops, so Telegram keeps the
-  updates for the next start.
+  and in `Sexy.Bot.health/0`. If Telegram comes without the secret, because somebody has
+  set the same address by hand, the bot sets both again.
+
+  The webhook stays when the bot stops, so Telegram keeps the updates for the next start.
+  `Sexy.Bot.close/1` removes it, after its handlers have finished and Telegram knows of it.
+  Don't call `deleteWebhook` in a handler: the update it handles would stay with Telegram.
   """
   # A plug by its two functions only, and always compiled. If that hung on Plug being there,
   # an app that adds Plug later would go without: Mix doesn't compile Sexy again for it.
@@ -124,19 +139,32 @@ defmodule Sexy.Bot.Webhook do
     Updates.answered()
 
     # At a stop only what is here already gets its answer.
-    unless Updates.refusing?(), do: Poller.hand_out(update)
+    new? = not Updates.refusing?() and Poller.hand_out(update)
 
-    done? =
-      case Updates.holder(id) do
-        :done -> true
-        nil -> false
-        dispatcher -> GenServer.call(dispatcher, {:done?, id}, @answer_within)
-      end
+    case Updates.holder(id) do
+      :done ->
+        told(id)
 
-    if done?, do: Updates.told(id)
-    done?
+      # Not handled yet, and Telegram is to forget it all the same: Updates.let_go_many/2.
+      :let_go ->
+        true
+
+      # Only the request that brings an update waits for it. One that comes again finds a
+      # handler that is known to be slow, and a wait for it would keep the other chats from
+      # the connection.
+      queue when new? and is_pid(queue) ->
+        GenServer.call(queue, {:done?, id}, @answer_within) and told(id)
+
+      _at_work_or_unknown ->
+        false
+    end
   catch
     # Not in time, or its process is dead. It comes again.
     :exit, _ -> false
+  end
+
+  defp told(id) do
+    Updates.told(id)
+    true
   end
 end

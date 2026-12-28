@@ -216,8 +216,17 @@ defmodule Sexy.Bot.Poller do
   # Without one the poll has to end here: passing over an update and taking the next
   # would confirm it.
   defp dispatcher(key) do
-    GenServer.whereis({:via, PartitionSupervisor, {Config.process(Sexy.Bot.Dispatchers), key}}) ||
-      exit(:no_dispatcher)
+    queues = Config.process(Sexy.Bot.Dispatchers)
+
+    pid =
+      try do
+        GenServer.whereis({:via, PartitionSupervisor, {queues, key}})
+      rescue
+        # Their supervisor is being started again, and its list of them is gone meanwhile.
+        ArgumentError -> nil
+      end
+
+    pid || exit(:no_dispatcher)
   end
 
   # False for an update that is already in work, or done.

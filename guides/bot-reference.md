@@ -90,7 +90,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | Call | Gives |
 |---|---|
 | `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}` or `{:error, {:already_started, pid}}`. Without a `name:` it is the number of the bot. Needs `Sexy.Bots` in your supervision tree. The options are those of `{Sexy.Bot, ...}`, `webhook:` is the fifth |
-| `close(name)` | `:ok` once its handlers have finished, or `{:error, :not_found}`, also for a bot that `open` hasn't started |
+| `close(name)` | `:ok` once its handlers have finished, or `{:error, :not_found}`, also for a bot that `open` hasn't started. Removes the bot's webhook |
 | `with_bot(name, fun)` | What `fun` returns. The calls in it are this bot's |
 | `current_bot()` | The name of the bot whose update is handled, or `nil` |
 | `list()` | The names of the bots that run |
@@ -113,18 +113,19 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 |---|---|
 | `KeyError` | A screen with a field that an Object doesn't have |
 | `ArgumentError` | An option the function doesn't know |
-| `ArgumentError` | A screen with `upload_type:` but no `file:`, or with `params:` that name a field Sexy sets itself |
+| `ArgumentError` | A screen with `upload_type:` but no `file:`, with an `upload_type:` other than `:photo`, `:video`, `:animation` and `:document`, or with `params:` that name a field Sexy sets itself |
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
 | `KeyError` | At the start: `token:` or `session:` is missing |
-| `ArgumentError` | At the start: the token is `nil` or empty, or `api_url:` is no address |
+| `ArgumentError` | At the start: the token is `nil` or empty, `session:` is no module that is there, or `api_url:` is no address |
 | `ArgumentError` | At the start: the webhook, in `config :sexy` or in `webhook:`, is no address (an empty string isn't one), or `:plug` is missing |
 | `ArgumentError` | At the start: a bot without a `name:` next to others |
 | `ArgumentError` | `open` without `Sexy.Bots`, or without a `name:` if the token doesn't begin with a number and a colon |
-| `ArgumentError` | With several bots: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |
+| `ArgumentError` | With a bot that has a name: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
 | `ArgumentError` | Any call to Telegram while the bot isn't running |
-| `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example |
-| `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters |
+| `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example. `request_multipart` takes one |
+| `BadMapError` | `notify` with a message that isn't a map |
+| `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters. With an upload it goes to Telegram as it is, and Telegram refuses it |
 | `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |
 
 ## What the callbacks get
