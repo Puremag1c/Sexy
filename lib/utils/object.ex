@@ -85,7 +85,7 @@ defmodule Sexy.Utils.Object do
   @type upload_type :: :photo | :video | :animation | :document | nil
 
   @type t :: %__MODULE__{
-          chat_id: integer() | nil,
+          chat_id: Sexy.Bot.chat_id() | nil,
           text: String.t(),
           media: {media_type(), String.t()} | String.t() | nil,
           kb: map(),

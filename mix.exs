@@ -50,6 +50,7 @@ defmodule Sexy.MixProject do
         "CHANGELOG.md": [title: "Changelog"],
         "UPGRADING.md": [title: "Upgrading"],
         "guides/bot-quickstart.md": [title: "Bot Quick Start"],
+        "guides/bot-reference.md": [title: "Bot Reference"],
         "guides/tdl-quickstart.md": [title: "TDLib Quick Start"],
         "guides/tdl-reference.md": [title: "TDLib Reference"]
       ],

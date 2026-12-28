@@ -1,0 +1,121 @@
+# Bot Reference
+
+What every call of `Sexy.Bot` takes and what it answers. The exact types are in the specs of
+`Sexy.Bot`. What has changed from version to version stands at the top of
+[Upgrading](../UPGRADING.md).
+
+## Where is what
+
+| Module | For |
+|---|---|
+| `Sexy.Bot` | Everything an app calls |
+| `Sexy.Bot.Session` | The callbacks an app implements |
+| `Sexy.Utils.Object` | The fields of a screen, for `send/2` and `notify/3` |
+| `Sexy.Bot.Notification` | The options of `notify/3` |
+| `Sexy.Utils.Bot`, `Sexy.Utils` | Commands, values in buttons, parts of a message |
+| `Sexy.Bot.Api` | Behind `Sexy.Bot`. Of its own it has only `with_429_retry/1` |
+
+## Rules for every call
+
+1. **Parameters are a map**, `%{chat_id: 123, text: "hi"}`. `params` goes to Telegram as it
+   is: nothing is added, no `parse_mode` either. The JSON of the map, as a string, works too.
+2. **A screen is a map** with the fields of an Object. `build/1` turns it into a struct and
+   tells a misspelled field; `send/2` and `notify/3` do that by themselves.
+3. **A chat** is an id or the `"@name"` of a public channel or group.
+4. **Buttons** are a map, `%{inline_keyboard: [[%{text: "Yes", callback_data: "/yes"}]]}`.
+5. **A file** to upload is its content, or `{:path, path}` for one on the disk. A plain string
+   is content, never a path.
+6. **Telegram's answer has strings for keys**, `answer["result"]["message_id"]`. **Updates have
+   atoms**, `update.message.chat.id`: in the callbacks and from `get_updates/1`.
+7. **A refusal is an answer, not an exception:** `%{"ok" => false, "description" => "..."}`.
+   So are a timeout, a lost connection and a file that can't be read. If it was Telegram that
+   refused, there is an `"error_code"`.
+8. **After a timeout nobody knows** whether the message was sent. Sexy doesn't repeat it.
+9. **A mistake in the code raises**, see [below](#what-raises).
+
+## Calls
+
+"Answer" is Telegram's answer by rule 6 and 7.
+
+### Screens
+
+| Call | Gives |
+|---|---|
+| `send(screen, update_mid: true)` | Answer. For a list of screens a list of answers, in order |
+| `notify(chat_id, screen, opts)` | Answer. `"ok" => false` with a `"result"`: sent, but without its buttons |
+| `build(map)` | An Object. For a list of maps a list of Objects |
+
+### Messages
+
+| Call | Gives |
+|---|---|
+| `send_message(chat_id, text)` | Answer. The text is HTML |
+| `send_message(params)` | Answer |
+| `send_photo(params)`, `send_video(params)`, `send_animation(params)` | Answer. By file_id or link |
+| `send_photo(chat_id, file, filename, caption, kb)`, the same for `send_video`, `send_animation` and `send_document(chat_id, file, filename, caption, kb)` | Answer. Uploads the file, the caption is HTML |
+| `send_poll(params)`, `forward_message(params)` | Answer |
+| `send_dice(chat_id, emoji)`, `send_chat_action(chat_id, action)` | Answer |
+| `copy_message(chat_id, from_chat_id, message_id)` | Answer |
+| `edit_text(params)`, `edit_reply_markup(params)`, `edit_media(params)` | Answer |
+| `delete_message(chat_id, message_id)` | Answer |
+| `delete_message(chat_id, message_id, after: seconds)` | `{:ok, pid}` at once; a failure is in the log |
+| `answer_callback(id, text, alert)`, `answer_callback(params)` | Answer |
+
+### Payments
+
+| Call | Gives |
+|---|---|
+| `send_invoice(chat_id, title, description, payload, currency, prices)` | Answer. `prices` is a list of `%{label: "Premium", amount: 100}` |
+| `answer_pre_checkout(id)` | Answer. Approves |
+| `answer_pre_checkout(id, error: "Sold out")` | Answer. Refuses, with words for the buyer |
+| `refund_star_payment(user_id, charge_id)` | Answer |
+
+### Chats, users, files
+
+| Call | Gives |
+|---|---|
+| `get_me()`, `get_chat(chat_id)`, `get_chat_member(chat_id, user_id)` | Answer |
+| `get_user_photo(user_id)` | A file_id, or `nil`: no photo, or a failure, which is in the log |
+| `download(file_id, max_bytes: 20_971_520, timeout: 60_000)` | `{:ok, content}`, `{:error, :too_big}` or `{:error, answer}` |
+| `set_commands("start - Launch, help - Help")`, `delete_commands()` | Answer. The commands are a text here |
+
+### Anything else
+
+| Call | Gives |
+|---|---|
+| `request(method, params)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
+| `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map only |
+| `health()` | `%{last_ok_at: at, last_error_at: at, last_error: reason}`, `nil` for what hasn't happened |
+| `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
+
+## What raises
+
+| Exception | When |
+|---|---|
+| `KeyError` | A screen with a field that an Object doesn't have |
+| `ArgumentError` | An option the function doesn't know |
+| `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
+| `ArgumentError` | At the start: no token, or an `api_url:` that is no address |
+| `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
+| `ArgumentError` | Any call to Telegram while the bot isn't running |
+| `FunctionClauseError` | `params` that are neither a map nor a string |
+| `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |
+
+## What the callbacks get
+
+Every callback of `Sexy.Bot.Session` for an update gets the whole update, atoms for keys. What
+it returns is ignored.
+
+| Update | Callback | Without it |
+|---|---|---|
+| `message`, the text starts with `/` | `handle_command(update)` | required |
+| `message`, any other | `handle_message(update)` | required |
+| `callback_query` | `handle_query(update)` | required |
+| `my_chat_member` | `handle_chat_member(update)` | required |
+| `message` with `successful_payment` | `handle_successful_payment(update)` | a warning with the id of the payment |
+| `pre_checkout_query` | `handle_pre_checkout(update)` | the payment is approved |
+| `poll`, `poll_answer` | `handle_poll(update)` | a line in the log |
+| the button of `notify/3` with `navigate:` | `handle_transit(chat_id, command, query)` | nothing happens |
+
+Two more keep the id of the current screen: `get_message_id(chat_id)` returns it, or `nil`, and
+`on_message_sent(chat_id, message_id, type, update_data)` saves it.

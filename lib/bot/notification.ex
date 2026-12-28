@@ -75,7 +75,7 @@ defmodule Sexy.Bot.Notification do
           | {:extra_buttons, [[map()]]}
           | {:after, number()}
 
-  @spec notify(integer(), map(), [notify_opt()]) :: map()
+  @spec notify(Sexy.Bot.chat_id(), map(), [notify_opt()]) :: Sexy.Bot.tg_response()
   def notify(chat_id, message, opts \\ []) do
     opts =
       Keyword.validate!(opts, [
@@ -154,7 +154,6 @@ defmodule Sexy.Bot.Notification do
         message_id: mid,
         reply_markup: %{inline_keyboard: buttons}
       }
-      |> Jason.encode!()
       |> Api.edit_reply_markup()
     end)
   end

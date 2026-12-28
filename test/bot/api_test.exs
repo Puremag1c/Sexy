@@ -66,8 +66,10 @@ defmodule Sexy.Bot.ApiTest do
           send_animation: "sendAnimation",
           send_poll: "sendPoll",
           forward_message: "forwardMessage",
+          edit_text: "editMessageText",
           edit_reply_markup: "editMessageReplyMarkup",
-          edit_media: "editMessageMedia"
+          edit_media: "editMessageMedia",
+          answer_callback: "answerCallbackQuery"
         ] do
       test "#{fun}/1 takes a map, and the JSON of it as before", %{bypass: bypass} do
         echo(bypass, unquote(method))
@@ -79,6 +81,12 @@ defmodule Sexy.Bot.ApiTest do
         assert apply(Sexy.Bot, unquote(fun), [Jason.encode!(params)]) == sent
         assert apply(Sexy.Bot, unquote(fun), [Jason.encode_to_iodata!(params)]) == sent
       end
+    end
+
+    test "a chat may be the @name of a channel", %{bypass: bypass} do
+      echo(bypass, "sendMessage")
+      sent = Sexy.Bot.send_message("@news", "hi")
+      assert %{"chat_id" => "@news", "parse_mode" => "HTML"} = Jason.decode!(sent["result"])
     end
 
     test "request/2 takes a map on either side of the method, and JSON before it",
@@ -142,6 +150,28 @@ defmodule Sexy.Bot.ApiTest do
       for opts <- [[error: nil], [error: ""], [error: :sold_out], [eror: "Sold out"]] do
         assert_raise ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q1", opts) end
       end
+    end
+  end
+
+  # ── get_user_photo/1, get_updates/1 ─────────────────────────
+
+  describe "an answer that brings nothing" do
+    test "no photo is nil, and so is a failure, but the log knows", %{bypass: bypass} do
+      answer = fn status, body ->
+        Bypass.expect(bypass, "POST", "/getUserProfilePhotos", &Plug.Conn.resp(&1, status, body))
+      end
+
+      answer.(200, ~s({"ok":true,"result":{"total_count":0,"photos":[]}}))
+      assert capture_log(fn -> assert Sexy.Bot.get_user_photo(7) == nil end) == ""
+
+      answer.(502, "<html>")
+      log = capture_log(fn -> assert Sexy.Bot.get_user_photo(7) == nil end)
+      assert log =~ "[warning]" and log =~ "photo of user 7" and log =~ "HTTP 502"
+    end
+
+    test "get_updates/1 has one kind of failure", %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/getUpdates", &Plug.Conn.resp(&1, 200, ~s({"ok":true})))
+      assert Sexy.Bot.get_updates(0) == {:error, :unexpected_format}
     end
   end
 

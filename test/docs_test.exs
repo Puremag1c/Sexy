@@ -2,17 +2,31 @@ defmodule Sexy.DocsTest do
   # The api_url of the bot is global.
   use ExUnit.Case, async: false
 
-  test "the README names every public function of Sexy.Bot and Sexy.TDL" do
-    readme = File.read!("README.md")
-
-    for {module, not_for_apps} <- [
-          {Sexy.Bot, [:child_spec, :init, :start_link]},
-          {Sexy.TDL, [:child_spec, :init, :start_link]}
-        ],
+  test "the reference names every public function of Sexy.Bot and Sexy.TDL" do
+    for {module, page} <- [{Sexy.Bot, "guides/bot-reference.md"}, {Sexy.TDL, "README.md"}],
+        text = File.read!(page),
         {name, _arity} <- module.__info__(:functions),
-        name not in not_for_apps do
-      assert readme =~ "`#{name}(", "#{inspect(module)}.#{name} is missing in README.md"
+        name not in [:child_spec, :init, :start_link] do
+      assert text =~ "`#{name}(", "#{inspect(module)}.#{name} is missing in #{page}"
     end
+  end
+
+  test "the reference tells what raises" do
+    :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:1")
+    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)
+
+    for {error, call} <- [
+          {KeyError, fn -> Sexy.Bot.send(%{chat_id: 1, txt: "hi"}) end},
+          {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1}, silent: true) end},
+          {ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q", error: "") end},
+          {ArgumentError, fn -> Sexy.Bot.set_commands("start") end},
+          {FunctionClauseError, fn -> Sexy.Bot.send_photo(nil) end},
+          {Protocol.UndefinedError, fn -> Sexy.Bot.send_photo(%{chat_id: self()}) end}
+        ],
+        do: assert_raise(error, call)
+
+    :persistent_term.erase({Sexy.Bot, :api_url})
+    assert_raise ArgumentError, fn -> Sexy.Bot.get_me() end
   end
 
   test "the bot of the quick start works as it is written" do

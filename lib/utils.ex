@@ -114,6 +114,26 @@ defmodule Sexy.Utils do
     ArgumentError -> val
   end
 
+  @doc false
+  # Jason's error quotes the text it can't encode, byte by byte: a message or a password.
+  # Same exception, value left out. Built from scratch, not by trimming Jason's text, so a
+  # format change can't leak.
+  def to_json!(request, name) do
+    case Jason.encode(request) do
+      {:ok, json} ->
+        json
+
+      {:error, %Jason.EncodeError{}} ->
+        raise Jason.EncodeError,
+          message:
+            "#{inspect(name)} request is not JSON-encodable " <>
+              "(invalid UTF-8 or duplicate key; value redacted)"
+
+      {:error, error} ->
+        raise error
+    end
+  end
+
   @doc """
   Convert an atom-keyed map back to a `"key=val-key=val"` query string.
 
@@ -135,8 +155,9 @@ defmodule Sexy.Utils do
 
     if split_pairs(string) != pairs do
       raise ArgumentError,
-            "#{inspect(query)} can't be written as a query: #{inspect(string)} would be read " <>
-              "as #{inspect(split_pairs(string))}"
+            "can't be written as a query that reads the same: a value has \"-<key>=\" inside, or " <>
+              "a key other characters than letters, digits and _. Keys: " <>
+              Enum.map_join(pairs, ", ", &elem(&1, 0))
     end
 
     string

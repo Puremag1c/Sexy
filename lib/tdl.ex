@@ -163,7 +163,13 @@ defmodule Sexy.TDL do
   failing dies, the `:app_pid` among its `:children` with it. After `close/1` the
   monitor's reason is `{:shutdown, :closed}`.
   """
-  @spec open(String.t(), struct(), keyword()) ::
+  @spec open(
+          session_name :: String.t(),
+          config :: struct(),
+          app_pid: pid(),
+          proxy: String.t() | false,
+          children: [Supervisor.child_spec() | {module(), term()} | module()]
+        ) ::
           {:ok, pid()} | {:error, {:already_started, pid()} | term()}
   def open(session_name, config, opts \\ []) do
     opts =
@@ -302,22 +308,7 @@ defmodule Sexy.TDL do
   def transmit(session_name, msg) when is_map(msg) do
     stripped = Utils.strip(msg)
 
-    case Jason.encode(stripped) do
-      {:ok, json} ->
-        transmit(session_name, json)
-
-      # Jason's message quotes the offending string — for invalid UTF-8 that is
-      # the raw bytes of a password. Same exception, value left out. Built from
-      # scratch, not by trimming Jason's text, so a format change can't leak.
-      {:error, %Jason.EncodeError{}} ->
-        raise Jason.EncodeError,
-          message:
-            "#{inspect(stripped[:"@type"])} request is not JSON-encodable " <>
-              "(invalid UTF-8 or duplicate key; value redacted)"
-
-      {:error, error} ->
-        raise error
-    end
+    transmit(session_name, Utils.to_json!(stripped, stripped[:"@type"]))
   end
 
   def transmit(session_name, json) when is_binary(json) do

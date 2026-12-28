@@ -40,16 +40,17 @@ defmodule Sexy.Bot.Sender do
     * `:update_mid` — `true` (default) to delete old message and save new mid,
       `false` to send without modifying screen state
   """
-  @type tg_response :: map()
+  @type tg_response :: Sexy.Bot.tg_response()
 
-  @spec deliver(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
-          tg_response() | [tg_response()]
+  @spec deliver(Utils.Object.t() | map(), update_mid: boolean()) :: tg_response()
+  @spec deliver([Utils.Object.t() | map()], update_mid: boolean()) :: [tg_response()]
   def deliver(items, opts \\ []) do
     [update_mid: update_mid] = Keyword.validate!(opts, update_mid: true)
 
-    if is_list(items),
-      do: Enum.map(items, &deliver_one(&1, update_mid)),
-      else: deliver_one(items, update_mid)
+    case Utils.Object.build(items) do
+      objects when is_list(objects) -> Enum.map(objects, &deliver_one(&1, update_mid))
+      object -> deliver_one(object, update_mid)
+    end
   end
 
   defp deliver_one(%{chat_id: nil} = item, _update_mid) do
@@ -103,7 +104,6 @@ defmodule Sexy.Bot.Sender do
       reply_markup: object.kb
     }
     |> with_params(object.params)
-    |> Jason.encode!()
     |> Api.send_message()
   end
 
@@ -138,7 +138,6 @@ defmodule Sexy.Bot.Sender do
     |> caption_body(parse, text)
     |> Map.put(objtype, with({_type, media} <- object.media, do: media))
     |> with_params(object.params)
-    |> Jason.encode!()
     |> Api.request("send" <> Macro.camelize(objtype))
   end
 
