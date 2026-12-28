@@ -132,13 +132,16 @@ Sexy.TDL.open("my_account", config, app_pid: self())
 ### 3. Handle events
 
 ```elixir
-# TDLib asks for its parameters first and does nothing until the app sends them.
+# A new account is asked for its phone number first.
 # The whole login: guides/tdl-quickstart.md
 def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{
-      authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitTdlibParameters{}
-    }}, config) do
-  Sexy.TDL.transmit("my_account", config)
-  {:noreply, config}
+      authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitPhoneNumber{}
+    }}, state) do
+  Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetAuthenticationPhoneNumber{
+    phone_number: "+1234567890"
+  })
+
+  {:noreply, state}
 end
 
 def handle_info({:recv, struct}, state) do
@@ -403,7 +406,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 
 | Function | Description |
 |----------|-------------|
-| `open(session, config, opts)` | Start TDLib session. Options: `app_pid`, `children`, `proxy` |
+| `open(session, config, opts)` | Start TDLib session. Options: `app_pid`, `children`, `proxy`, `login` |
 | `attach(session, pid)` | Another receiver for the events, the caller by default |
 | `close(session)` | Close the database, stop TDLib and wait until it has left |
 | `close_all(timeout)` | Close all sessions side by side: `%{closed: n, left: [names]}` |

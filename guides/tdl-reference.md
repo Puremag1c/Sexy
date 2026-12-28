@@ -34,9 +34,25 @@ Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 | `api_id` / `api_hash` | credentials from [my.telegram.org](https://my.telegram.org) |
 | `database_encryption_key` | encrypts the database; a database made without a key doesn't open with one |
 
-`open/3` only starts TDLib and keeps this config. **Your app sends it** when TDLib asks,
-with `AuthorizationStateWaitTdlibParameters`, after every start of the program: the
-[Quick Start](tdl-quickstart.md) has the code.
+`open/3` starts TDLib and sends it this config, again after every restart of the program.
+If TDLib refuses it (a wrong `api_id`, the wrong key), the reason is an error in the log, and
+your app gets `AuthorizationStateWaitTdlibParameters`.
+
+With `login: :manual` Sexy only keeps the config, and **your app sends it** each time that
+`AuthorizationStateWaitTdlibParameters` arrives. That is for an app that has to do something
+before TDLib opens the database, like [turning on the log](#tdlib-s-log):
+
+```elixir
+Sexy.TDL.open("my_account", config, app_pid: self(), login: :manual)
+
+def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{
+      authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitTdlibParameters{}
+    }}, config) do
+  # what has to come first
+  Sexy.TDL.transmit("my_account", config)
+  {:noreply, config}
+end
+```
 
 ### Per-account folder layout
 
@@ -108,6 +124,9 @@ Sexy.TDL.open("my_account", config,
   ]
 )
 ```
+
+TDLib gets its parameters once they have all started, and does nothing before. So a child
+that calls `Sexy.TDL.attach/2` in its `init/1` misses nothing of the login.
 
 - **Start order is sequential, in list position.** Handler starts first (registers as the
   event sink), Backend second (opens the port), then your children — so by the time your
@@ -192,8 +211,9 @@ Sexy.TDL.transmit("my_account", %{"@type" => "getMe"})
 
 ## TDLib's log
 
-Off by default. To turn it on, name a file and a level when
-`AuthorizationStateWaitTdlibParameters` arrives, before you send the parameters:
+Off by default. To have it from the start, open the session with `login: :manual`, and name
+a file and a level when `AuthorizationStateWaitTdlibParameters` arrives, before you send the
+parameters:
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SetLogStream{

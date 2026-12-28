@@ -11,6 +11,7 @@ Every call takes a map, a payment can be refused, and a file that somebody has s
 - `Sexy.Bot.download/2`: the content of a file by its `file_id`, up to `max_bytes`, within `timeout`.
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
+- Parameters that TDLib refuses (a wrong `api_id`, the wrong key of the database) are an error in the log with TDLib's reason.
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -18,6 +19,7 @@ Every call takes a map, a payment can be refused, and a file that somebody has s
 
 - **Breaking:** the answer of every call has atoms for keys, at every depth: `%{ok: true, result: %{message_id: 7}}`. It had strings, while updates had atoms. The type `tg_response` says so exactly, so dialyzer names old patterns like `%{"ok" => true}`. It sees neither `answer["ok"]` nor what is inside `result`.
 - An answer that is JSON but not Telegram's, a proxy's for example, is `%{ok: false, description: "HTTP 502: not an answer of Telegram"}`. It was handed on as it came, without an `ok`.
+- **Breaking:** `Sexy.TDL.open/3` sends TDLib the parameters it is given, also after a restart of TDLib. It only kept them, the app had to send them once more, and an app that didn't had a login that hung without a word. `login: :manual` leaves it to the app as before. A config that isn't TDLib's parameters raises `ArgumentError`.
 - `set_commands/1` takes a list as well, `[%{command: "start", description: "Menu"}]`.
 - `Sexy.Utils.Bot.parse_command_and_query/1` is the right name of `parse_comand_and_query/1`. The old one stays.
 - `send_message/1`, `send_photo/1`, `send_video/1`, `send_animation/1`, `send_poll/1`, `edit_reply_markup/1`, `edit_media/1` and `forward_message/1` take a map, like `edit_text/1`. JSON still works.

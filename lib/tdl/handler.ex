@@ -13,12 +13,17 @@ defmodule Sexy.TDL.Handler do
   (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). System and proxy events
   (`{:system_event, type, details}`, `{:proxy_event, text}`) are sent to
   `app_pid` directly by `Sexy.TDL.Backend`.
+
+  One event is not forwarded: that TDLib waits for its parameters, if it is Sexy that sends
+  them (see `Sexy.TDL.open/3`).
   """
   use GenServer
 
   alias Sexy.TDL.Registry
 
   require Logger
+
+  @wait %{"@type" => "authorizationStateWaitTdlibParameters"}
 
   def start_link(session_name) do
     GenServer.start_link(__MODULE__, session_name, [])
@@ -74,7 +79,23 @@ defmodule Sexy.TDL.Handler do
     end
   end
 
-  defp handle_object(json, session) do
+  # The answer to the parameters that Sexy has sent. After a refusal TDLib goes on waiting,
+  # but doesn't ask again: now the app is asked in its place.
+  defp handle_object(%{"@extra" => "sexy_login"} = json, session) do
+    if json["@type"] == "error" do
+      Logger.error("#{session}: TDLib refused the parameters: #{json["message"]}")
+      forward(%{"@type" => "updateAuthorizationState", "authorization_state" => @wait}, session)
+    end
+  end
+
+  # Sexy has the parameters and sends them by itself, so this is no question for the app.
+  defp handle_object(%{"authorization_state" => @wait} = json, session) do
+    unless Registry.get(session, :login) == :auto, do: forward(json, session)
+  end
+
+  defp handle_object(json, session), do: forward(json, session)
+
+  defp forward(json, session) do
     type = Map.get(json, "@type")
 
     try do

@@ -12,6 +12,7 @@ defmodule Sexy.TDL.Registry do
 
     * `:name` — session identifier
     * `:config` — TDLib configuration (`SetTdlibParameters` struct)
+    * `:login` — who sends it to TDLib: `:auto` (Sexy) or `:manual` (the app)
     * `:supervisor_pid` — Riser supervisor pid
     * `:backend_pid` — Backend GenServer pid
     * `:handler_pid` — Handler GenServer pid
@@ -38,6 +39,7 @@ defmodule Sexy.TDL.Registry do
   defstruct [
     :name,
     :config,
+    :login,
     :supervisor_pid,
     :backend_pid,
     :handler_pid,
