@@ -97,9 +97,9 @@ defmodule Sexy.Bot.ApiTest do
             ["{}", ""],
             ["{}", "getMe\n"]
           ] do
-        error = assert_raise ArgumentError, fn -> apply(Sexy.Bot, :request, args) end
-        assert error.message =~ ~s|request("sendMessage", %{|
-        refute error.message =~ "passport"
+        assert %{"ok" => false, "description" => said} = apply(Sexy.Bot, :request, args)
+        assert said =~ ~s|request("sendMessage", %{|
+        refute said =~ "passport"
       end
     end
 

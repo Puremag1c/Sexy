@@ -16,17 +16,7 @@ defmodule Sexy.DocsTest do
   end
 
   test "the bot of the quick start works as it is written" do
-    [session] =
-      Regex.run(~r/# lib\/my_bot\/session\.ex\n(.*?)\n```/s, guide(), capture: :all_but_first)
-
-    [dispatch] =
-      Regex.run(~r/```elixir\n(  # ── Dispatch ──.*?)\n```/s, guide(), capture: :all_but_first)
-
-    [screens] =
-      Regex.run(~r/```elixir\n(  # ── Screens ──.*?)\n```/s, guide(), capture: :all_but_first)
-
-    [{bot, _}] = Code.compile_string(session <> dispatch <> screens)
-
+    bot = quick_start_bot()
     test = self()
     bypass = Bypass.open()
 
@@ -61,6 +51,21 @@ defmodule Sexy.DocsTest do
     assert_received {"answerCallbackQuery", %{"callback_query_id" => "q1"}}
   end
 
+  test "the test of the quick start works as it is written" do
+    start_supervised!(quick_start_bot())
+    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :offset_ref}) end)
+
+    [setup, test] =
+      Regex.run(
+        ~r/```elixir\nsetup do\n(.*?)\nend\n\ntest "[^\n]*\n(.*?)\nend\n```/s,
+        guide(),
+        capture: :all_but_first
+      )
+
+    {context, _} = Code.eval_string(setup, [], __ENV__)
+    Code.eval_string(test, [telegram: context.telegram], __ENV__)
+  end
+
   test "the health check of the quick start works as it is written" do
     [check] =
       Regex.run(~r/```elixir\n(def bot_ok\? do.*?)\n```/s, guide(), capture: :all_but_first)
@@ -79,6 +84,23 @@ defmodule Sexy.DocsTest do
     Sexy.Bot.Updates.failed({:http_status, 409})
     Sexy.Bot.Updates.answered()
     refute checker.bot_ok?()
+  end
+
+  # The session, put together from its three blocks.
+  defp quick_start_bot do
+    code =
+      for block <- [
+            ~r/# lib\/my_bot\/session\.ex\n(.*?)\n```/s,
+            ~r/```elixir\n(  # ── Dispatch ──.*?)\n```/s,
+            ~r/```elixir\n(  # ── Screens ──.*?)\n```/s
+          ],
+          do: Regex.run(block, guide(), capture: :all_but_first)
+
+    # Two tests compile it.
+    :code.purge(MyBot.Session)
+    :code.delete(MyBot.Session)
+    [{bot, _}] = Code.compile_string(Enum.join(code))
+    bot
   end
 
   defp guide, do: File.read!("guides/bot-quickstart.md")

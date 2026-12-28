@@ -1,3 +1,32 @@
+# Upgrading to 0.16.0
+
+Calls you have keep working. There is one thing to look at, in tests.
+
+## Maps instead of JSON
+
+* **Before:** `send_photo/1`, `edit_reply_markup/1`, `request/2` and six more wanted a JSON
+  string, `edit_text/1` a map.
+* **Now:** all take a map. `request/2` has the method first.
+* **Do:** nothing. When you touch such a call, drop the encoding:
+
+  ```elixir
+  %{chat_id: id, message_id: mid, reply_markup: kb} |> Jason.encode!() |> Sexy.Bot.edit_reply_markup()
+  Sexy.Bot.edit_reply_markup(%{chat_id: id, message_id: mid, reply_markup: kb})
+
+  Sexy.Bot.request(Jason.encode!(%{pre_checkout_query_id: id, ok: false, error_message: text}), "answerPreCheckoutQuery")
+  Sexy.Bot.answer_pre_checkout(id, error: text)
+  ```
+
+## Tests that write the address of Telegram into `:persistent_term`
+
+* **Before:** the only way to a stand-in was `:persistent_term.put({Sexy.Bot, :api_url}, ...)`.
+* **Now:** `{Sexy.Bot, token: "test", session: MyApp.Session, api_url: "http://localhost:4000"}`.
+  The address is without `/bot<token>`, which Sexy adds.
+* **Do:** nothing yet, the old way works in this version. The key is internal and will move when
+  an app can run several bots, so change your tests before that. The bot has to be started
+  for it, and it polls: the stand-in answers `getUpdates` with `{"ok": true, "result": []}`.
+  See [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
+
 # Upgrading to 0.15.0
 
 Function signatures and dependencies are unchanged, and most apps have nothing to do.

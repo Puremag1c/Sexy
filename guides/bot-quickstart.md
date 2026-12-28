@@ -35,7 +35,7 @@ cd my_bot
 # mix.exs
 defp deps do
   [
-    {:sexy, "~> 0.15"}
+    {:sexy, "~> 0.16"}
   ]
 end
 ```
@@ -481,6 +481,33 @@ Sexy.Bot.notify(chat_id, %{text: "New message from Alice"},
 Sexy.Bot.notify(chat_id, %{text: "Saved!"}, after: 3)
 ```
 
+### Any other method
+
+Whatever has no function of its own is called by its name in
+[Telegram's documentation](https://core.telegram.org/bots/api#available-methods), with a map:
+
+```elixir
+Sexy.Bot.request("pinChatMessage", %{chat_id: chat_id, message_id: mid})
+Sexy.Bot.request_multipart("sendVoice", {"voice", {:path, "/tmp/a.ogg"}, "a.ogg"}, %{chat_id: chat_id})
+```
+
+### Files people send
+
+A message brings the `file_id` of a file, and `download/2` its content:
+
+```elixir
+def handle_message(%{message: %{document: %{file_id: file_id}, chat: %{id: chat_id}}}) do
+  case Sexy.Bot.download(file_id, max_bytes: 5_000_000) do
+    {:ok, content} -> MyApp.Reports.import(chat_id, content)
+    {:error, :too_big} -> Sexy.Bot.send_message(chat_id, "No more than 5 MB, please")
+    {:error, _answer} -> Sexy.Bot.send_message(chat_id, "That didn't work, send it again")
+  end
+end
+```
+
+Telegram gives a bot at most 20 MB. The call may take up to a minute (`timeout:`), and other
+chats of the same queue wait behind the handler: fetch large files in a process of your own.
+
 ## Stops, crashes and repeated updates
 
 Telegram keeps an update until your handler has finished with it.
@@ -550,6 +577,43 @@ After a 429 `send/2` and `notify/3` wait as long as Telegram asks and try once m
 handler they do so only up to 60 s. Beyond that you get the 429 as the answer, with the time
 in `response["parameters"]["retry_after"]`.
 
+## Tests without Telegram
+
+`:api_url` sends the bot to a stand-in. It has to answer `getUpdates`, which the bot asks
+for ten times a second. With [Bypass](https://hex.pm/packages/bypass):
+
+```elixir
+setup do
+  telegram = Bypass.open()
+
+  Bypass.stub(telegram, "POST", "/bottest/getUpdates", fn conn ->
+    Plug.Conn.resp(conn, 200, ~s({"ok": true, "result": []}))
+  end)
+
+  start_supervised!(
+    {Sexy.Bot, token: "test", session: MyBot.Session, api_url: "http://localhost:#{telegram.port}"}
+  )
+
+  %{telegram: telegram}
+end
+
+test "/start greets", %{telegram: telegram} do
+  Bypass.expect_once(telegram, "POST", "/bottest/sendMessage", fn conn ->
+    {:ok, body, conn} = Plug.Conn.read_body(conn)
+    assert %{"chat_id" => 7, "text" => "<b>Welcome" <> _} = Jason.decode!(body)
+    Plug.Conn.resp(conn, 200, ~s({"ok": true, "result": {"message_id": 1}}))
+  end)
+
+  MyBot.Session.handle_command(%{message: %{chat: %{id: 7}, text: "/start"}})
+end
+```
+
+The same option takes the address of
+[a Bot API server of your own](https://github.com/tdlib/telegram-bot-api), which handles
+files over 20 MB. Before you switch, call `Sexy.Bot.request("logOut", %{})` once, or updates
+may get lost. Run the server with `--local`: it then leaves files on its disk, and
+`download/2` reads them there, so both need the same folder.
+
 ## Accepting Payments (Telegram Stars)
 
 Sexy has built-in support for Telegram Stars payments. Here is the full flow:
@@ -572,7 +636,7 @@ end
 The user sees a payment card in the chat. When they tap "Pay", Telegram
 sends a `pre_checkout_query` to your bot.
 
-### 2. Approve the checkout (optional)
+### 2. Approve the checkout or refuse it (optional)
 
 By default Sexy **auto-approves** every pre-checkout. If you need validation
 (check inventory, verify payload, etc.), add the optional callback to your Session:
@@ -581,8 +645,13 @@ By default Sexy **auto-approves** every pre-checkout. If you need validation
 @impl true
 def handle_pre_checkout(update) do
   query = update.pre_checkout_query
-  # Validate and approve:
-  Sexy.Bot.answer_pre_checkout(query.id)
+
+  if MyApp.Shop.in_stock?(query.invoice_payload) do
+    Sexy.Bot.answer_pre_checkout(query.id)
+  else
+    # Telegram shows these words to the buyer and takes no money
+    Sexy.Bot.answer_pre_checkout(query.id, error: "Sold out, sorry!")
+  end
 end
 ```
 

@@ -288,7 +288,10 @@ defmodule Sexy.Bot do
   """
   defdelegate send_animation(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send a poll: `%{chat_id: 123, question: \"Tea?\", options: [%{text: \"Yes\"}, %{text: \"No\"}]}`."
+  @doc """
+  Send a poll:
+  `%{chat_id: 123, question: "Tea?", options: [%{text: "Yes"}, %{text: "No"}]}`.
+  """
   defdelegate send_poll(params), to: Sexy.Bot.Api
 
   @doc """

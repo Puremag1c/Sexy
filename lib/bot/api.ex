@@ -553,19 +553,18 @@ defmodule Sexy.Bot.Api do
   """
   @spec request(String.t(), map()) :: tg_response()
   @spec request(params(), String.t()) :: tg_response()
-  def request(method, params) when is_binary(method) and is_map(params),
-    do: do_request(method!(method), params)
+  def request(method, params) when is_binary(method) and is_map(params), do: call(method, params)
+  def request(params, method) when is_binary(method), do: call(method, params)
 
-  def request(params, method) when is_binary(method), do: do_request(method!(method), params)
-
-  # Without the string that came instead: it may be the message.
-  defp method!(method) do
+  defp call(method, params) do
     if method =~ ~r/\A[A-Za-z]+\z/ do
-      method
+      do_request(method, params)
     else
-      raise ArgumentError,
-            "Sexy.Bot.request/2 needs the name of a method: " <>
-              ~s|request("sendMessage", %{chat_id: 123, text: "hi"})|
+      # Without the string that came instead: it may be the message.
+      refuse(
+        "not sent: request/2 needs the name of a method, " <>
+          ~s|request("sendMessage", %{chat_id: 123, text: "hi"})|
+      )
     end
   end
 

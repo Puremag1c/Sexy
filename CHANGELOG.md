@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.16.0
+
+Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
+See [UPGRADING.md](UPGRADING.md).
+
+### Added
+
+- `Sexy.Bot.download/2`: the content of a file by its `file_id`, up to `max_bytes`, within `timeout`.
+- `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
+- `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
+- The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
+
+### Changed
+
+- `send_message/1`, `send_photo/1`, `send_video/1`, `send_animation/1`, `send_poll/1`, `edit_reply_markup/1`, `edit_media/1` and `forward_message/1` take a map, like `edit_text/1`. JSON still works.
+- `request/2` takes the method first: `request("getChat", %{chat_id: 1})`. `request(json, "getChat")` still works.
+- `request/2` with a method that is no name, as when two strings are mixed up, says so in its answer. Telegram used to be asked, and answered "Not Found".
+- The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
+
 ## 0.15.0
 
 One slow chat no longer stops the bot on a small server, messages stay out of the server's log, and an app can ask whether its bot hears Telegram.
