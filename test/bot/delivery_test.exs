@@ -326,6 +326,20 @@ defmodule Sexy.Bot.DeliveryTest do
     Supervisor.stop(bot)
   end
 
+  test "a poller that is stopped alone doesn't leave the bot deaf", %{url: url} do
+    bot = start_bot(url)
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 100})
+    Telegram.put(for id <- 1..5, do: {id, 7, "sleep 150"})
+    assert_receive {:started, 1}, 2_000
+
+    :ok = GenServer.stop(Sexy.Bot.Poller)
+    Telegram.put([{6, 7, "hi"}])
+    assert_receive {:done, 6}, 4_000
+    assert done() == [1, 2, 3, 4, 5]
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+
   # Ten bots: the partition has to die while the poller is still handing out.
   test "a partition that dies meanwhile doesn't change the order in a chat", %{url: url} do
     for round <- 1..10 do
@@ -344,11 +358,13 @@ defmodule Sexy.Bot.DeliveryTest do
     Telegram.put([{9_000, stuck, "hang"}])
     assert_receive {:started, 9_000}, 2_000
     Telegram.forget()
-    Telegram.put([{100, other, "hi"}])
-    assert_receive {:done, 100}, 2_000
+    # More than one window of them.
+    Telegram.put(for id <- 100..350, do: {id, other, "hi"})
+    assert_receive {:done, 350}, 4_000
     polls = Telegram.polls()
     wait_until(fn -> Telegram.polls() > polls + 3 end)
-    assert done() == []
+    assert done() == Enum.to_list(100..349)
+    assert Telegram.pending() == []
     kill(bot)
   end
 

@@ -23,7 +23,7 @@ defmodule Sexy.Bot.Updates do
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
   #
-  # Besides, {:closing} once the bot stops.
+  # Besides, {:closing, poller} from the stop of a Poller to the start of the next.
 
   def init do
     :ets.new(@table, [:named_table, :public, :ordered_set])
@@ -47,14 +47,20 @@ defmodule Sexy.Bot.Updates do
   end
 
   @doc """
-  Forget the finished updates below `offset`: Telegram has been asked with it.
-
-  Not those it has given again all the same (`repeated`). It takes an offset from
-  before the ids began anew for none at all.
+  Forget the finished updates below `offset`: Telegram has been asked with it, and
+  has answered with the updates `given`.
   """
-  def confirmed(offset, repeated) do
+  def confirmed(offset, given) do
+    # Lower ids than asked for: they have begun anew. Telegram takes such an offset for
+    # none at all, so those given are not confirmed, and it has forgotten all the old
+    # ones, a handler that still hangs on one included.
+    if Enum.any?(given, &(&1 < offset)) do
+      open = [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}]
+      for id <- :ets.select(@table, open) -- given, do: let_go(id)
+    end
+
     finished = [{{:"$1", :_, :_, :done, :_}, [{:<, :"$1", offset}], [:"$1"]}]
-    for id <- :ets.select(@table, finished) -- repeated, do: :ets.delete(@table, id)
+    for id <- :ets.select(@table, finished) -- given, do: :ets.delete(@table, id)
     :ok
   end
 
@@ -90,11 +96,18 @@ defmodule Sexy.Bot.Updates do
 
   @doc "The handler of the update starts now, unless the bot is closing."
   def start?(id) do
-    if :ets.member(@table, :closing) do
-      false
-    else
-      :ets.update_counter(@table, id, {3, 1}, {id, self(), 0, :open, nil})
-      :ets.update_element(@table, id, {5, now()})
+    :ets.insert_new(@table, {id, self(), 0, :open, nil})
+
+    case :ets.lookup(@table, :closing) do
+      [] ->
+        :ets.update_counter(@table, id, {3, 1})
+        :ets.update_element(@table, id, {5, now()})
+
+      # If only the Poller has stopped, the next one finds the holder dead and hands
+      # the update out again.
+      [{:closing, poller}] ->
+        :ets.update_element(@table, id, {2, poller})
+        false
     end
   end
 
@@ -122,15 +135,19 @@ defmodule Sexy.Bot.Updates do
       )
     end
 
-    Enum.each(ids, &:ets.update_element(@table, &1, {4, :let_go}))
+    Enum.each(ids, &let_go/1)
     length(ids)
   end
+
+  defp let_go(id), do: :ets.update_element(@table, id, {4, :let_go})
 
   defp still_at_work(stuck_after),
     do: [{:"/=", :"$2", :done}, {:is_integer, :"$3"}, {:<, :"$3", now() - stuck_after}]
 
   @doc "From here on no handler is started: what is unfinished now stays with Telegram."
-  def close, do: :ets.insert(@table, {:closing})
+  def close, do: :ets.insert(@table, {:closing, self()})
+
+  def reopen, do: :ets.delete(@table, :closing)
 
   @doc "The table goes, and the next bot in this VM is to begin with the unfinished ones."
   def rewind, do: :atomics.put(offset_ref(), 1, offset())

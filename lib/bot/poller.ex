@@ -84,6 +84,7 @@ defmodule Sexy.Bot.Poller do
   def init(:ok) do
     # terminate/2 has to run when the bot is stopped.
     Process.flag(:trap_exit, true)
+    Updates.reopen()
     send(self(), :poll)
     {:ok, %{asked: nil, finish_within: @finish_within, stuck_after: @stuck_after}}
   end
