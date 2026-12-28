@@ -176,10 +176,20 @@ defmodule Sexy.Bot.Api do
     with {:ok, %{"description" => description}} when is_binary(description) <-
            Jason.decode(body) do
       Logger.error(
-        "#{Config.tag("Sexy.Bot.Api")} | Telegram refuses getUpdates (#{status}): #{description}"
+        "#{Config.tag("Sexy.Bot.Api")} | Telegram refuses getUpdates (#{status}): " <>
+          description <> webhook_hint(status, description)
       )
     end
   end
+
+  # Not removed by itself: it may be that of the server, and this the copy on a laptop.
+  defp webhook_hint(409, description) do
+    if description =~ "webhook",
+      do: ". If no other copy of the bot needs it: Sexy.Bot.request(\"deleteWebhook\", %{})",
+      else: ""
+  end
+
+  defp webhook_hint(_status, _description), do: ""
 
   @doc false
   # Telegram takes the updates below `offset` for received. What it answers stays with

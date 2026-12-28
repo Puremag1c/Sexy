@@ -2,7 +2,8 @@ defmodule Sexy.Bot.Poller do
   @moduledoc """
   GenServer that polls Telegram for updates and routes them to `Sexy.Bot.Session` callbacks.
 
-  Started automatically as a child of `Sexy.Bot`. Each incoming update is dispatched
+  Started automatically as a child of `Sexy.Bot`, unless the bot has a webhook, see
+  `Sexy.Bot.Webhook`. Each incoming update is dispatched
   through `Sexy.Bot.Dispatcher` partitions, so a malformed update or a crashing
   handler can never kill the polling loop.
 
@@ -116,9 +117,7 @@ defmodule Sexy.Bot.Poller do
   # finish, then tell Telegram, or it would give all of that again.
   def terminate(reason, state)
       when reason in [:normal, :shutdown] or elem(reason, 0) == :shutdown do
-    deadline = now() + state.finish_within
-    for pid <- dispatchers(), do: await_finish(pid, deadline)
-
+    await_handlers(state.finish_within)
     Updates.close()
     offset = Updates.offset()
     if offset not in [0, state.asked], do: Api.confirm_updates(offset)
@@ -132,6 +131,18 @@ defmodule Sexy.Bot.Poller do
   def update do
     GenServer.cast(Config.process(__MODULE__), :update)
   end
+
+  @doc false
+  # Also for a bot with a webhook, which has no Poller.
+  def await_handlers(within) do
+    deadline = now() + within
+    for pid <- dispatchers(), do: await_finish(pid, deadline)
+    :ok
+  end
+
+  @doc false
+  # For the webhook, which gets the updates one by one.
+  def hand_out(update), do: hand_out(update, dispatcher(chat_key(update)))
 
   # Helpers
 

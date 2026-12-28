@@ -204,6 +204,12 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
   ones. If you add a second, give the first a `:name` too, and put `with_bot/2` around every call
   outside of its callbacks: a job, a web page, a `Task`. A place you miss raises and says so.
 
+## Webhook
+
+* **Now:** Telegram can bring the updates to your site: `config :sexy, webhook: url` and
+  `forward "/telegram", Sexy.Bot.Webhook`. See [Webhook](guides/bot-quickstart.md#webhook).
+* **Do:** nothing, the bots poll as before.
+
 ## Sexy sends TDLib its parameters
 
 Only if you use `Sexy.TDL`.

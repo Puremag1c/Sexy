@@ -94,6 +94,7 @@ defmodule Sexy.Bot.Dispatcher do
   # Answered once everything dispatched before is done.
   @impl true
   def handle_call(:finish, _from, state), do: {:reply, :ok, state}
+  def handle_call({:done?, id}, _from, state), do: {:reply, Updates.done?(id), state}
 
   @impl true
   def handle_info({:EXIT, _pid, reason}, state) when reason in [:normal, :shutdown],

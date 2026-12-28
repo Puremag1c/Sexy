@@ -28,6 +28,11 @@ defmodule Sexy.Bot do
   `current_bot/0` is its name. Everywhere else, a `Task` of a handler included, name the bot
   with `with_bot/2`. A call that doesn't raises, so nothing is sent by the wrong bot.
 
+  ## Webhook
+
+  The bots poll, unless `config :sexy, webhook: "https://example.com/telegram"` says where
+  Telegram is to bring the updates. See `Sexy.Bot.Webhook`.
+
   ## Core workflow
 
   The typical flow inside a session callback:
@@ -147,7 +152,11 @@ defmodule Sexy.Bot do
   @type name :: term()
 
   @type option ::
-          {:token, String.t()} | {:session, module()} | {:name, name()} | {:api_url, String.t()}
+          {:token, String.t()}
+          | {:session, module()}
+          | {:name, name()}
+          | {:webhook, String.t() | false}
+          | {:api_url, String.t()}
 
   @doc """
   Start the bot. An unknown option raises.
@@ -155,6 +164,9 @@ defmodule Sexy.Bot do
     * `:token`, `:session` — required
     * `:name` — required if the app has several bots, see `with_bot/2`. A bot without a name
       is the only one
+    * `:webhook` — only for a bot that is to differ from `config :sexy, webhook: url`, the
+      setting for all of them: an address of its own, or `false` to poll. See
+      `Sexy.Bot.Webhook`
     * `:api_url` — the address of another Bot API server, `"http://localhost:8081"`, without
       the token. For a stand-in in your tests, or for
       [a server of your own](https://github.com/tdlib/telegram-bot-api). Telegram's by default
@@ -206,12 +218,12 @@ defmodule Sexy.Bot do
 
   defp check!(opts) do
     # Not Keyword.validate!/2, which shows the values too, and one of them is the token.
-    unknown = Keyword.keys(opts) -- [:token, :session, :name, :api_url]
+    unknown = Keyword.keys(opts) -- [:token, :session, :name, :webhook, :api_url]
 
     if unknown != [] do
       raise ArgumentError,
             "Sexy.Bot | unknown options #{inspect(unknown)}, " <>
-              "there are :token, :session, :name and :api_url"
+              "there are :token, :session, :name, :webhook and :api_url"
     end
 
     if Process.whereis(Sexy.Bot.Registry) == nil do
@@ -241,7 +253,26 @@ defmodule Sexy.Bot do
     end
 
     Code.ensure_loaded!(session)
-    Keyword.put(opts, :token, Config.conceal(token))
+
+    opts
+    |> Keyword.put(:token, Config.conceal(token))
+    |> Keyword.put_new_lazy(:webhook, fn -> Application.get_env(:sexy, :webhook) end)
+    |> tap(&check_webhook!(&1[:webhook]))
+  end
+
+  defp check_webhook!(none) when none in [nil, false], do: :ok
+
+  defp check_webhook!(url) do
+    unless server?(url) do
+      raise ArgumentError,
+            "Sexy.Bot | the webhook must be an address, \"https://example.com/telegram\", got: " <>
+              "#{inspect(url)}. It is in config :sexy, webhook: or in the option :webhook. " <>
+              "Without one the bot polls"
+    end
+
+    unless Code.ensure_loaded?(Plug.Conn) do
+      raise ArgumentError, "Sexy.Bot | a webhook needs :plug among the dependencies of your app"
+    end
   end
 
   defp server?(url) when is_binary(url) do
@@ -265,7 +296,10 @@ defmodule Sexy.Bot do
        child_spec: {Sexy.Bot.Dispatcher, bot: name},
        name: Config.process(name, Sexy.Bot.Dispatchers),
        partitions: max(System.schedulers_online(), @min_queues)},
-      {Sexy.Bot.Poller, bot: name}
+      if(opts[:webhook],
+        do: {Sexy.Bot.Webhook.Keeper, bot: name},
+        else: {Sexy.Bot.Poller, bot: name}
+      )
     ]
 
     # The bot without a name is alone by its process' name.
@@ -472,8 +506,8 @@ defmodule Sexy.Bot do
   A bot can be deaf while its process lives and `get_me/0` answers. The log says why, and
   this function says it to your code:
 
-    * `:last_ok_at` — when Telegram last answered a poll. That is every second or so. A
-      bot that has just started or isn't running has `nil`
+    * `:last_ok_at` — when Telegram last answered a poll. That is every second or so, with
+      a webhook every 30 seconds. A bot that has just started or isn't running has `nil`
     * `:last_error_at`, `:last_error` — the last poll that failed, and why. A later success
       doesn't erase them: when two copies of a bot share a token, each gets an answer now
       and then
@@ -483,6 +517,7 @@ defmodule Sexy.Bot do
   | `{:http_status, 409}` | another copy of the bot polls with this token, or a webhook is set |
   | `{:http_status, 401}` or `404` | the token is revoked or wrong |
   | anything else | the network, or Telegram itself |
+  | a text | with a webhook: what Telegram has met with at the address, or why it refuses it |
 
   The quick start has a check to copy. This function reads memory and sends nothing.
 
