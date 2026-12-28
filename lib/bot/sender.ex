@@ -107,12 +107,9 @@ defmodule Sexy.Bot.Sender do
     |> Api.send_message()
   end
 
-  defp send_by_type("unknown", object, _parse, _text) do
-    refuse(
-      "can't tell what media #{inspect(object.media)} is, name its type: " <>
-        "media: {:photo, file_id or link}"
-    )
-  end
+  # Without the media itself: this goes to the log, and a link may open something.
+  defp send_by_type("unknown", _object, _parse, _text),
+    do: refuse("can't tell what the media is, name its type: media: {:photo, file_id or link}")
 
   # Telegram would send it and drop the text without a word.
   defp send_by_type(objtype, _object, _parse, text)

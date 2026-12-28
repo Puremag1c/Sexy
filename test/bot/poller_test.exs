@@ -18,16 +18,34 @@ defmodule Sexy.Bot.PollerTest do
     def on_message_sent(_c, _m, _t, _u), do: :ok
     @impl true
     def handle_command(%{message: %{text: "/boom"}}), do: raise("boom")
-    def handle_command(%{message: %{text: "/key" <> _} = message}), do: message.photo
-    def handle_command(%{message: %{text: "/args" <> _} = message}), do: String.upcase(message)
 
-    def handle_command(%{message: %{text: "/hash" <> _}}),
-      do: [{"a", "Olena"}] |> Map.new() |> Map.fetch!("b")
-
-    def handle_command(%{message: %{text: "/call" <> _} = message}),
-      do: GenServer.call(NobodyHome, message)
+    def handle_command(%{message: %{text: "/crash " <> how} = message}),
+      do: how |> String.split() |> hd() |> crash(message)
 
     def handle_command(u), do: notify(:handle_command, u)
+    # What Elixir quotes in the log when a handler falls over a message.
+    defp crash("key", message), do: message.photo
+    defp crash("args", message), do: String.upcase(message)
+    defp crash("throw", message), do: throw(message)
+    defp crash("exit", message), do: exit({:shutdown, [message | "improper list"]})
+    defp crash("call", message), do: GenServer.call(NobodyHome, {:save, message})
+
+    defp crash("struct", message),
+      do: %{photo: _} = struct!(Sexy.Utils.Object, text: message.text)
+
+    defp crash("raise", _message), do: raise("disk is full")
+
+    defp crash("match", message) do
+      %{photo: photo} = message
+      photo
+    end
+
+    defp crash("case", message) do
+      case message do
+        %{photo: photo} -> photo
+      end
+    end
+
     @impl true
     def handle_query(u), do: notify(:handle_query, u)
     @impl true
@@ -286,55 +304,64 @@ defmodule Sexy.Bot.PollerTest do
       assert capture_log(fn -> handle_all(bypass, [update]) end) =~ "my passport is 42"
     end
 
-    # The reason of a crash is clear without the update that Elixir prints with it.
-    test "a crash of a handler is logged with its reason and place, without the update",
-         %{bypass: bypass} do
-      updates = fn first ->
-        for {command, i} <- Enum.with_index(["/key", "/args", "/hash"], first) do
-          chat = %{id: 1, first_name: "Olena"}
-          %{update_id: i, message: %{text: command <> " my passport", chat: chat}}
+    # `%{text: text} = message` meets a photo: Elixir quotes the message in the error.
+    for {how, reason} <- [
+          key: "key :photo not found",
+          args: "no function clause matching in String.upcase/2",
+          match: "no match of right hand side value",
+          case: "no case clause matching",
+          struct: "%Sexy.Utils.Object{",
+          throw: "(throw)",
+          exit: "(exit)",
+          call: "NobodyHome",
+          raise: "disk is full"
+        ] do
+      test "a crash of a handler (#{how}) is logged without what was written",
+           %{bypass: bypass} do
+        crash = fn id ->
+          from = %{id: 4242, first_name: "Olena"}
+          message = %{text: "/crash #{unquote(how)} my passport", chat: %{id: 1}, from: from}
+          fn -> handle_all(bypass, [%{update_id: id, message: message}]) end
         end
+
+        log = capture_log([level: :info], crash.(80))
+        assert log =~ "update 80"
+        assert log =~ unquote(reason)
+        # The other two are the last call of the handler, which leaves no trace of it.
+        if unquote(how) not in [:args, :call], do: assert(log =~ "test/bot/poller_test.exs:")
+        for content <- ["Olena", "passport"], do: refute(log =~ content)
+
+        # What is not text stays: it tells which update it was, and how it looked.
+        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call],
+          do: assert(log =~ "first_name:" and log =~ "4242")
+
+        log = capture_log(crash.(81))
+        if unquote(how) != :raise, do: assert(log =~ "my passport")
+        # The queue goes on.
+        assert Updates.offset() == 82
       end
-
-      log = capture_log([level: :info], fn -> handle_all(bypass, updates.(80)) end)
-      assert log =~ "update 80"
-      assert log =~ "key :photo not found"
-      assert log =~ ":chat, :text"
-      assert log =~ "test/bot/poller_test.exs:"
-      assert log =~ "no function clause matching in String.upcase/2"
-      assert log =~ "String.upcase/2"
-      assert log =~ ~s(key "b" not found)
-      for content <- ["Olena", "passport"], do: refute(log =~ content)
-
-      log = capture_log(fn -> handle_all(bypass, updates.(90)) end)
-
-      for content <- ["Olena", "/key my passport", "/args my passport"],
-          do: assert(log =~ content)
     end
 
-    test "nor does a failed call or the crash of a linked process show it", %{bypass: bypass} do
-      call = %{update_id: 100, message: %{text: "/call my passport", chat: %{id: 1}}}
-      from_spawn = {:function_clause, [{Mod, :fun, ["my passport"], []}]}
-      stacktrace = [{Mod, :fun, 1, []}]
-      from_task = {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace}
+    test "nor does the crash of a process linked to a handler show it" do
+      stacktrace = [{Mod, :fun, ["my passport"], []}]
 
       handle = fn ->
-        handle_all(bypass, [call])
-
-        for reason <- [from_spawn, from_task, :linked_crash],
+        for reason <- [
+              {:function_clause, stacktrace},
+              {{:badmatch, %{text: "my passport"}}, stacktrace},
+              {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
+              :linked_crash
+            ],
             do: Sexy.Bot.Dispatcher.handle_info({:EXIT, self(), reason}, :ok)
       end
 
       log = capture_log([level: :info], handle)
-      assert log =~ "update 100"
-      assert log =~ "NobodyHome"
-      assert log =~ "Mod.fun/1"
-      assert log =~ "key :photo not found, there are [:text]"
+      assert log =~ "no function clause matching in Mod.fun/1"
+      assert log =~ "no match of right hand side value"
+      assert log =~ "key :photo not found"
       assert log =~ ":linked_crash"
       refute log =~ "passport"
-
-      log = capture_log(fn -> handle_all(bypass, [%{call | update_id: 101}]) end)
-      assert log =~ "my passport"
+      assert capture_log(handle) =~ "my passport"
     end
 
     test "callback_query without :data routes to handle_query and doesn't kill the batch",

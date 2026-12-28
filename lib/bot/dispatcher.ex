@@ -9,8 +9,8 @@ defmodule Sexy.Bot.Dispatcher do
 
   A crashing handler is logged and the partition's queue moves on: isolation
   without losing ordering. So it does when a process linked to a handler crashes.
-  The values that Elixir prints with an error, the update among them, are logged at the
-  level `debug` only.
+  Texts in the values that Elixir quotes with an error, the update among them, are logged
+  at the level `debug` only.
 
   Note the ceiling: a slow handler delays other chats that hash into the same
   partition (head-of-line blocking). There are as many partitions as the machine has
@@ -56,7 +56,7 @@ defmodule Sexy.Bot.Dispatcher do
 
   defp log_crash(id, kind, reason, stacktrace) do
     reason = Exception.normalize(kind, reason, stacktrace)
-    plain = Exception.format(kind, without_values(reason), Enum.map(stacktrace, &arity_only/1))
+    plain = Exception.format(kind, without_text(reason), without_text(stacktrace))
     Logger.error("Sexy.Bot | the handler of update #{id} crashed: #{plain}")
 
     Logger.debug(fn ->
@@ -65,27 +65,23 @@ defmodule Sexy.Bot.Dispatcher do
     end)
   end
 
-  # Elixir prints the values it stumbled over, and here that is what people have written
-  # to the bot. In these cases the reason is clear without them. In the others (a
-  # MatchError) the value is the reason and stays.
-  defp without_values(%KeyError{message: nil, key: key, term: %{} = term} = error) do
-    keys = term |> Map.keys() |> Enum.sort()
-    %{error | message: "key #{inspect(key)} not found, there are #{inspect(keys)}"}
-  end
+  # Elixir quotes the values it stumbled over, and here these are what people have written
+  # to the bot. Every string in them is hidden, names of fields, numbers and atoms stay:
+  # %{chat: %{id: 5, first_name: "[hidden]"}}. The message of an exception stays as well.
+  @quoted [:term, :value, :args, :original, :changeset]
 
-  defp without_values({reason, {GenServer, :call, [server, _request, timeout]}}),
-    do: {reason, {GenServer, :call, [server, :hidden, timeout]}}
+  defp without_text(error) when is_exception(error),
+    do: :maps.map(fn k, v -> if k in @quoted, do: without_text(v), else: v end, error)
 
-  # The exit of a process that has crashed.
-  defp without_values({reason, [{_, _, _, _} | _] = stacktrace}),
-    do: {without_values(reason), Enum.map(stacktrace, &arity_only/1)}
+  defp without_text(map) when is_map(map), do: :maps.map(fn _key, v -> without_text(v) end, map)
 
-  defp without_values(reason), do: reason
+  defp without_text(tuple) when is_tuple(tuple),
+    do: tuple |> Tuple.to_list() |> without_text() |> List.to_tuple()
 
-  defp arity_only({module, function, args, location}) when is_list(args),
-    do: {module, function, length(args), location}
-
-  defp arity_only(entry), do: entry
+  # Not Enum.map/2: the tail of an improper list is no list.
+  defp without_text([head | tail]), do: [without_text(head) | without_text(tail)]
+  defp without_text(text) when is_bitstring(text), do: "[hidden]"
+  defp without_text(value), do: value
 
   # Answered once everything dispatched before is done.
   @impl true
@@ -96,11 +92,9 @@ defmodule Sexy.Bot.Dispatcher do
     do: {:noreply, state}
 
   def handle_info({:EXIT, pid, reason}, state) do
-    Logger.warning(
-      "Sexy.Bot | #{inspect(pid)}, linked to an update handler, died: " <>
-        Exception.format_exit(without_values(reason))
-    )
-
+    died = "Sexy.Bot | #{inspect(pid)}, linked to an update handler, died: "
+    Logger.warning(died <> Exception.format_exit(without_text(reason)))
+    Logger.debug(fn -> died <> Exception.format_exit(reason) end)
     {:noreply, state}
   end
 

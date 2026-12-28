@@ -340,6 +340,8 @@ defmodule Sexy.Bot.SenderTest do
       object = %Object{chat_id: 123, text: "hi", media: "https://example.com/x.jpg"}
       assert %{"ok" => false, "description" => description} = Sender.deliver(object)
       assert description =~ "{:photo, "
+      # It goes to the log, and a link may open something.
+      refute description =~ "example.com"
     end
 
     test "text that Telegram would drop is refused before the request" do

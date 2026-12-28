@@ -534,8 +534,15 @@ end
 
 What people write to the bot and what it answers is logged at the level `debug` only. The
 levels above name the chat, the type and the reason: a message that could not be sent, an
-update without a callback, a crash of a handler. The message of an exception stays as it
-is, and may quote a value: `no match of right hand side value: ...`.
+update without a callback, a crash of a handler. Where Elixir quotes a value with an error,
+the strings in it are hidden:
+
+```
+** (MatchError) no match of right hand side value: %{chat: %{id: 5, first_name: "[hidden]"}}
+```
+
+Two things stay as they are: the message of an exception, `raise "no user #{name}"` for
+example, and Telegram's own reason, which may quote a button's broken link.
 
 ### Rate limits
 
