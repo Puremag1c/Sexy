@@ -198,8 +198,19 @@ defmodule Sexy.HTTP do
       verify: :verify_peer,
       cacertfile: String.to_charlist(CAStore.file_path()),
       depth: 3,
-      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)]
+      customize_hostname_check: [match_fun: :public_key.pkix_verify_hostname_match_fun(:https)],
+      supported_groups: key_exchanges()
     ]
+  end
+
+  # What Erlang offers, with x25519 first. The client sends a key for the first one only,
+  # and OTP 29 begins with x25519mlkem768, whose key makes the first TLS message 1.5 KB
+  # long: two packets. Telegram closes 1 to 3% of such connections and none that begin with
+  # one packet (0 of 4658, 2026-12-28). It asks for the post-quantum key by itself then, so
+  # the connection is as safe, for one more round trip when it is opened.
+  defp key_exchanges do
+    {x25519, others} = Enum.split_with(:ssl.groups(:default), &(&1 == :x25519))
+    x25519 ++ others
   end
 
   @spec get(String.t(), [{String.t(), String.t()}], timeout()) :: response()
@@ -283,19 +294,19 @@ defmodule Sexy.HTTP do
     end
   end
 
-  # Telegram closes 1 to 3% of the new connections whose first TLS message comes in two
-  # packets, and that of OTP 29 does: its post-quantum key makes it 1.5 KB long. The next
-  # try works in 97% of the cases (242 measured, 2026-12-28). httpc says failed_connect
-  # only before it has sent anything, so the request can't arrive twice. Not after a
-  # timeout: that has used up the time for a second try.
+  # A new connection that is closed or not opened in time is tried once more, if the call
+  # has time left. The usual cause of the former is gone (key_exchanges/0), this is for the
+  # others. Measured on Telegram, 2026-12-28: the second try worked in 235 of 242 cases
+  # after a close and in 21 of 22 after a timeout. httpc says failed_connect only before it
+  # has sent anything, so the request can't arrive twice.
   defp reconnect(call, timeout) do
     started = System.monotonic_time(:millisecond)
 
     with {:error, {:failed_connect, [_address | tried]}} = error <- call.(timeout) do
       left = timeout - (System.monotonic_time(:millisecond) - started)
 
-      if left > 0 and Enum.any?(tried, &(elem(&1, 2) in [:closed, :econnreset])) do
-        Logger.debug("Sexy.HTTP: a new connection was closed before the request, once more")
+      if left > 0 and Enum.any?(tried, &(elem(&1, 2) in [:closed, :econnreset, :timeout])) do
+        Logger.debug("Sexy.HTTP: no connection, nothing is sent yet, trying once more")
         call.(left)
       else
         error

@@ -53,6 +53,9 @@ jobs:
             otp: "27"
           - elixir: "1.19"
             otp: "28"
+          # OTP 29 opens TLS connections in another way, see Sexy.HTTP.ssl_opts/0.
+          - elixir: "1.20"
+            otp: "29"
     steps:
       - uses: actions/checkout@v4
       - uses: erlef/setup-beam@v1
