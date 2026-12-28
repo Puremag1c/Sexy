@@ -612,9 +612,7 @@ As many as you like, for the bots of your customers for example:
 # lib/my_app/shops.ex
 defmodule MyApp.Shops do
   # Sexy doesn't remember them, so this is for every start of the app.
-  def open_bots do
-    for shop <- MyApp.Store.shops(), shop.token not in [nil, ""], do: open_bot(shop)
-  end
+  def open_bots, do: Enum.each(MyApp.Store.shops(), &open_bot/1)
 
   def open_bot(shop), do: Sexy.Bot.open(name: shop.id, token: shop.token, session: MyApp.Shop)
 
@@ -640,13 +638,15 @@ end
   stands in the token before the colon: `{:ok, 123456789} = Sexy.Bot.open(token: token, session: MyApp.Shop)`.
 - **The same bot twice**, under whatever name, is `{:error, {:already_started, pid}}`. Two that
   poll with one token would take the updates from each other.
-- **A token that is `nil` or empty** raises `ArgumentError`, as at the start of the app, where
-  it is a variable that isn't set. Check what a customer has typed before it gets to `open/1`.
+- **A token that is `nil` or empty** is `{:error, :no_token}`: a row of your data, not a mistake
+  in the code. At the start of the app, in `{Sexy.Bot, ...}`, it raises: there it is a variable
+  that isn't set.
 - **`close/1`** waits for the handlers, up to 20 s, so nothing is lost or repeated.
 - **A crash** is repaired inside the bot. One that keeps failing stops alone, so that the
-  others go on, and isn't started again. The log has its crashes and no line that it is gone:
-  `Process.monitor(Sexy.Bot.whereis(name))` in a process of yours tells you, and
-  `Sexy.Bot.list()` has the names of those that run.
+  others go on, and isn't started again. The log has an error that names it:
+  `the bot 42 has stopped by itself`. If your app is to hear of it,
+  `Process.monitor(Sexy.Bot.whereis(name))` in a process of yours tells, and `Sexy.Bot.list()`
+  has the names of those that run.
 - **At a stop of the app** the bots under `Sexy.Bots` stop all at once, those in the list one
   after another. Reckon with 45 s for each of the latter.
 - **How many?** Each takes about 20 processes and asks Telegram once a second. 500 on one

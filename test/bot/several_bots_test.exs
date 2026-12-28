@@ -343,10 +343,45 @@ defmodule Sexy.Bot.SeveralBotsTest do
         end)
 
       refute log =~ "secret"
+      # Nothing else says so: Elixir leaves the reports of supervisors out of the log.
+      assert log =~ "[error] Sexy.Bots | the bot 1 has stopped by itself"
+      assert log =~ "Sexy.Bot.open/1 starts it anew"
+      refute log =~ "the bot 2 has"
       assert Sexy.Bot.list() == [2]
       Telegram.put(2, [{10, 7, "hi"}])
       assert_receive {:done, 2, 10}, 2_000
       assert {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+    end
+
+    test "one that is closed, or stops with the others, hasn't failed", %{url: url} do
+      for number <- 1..3, do: {:ok, _} = Sexy.Bot.open(bot(url, number))
+
+      log =
+        capture_log(fn ->
+          assert Sexy.Bot.close(1) == :ok
+          stop_supervised!(Sexy.Bots)
+        end)
+
+      refute log =~ "has stopped by itself"
+    end
+
+    test "one that fails is named also after a crash of the watcher itself", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      old = Process.whereis(Sexy.Bots.Watcher)
+      Process.exit(old, :kill)
+      wait_until(fn -> Process.whereis(Sexy.Bots.Watcher) not in [nil, old] end)
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+
+      log =
+        capture_log(fn ->
+          break(1)
+          assert_receive {:DOWN, ^ref, _, _, _}, 2_000
+          Process.sleep(50)
+        end)
+
+      assert log =~ "Sexy.Bots | the bot 1 has stopped by itself"
+      # The bots are still there.
+      assert {:ok, 2} = Sexy.Bot.open(bot(url, 2))
     end
 
     test "one that is deaf says so", %{url: url} do
@@ -409,9 +444,26 @@ defmodule Sexy.Bot.SeveralBotsTest do
           do: refute(inspect(:sys.get_state(pid), limit: :infinity) =~ "secret")
     end
 
+    test "open/1 without a token is an error, not a raise: it is a row of a customer", %{url: url} do
+      for empty <- [nil, ""], name <- [[], [name: :shop]] do
+        assert Sexy.Bot.open(bot(url, 1, [token: empty] ++ name)) == {:error, :no_token}
+      end
+
+      assert Sexy.Bot.list() == []
+
+      # A mistake in the code is none of that, with or without a token.
+      assert_raise ArgumentError, ~r/nmae/, fn ->
+        Sexy.Bot.open(bot(url, 1, token: nil, nmae: :shop))
+      end
+
+      # At the start of the app it is a variable that isn't set.
+      assert_raise ArgumentError, ~r/:token/, fn ->
+        Sexy.Bot.start_link(bot(url, 1, token: nil, name: :shop))
+      end
+    end
+
     test "open/1 raises in the caller, and what it needs is said", %{url: url} do
       for {error, opts} <- [
-            {~r/:token/, bot(url, 1, token: nil)},
             {~r/:api_url/, bot("localhost", 1)},
             {~r/:name/, bot(url, 1, name: nil)},
             {~r/:name/, bot(url, 1, token: "no-number")},
