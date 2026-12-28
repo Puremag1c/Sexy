@@ -185,11 +185,12 @@ defmodule Sexy.TDLTest do
 
   describe "the receiver of the events" do
     test "is gone: said once, and attach/2 names another" do
-      receiver = spawn(fn -> receive do: (:die -> :ok) end)
-      assert {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver)
+      # It dies only after the stand-in's first line, which it says by itself: coming
+      # later, that line would be the one reported, before the test looks at the log.
+      receiver = spawn(fn -> receive do: ({:recv, _} -> :ok) end)
       ref = Process.monitor(receiver)
-      send(receiver, :die)
-      assert_receive {:DOWN, ^ref, _, _, _}
+      assert {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver)
+      assert_receive {:DOWN, ^ref, _, _, _}, 5_000
 
       echo = ~s({"@type":"testString","value":"x"})
       handler = Registry.get("r2", :handler_pid)
@@ -221,7 +222,9 @@ defmodule Sexy.TDLTest do
       assert_receive {:recv, %TDL.Object.TestString{value: "x"}}
       assert_receive {:proxy_event, "DLL init"}
 
-      assert :ok = TDL.attach("r2", spawn(fn -> :ok end))
+      {dead, ref} = spawn_monitor(fn -> :ok end)
+      assert_receive {:DOWN, ^ref, _, _, _}
+      assert :ok = TDL.attach("r2", dead)
 
       assert capture_log(fn ->
                send(handler, {:backend, echo})
