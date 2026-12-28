@@ -70,6 +70,7 @@ defmodule Sexy.MixProject do
           Sexy.Bot.Session,
           Sexy.Bot.Notification,
           Sexy.Bot.Poller,
+          Sexy.Bot.Webhook,
           Sexy.Bot.Dispatcher
         ],
         TDLib: [
@@ -100,6 +101,8 @@ defmodule Sexy.MixProject do
       # emSign ECC Root CA - G3, whose intermediates had compromised keys
       # (GHSA-6q48-6c7w-9gw2).
       {:castore, "~> 1.0 and >= 1.0.22"},
+      # Only for the webhook, Sexy.Bot.Webhook.
+      {:plug, "~> 1.14", optional: true},
       {:ex_doc, "~> 0.34", only: :dev, runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},

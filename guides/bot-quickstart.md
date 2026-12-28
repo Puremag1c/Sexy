@@ -543,7 +543,8 @@ Telegram keeps an update until your handler has finished with it.
 ### Is the bot alive?
 
 A second copy of the bot on the same token, a forgotten webhook or a revoked token make
-the bot deaf, while its process lives and `get_me/0` may still answer. `Sexy.Bot.health/0`
+the bot deaf, and so does a [webhook](#webhook) that Telegram can't reach, while its process
+lives and `get_me/0` may still answer. `Sexy.Bot.health/0`
 knows when Telegram last answered and what went wrong last. A check for the health page of
 your app:
 
@@ -692,6 +693,66 @@ Without a name such a call raises `ArgumentError` and lists the bots that run. S
 
 `Sexy.Bot.health(name)` is the [health](#is-the-bot-alive) of one bot, `Sexy.Bot.list()` has the
 names of all.
+
+## Webhook
+
+A bot polls: it asks Telegram for updates again and again. That needs no address and works on a
+laptop too, so stay with it unless you have a reason. With a webhook Telegram brings every update
+to your site itself. That saves the asking, which counts if you have many bots. It needs an
+address with HTTPS, on port 443, 80, 88 or 8443.
+
+One address serves all bots of the app, and you say it once:
+
+```elixir
+# config/runtime.exs
+config :sexy, webhook: System.get_env("WEBHOOK_URL")
+```
+
+```elixir
+# lib/my_app_web/router.ex, outside of the scopes with pipe_through :browser
+forward "/telegram", Sexy.Bot.Webhook
+```
+
+```elixir
+# lib/my_app/application.ex: the bots after the site
+children = [
+  MyApp.Repo,
+  MyAppWeb.Endpoint,
+  {Sexy.Bot, token: System.fetch_env!("BOT_TOKEN"), session: MyApp.Session}
+]
+```
+
+Start the server with `WEBHOOK_URL=https://example.com/telegram`, and every bot tells Telegram
+the address, those that `Sexy.Bot.open/1` starts too. Where the variable isn't set, on your
+laptop for example, they poll. The callbacks are the same. Use another token on the laptop: a bot
+with a webhook can't be polled. Without Phoenix it is `forward "/telegram", to: Sexy.Bot.Webhook`
+in a `Plug.Router`.
+
+What to know:
+
+- **Nothing gets lost.** Telegram is told that an update has come through after its handler has
+  finished. Until then it brings it again, also after a crash of the server.
+- **A repeat is possible**, as with polling, so a handler that moves money has to
+  [recognize it](#stops-crashes-and-repeated-updates).
+- **A slow handler** may take its time. After 2 seconds Telegram is asked to come again later,
+  and the update isn't handled twice.
+- **The site before the bots** in the list, as above. A stop goes the other way round: the bots
+  finish while the site still answers. Otherwise some finished updates come again after a deploy.
+- **One server.** Two copies of the app behind one address don't know what the other has handled.
+- **If the address doesn't work**, the log says what Telegram has met with there, and
+  [`bot_ok?`](#is-the-bot-alive) is false. Every 30 seconds the bot looks after that, and sets the
+  address again if somebody has changed it.
+
+Back to polling: take the variable away and call `Sexy.Bot.request("deleteWebhook", %{})` once.
+Until then Telegram doesn't answer a bot that polls, and the log says so. Call it as well before
+you close a bot for good.
+
+One bot may differ from the others, to try it out for example: it has a `:webhook` of its own, an
+address or `false`.
+
+```elixir
+{Sexy.Bot, name: :admin, token: token, session: MyApp.Admin, webhook: false}
+```
 
 ## Tests without Telegram
 

@@ -10,6 +10,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 |---|---|
 | `Sexy.Bot` | Everything an app calls |
 | `Sexy.Bots` | The place in the supervision tree for bots that are opened while the app runs |
+| `Sexy.Bot.Webhook` | The address on your site where Telegram brings the updates, if the bots don't poll |
 | `Sexy.Bot.Session` | The callbacks an app implements |
 | `Sexy.Utils.Object` | The fields of a screen, for `send/2` and `notify/3` |
 | `Sexy.Bot.Notification` | The options of `notify/3` |
@@ -88,7 +89,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 
 | Call | Gives |
 |---|---|
-| `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}` or `{:error, {:already_started, pid}}`. Without a `name:` it is the number of the bot. Needs `Sexy.Bots` in your supervision tree |
+| `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}` or `{:error, {:already_started, pid}}`. Without a `name:` it is the number of the bot. Needs `Sexy.Bots` in your supervision tree. The options are those of `{Sexy.Bot, ...}`, `webhook:` is the fifth |
 | `close(name)` | `:ok` once its handlers have finished, or `{:error, :not_found}`, also for a bot that `open` hasn't started |
 | `with_bot(name, fun)` | What `fun` returns. The calls in it are this bot's |
 | `current_bot()` | The name of the bot whose update is handled, or `nil` |
@@ -116,6 +117,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
 | `KeyError` | At the start: `token:` or `session:` is missing |
 | `ArgumentError` | At the start: the token is `nil` or empty, or `api_url:` is no address |
+| `ArgumentError` | At the start: the webhook, in `config :sexy` or in `webhook:`, is no address (an empty string isn't one), or `:plug` is missing |
 | `ArgumentError` | At the start: a bot without a `name:` next to others |
 | `ArgumentError` | `open` without `Sexy.Bots`, or without a `name:` if the token doesn't begin with a number and a colon |
 | `ArgumentError` | With several bots: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |

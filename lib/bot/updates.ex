@@ -15,16 +15,21 @@ defmodule Sexy.Bot.Updates do
   require Logger
 
   # {update_id, dispatcher, how many times its handler was started, state, when it was
-  # started last}, where the state is
+  # started last or finished}, where the state is
   #   :open    not finished, holds the offset back
   #   :let_go  not finished, Telegram may forget it (let_go/2)
-  #   :done    finished, stays until Telegram has forgotten it
+  #   :done    finished, stays until Telegram has forgotten it. With :told for a dispatcher
+  #            once a webhook has answered so
   #
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
   #
   # Besides, {:closing, poller} from the stop of a Poller to the start of the next,
-  # {:last_ok, at} and {:last_error, at, reason}: how the last polls went.
+  # {:refusing, true} while a webhook lets nothing new in, {:last_ok, at} and
+  # {:last_error, at, reason}: how the last polls went.
+  #
+  # With a webhook (Sexy.Bot.Webhook) there is no offset: Telegram forgets an update when it
+  # is answered. Many requests come at once there, so taking an update is atomic.
 
   def new(bot) do
     named = if bot == nil, do: [:named_table], else: []
@@ -61,21 +66,21 @@ defmodule Sexy.Bot.Updates do
   def take?(id, dispatcher) do
     case :ets.lookup(table(), id) do
       [] ->
-        :ets.insert(table(), {id, dispatcher, 0, :open, nil})
-        :atomics.put(offset_ref(), 1, id + 1)
-        true
+        new? = :ets.insert_new(table(), {id, dispatcher, 0, :open, nil})
+        if new?, do: :atomics.put(offset_ref(), 1, id + 1)
+        new?
 
       [{_, _, _, :done, _}] ->
         false
 
-      [{_, holder, starts, _, _}] ->
-        not Process.alive?(holder) and take_over?(id, dispatcher, starts)
+      [{_, holder, _, _, _} = row] ->
+        not Process.alive?(holder) and take_over?(row, dispatcher)
     end
   end
 
   # Its dispatcher was killed. One more try for the update it was busy with, and no
   # third: the update may be what kills it, and would take the whole app down.
-  defp take_over?(id, _dispatcher, starts) when starts > 1 do
+  defp take_over?({id, _holder, starts, _state, _at}, _dispatcher) when starts > 1 do
     Logger.error(
       "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
     )
@@ -84,8 +89,23 @@ defmodule Sexy.Bot.Updates do
     false
   end
 
-  defp take_over?(id, dispatcher, _starts),
-    do: :ets.update_element(table(), id, [{2, dispatcher}, {5, nil}])
+  # Only if nobody else has taken it since.
+  defp take_over?({id, holder, starts, state, at}, dispatcher) do
+    is_it = [{:"=:=", :"$1", id}]
+    taken = {{:"$1", dispatcher, starts, state, nil}}
+    :ets.select_replace(table(), [{{:"$1", holder, starts, state, at}, is_it, [taken]}]) == 1
+  end
+
+  @doc "Who has the update, or `:done`. `nil` for one that isn't here."
+  def holder(id) do
+    case :ets.lookup(table(), id) do
+      [{_, _, _, :done, _}] -> :done
+      [{_, holder, _, _, _}] -> holder
+      [] -> nil
+    end
+  end
+
+  def done?(id), do: holder(id) == :done
 
   @doc "The handler of the update starts now, unless the bot is closing."
   def start?(id) do
@@ -104,7 +124,22 @@ defmodule Sexy.Bot.Updates do
     end
   end
 
-  def done(id), do: :ets.update_element(table(), id, {4, :done})
+  def done(id), do: :ets.update_element(table(), id, [{4, :done}, {5, now()}])
+
+  @doc "A webhook has answered Telegram that the update is done."
+  def told(id), do: :ets.update_element(table(), id, {2, :told})
+
+  @doc "Is there one that is done, and Telegram doesn't know?"
+  def untold? do
+    :ets.select(table(), [{{:_, :"$1", :_, :done, :_}, [{:is_pid, :"$1"}], [true]}], 1) !=
+      :"$end_of_table"
+  end
+
+  @doc "Forget the updates that were finished more than `ago` ms ago. For a webhook."
+  def forget_finished(ago) do
+    old = [{{:_, :_, :_, :done, :"$1"}, [{:<, :"$1", now() - ago}], [true]}]
+    :ets.select_delete(table(), old)
+  end
 
   @doc """
   Stop holding the offset back for the oldest updates, as far as each of them waits for
@@ -140,7 +175,14 @@ defmodule Sexy.Bot.Updates do
   @doc "From here on no handler is started: what is unfinished now stays with Telegram."
   def close, do: :ets.insert(table(), {:closing, self()})
 
-  def reopen, do: :ets.delete(table(), :closing)
+  def reopen do
+    :ets.delete(table(), :closing)
+    :ets.delete(table(), :refusing)
+  end
+
+  @doc "A webhook lets nothing new in from here on, what it has is still handled."
+  def refuse, do: :ets.insert(table(), {:refusing, true})
+  def refusing?, do: :ets.member(table(), :refusing)
 
   @doc "Telegram has answered a poll."
   def answered, do: :ets.insert(table(), {:last_ok, DateTime.utc_now()})

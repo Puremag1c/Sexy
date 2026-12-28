@@ -1,0 +1,142 @@
+defmodule Sexy.Bot.Webhook do
+  @moduledoc """
+  The address on your site where Telegram brings the updates, instead of the bot asking for
+  them again and again. One for all the bots of the app.
+
+  Say once where it is, and every bot uses it:
+
+      # config/runtime.exs
+      config :sexy, webhook: System.get_env("WEBHOOK_URL")
+
+      # router.ex, outside of the scopes that go through :browser
+      forward "/telegram", Sexy.Bot.Webhook
+
+  With `WEBHOOK_URL=https://example.com/telegram` the bots tell Telegram this address when
+  they start. Without the variable they poll. The callbacks are the same either way. A bot
+  that is to differ has a `:webhook` of its own, see `Sexy.Bot.start_link/1`.
+
+  Needs `:plug`, which Phoenix brings along.
+
+  ## Whose update is it
+
+  Every bot gives Telegram a secret of its own, made from its token, and Telegram sends it
+  with each update. It tells the bots apart. A request with none, or with that of a bot that
+  isn't running, is answered 401 and not read. Telegram repeats it every 5 seconds for as
+  long as it keeps the update, so a bot that is started later misses nothing. For one that
+  is closed for good, call `Sexy.Bot.request("deleteWebhook", %{})` before you close it.
+
+  ## Delivery
+
+  At least once and in order within a chat, as with polling (`Sexy.Bot.Poller`):
+
+    * **200** goes out after the handler has finished, not before. If the server dies,
+      Telegram brings the update again. It keeps a message for a day, the press of a
+      button for two and a half minutes
+    * **425** means "not now, come again in a second": the handler takes more than 2 seconds,
+      its process was killed, or the bot is stopping. An update that is handled meanwhile
+      isn't handled again when it comes back
+
+  Put the bots **after** your site in the list of the supervisor. Then they stop first and
+  can still tell Telegram what is done. The other way round it comes again after a deploy.
+
+  What is handled is remembered for an hour and not over a restart, so **handlers with side
+  effects (payments!) must recognize a repeated update**, as with polling.
+
+  A bot has to run on one server: two copies behind one address know nothing of each other.
+
+  ## Is it reached
+
+  Every 30 seconds the bot asks Telegram how it goes. An address that somebody has changed is
+  set again. That, and whatever Telegram has met with at the address, is an error in the log
+  and in `Sexy.Bot.health/0`. The webhook stays when the bot stops, so Telegram keeps the
+  updates for the next start.
+  """
+  # A plug by its two functions only, and always compiled. If that hung on Plug being there,
+  # an app that adds Plug later would go without: Mix doesn't compile Sexy again for it.
+  @compile {:no_warn_undefined, Plug.Conn}
+
+  alias Plug.Conn
+  alias Sexy.Bot.{Config, Poller, Updates}
+
+  # A quiet bot has a single connection from Telegram: one slow handler must not keep it
+  # from the other chats.
+  @answer_within 2_000
+
+  # An update has some KB.
+  @max_body 1_000_000
+
+  @doc false
+  def init(opts), do: opts
+
+  @doc false
+  def call(%{method: "POST"} = conn, _opts) do
+    with {:ok, bot, secret} <- whose(conn),
+         {:ok, update, conn} <- read(conn) do
+      if handled?(update, bot, secret), do: answer(conn, 200), else: later(conn, 425, 1)
+    else
+      # Perhaps a bot of ours that isn't running just now, see "Whose update is it".
+      :unknown -> later(conn, 401, 5)
+      {:refused, status} -> answer(conn, status)
+    end
+  end
+
+  def call(conn, _opts), do: conn |> Conn.put_resp_header("allow", "POST") |> answer(405)
+
+  defp answer(conn, status), do: conn |> Conn.send_resp(status, "") |> Conn.halt()
+
+  # Without Retry-After Telegram doubles its pause each time, up to two minutes.
+  defp later(conn, status, seconds),
+    do: conn |> Conn.put_resp_header("retry-after", "#{seconds}") |> answer(status)
+
+  defp whose(conn) do
+    with [secret] <- Conn.get_req_header(conn, "x-telegram-bot-api-secret-token"),
+         {:ok, _name, _pid} = bot <- Config.by_secret(secret) do
+      {:ok, bot, secret}
+    else
+      _ -> :unknown
+    end
+  end
+
+  # In Phoenix Plug.Parsers has read it already, unless it doesn't know JSON.
+  defp read(%{body_params: %{"update_id" => id} = update} = conn) when is_integer(id),
+    do: {:ok, Sexy.Utils.strip(update), conn}
+
+  defp read(conn) do
+    with {:ok, body, conn} <- Conn.read_body(conn, length: @max_body),
+         {:ok, %{"update_id" => id} = update} when is_integer(id) <- Jason.decode(body) do
+      {:ok, Sexy.Utils.strip(update), conn}
+    else
+      {:more, _body, _conn} -> {:refused, 413}
+      _ -> {:refused, 400}
+    end
+  end
+
+  # The process goes on to other requests, for other bots.
+  defp handled?(update, {:ok, name, _pid} = bot, secret) do
+    Config.work_for(name, fn -> handled?(update) end)
+  rescue
+    # Stopped in the meantime, perhaps started again: its table is gone, and what it knew.
+    error in ArgumentError ->
+      if Config.by_secret(secret) == bot, do: reraise(error, __STACKTRACE__), else: false
+  end
+
+  defp handled?(%{update_id: id} = update) do
+    Updates.answered()
+
+    # At a stop only what is here already gets its answer.
+    unless Updates.refusing?(), do: Poller.hand_out(update)
+
+    done? =
+      case Updates.holder(id) do
+        :done -> true
+        nil -> false
+        dispatcher -> GenServer.call(dispatcher, {:done?, id}, @answer_within)
+      end
+
+    if done?, do: Updates.told(id)
+    done?
+  catch
+    # Not in time, or its process is dead. It comes again.
+    :exit, _ -> false
+  end
+end

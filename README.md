@@ -65,6 +65,18 @@ children = [
 
 A callback answers by the bot that got the update, see [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots).
 
+The bots poll. To have Telegram bring the updates to your site instead, give the address once, for all of them:
+
+```elixir
+# config/runtime.exs
+config :sexy, webhook: System.get_env("WEBHOOK_URL")
+
+# router.ex, outside of the scopes with pipe_through :browser
+forward "/telegram", Sexy.Bot.Webhook
+```
+
+See [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook).
+
 In tests `api_url: "http://localhost:4000"` sends the bot to a stand-in instead of Telegram, see [Tests without Telegram](https://hexdocs.pm/sexy/bot-quickstart.html#tests-without-telegram).
 
 ### 3. Implement Session
@@ -455,6 +467,7 @@ Sexy.Bot.Sender             Object -> Telegram + mid lifecycle
 Sexy.Bot.Session            Behaviour: persistence + dispatch
 Sexy.Bot.Notification       Overlay/replace notifications
 Sexy.Bot.Poller             GenServer polling + routing
+Sexy.Bot.Webhook            Plug for updates that Telegram brings to your site
 Sexy.Bot.Dispatcher         Runs your callbacks, in order per chat
 Sexy.TDL                    TDLib supervisor + open/close/transmit API
 Sexy.TDL.Backend            Port to tdlib_json_cli binary

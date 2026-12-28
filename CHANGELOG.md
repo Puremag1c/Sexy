@@ -4,11 +4,12 @@
 
 **Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.
 
-One app can run several bots, also bots that are opened while it runs. Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
+One app can run several bots, also bots that are opened while it runs. Telegram can bring the updates to your site instead of being polled. Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
 
 ### Added
 
 - Several bots in one app. Those known beforehand have a `:name`, `{Sexy.Bot, name: :admin, ...}`. `Sexy.Bot.open/1` and `close/1` start and stop others while the app runs, as many as there are, under `Sexy.Bots`. A callback sends by the bot that got the update, and `current_bot/0` names it. Everywhere else `with_bot/2` does, and a call that names none raises, so nothing is sent by the wrong bot. Queues, updates in work, stops and crashes are each bot's own. The log names the bot. A bot without a name is the only one of its app and works as before.
+- Webhooks. `config :sexy, webhook: System.get_env("WEBHOOK_URL")` and `forward "/telegram", Sexy.Bot.Webhook` in the router, once for all bots. Each bot tells Telegram the address and a secret of its own, by which its updates are known and forged ones refused. Nothing is lost at a stop or a crash: Telegram hears that an update has come through after its handler has finished. The bot looks after the address every 30 seconds, sets it again if somebody has changed it, and says in the log and in `health/0` if Telegram can't reach it. Without the setting the bots poll as before. Needs `:plug`, an optional dependency.
 - `Sexy.Bot.download/2`: the content of a file by its `file_id`, up to `max_bytes`, within `timeout`.
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
@@ -31,6 +32,7 @@ One app can run several bots, also bots that are opened while it runs. Every cal
 - `get_user_photo/1` logs a warning when Telegram fails. Its `nil` looked like "no photo".
 - `request/2` takes the method first: `request("getChat", %{chat_id: 1})`, with a map or JSON. `request(json, "getChat")` still works.
 - Any call without a running bot raises `ArgumentError` with a text that says so. `delete_message/3` with `after:` exited with `:noproc`.
+- The log says how to remove a webhook that keeps a bot from polling. It only had Telegram's words, "Conflict: can't use getUpdates method while webhook is active".
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
 - The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
 

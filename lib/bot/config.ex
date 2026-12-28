@@ -17,7 +17,7 @@ defmodule Sexy.Bot.Config do
   @telegram "https://api.telegram.org"
   @registry Sexy.Bot.Registry
   @bot {Sexy.Bot, :name}
-  @keys [:api_url, :file_url, :session, :offset_ref, :updates]
+  @keys [:api_url, :file_url, :session, :offset_ref, :updates, :webhook]
 
   def start_link(opts),
     do: GenServer.start_link(__MODULE__, opts, name: process(opts[:name], __MODULE__))
@@ -36,8 +36,9 @@ defmodule Sexy.Bot.Config do
       api_url: "#{server}/bot#{token}",
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
-      offset_ref: offset_ref(id(token)),
-      updates: Updates.new(opts[:name])
+      offset_ref: offset_ref(id(token), opts[:webhook]),
+      updates: Updates.new(opts[:name]),
+      webhook: webhook(opts[:webhook], token)
     })
 
     {:ok, :ok}
@@ -56,6 +57,42 @@ defmodule Sexy.Bot.Config do
       name -> {:ok, _} = Registry.register(@registry, {name, :config}, values)
     end
   end
+
+  # The secret is the same at every start, so nobody has to keep it, and Telegram's requests
+  # from before are still good. Nothing about the token follows from it.
+  defp webhook(url, token) when is_binary(url) do
+    secret = :crypto.mac(:hmac, :sha256, token, "Sexy.Bot.Webhook")
+    {url, Base.url_encode64(secret, padding: false)}
+  end
+
+  defp webhook(_none, _token), do: nil
+
+  @doc """
+  From here on the bot is found by the secret of its webhook, for as long as the calling
+  process lives. That is the Keeper, the last to start and the first to stop: a bot that is
+  found has all it needs.
+  """
+  def answer_to_secret do
+    {_url, secret} = get(:webhook)
+    {:ok, _} = Registry.register(@registry, by_secret_key(secret), current())
+    :ok
+  end
+
+  @doc "The name of the bot whose webhook has this secret, and the pid, another at each start."
+  def by_secret(secret) do
+    case Registry.lookup(@registry, by_secret_key(secret)) do
+      [{pid, name}] -> {:ok, name, pid}
+      [] -> :error
+    end
+  end
+
+  # Hashed: how long the search takes says nothing about how much of a guess is right.
+  defp by_secret_key(secret), do: {:secret, :crypto.hash(:sha256, secret)}
+
+  # With a webhook Telegram may hold an older update than the last that has come. Polling
+  # from there would confirm it unseen.
+  defp offset_ref(_id, url) when is_binary(url), do: :atomics.new(1, signed: true)
+  defp offset_ref(id, _none), do: offset_ref(id)
 
   # Outlives the bot, for one that is stopped and started in the same VM. By the number of
   # the bot: under the same name another one would go on from the place of the first, and
