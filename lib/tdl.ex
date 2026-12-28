@@ -24,16 +24,8 @@ defmodule Sexy.TDL do
 
       {:ok, _pid} = Sexy.TDL.open("my_account", config, app_pid: self())
 
-  TDLib then asks for its parameters, and the app sends it the config:
-
-      def handle_info({:recv, %Sexy.TDL.Object.UpdateAuthorizationState{
-            authorization_state: %Sexy.TDL.Object.AuthorizationStateWaitTdlibParameters{}
-          }}, config) do
-        Sexy.TDL.transmit("my_account", config)
-        {:noreply, config}
-      end
-
-  The TDLib Quick Start guide goes on from here to the login.
+  TDLib then says what it needs for the login, the phone number first. The TDLib Quick Start
+  guide goes on from here.
 
   ## Receiving events
 
@@ -110,7 +102,7 @@ defmodule Sexy.TDL do
   alias Sexy.Utils
 
   @doc """
-  Default TDLib parameters, for `open/3` and for the app to send to TDLib.
+  Default TDLib parameters, for `open/3`.
 
   Set `:api_id`, `:api_hash` and `:database_directory`: the default directory is
   under `/tmp`, which systems clean up, and the account's login goes with it.
@@ -139,16 +131,25 @@ defmodule Sexy.TDL do
   @doc """
   Open a new TDLib session.
 
-  This starts TDLib; the account is not logged in yet. TDLib asks for its parameters
-  first, with `AuthorizationStateWaitTdlibParameters`, and **the app sends them**:
-  that is `config`, passed on with `transmit/2`. Until then nothing else happens. See
-  the TDLib Quick Start guide.
+  This starts TDLib and sends it `config`, its parameters: `default_config/0` with yours in
+  it. An account that is logged in goes on from there, a new one is asked for its phone
+  number, see the TDLib Quick Start guide. If TDLib dies and is started again, it gets
+  `config` again.
+
+  If TDLib refuses the parameters (a wrong `api_id`, the wrong key of the database), the
+  reason is logged as an error, and the app gets `AuthorizationStateWaitTdlibParameters`:
+  it may send others with `transmit/2`.
 
   Options:
     - `:app_pid` — process receiving events (required), see also `attach/2`
     - `:proxy` — path to a proxychains4 config file; the binary is then
       wrapped in `proxychains4 -f <path>` (default: `false` — no proxy)
-    - `:children` — extra child specs for the Riser supervisor
+    - `:children` — extra child specs for the Riser supervisor. TDLib gets its parameters
+      after they have started
+    - `:login` — `:manual` if the app sends the parameters itself, once TDLib asks with
+      `AuthorizationStateWaitTdlibParameters`. For an app that has to do something before
+      that, or that receives the events in a process which isn't there yet. `config` is only
+      kept then (default: `:auto`)
 
   Any other option raises `ArgumentError`.
 
@@ -165,15 +166,18 @@ defmodule Sexy.TDL do
   """
   @spec open(
           session_name :: String.t(),
-          config :: struct(),
+          config :: map(),
           app_pid: pid(),
           proxy: String.t() | false,
+          login: :auto | :manual,
           children: [Supervisor.child_spec() | {module(), term()} | module()]
         ) ::
           {:ok, pid()} | {:error, {:already_started, pid()} | term()}
   def open(session_name, config, opts \\ []) do
     opts =
-      opts |> refuse_encryption_key() |> Keyword.validate!([:app_pid, proxy: false, children: []])
+      opts
+      |> refuse_encryption_key()
+      |> Keyword.validate!([:app_pid, proxy: false, login: :auto, children: []])
 
     app_pid = Keyword.fetch!(opts, :app_pid)
 
@@ -182,7 +186,8 @@ defmodule Sexy.TDL do
       raise ArgumentError, ":app_pid must be a pid of this node, got: #{inspect(app_pid)}"
     end
 
-    entry = %Registry{config: config, app_pid: app_pid}
+    check_login(opts[:login], config)
+    entry = %Registry{config: config, login: opts[:login], app_pid: app_pid}
 
     case DynamicSupervisor.start_child(
            Sexy.TDL.AccountVisor,
@@ -195,6 +200,21 @@ defmodule Sexy.TDL do
         Registry.drop_dead(session_name)
         {:error, reason}
     end
+  end
+
+  defp check_login(:manual, _config), do: :ok
+
+  defp check_login(:auto, config) do
+    unless is_map(config) and Utils.strip(config)[:"@type"] == "setTdlibParameters" do
+      raise ArgumentError,
+            "Sexy.TDL.open/3 sends the config to TDLib, so it has to be the parameters: " <>
+              "%{Sexy.TDL.default_config() | api_id: ..., api_hash: ..., database_directory: ...}. " <>
+              "If your app sends them itself, open the session with login: :manual"
+    end
+  end
+
+  defp check_login(other, _config) do
+    raise ArgumentError, ":login must be :auto or :manual, got: #{inspect(other)}"
   end
 
   # It was stored and never used: the database stayed unencrypted. It can't start

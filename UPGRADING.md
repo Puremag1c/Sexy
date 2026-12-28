@@ -5,7 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. `Sexy.TDL.open/3` sends TDLib its parameters | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -41,6 +41,7 @@ The same by call, for those that take or answer something else than they did:
 | `get_updates(offset)` | `{:ok, _}`, `{:error, _}` or `:error` | `{:ok, _}` or `{:error, _}` | 1.0.0 |
 | `get_user_photo(id)` without a photo | the id of some other photo | `nil` | 0.9.14 |
 | A proxy's page instead of an answer | an exception | a refusal; the same for a proxy's JSON since 1.0.0 | 0.10.0 |
+| `Sexy.TDL.open(name, config, opts)` | kept `config`, the app sent it | sends `config` to TDLib, unless `login: :manual` | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
@@ -48,7 +49,8 @@ The same by call, for those that take or answer something else than they did:
 
 # Upgrading to 1.0.0
 
-What you give to a call stays as it is. What you read from its answer has to change.
+What you give to a call of the bot stays as it is. What you read from its answer has to change.
+With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters).
 
 ## Answers have atoms for keys
 
@@ -193,6 +195,27 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
   [Bot Reference](guides/bot-reference.md) has all of them on one page.
 * **Do:** nothing. Dialyzer no longer complains about a map for the buttons of `send_photo/5` and
   the like.
+
+## Sexy sends TDLib its parameters
+
+Only if you use `Sexy.TDL`.
+
+* **Before:** `Sexy.TDL.open/3` kept its `config`. TDLib asked for it with
+  `AuthorizationStateWaitTdlibParameters`, and the app sent it with `transmit/2`. An app that
+  didn't had a login that hung without a word.
+* **Now:** `open/3` sends it, also after a restart of TDLib, and that question doesn't reach the
+  app. If TDLib refuses the parameters, the reason is an error in the log, and only then the
+  question comes.
+* **Do:** find the place, `grep -rn WaitTdlibParameters lib`.
+  - It does nothing but send the config you gave to `open/3`: delete it, or leave it, it isn't
+    called any more.
+  - It does something else too, like turning on TDLib's log: **that no longer happens, and nothing
+    tells you.** Open the session with `login: :manual`, and all is as before.
+  - It sends another config than `open/3` gets, another `database_directory` for example: give
+    `open/3` the right one. Otherwise TDLib opens the wrong database, and the account looks
+    logged out. `login: :manual` helps here too.
+  - `open/3` gets something that isn't TDLib's parameters, `%{}` in a test for example: it
+    raises `ArgumentError` now. Pass the parameters, or `login: :manual`.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 

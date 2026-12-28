@@ -37,7 +37,7 @@ defmodule Sexy.TDLTest do
   end
 
   test "close/1 actually terminates the session (no resurrection)" do
-    assert {:ok, pid} = TDL.open("t1", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t1", %{}, app_pid: self(), login: :manual)
     wait_until(fn -> is_pid(Registry.get("t1", :backend_pid)) end)
 
     assert :ok = TDL.close("t1")
@@ -68,7 +68,7 @@ defmodule Sexy.TDLTest do
 
     test "close/1 returns once the program is gone, and the name is free" do
       for _ <- 1..3 do
-        assert {:ok, pid} = TDL.open("c1", %{}, app_pid: self())
+        assert {:ok, pid} = TDL.open("c1", %{}, app_pid: self(), login: :manual)
         ref = Process.monitor(pid)
         os_pid = Registry.get("c1", :tdlib_pid)
         assert running?(os_pid)
@@ -83,13 +83,13 @@ defmodule Sexy.TDLTest do
 
     # An app takes "closed" for a session that Telegram ended.
     test "the app gets no event of the closing it asked for" do
-      assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self())
+      assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self(), login: :manual)
       assert :ok = TDL.close("c2")
       refute_receive _, 50
     end
 
     test "transmit during the closing answers :no_backend" do
-      assert {:ok, _pid} = TDL.open("c3", %{}, app_pid: self())
+      assert {:ok, _pid} = TDL.open("c3", %{}, app_pid: self(), login: :manual)
       closing = Task.async(fn -> TDL.close("c3") end)
       wait_until(fn -> Registry.get("c3", :backend_pid) == nil end)
       assert {:error, :no_backend} = TDL.transmit("c3", ~s({"@type":"getMe"}))
@@ -97,30 +97,33 @@ defmodule Sexy.TDLTest do
     end
 
     test "a session that is being closed takes no new receiver" do
-      assert {:ok, _pid} = TDL.open("c8", %{}, app_pid: self())
+      assert {:ok, _pid} = TDL.open("c8", %{}, app_pid: self(), login: :manual)
       closing = Task.async(fn -> TDL.close("c8") end)
       wait_until(fn -> Registry.get("c8", :backend_pid) == nil end)
-      assert {:error, {:already_started, _}} = TDL.open("c8", %{}, app_pid: self())
+
+      assert {:error, {:already_started, _}} =
+               TDL.open("c8", %{}, app_pid: self(), login: :manual)
+
       assert TDL.attach("c8") == {:error, :not_found}
       assert :ok = Task.await(closing)
     end
 
     # Its supervisor was killed, and the name taken again at once.
     test "what is left of a killed session doesn't touch the next one" do
-      assert {:ok, old} = TDL.open("c9", %{}, app_pid: self())
+      assert {:ok, old} = TDL.open("c9", %{}, app_pid: self(), login: :manual)
       backend = Registry.get("c9", :backend_pid)
       ref = Process.monitor(backend)
       # It works these off before it notices.
       for _ <- 1..20_000, do: send(backend, {:port, {:data, {:eol, ~s({"@type":"ok"})}}})
       Process.exit(old, :kill)
-      wait_until(fn -> match?({:ok, _}, TDL.open("c9", %{}, app_pid: self())) end)
+      wait_until(fn -> match?({:ok, _}, TDL.open("c9", %{}, app_pid: self(), login: :manual)) end)
       assert_receive {:DOWN, ^ref, _, _, _}, 5_000
       assert :ok = TDL.transmit("c9", ~s({"@type":"getMe"}))
       assert :ok = TDL.close("c9")
     end
 
     test "close/1 of a session that is being closed waits for it too" do
-      assert {:ok, _pid} = TDL.open("c4", %{}, app_pid: self())
+      assert {:ok, _pid} = TDL.open("c4", %{}, app_pid: self(), login: :manual)
       os_pid = Registry.get("c4", :tdlib_pid)
 
       closings =
@@ -130,7 +133,9 @@ defmodule Sexy.TDLTest do
     end
 
     test "close_all/1 closes them side by side" do
-      for i <- 1..10, do: assert({:ok, _} = TDL.open("all#{i}", %{}, app_pid: self()))
+      for i <- 1..10,
+          do: assert({:ok, _} = TDL.open("all#{i}", %{}, app_pid: self(), login: :manual))
+
       os_pids = for {_name, entry} <- Registry.list(), do: entry.tdlib_pid
 
       {time, result} = :timer.tc(fn -> TDL.close_all(5_000) end)
@@ -142,7 +147,9 @@ defmodule Sexy.TDLTest do
     end
 
     test "close_all/1 names the sessions that did not make it in time" do
-      for name <- ["late1", "late2"], do: {:ok, _} = TDL.open(name, %{}, app_pid: self())
+      for name <- ["late1", "late2"],
+          do: {:ok, _} = TDL.open(name, %{}, app_pid: self(), login: :manual)
+
       assert %{closed: 0, left: left} = TDL.close_all(50)
       assert Enum.sort(left) == ["late1", "late2"]
       # They go on closing.
@@ -150,7 +157,7 @@ defmodule Sexy.TDLTest do
     end
 
     test "a crash of the handler restarts TDLib only when the old one is gone" do
-      assert {:ok, _pid} = TDL.open("c5", %{}, app_pid: self())
+      assert {:ok, _pid} = TDL.open("c5", %{}, app_pid: self(), login: :manual)
       %{tdlib_pid: old, handler_pid: handler} = Registry.get("c5")
       Process.exit(handler, :kill)
       wait_until(fn -> Registry.get("c5", :tdlib_pid) != old end)
@@ -163,7 +170,7 @@ defmodule Sexy.TDLTest do
   test "a program that does not leave is killed, aloud", %{tmp_dir: tmp} do
     # Closing its input is not enough: it is busy elsewhere, as behind a silent proxy.
     program(tmp, "while :; do sleep 0.05; done")
-    assert {:ok, _pid} = TDL.open("c6", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("c6", %{}, app_pid: self(), login: :manual)
     backend = Registry.get("c6", :backend_pid)
     os_pid = Registry.get("c6", :tdlib_pid)
     :sys.replace_state(backend, &%{&1 | leave_within: 100})
@@ -174,7 +181,7 @@ defmodule Sexy.TDLTest do
   end
 
   test "the death of the program itself restarts it" do
-    assert {:ok, _pid} = TDL.open("c7", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("c7", %{}, app_pid: self(), login: :manual)
     os_pid = Registry.get("c7", :tdlib_pid)
     assert {_, 0} = System.cmd("kill", ["-9", "#{os_pid}"])
 
@@ -189,7 +196,7 @@ defmodule Sexy.TDLTest do
       # later, that line would be the one reported, before the test looks at the log.
       receiver = spawn(fn -> receive do: ({:recv, _} -> :ok) end)
       ref = Process.monitor(receiver)
-      assert {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver)
+      assert {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver, login: :manual)
       assert_receive {:DOWN, ^ref, _, _, _}, 5_000
 
       echo = ~s({"@type":"testString","value":"x"})
@@ -239,7 +246,7 @@ defmodule Sexy.TDLTest do
 
   # How to learn that a session is gone for good, from outside its tree.
   test "a session that gives up brings down the pid of open/3, not with :closed" do
-    assert {:ok, pid} = TDL.open("g1", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("g1", %{}, app_pid: self(), login: :manual)
     ref = Process.monitor(pid)
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
     Process.exit(Registry.get("g1", :handler_pid), :kill)
@@ -272,8 +279,11 @@ defmodule Sexy.TDLTest do
     do: match?({_, 0}, System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true))
 
   test "duplicate open returns {:error, {:already_started, pid}}" do
-    assert {:ok, pid} = TDL.open("t2", %{}, app_pid: self())
-    assert {:error, {:already_started, ^pid}} = TDL.open("t2", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t2", %{}, app_pid: self(), login: :manual)
+
+    assert {:error, {:already_started, ^pid}} =
+             TDL.open("t2", %{}, app_pid: self(), login: :manual)
+
     assert :ok = TDL.close("t2")
   end
 
@@ -285,7 +295,9 @@ defmodule Sexy.TDLTest do
         1..4
         |> Enum.map(fn n ->
           receiver = spawn_link(fn -> Process.sleep(:infinity) end)
-          {receiver, Task.async(fn -> TDL.open(name, %{n: n}, app_pid: receiver) end)}
+
+          {receiver,
+           Task.async(fn -> TDL.open(name, %{n: n}, app_pid: receiver, login: :manual) end)}
         end)
         |> Enum.map(fn {receiver, task} -> {receiver, Task.await(task)} end)
 
@@ -300,15 +312,18 @@ defmodule Sexy.TDLTest do
 
   # The loser of a race used to drop the winner's entry when it failed.
   test "a failed open leaves the running session's entry alone" do
-    assert {:ok, pid} = TDL.open("t16", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t16", %{}, app_pid: self(), login: :manual)
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
-    assert {:error, {:already_started, ^pid}} = TDL.open("t16", %{}, app_pid: self())
+
+    assert {:error, {:already_started, ^pid}} =
+             TDL.open("t16", %{}, app_pid: self(), login: :manual)
+
     assert %{supervisor_pid: ^pid} = Registry.get("t16")
   end
 
   test "open with a broken binary fails synchronously and cleans up" do
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
-    assert {:error, _reason} = TDL.open("t3", %{}, app_pid: self())
+    assert {:error, _reason} = TDL.open("t3", %{}, app_pid: self(), login: :manual)
     assert Registry.get("t3") == nil
   end
 
@@ -318,7 +333,11 @@ defmodule Sexy.TDLTest do
     assert {:error,
             {:shutdown,
              {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, :proxy_conf_missing}}}} =
-             TDL.open("t7", %{}, app_pid: self(), proxy: "/nonexistent/proxy.conf")
+             TDL.open("t7", %{},
+               app_pid: self(),
+               login: :manual,
+               proxy: "/nonexistent/proxy.conf"
+             )
 
     assert Registry.get("t7") == nil
   end
@@ -327,9 +346,144 @@ defmodule Sexy.TDLTest do
     assert {:error,
             {:shutdown,
              {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, {:bad_proxy_option, true}}}}} =
-             TDL.open("t8", %{}, app_pid: self(), proxy: true)
+             TDL.open("t8", %{}, app_pid: self(), login: :manual, proxy: true)
 
     assert Registry.get("t8") == nil
+  end
+
+  describe "login" do
+    @describetag :tmp_dir
+
+    # Asks for the parameters like TDLib, keeps what it is sent, dies on "die". Refuses
+    # an api_id of 0.
+    setup %{tmp_dir: tmp} do
+      state = &~s({"@type":"updateAuthorizationState","authorization_state":{"@type":"#{&1}"}})
+      sent = Path.join(tmp, "sent")
+
+      program(tmp, """
+      echo '#{state.("authorizationStateWaitTdlibParameters")}'
+      while IFS= read -r line; do
+        printf '%s\\n' "$line" >> '#{sent}'
+        case "$line" in
+          exit) exit 0 ;;
+          die) exit 3 ;;
+          *'"@type":"close"'*) echo '#{@closed}' ;;
+          *'"api_id":"0"'*) echo '{"@type":"error","code":400,"message":"Valid api_id must be provided","@extra":"sexy_login"}' ;;
+          *'"@type":"setTdlibParameters"'*)
+            echo '{"@type":"ok","@extra":"sexy_login"}'
+            echo '#{state.("authorizationStateWaitPhoneNumber")}' ;;
+        esac
+      done
+      """)
+
+      times = fn -> sent |> File.read!() |> String.split("setTdlibParameters") |> length() end
+
+      %{
+        config: %{TDL.default_config() | api_id: "1", api_hash: "abc"},
+        sent: fn -> times.() - 1 end
+      }
+    end
+
+    defp assert_state(name) do
+      expected = Module.concat(TDL.Object, "AuthorizationState" <> name)
+
+      assert_receive {:recv, %TDL.Object.UpdateAuthorizationState{authorization_state: state}},
+                     2_000
+
+      assert state.__struct__ == expected
+    end
+
+    test "open/3 sends the parameters it was given, and the app hears of what comes next",
+         %{config: config, sent: sent} do
+      {:ok, _pid} = TDL.open("l1", config, app_pid: self())
+      assert_state("WaitPhoneNumber")
+      assert sent.() == 1
+      # Neither the question nor the answer: code that sends them itself stays quiet.
+      refute_receive {:recv, _}, 100
+      TDL.close("l1")
+    end
+
+    test "they are sent again when TDLib was started again", %{config: config, sent: sent} do
+      {:ok, _pid} = TDL.open("l2", config, app_pid: self())
+      assert_state("WaitPhoneNumber")
+
+      capture_log(fn ->
+        TDL.transmit("l2", "die")
+        assert_receive {:system_event, :port_exited, 3}, 2_000
+        assert_state("WaitPhoneNumber")
+      end)
+
+      assert sent.() == 2
+      TDL.close("l2")
+    end
+
+    # A receiver among the children would miss the first news otherwise.
+    test "they are sent once the children are there", %{config: config} do
+      test = self()
+
+      receiver = fn ->
+        :ok = TDL.attach("l3")
+        # As long as this one starts, TDLib has nothing to say.
+        refute_receive {:recv, _}, 300
+        send(test, :started)
+
+        Agent.start_link(fn ->
+          :ok = TDL.attach("l3", test)
+          nil
+        end)
+      end
+
+      child = %{id: :login, start: {:erlang, :apply, [receiver, []]}}
+      nobody = spawn(fn -> Process.sleep(:infinity) end)
+      {:ok, _pid} = TDL.open("l3", config, app_pid: nobody, children: [child])
+      assert_received :started
+      assert_state("WaitPhoneNumber")
+      TDL.close("l3")
+    end
+
+    test "a refusal is an error in the log, and the app is asked", %{config: config, sent: sent} do
+      log =
+        capture_log([level: :error], fn ->
+          {:ok, _pid} = TDL.open("l4", %{config | api_id: "0"}, app_pid: self())
+          assert_state("WaitTdlibParameters")
+        end)
+
+      assert log =~ "l4: TDLib refused the parameters: Valid api_id must be provided"
+      refute log =~ "abc"
+
+      TDL.transmit("l4", config)
+      assert_state("WaitPhoneNumber")
+      assert sent.() == 2
+      TDL.close("l4")
+    end
+
+    test "login: :manual leaves it to the app", %{config: config} do
+      {:ok, _pid} = TDL.open("l5", config, app_pid: self(), login: :manual)
+      assert_state("WaitTdlibParameters")
+      refute_receive {:recv, _}, 200
+      TDL.transmit("l5", config)
+      assert_state("WaitPhoneNumber")
+      TDL.close("l5")
+    end
+
+    test "a map will do for the parameters, anything else raises", %{config: config} do
+      map = config |> Map.from_struct() |> Map.new(fn {k, v} -> {to_string(k), v} end)
+      {:ok, _pid} = TDL.open("l6", map, app_pid: self())
+      assert_state("WaitPhoneNumber")
+      TDL.close("l6")
+
+      for config <- [%{}, nil, %TDL.Method.GetMe{}, %{api_id: "1"}] do
+        assert_raise ArgumentError, ~r/login: :manual/, fn ->
+          TDL.open("l7", config, app_pid: self())
+        end
+      end
+
+      assert_raise ArgumentError, ~r/:login/, fn ->
+        TDL.open("l7", config, app_pid: self(), login: :never)
+      end
+
+      assert Registry.get("l7") == nil
+    end
   end
 
   # A misspelled :proxy let the account out from under the server's own address.
@@ -388,7 +542,7 @@ defmodule Sexy.TDLTest do
   # A command sent later leaves TDLib logging everything until then, into the pipe
   # its first answers use.
   test "the program is started with its log off" do
-    assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self(), login: :manual)
     assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
     assert :ok = TDL.close("t12")
   end
@@ -406,14 +560,14 @@ defmodule Sexy.TDLTest do
     System.put_env("PATH", "#{tmp}:#{path}")
     on_exit(fn -> System.put_env("PATH", path) end)
 
-    assert {:ok, _pid} = TDL.open("t13", %{}, app_pid: self(), proxy: conf)
+    assert {:ok, _pid} = TDL.open("t13", %{}, app_pid: self(), login: :manual, proxy: conf)
     assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
     assert :ok = TDL.close("t13")
   end
 
   # Nothing repeats TDLib's first update, and an app logs in on it.
   test "the program's first line reaches the app, after a restart too" do
-    assert {:ok, pid} = TDL.open("t14", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t14", %{}, app_pid: self(), login: :manual)
     # Listed last started first. A slow start would hide the wrong order.
     assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] = Supervisor.which_children(pid)
     assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
@@ -430,13 +584,13 @@ defmodule Sexy.TDLTest do
     System.put_env("PATH", tmp)
     on_exit(fn -> System.put_env("PATH", path) end)
 
-    assert {:ok, _pid} = TDL.open("t15", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("t15", %{}, app_pid: self(), login: :manual)
     assert is_integer(Registry.get("t15", :tdlib_pid))
     assert :ok = TDL.close("t15")
   end
 
   test "registry holds the live os pids of the spawned process" do
-    assert {:ok, _pid} = TDL.open("t9", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("t9", %{}, app_pid: self(), login: :manual)
     wait_until(fn -> is_integer(Registry.get("t9", :tdlib_pid)) end)
 
     %{shell_pid: shell_pid, tdlib_pid: tdlib_pid} = Registry.get("t9")
@@ -447,7 +601,7 @@ defmodule Sexy.TDLTest do
   end
 
   test "transmit to a stale/dead backend pid returns {:error, :no_backend}" do
-    assert {:ok, _pid} = TDL.open("t4", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("t4", %{}, app_pid: self(), login: :manual)
     wait_until(fn -> is_pid(Registry.get("t4", :backend_pid)) end)
 
     # live backend: command written to the port → :ok
@@ -487,7 +641,7 @@ defmodule Sexy.TDLTest do
   end
 
   test "session supervisor death auto-drops the registry entry" do
-    assert {:ok, pid} = TDL.open("t5", %{}, app_pid: self())
+    assert {:ok, pid} = TDL.open("t5", %{}, app_pid: self(), login: :manual)
     wait_until(fn -> Registry.get("t5", :supervisor_pid) == pid end)
 
     Process.exit(pid, :kill)
@@ -495,7 +649,7 @@ defmodule Sexy.TDLTest do
   end
 
   test "port death notifies the app and restarts the Backend/Handler pair" do
-    assert {:ok, _pid} = TDL.open("t6", %{}, app_pid: self())
+    assert {:ok, _pid} = TDL.open("t6", %{}, app_pid: self(), login: :manual)
     wait_until(fn -> is_pid(Registry.get("t6", :backend_pid)) end)
     b1 = Registry.get("t6", :backend_pid)
 

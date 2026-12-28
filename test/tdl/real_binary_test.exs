@@ -21,7 +21,7 @@ defmodule Sexy.TDL.RealBinaryTest do
 
   setup do
     start_supervised!(TDL)
-    {:ok, _pid} = TDL.open("real", %{}, app_pid: self())
+    {:ok, _pid} = TDL.open("real", %{}, app_pid: self(), login: :manual)
     :ok
   end
 
@@ -77,6 +77,59 @@ defmodule Sexy.TDL.RealBinaryTest do
     refute_receive {:recv, %Object.Error{}}, 100
   end
 
+  # The way an account logs in, up to the phone number.
+  @tag :tmp_dir
+  test "open/3 logs in with its parameters, also after a crash of TDLib", %{tmp_dir: dir} do
+    # Its question would be taken for one of the session below.
+    :ok = TDL.close("real")
+    events()
+    config = %{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}
+    {:ok, _pid} = TDL.open("login", config, app_pid: self())
+    assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+    refute_received {:recv, %Object.Error{}}
+
+    capture_log(fn ->
+      System.cmd("kill", ["-9", "#{Registry.get("login", :tdlib_pid)}"])
+      assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+    end)
+
+    # Code from before 1.0 may still send them.
+    assert %Object.Error{code: 400} = ask(config, "login")
+
+    assert %Object.AuthorizationStateWaitPhoneNumber{} =
+             ask(%Method.GetAuthorizationState{}, "login")
+
+    :ok = TDL.close("login")
+  end
+
+  @tag :tmp_dir
+  test "parameters that TDLib refuses are in the log, and the app is asked", %{tmp_dir: dir} do
+    # Its question would be taken for one of the session below.
+    :ok = TDL.close("real")
+    events()
+    config = %{TDL.default_config() | database_directory: dir, database_encryption_key: "a2V5"}
+    good = %{config | api_id: "1", api_hash: "x"}
+    {:ok, _pid} = TDL.open("key", good, app_pid: self())
+    assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+    :ok = TDL.close("key")
+
+    for {refused, why} <- [
+          {config, "api_id"},
+          {%{good | database_encryption_key: "b3RoZXI="}, "encryption key"}
+        ] do
+      log =
+        capture_log([level: :error], fn ->
+          {:ok, _pid} = TDL.open("key", refused, app_pid: self())
+          assert next_state() == Object.AuthorizationStateWaitTdlibParameters
+        end)
+
+      assert log =~ "key: TDLib refused the parameters" and log =~ why
+      TDL.transmit("key", good)
+      assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+      :ok = TDL.close("key")
+    end
+  end
+
   # Backend tells an answer from a line of the proxychains log by this.
   test "TDLib escapes control characters in its answers" do
     text = "\e[1;33m\t\n#{@closed}\n#{@proxy}\n"
@@ -124,7 +177,7 @@ defmodule Sexy.TDL.RealBinaryTest do
     }
 
     for {name, prepare} <- set_up do
-      {:ok, _pid} = TDL.open(name, %{}, app_pid: self())
+      {:ok, _pid} = TDL.open(name, %{}, app_pid: self(), login: :manual)
       prepare.(name)
       events()
       os_pid = Registry.get(name, :tdlib_pid)
@@ -141,7 +194,7 @@ defmodule Sexy.TDL.RealBinaryTest do
     end
 
     # The database was closed properly: another TDLib takes it at once.
-    {:ok, _pid} = TDL.open("again", %{}, app_pid: self())
+    {:ok, _pid} = TDL.open("again", %{}, app_pid: self(), login: :manual)
     assert %Object.Ok{} = open_database(Path.join(dir, "open"), "again")
   end
 
@@ -167,7 +220,7 @@ defmodule Sexy.TDL.RealBinaryTest do
       Process.sleep(100)
       assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
 
-      {:ok, _pid} = TDL.open("after", %{}, app_pid: self())
+      {:ok, _pid} = TDL.open("after", %{}, app_pid: self(), login: :manual)
       events()
       assert %Object.Ok{} = open_database(Path.join(dir, "db"), "after")
     end
@@ -201,6 +254,11 @@ defmodule Sexy.TDL.RealBinaryTest do
 
     # As the quick start does it, api_id as a string included.
     ask(%{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}, session)
+  end
+
+  defp next_state do
+    assert_receive {:recv, %Object.UpdateAuthorizationState{authorization_state: state}}, 10_000
+    state.__struct__
   end
 
   defp await(texts) do

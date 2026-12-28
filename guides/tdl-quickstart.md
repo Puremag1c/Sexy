@@ -21,10 +21,10 @@ children = [
 
 ## 2. Open a session and log in
 
-The worker opens a session and receives all of TDLib's events as messages. TDLib
-does nothing until it has its parameters: it asks for them first, and the app sends
-the same config it passed to `open/3`. Then it asks for the phone number, the code
-and, if the account has one, the password.
+The worker opens a session and receives all of TDLib's events as messages. Sexy sends
+TDLib the config passed to `open/3`. Then TDLib asks for the phone number, the code and,
+if the account has one, the password. An account that is logged in already gets
+`AuthorizationStateReady` at once.
 
 Keep `database_directory` out of `/tmp`: the account's login lives there.
 
@@ -57,19 +57,19 @@ defmodule MyApp.TDLWorker do
         TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
     end
 
-    {:ok, config}
+    {:ok, nil}
   end
 
   # TDLib authorization flow
-  def handle_info({:recv, %Object.UpdateAuthorizationState{authorization_state: auth}}, config) do
-    handle_auth(auth, config)
-    {:noreply, config}
+  def handle_info({:recv, %Object.UpdateAuthorizationState{authorization_state: auth}}, state) do
+    handle_auth(auth)
+    {:noreply, state}
   end
 
   # The answer to GetAuthorizationState
-  def handle_info({:recv, %{"@extra": "auth"} = auth}, config) do
-    handle_auth(auth, config)
-    {:noreply, config}
+  def handle_info({:recv, %{"@extra": "auth"} = auth}, state) do
+    handle_auth(auth)
+    {:noreply, state}
   end
 
   # New incoming message
@@ -87,23 +87,20 @@ defmodule MyApp.TDLWorker do
     {:noreply, state}
   end
 
-  defp handle_auth(%Object.AuthorizationStateWaitTdlibParameters{}, config) do
-    TDL.transmit(@session, config)
-  end
-
-  defp handle_auth(%Object.AuthorizationStateWaitPhoneNumber{}, _config) do
+  defp handle_auth(%Object.AuthorizationStateWaitPhoneNumber{}) do
     TDL.transmit(@session, %Method.SetAuthenticationPhoneNumber{phone_number: "+1234567890"})
   end
 
   # AuthorizationStateWaitCode: send Method.CheckAuthenticationCode,
   # AuthorizationStateWaitPassword: Method.CheckAuthenticationPassword,
   # AuthorizationStateReady: logged in.
-  defp handle_auth(auth, _config), do: IO.inspect(auth, label: "TDLib")
+  # AuthorizationStateWaitTdlibParameters: TDLib refused the config, the log says why.
+  defp handle_auth(auth), do: IO.inspect(auth, label: "TDLib")
 end
 ```
 
-If the program dies, Sexy starts it again and TDLib asks for its parameters anew: the
-worker needs nothing extra for that.
+If the program dies, Sexy starts it again and sends the config again: the worker needs
+nothing extra for that.
 
 ## 3. Send commands
 
