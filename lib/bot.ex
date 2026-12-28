@@ -92,6 +92,10 @@ defmodule Sexy.Bot do
   use Supervisor
   import Kernel, except: [send: 2]
 
+  # Handlers mostly wait for the network, so the number of cores says little about how
+  # many can be at work. With one queue a slow handler holds up every chat.
+  @min_queues 16
+
   alias Sexy.Bot.{Notification, Sender}
   alias Sexy.Utils.Object
 
@@ -122,7 +126,10 @@ defmodule Sexy.Bot do
     children = [
       {Sexy.Bot.Config, opts},
       {Task.Supervisor, name: Sexy.Bot.TaskSupervisor},
-      {PartitionSupervisor, child_spec: Sexy.Bot.Dispatcher, name: Sexy.Bot.Dispatchers},
+      {PartitionSupervisor,
+       child_spec: Sexy.Bot.Dispatcher,
+       name: Sexy.Bot.Dispatchers,
+       partitions: max(System.schedulers_online(), @min_queues)},
       Sexy.Bot.Poller
     ]
 
@@ -152,6 +159,9 @@ defmodule Sexy.Bot do
   Handles the full single-message lifecycle: detect type, call API, delete old
   message, save new message id via Session.
 
+  Returns Telegram's response. What can't be sent at all (no `chat_id`, a link without
+  its type) is an error like Telegram's own: `%{"ok" => false, "description" => ...}`.
+
   For a list of Objects, returns the list of per-item Telegram responses
   (in order), so partial failures are visible.
 
@@ -171,7 +181,7 @@ defmodule Sexy.Bot do
       Sexy.Bot.send(object, update_mid: false)
   """
   @spec send(Sexy.Utils.Object.t() | [Sexy.Utils.Object.t()], keyword()) ::
-          tg_response() | [tg_response() | :ok] | :ok
+          tg_response() | [tg_response()]
   def send(object, opts \\ []), do: Sender.deliver(object, opts)
 
   @doc """

@@ -477,12 +477,17 @@ defmodule Sexy.Bot.SenderTest do
   # ── nil chat_id ─────────────────────────────────────────────
 
   describe "deliver/2 with nil chat_id" do
-    test "logs warning and returns without HTTP call", %{bypass: _bypass} do
+    # No Bypass expectation: nothing is requested.
+    test "is an error like any other, not :ok" do
       import ExUnit.CaptureLog
 
       log =
         capture_log(fn ->
-          Sender.deliver(%Object{chat_id: nil, text: "orphan"})
+          orphan = %Object{chat_id: nil, text: "orphan"}
+          assert %{"ok" => false, "description" => description} = Sender.deliver(orphan)
+          assert description =~ "chat_id"
+          assert [%{"ok" => false}] = Sender.deliver([orphan])
+          assert %{"ok" => false} = Sexy.Bot.notify(nil, %{text: "orphan"})
         end)
 
       assert log =~ "chat_id is nil"

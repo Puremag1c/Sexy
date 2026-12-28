@@ -185,6 +185,14 @@ defmodule Sexy.Bot.DeliveryTest do
     {first, same, Enum.find(others, &(partition(&1) != partition(first)))}
   end
 
+  # Handlers wait for the network, not for a processor: on a server with one core one slow
+  # handler held up every chat.
+  test "there are at least 16 queues, however few cores there are", %{url: url} do
+    bot = start_bot(url)
+    assert PartitionSupervisor.partitions(Sexy.Bot.Dispatchers) >= 16
+    Supervisor.stop(bot)
+  end
+
   test "a stop loses nothing and repeats nothing", %{url: url} do
     bot = start_bot(url)
     Telegram.put(for id <- 1..10, do: {id, 7, "sleep 30"})
@@ -296,13 +304,14 @@ defmodule Sexy.Bot.DeliveryTest do
   test "at the end of its time a stop starts nothing more, however many are busy", %{url: url} do
     bot = start_bot(url)
     :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 500})
+    queues = PartitionSupervisor.partitions(Sexy.Bot.Dispatchers)
     Telegram.put(for id <- 1..80, do: {id, rem(id, 40), "gate 800"})
     assert_receive {:started, _}, 2_000
 
     {time, :ok} = :timer.tc(fn -> Supervisor.stop(bot) end)
     assert time < 1_500_000
     # One in each partition, and nothing after it.
-    assert length(messages(:started)) < System.schedulers_online()
+    assert length(messages(:started)) < queues
     assert length(Telegram.pending()) == 80
 
     open_gate()

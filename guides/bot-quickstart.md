@@ -506,9 +506,11 @@ Telegram keeps an update until your handler has finished with it.
 
 - **A handler that raises** has finished: it is logged, its update is not repeated.
 - **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
-  are handled in order, so the user's next press waits for it. Other chats wait too: there
-  are as many queues as the machine has cores, on a server with one core a single one for
-  all chats.
+  are handled in order, so the user's next press waits for it. Some other chats wait too:
+  all chats share 16 queues, or as many as the server has cores if those are more.
+- **Up to 16 handlers run at once**, and each may want a database connection. Don't call
+  other services inside a transaction: ten handlers that wait there hold ten connections,
+  the whole pool of a usual Ecto app.
 - **Run one copy of the bot per token.** Stop the old one before you start the new one.
 
 ### Rate limits
