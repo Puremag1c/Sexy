@@ -53,7 +53,8 @@ defmodule Sexy.Bot.Sender do
   end
 
   defp deliver_one(%{chat_id: nil} = item, _update_mid) do
-    Logger.warning("Sexy.Bot.Sender | chat_id is nil\n#{inspect(item, pretty: true)}")
+    Logger.warning("Sexy.Bot.Sender | chat_id is nil, message not sent")
+    log_content(item)
     refuse("chat_id is nil")
   end
 
@@ -67,11 +68,20 @@ defmodule Sexy.Bot.Sender do
         if update_mid, do: update_screen(objtype, object, message)
 
       error ->
-        Logger.error("Sexy.Bot.Sender | Failed to send message: #{error["description"]}")
-        Logger.info(inspect(object, pretty: true))
+        Logger.error(
+          "Sexy.Bot.Sender | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
+            "#{error["description"]}"
+        )
+
+        log_content(object)
     end
 
     message
+  end
+
+  # Names, free text, links that log somebody in or pay: not for the log of a server.
+  defp log_content(object) do
+    Logger.debug(fn -> "Sexy.Bot.Sender | not sent: #{inspect(object, pretty: true)}" end)
   end
 
   # Telegram rate limit: wait the advertised retry_after once and retry.

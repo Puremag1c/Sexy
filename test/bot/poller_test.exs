@@ -1,6 +1,8 @@
 defmodule Sexy.Bot.PollerTest do
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureLog
+
   alias Sexy.Bot.{Poller, Updates}
 
   defmodule TestSession do
@@ -16,6 +18,15 @@ defmodule Sexy.Bot.PollerTest do
     def on_message_sent(_c, _m, _t, _u), do: :ok
     @impl true
     def handle_command(%{message: %{text: "/boom"}}), do: raise("boom")
+    def handle_command(%{message: %{text: "/key" <> _} = message}), do: message.photo
+    def handle_command(%{message: %{text: "/args" <> _} = message}), do: String.upcase(message)
+
+    def handle_command(%{message: %{text: "/hash" <> _}}),
+      do: [{"a", "Olena"}] |> Map.new() |> Map.fetch!("b")
+
+    def handle_command(%{message: %{text: "/call" <> _} = message}),
+      do: GenServer.call(NobodyHome, message)
+
     def handle_command(u), do: notify(:handle_command, u)
     @impl true
     def handle_query(u), do: notify(:handle_query, u)
@@ -93,6 +104,15 @@ defmodule Sexy.Bot.PollerTest do
       |> Plug.Conn.put_resp_content_type("application/json")
       |> Plug.Conn.resp(200, Jason.encode!(%{"ok" => true, "result" => updates}))
     end)
+  end
+
+  # Until the handlers are done with them.
+  defp handle_all(bypass, updates) do
+    expect_updates(bypass, updates)
+    poll()
+
+    for {_, pid, _, _} <- PartitionSupervisor.which_children(Sexy.Bot.Dispatchers),
+        do: :ok = GenServer.call(pid, :finish)
   end
 
   defp stub_api(bypass, path, tag, test_pid, result \\ true) do
@@ -193,6 +213,74 @@ defmodule Sexy.Bot.PollerTest do
       poll()
 
       assert_receive {:called, :handle_message, %{update_id: 61}}, 1_000
+    end
+
+    # Whatever people write to the bot: names, free text. Not for the log of a server.
+    test "the log names an unknown update without its content", %{bypass: bypass} do
+      from = %{id: 9, first_name: "Olena", username: "olena_k"}
+      edited = %{chat: %{id: 9}, from: from, text: "my passport is 42"}
+      handle = fn -> handle_all(bypass, [%{update_id: 70, edited_message: edited}]) end
+
+      log = capture_log([level: :info], handle)
+      assert log =~ "update 70"
+      assert log =~ "edited_message"
+      for content <- ["Olena", "olena_k", "passport"], do: refute(log =~ content)
+    end
+
+    test "and at the level debug with it", %{bypass: bypass} do
+      update = %{update_id: 71, edited_message: %{chat: %{id: 9}, text: "my passport is 42"}}
+      assert capture_log(fn -> handle_all(bypass, [update]) end) =~ "my passport is 42"
+    end
+
+    # The reason of a crash is clear without the update that Elixir prints with it.
+    test "a crash of a handler is logged with its reason and place, without the update",
+         %{bypass: bypass} do
+      updates = fn first ->
+        for {command, i} <- Enum.with_index(["/key", "/args", "/hash"], first) do
+          chat = %{id: 1, first_name: "Olena"}
+          %{update_id: i, message: %{text: command <> " my passport", chat: chat}}
+        end
+      end
+
+      log = capture_log([level: :info], fn -> handle_all(bypass, updates.(80)) end)
+      assert log =~ "update 80"
+      assert log =~ "key :photo not found"
+      assert log =~ ":chat, :text"
+      assert log =~ "test/bot/poller_test.exs:"
+      assert log =~ "no function clause matching in String.upcase/2"
+      assert log =~ "String.upcase/2"
+      assert log =~ ~s(key "b" not found)
+      for content <- ["Olena", "passport"], do: refute(log =~ content)
+
+      log = capture_log(fn -> handle_all(bypass, updates.(90)) end)
+
+      for content <- ["Olena", "/key my passport", "/args my passport"],
+          do: assert(log =~ content)
+    end
+
+    test "nor does a failed call or the crash of a linked process show it", %{bypass: bypass} do
+      call = %{update_id: 100, message: %{text: "/call my passport", chat: %{id: 1}}}
+      from_spawn = {:function_clause, [{Mod, :fun, ["my passport"], []}]}
+      stacktrace = [{Mod, :fun, 1, []}]
+      from_task = {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace}
+
+      handle = fn ->
+        handle_all(bypass, [call])
+
+        for reason <- [from_spawn, from_task, :linked_crash],
+            do: Sexy.Bot.Dispatcher.handle_info({:EXIT, self(), reason}, :ok)
+      end
+
+      log = capture_log([level: :info], handle)
+      assert log =~ "update 100"
+      assert log =~ "NobodyHome"
+      assert log =~ "Mod.fun/1"
+      assert log =~ "key :photo not found, there are [:text]"
+      assert log =~ ":linked_crash"
+      refute log =~ "passport"
+
+      log = capture_log(fn -> handle_all(bypass, [%{call | update_id: 101}]) end)
+      assert log =~ "my passport"
     end
 
     test "callback_query without :data routes to handle_query and doesn't kill the batch",

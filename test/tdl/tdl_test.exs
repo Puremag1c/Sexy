@@ -532,6 +532,16 @@ defmodule Sexy.TDLTest do
     assert %Sexy.TDL.Object.InlineKeyboardButton{text: "Go"} = button
   end
 
+  test "a broken line of TDLib is logged without its content, which may be a message" do
+    broken = ~s({"@type": "message", "text": "my passport)
+    handle = fn -> Sexy.TDL.Handler.handle_info({:backend, broken}, "s") end
+
+    log = capture_log([level: :info], handle)
+    assert log =~ "s: invalid JSON from backend"
+    refute log =~ "passport"
+    assert capture_log(handle) =~ "my passport"
+  end
+
   test "unknown @type from tdlib is logged and dropped, not crashed" do
     Registry.set("h2", %Registry{app_pid: self()})
 

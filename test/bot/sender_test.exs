@@ -491,6 +491,15 @@ defmodule Sexy.Bot.SenderTest do
         end)
 
       assert log =~ "chat_id is nil"
+      assert log =~ "orphan"
+
+      log =
+        capture_log([level: :info], fn ->
+          Sender.deliver(%Object{chat_id: nil, text: "orphan"})
+        end)
+
+      assert log =~ "chat_id is nil"
+      refute log =~ "orphan"
     end
   end
 
@@ -541,6 +550,43 @@ defmodule Sexy.Bot.SenderTest do
         end)
 
       assert log =~ "Failed to send message"
+    end
+  end
+
+  # Names, free text, links that log somebody in or pay: not for the log of a server.
+  describe "a message that could not be sent" do
+    setup %{bypass: bypass} do
+      Bypass.expect(bypass, "POST", "/sendPhoto", fn conn ->
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.resp(400, ~s({"ok":false,"description":"Bad Request: chat not found"}))
+      end)
+
+      object = %Object{
+        chat_id: 999,
+        media: {:photo, "AgACfile"},
+        text: "Olena, your order",
+        kb: %{inline_keyboard: [[%{text: "Pay", url: "https://example.org/pay?key=SECRET"}]]}
+      }
+
+      %{object: object}
+    end
+
+    test "is named by chat, type and reason, without its content", %{object: object} do
+      log = ExUnit.CaptureLog.capture_log([level: :info], fn -> Sender.deliver(object) end)
+
+      assert log =~ "chat 999"
+      assert log =~ "photo"
+      assert log =~ "Bad Request: chat not found"
+      refute log =~ "Olena"
+      refute log =~ "SECRET"
+    end
+
+    test "is there in full at the level debug", %{object: object} do
+      log = ExUnit.CaptureLog.capture_log(fn -> Sender.deliver(object) end)
+
+      assert log =~ "Olena, your order"
+      assert log =~ "key=SECRET"
     end
   end
 
