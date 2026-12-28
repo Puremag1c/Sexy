@@ -27,9 +27,12 @@ defmodule Sexy.BotTest do
   end
 
   test "raises on an option it does not know" do
-    assert_raise ArgumentError, ~r/sesion/, fn ->
-      Sexy.Bot.start_link(token: "abc", session: Sexy.Bot.Session, sesion: X)
-    end
+    error =
+      assert_raise ArgumentError, ~r/sesion/, fn ->
+        Sexy.Bot.start_link(token: "1:secret", session: Sexy.Bot.Session, sesion: X)
+      end
+
+    refute error.message =~ "secret"
 
     # Before anything is sent: there is no server here at all.
     for call <- [
@@ -40,6 +43,14 @@ defmodule Sexy.BotTest do
         ] do
       assert_raise ArgumentError, ~r/dissmis_text|update_mdi|afer/, call
     end
+  end
+
+  # A supervisor writes the arguments of a child that has died into the log.
+  test "the token isn't in the child spec for all to read" do
+    spec = Sexy.Bot.child_spec(token: "1:secret", session: Sexy.Bot.Session)
+    refute inspect(spec, limit: :infinity) =~ "secret"
+    {:ok, {_, children}} = Sexy.Bot.init(token: "1:secret", session: Sexy.Bot.Session)
+    refute inspect(children, limit: :infinity) =~ "secret"
   end
 
   test "supervision tree wires Config, TaskSupervisor, Dispatchers and Poller" do

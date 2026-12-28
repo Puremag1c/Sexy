@@ -4,10 +4,11 @@
 
 **Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.
 
-Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
+One app can run several bots, also bots that are opened while it runs. Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
 
 ### Added
 
+- Several bots in one app. Those known beforehand have a `:name`, `{Sexy.Bot, name: :admin, ...}`. `Sexy.Bot.open/1` and `close/1` start and stop others while the app runs, as many as there are, under `Sexy.Bots`. A callback sends by the bot that got the update, and `current_bot/0` names it. Everywhere else `with_bot/2` does, and a call that names none raises, so nothing is sent by the wrong bot. Queues, updates in work, stops and crashes are each bot's own. The log names the bot. A bot without a name is the only one of its app and works as before.
 - `Sexy.Bot.download/2`: the content of a file by its `file_id`, up to `max_bytes`, within `timeout`.
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
@@ -29,11 +30,14 @@ Every call takes a map, a payment can be refused, and a file that somebody has s
 - `get_updates/1` answers `{:error, :unexpected_format}` where it answered a bare `:error`.
 - `get_user_photo/1` logs a warning when Telegram fails. Its `nil` looked like "no photo".
 - `request/2` takes the method first: `request("getChat", %{chat_id: 1})`, with a map or JSON. `request(json, "getChat")` still works.
+- Any call without a running bot raises `ArgumentError` with a text that says so. `delete_message/3` with `after:` exited with `:noproc`.
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
 - The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
 
 ### Fixed
 
+- The bot's token was in the log when a supervisor reported a crash of the bot or of one of its parts, and in the error for a misspelled option.
+- A bot that was started with another token in the same VM went on from the place of the first one, and confirmed updates that nobody had seen. Each bot has its own place now.
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.

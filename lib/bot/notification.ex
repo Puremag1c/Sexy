@@ -43,7 +43,7 @@ defmodule Sexy.Bot.Notification do
     * `:after` — auto-delete the notification after N seconds (integer or float)
   """
 
-  alias Sexy.Bot.{Api, Sender}
+  alias Sexy.Bot.{Api, Config, Sender}
   alias Sexy.Utils.Object
   require Logger
 
@@ -106,7 +106,7 @@ defmodule Sexy.Bot.Notification do
             # the partial failure (ok: false) while keeping the sent
             # message's result (mid) available to the caller.
             Logger.error(
-              "Sexy.Bot.Notification | failed to attach buttons: #{error[:description]}"
+              "#{Config.tag("Sexy.Bot.Notification")} | failed to attach buttons: #{error[:description]}"
             )
 
             Map.put(error, :result, response[:result])
@@ -116,7 +116,10 @@ defmodule Sexy.Bot.Notification do
         end
 
       _ ->
-        Logger.warning("Sexy.Bot.Notification | send failed: #{inspect(response)}")
+        Logger.warning(
+          "#{Config.tag("Sexy.Bot.Notification")} | send failed: #{inspect(response)}"
+        )
+
         response
     end
   end

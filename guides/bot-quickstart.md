@@ -581,6 +581,118 @@ After a 429 `send/2` and `notify/3` wait as long as Telegram asks and try once m
 handler they do so only up to 60 s. Beyond that you get the 429 as the answer, with the time
 in `answer.parameters.retry_after`.
 
+## Several bots
+
+One app can run many bots. Then each has a name, and what a callback sends is sent by the bot
+that got the update. There are two ways to start them, and they go together:
+
+```elixir
+# lib/my_app/application.ex
+children = [
+  MyApp.Repo,
+  # Known beforehand
+  {Sexy.Bot, name: :admin, token: System.fetch_env!("ADMIN_BOT_TOKEN"), session: MyApp.Admin},
+  # The place for those that are opened while the app runs
+  Sexy.Bots,
+  {Task, &MyApp.Shops.open_bots/0}
+]
+```
+
+A bot without a `:name` is for an app with one: next to others it doesn't start.
+
+### Opened while the app runs
+
+As many as you like, for the bots of your customers for example:
+
+```elixir
+# lib/my_app/shops.ex
+defmodule MyApp.Shops do
+  # Sexy doesn't remember them, so this is for every start of the app.
+  def open_bots, do: Enum.each(MyApp.Store.shops(), &open_bot/1)
+
+  def open_bot(shop), do: Sexy.Bot.open(name: shop.id, token: shop.token, session: MyApp.Shop)
+
+  def close_bot(shop), do: Sexy.Bot.close(shop.id)
+
+  # Is it a good token? Telegram knows.
+  def connect(shop) do
+    with {:ok, name} <- open_bot(shop) do
+      case Sexy.Bot.with_bot(name, &Sexy.Bot.get_me/0) do
+        %{ok: true, result: %{username: username}} ->
+          {:ok, username}
+
+        %{ok: false, description: description} ->
+          Sexy.Bot.close(name)
+          {:error, description}
+      end
+    end
+  end
+end
+```
+
+- **The name** is anything you like. Leave it out, and it is the number of the bot, which
+  stands in the token before the colon: `{:ok, 123456789} = Sexy.Bot.open(token: token, session: MyApp.Shop)`.
+- **The same bot twice**, under whatever name, is `{:error, {:already_started, pid}}`. Two that
+  poll with one token would take the updates from each other.
+- **`close/1`** waits for the handlers, up to 20 s, so nothing is lost or repeated.
+- **A crash** is repaired inside the bot. One that keeps failing goes alone, with an error in
+  the log, and isn't started again. `Process.monitor(Sexy.Bot.whereis(name))` tells you.
+- **At a stop of the app** the bots under `Sexy.Bots` stop all at once, those in the list one
+  after another. Reckon with 45 s for each of the latter.
+- **How many?** Each takes about 20 processes and asks Telegram once a second. 500 on one
+  laptop, against a stand-in for Telegram, got their updates without a delay.
+
+### One module for many bots
+
+`Sexy.Bot.current_bot/0` says whose update a callback handles. A person has the same chat id
+with every bot, so keep the screens by bot and chat:
+
+```elixir
+# lib/my_app/shop.ex
+defmodule MyApp.Shop do
+  @behaviour Sexy.Bot.Session
+
+  def get_message_id(chat_id), do: MyApp.Store.screen({Sexy.Bot.current_bot(), chat_id})
+
+  def on_message_sent(chat_id, message_id, _type, _data),
+    do: MyApp.Store.save_screen({Sexy.Bot.current_bot(), chat_id}, message_id)
+
+  def handle_command(%{message: %{chat: %{id: chat_id}}}) do
+    shop = MyApp.Store.shop(Sexy.Bot.current_bot())
+    Sexy.Bot.send(%{chat_id: chat_id, text: "Welcome to #{shop.title}!"})
+
+    # Another bot, for as long as the function runs
+    Sexy.Bot.with_bot(:admin, fn ->
+      Sexy.Bot.notify(shop.owner_chat_id, %{text: "Somebody has come"})
+    end)
+  end
+
+  def handle_query(_update), do: :ok
+  def handle_message(_update), do: :ok
+  def handle_chat_member(_update), do: :ok
+end
+```
+
+### Outside of the callbacks
+
+A job, a web page or a `Task` works for no bot, so name it. The name stays with the process: a
+`Task` that a handler starts doesn't have it.
+
+```elixir
+Sexy.Bot.with_bot(shop.id, fn -> Sexy.Bot.notify(chat_id, %{text: "Your order is ready"}) end)
+
+# In a callback
+bot = Sexy.Bot.current_bot()
+Task.start(fn -> Sexy.Bot.with_bot(bot, fn -> send_report(chat_id) end) end)
+```
+
+Without a name such a call raises `ArgumentError` and lists the bots that run. So does
+`with_bot/2` for a bot that doesn't. The log names the bot in every line:
+`Sexy.Bot.Poller :admin | getUpdates failed: ...`.
+
+`Sexy.Bot.health(name)` is the [health](#is-the-bot-alive) of one bot, `Sexy.Bot.list()` has the
+names of all.
+
 ## Tests without Telegram
 
 `mix test` starts your application, and with it the real bot, if there is a token. Leave it

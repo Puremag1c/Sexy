@@ -39,7 +39,7 @@ defmodule Sexy.DocsTest do
 
     :persistent_term.erase({Sexy.Bot, :api_url})
     assert_raise ArgumentError, fn -> Sexy.Bot.get_me() end
-    assert {:noproc, _} = catch_exit(Sexy.Bot.delete_message(1, 2, after: 1))
+    assert_raise ArgumentError, fn -> Sexy.Bot.delete_message(1, 2, after: 1) end
 
     for {error, opts} <- [
           {KeyError, [session: Sexy.Bot.Session]},
@@ -119,6 +119,97 @@ defmodule Sexy.DocsTest do
     Sexy.Bot.Updates.failed({:http_status, 409})
     Sexy.Bot.Updates.answered()
     refute checker.bot_ok?()
+  end
+
+  test "the several bots of the guide work as they are written" do
+    test = self()
+    bypass = Bypass.open()
+
+    Bypass.stub(bypass, :any, :any, fn conn ->
+      ["bot" <> token, method] = conn.path_info
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      if method == "sendMessage", do: send(test, {token, method, Jason.decode!(body)})
+      answer(conn, token, method)
+    end)
+
+    [{store, _}] =
+      Code.compile_string("""
+      defmodule MyApp.Store do
+        def shops, do: [shop(42), %{id: 7, token: "7:revoked"}]
+        def shop(42), do: %{id: 42, token: "3:shop", title: "Tea", owner_chat_id: 1}
+        def screen(key), do: send(:docs_test, {:screen, key}) && nil
+        def save_screen(key, mid), do: send(:docs_test, {:saved, key, mid})
+      end
+      """)
+
+    Process.register(self(), :docs_test)
+
+    [children] =
+      Regex.run(~r/# lib\/my_app\/application.ex\n(children = .*?)\n```/s, guide(),
+        capture: :all_but_first
+      )
+
+    [shops, shop] =
+      for file <- ["shops", "shop"] do
+        [code] =
+          Regex.run(~r/# lib\/my_app\/#{file}.ex\n(.*?)\n```/s, guide(), capture: :all_but_first)
+
+        # The address of the stand-in, which an app takes from its configuration.
+        code
+        |> String.replace(
+          "session: MyApp.Shop)",
+          "session: MyApp.Shop, api_url: #{inspect(url(bypass))})"
+        )
+        |> Code.compile_string()
+        |> then(fn [{module, _}] -> module end)
+      end
+
+    {children, _} =
+      children
+      |> String.replace("  MyApp.Repo,\n", "")
+      |> String.replace(
+        "session: MyApp.Admin}",
+        "session: MyApp.Shop, api_url: #{inspect(url(bypass))}}"
+      )
+      |> String.replace(~s|System.fetch_env!("ADMIN_BOT_TOKEN")|, ~s("2:admin"))
+      |> Code.eval_string()
+
+    start_supervised!(%{
+      id: :app,
+      type: :supervisor,
+      start: {Supervisor, :start_link, [children, [strategy: :one_for_one]]}
+    })
+
+    # Its Task has opened them.
+    wait_until(fn -> Enum.sort(Sexy.Bot.list()) == [7, 42, :admin] end)
+
+    Sexy.Bot.with_bot(42, fn -> shop.handle_command(%{message: %{chat: %{id: 5}}}) end)
+    assert_received {"3:shop", "sendMessage", %{"chat_id" => 5, "text" => "Welcome to Tea!"}}
+    assert_received {"2:admin", "sendMessage", %{"chat_id" => 1, "text" => "Somebody has come"}}
+    assert_received {:saved, {42, 5}, 1}
+
+    for one <- store.shops(), do: assert(shops.close_bot(one) == :ok)
+    assert shops.connect(store.shop(42)) == {:ok, "tea_bot"}
+    assert shops.connect(%{id: 7, token: "7:revoked"}) == {:error, "Unauthorized"}
+    assert Enum.sort(Sexy.Bot.list()) == [42, :admin]
+  end
+
+  defp url(bypass), do: "http://localhost:#{bypass.port}"
+
+  defp answer(conn, "7:revoked", _),
+    do: Plug.Conn.resp(conn, 401, ~s({"ok":false,"error_code":401,"description":"Unauthorized"}))
+
+  defp answer(conn, _, "getUpdates"), do: Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":[]}))
+
+  defp answer(conn, _, _),
+    do: Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":{"message_id":1,"username":"tea_bot"}}))
+
+  defp wait_until(fun, tries \\ 100) do
+    unless fun.() do
+      if tries == 0, do: flunk("condition not met in time")
+      Process.sleep(20)
+      wait_until(fun, tries - 1)
+    end
   end
 
   # The session, put together from its three blocks.

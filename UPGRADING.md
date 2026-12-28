@@ -196,6 +196,14 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 * **Do:** nothing. Dialyzer no longer complains about a map for the buttons of `send_photo/5` and
   the like.
 
+## Several bots
+
+* **Now:** `{Sexy.Bot, name: :admin, ...}` for bots known beforehand, `Sexy.Bot.open/1` for
+  others while the app runs. See [Several bots](guides/bot-quickstart.md#several-bots).
+* **Do:** nothing with one bot. It needs no name, and the names of its processes are the old
+  ones. If you add a second, give the first a `:name` too, and put `with_bot/2` around every call
+  outside of its callbacks: a job, a web page, a `Task`. A place you miss raises and says so.
+
 ## Sexy sends TDLib its parameters
 
 Only if you use `Sexy.TDL`.
@@ -222,10 +230,10 @@ Only if you use `Sexy.TDL`.
 * **Before:** the only way to a stand-in was `:persistent_term.put({Sexy.Bot, :api_url}, ...)`.
 * **Now:** `{Sexy.Bot, token: "test", session: MyApp.Session, api_url: "http://localhost:4000"}`.
   The address is without `/bot<token>`, which Sexy adds.
-* **Do:** nothing yet, the old way works in this version, except for `download/2`, which
-  raises without a started bot. The key is internal and will move when an app can run several
-  bots. With `:api_url` the test starts the bot, and the bot polls: the stand-in answers
-  `getUpdates` with `{"ok": true, "result": []}`.
+* **Do:** nothing, the old way works for a bot without a name, except for `download/2`, which
+  raises without a started bot. But the key is internal, so better use `:api_url`. With it the
+  test starts the bot, and the bot polls: the stand-in answers `getUpdates` with
+  `{"ok": true, "result": []}`.
   See [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
 
 # Older versions

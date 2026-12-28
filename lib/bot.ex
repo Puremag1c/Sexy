@@ -10,6 +10,24 @@ defmodule Sexy.Bot do
         {Sexy.Bot, token: System.get_env("BOT_TOKEN"), session: MyApp.Session}
       ]
 
+  ## Several bots
+
+  With more than one, each has a `:name`. Those known beforehand stand in the list, and
+  `open/1` starts others while the app runs, as many as you like:
+
+      children = [
+        MyApp.Repo,
+        {Sexy.Bot, name: :admin, token: admin_token, session: MyApp.Admin},
+        Sexy.Bots
+      ]
+
+      {:ok, name} = Sexy.Bot.open(token: token, session: MyApp.Shop)
+      Sexy.Bot.close(name)
+
+  A callback works for the bot whose update it handles: what it sends is sent by that bot, and
+  `current_bot/0` is its name. Everywhere else, a `Task` of a handler included, name the bot
+  with `with_bot/2`. A call that doesn't raises, so nothing is sent by the wrong bot.
+
   ## Core workflow
 
   The typical flow inside a session callback:
@@ -96,7 +114,7 @@ defmodule Sexy.Bot do
   # many can be at work. With one queue a slow handler holds up every chat.
   @min_queues 16
 
-  alias Sexy.Bot.{Notification, Sender}
+  alias Sexy.Bot.{Config, Notification, Sender}
   alias Sexy.Utils.Object
 
   @typedoc """
@@ -122,19 +140,85 @@ defmodule Sexy.Bot do
   @typedoc "A file to upload: its content, or `{:path, path}` to read it from the disk."
   @type file :: binary() | {:path, String.t()}
 
+  @typedoc """
+  What a bot is called when there are several: anything but `nil`, an atom or the id of a
+  customer for example.
+  """
+  @type name :: term()
+
+  @type option ::
+          {:token, String.t()} | {:session, module()} | {:name, name()} | {:api_url, String.t()}
+
   @doc """
   Start the bot. An unknown option raises.
 
     * `:token`, `:session` — required
+    * `:name` — required if the app has several bots, see `with_bot/2`. A bot without a name
+      is the only one
     * `:api_url` — the address of another Bot API server, `"http://localhost:8081"`, without
       the token. For a stand-in in your tests, or for
       [a server of your own](https://github.com/tdlib/telegram-bot-api). Telegram's by default
+
+  Answers `{:error, {:already_started, pid}}` if this bot runs already, under any name, or
+  another one under this name. Two that poll with one token take the updates from each other.
   """
-  @spec start_link(token: String.t(), session: module(), api_url: String.t()) ::
-          Supervisor.on_start()
+  @spec start_link([option()]) :: Supervisor.on_start()
   def start_link(opts) do
-    Keyword.validate!(opts, [:token, :session, :api_url])
-    token = Keyword.fetch!(opts, :token)
+    opts = check!(opts)
+    name = opts[:name]
+
+    cond do
+      name != nil and Process.whereis(__MODULE__) != nil ->
+        raise ArgumentError,
+              "Sexy.Bot | a bot without a name is running, so #{inspect(name)} can't be started. " <>
+                "With several bots each needs a :name"
+
+      name == nil and (Config.names() != [] or Process.whereis(Sexy.Bots) != nil) ->
+        raise ArgumentError,
+              "Sexy.Bot | with several bots, or with Sexy.Bots, each bot needs a :name, " <>
+                "and this one has none"
+
+      true ->
+        start(opts)
+    end
+  end
+
+  defp start(opts) do
+    case Supervisor.start_link(__MODULE__, opts, name: Config.process(opts[:name], __MODULE__)) do
+      # init/1 has found that the bot runs already. If it has gone meanwhile: once more.
+      :ignore ->
+        case Config.claimed_by(opts[:token]) do
+          nil -> start(opts)
+          pid -> {:error, {:already_started, pid}}
+        end
+
+      started ->
+        started
+    end
+  end
+
+  @doc false
+  def child_spec(opts) do
+    id = if opts[:name] == nil, do: __MODULE__, else: {__MODULE__, opts[:name]}
+    opts = Keyword.replace_lazy(opts, :token, &Config.conceal/1)
+    %{super(opts) | id: id}
+  end
+
+  defp check!(opts) do
+    # Not Keyword.validate!/2, which shows the values too, and one of them is the token.
+    unknown = Keyword.keys(opts) -- [:token, :session, :name, :api_url]
+
+    if unknown != [] do
+      raise ArgumentError,
+            "Sexy.Bot | unknown options #{inspect(unknown)}, " <>
+              "there are :token, :session, :name and :api_url"
+    end
+
+    if Process.whereis(Sexy.Bot.Registry) == nil do
+      raise ArgumentError, "Sexy.Bot | the application :sexy isn't started"
+    end
+
+    token = opts |> Keyword.fetch!(:token) |> Config.reveal()
     session = Keyword.fetch!(opts, :session)
 
     # Fail at boot, not at runtime: a nil token (unset env var) or a typo'd
@@ -152,9 +236,12 @@ defmodule Sexy.Bot do
               "\"http://localhost:8081\". Leave it out for Telegram's own"
     end
 
-    Code.ensure_loaded!(session)
+    if Keyword.get(opts, :name, :none) == nil do
+      raise ArgumentError, "Sexy.Bot :name can't be nil. Leave it out if this is the only bot"
+    end
 
-    Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
+    Code.ensure_loaded!(session)
+    Keyword.put(opts, :token, Config.conceal(token))
   end
 
   defp server?(url) when is_binary(url) do
@@ -169,18 +256,149 @@ defmodule Sexy.Bot do
 
   @impl true
   def init(opts) do
+    name = opts[:name]
+
     children = [
-      {Sexy.Bot.Config, opts},
-      {Task.Supervisor, name: Sexy.Bot.TaskSupervisor},
+      {Config, Keyword.replace_lazy(opts, :token, &Config.conceal/1)},
+      {Task.Supervisor, name: Config.process(name, Sexy.Bot.TaskSupervisor)},
       {PartitionSupervisor,
-       child_spec: Sexy.Bot.Dispatcher,
-       name: Sexy.Bot.Dispatchers,
+       child_spec: {Sexy.Bot.Dispatcher, bot: name},
+       name: Config.process(name, Sexy.Bot.Dispatchers),
        partitions: max(System.schedulers_online(), @min_queues)},
-      Sexy.Bot.Poller
+      {Sexy.Bot.Poller, bot: name}
     ]
 
-    Supervisor.init(children, strategy: :one_for_one)
+    # The bot without a name is alone by its process' name.
+    if name == nil or match?({:ok, _}, Config.claim(opts[:token])),
+      do: Supervisor.init(children, strategy: :one_for_one),
+      else: :ignore
   end
+
+  # ── Several bots ──────────────────────────────────────────────
+
+  @doc """
+  Start a bot while the app runs. The options are those of `start_link/1`.
+
+  Needs `Sexy.Bots` in your supervision tree. Answers with the name of the bot. Without a
+  `:name` that is the number Telegram has given it, the part of the token before the colon.
+  It stays the same when the token is replaced.
+
+      {:ok, 123456789} = Sexy.Bot.open(token: "123456789:AAE...", session: MyApp.Shop)
+      {:ok, 42} = Sexy.Bot.open(name: shop.id, token: shop.token, session: MyApp.Shop)
+
+  Doesn't ask Telegram: whether the token is good, `health/1` says a moment later.
+
+  Answers `{:error, {:already_started, pid}}` if this bot runs already, under any name, or
+  another one under this name. Sexy doesn't remember the bots after a restart of the app:
+  open them again when it starts.
+  """
+  @spec open([option()]) ::
+          {:ok, name()} | {:error, {:already_started, pid()} | term()}
+  def open(opts) do
+    opts = check!(opts)
+
+    opts =
+      Keyword.put_new_lazy(opts, :name, fn ->
+        with id when not is_integer(id) <- Config.id(opts[:token]) do
+          raise ArgumentError,
+                "Sexy.Bot.open/1 | the token doesn't begin with the number of the bot, as " <>
+                  "Telegram's do. Give the bot a :name"
+        end
+      end)
+
+    if Process.whereis(Sexy.Bots) == nil do
+      raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
+    end
+
+    # :temporary, one that keeps failing must not take the others along.
+    spec = Supervisor.child_spec({__MODULE__, opts}, restart: :temporary)
+
+    with {:ok, _pid} <- DynamicSupervisor.start_child(Sexy.Bots, spec), do: {:ok, opts[:name]}
+  end
+
+  @doc """
+  Stop a bot that `open/1` has started.
+
+  Returns once its handlers have finished, 20 seconds at most, and Telegram knows what is
+  done. The handler of an update may close its own bot: then `:ok` comes at once, and the bot
+  stops when the handler has returned.
+
+  A bot from the list of your supervisor isn't closed here, the supervisor would start it
+  again: `{:error, :not_found}`.
+  """
+  @spec close(name()) :: :ok | {:error, :not_found}
+  def close(name) do
+    pid = name != nil && whereis(name)
+
+    cond do
+      not (is_pid(pid) and opened?(pid)) ->
+        {:error, :not_found}
+
+      Process.get({__MODULE__, :handles_updates}) == {:bot, name} ->
+        spawn(fn -> stop(pid) end)
+        :ok
+
+      true ->
+        stop(pid)
+    end
+  end
+
+  defp opened?(pid) do
+    Process.whereis(Sexy.Bots) != nil and
+      Enum.any?(DynamicSupervisor.which_children(Sexy.Bots), &(elem(&1, 1) == pid))
+  end
+
+  # Not DynamicSupervisor.terminate_child/2: Sexy.Bots would wait for this one, and open and
+  # close no other meanwhile.
+  defp stop(pid) do
+    Supervisor.stop(pid, {:shutdown, :closed})
+  catch
+    :exit, {:noproc, _} -> {:error, :not_found}
+    # It died of something else before we got to it. Gone all the same.
+    :exit, _ -> :ok
+  end
+
+  @doc """
+  Run `fun` for the bot `name`: every call in it is that bot's. Returns what `fun` returns.
+
+      Sexy.Bot.with_bot(:admin, fn ->
+        Sexy.Bot.notify(@admin_chat, %{text: "New order"})
+      end)
+
+  For everything outside of the callbacks: a job, a web page, and a `Task` that a handler
+  starts, because the name stays with the process. Inside of a handler it is for sending by
+  another bot. Raises `ArgumentError` if no such bot is running.
+
+  To take the bot of a handler along:
+
+      bot = Sexy.Bot.current_bot()
+      Task.start(fn -> Sexy.Bot.with_bot(bot, fn -> report(chat_id) end) end)
+  """
+  @spec with_bot(name() | nil, (-> result)) :: result when result: var
+  def with_bot(name, fun) when is_function(fun, 0) do
+    if name != nil and whereis(name) == nil do
+      raise ArgumentError, Config.not_running(name)
+    end
+
+    Config.work_for(name, fun)
+  end
+
+  @doc """
+  The name of the bot whose update is being handled, or that of `with_bot/2`.
+
+  `nil` elsewhere, and for a bot without a name. If one module serves several bots, keep the
+  screens by bot **and** chat: a person has the same chat id with each of them.
+  """
+  @spec current_bot() :: name() | nil
+  def current_bot, do: Config.current()
+
+  @doc "The names of the bots that are running. A bot without a name isn't among them."
+  @spec list() :: [name()]
+  def list, do: Config.names()
+
+  @doc "The process of the bot, to monitor it for example. `nil` if it isn't running."
+  @spec whereis(name()) :: pid() | nil
+  def whereis(name), do: Config.whereis(name)
 
   # ── Core API ──────────────────────────────────────────────────
 
@@ -267,6 +485,8 @@ defmodule Sexy.Bot do
   | anything else | the network, or Telegram itself |
 
   The quick start has a check to copy. This function reads memory and sends nothing.
+
+  Of several bots, name one: `health(:shop)`.
   """
   @spec health() :: %{
           last_ok_at: DateTime.t() | nil,
@@ -274,6 +494,14 @@ defmodule Sexy.Bot do
           last_error: term()
         }
   defdelegate health(), to: Sexy.Bot.Updates
+
+  @doc "The same as `health/0`, for the bot of this name."
+  @spec health(name()) :: %{
+          last_ok_at: DateTime.t() | nil,
+          last_error_at: DateTime.t() | nil,
+          last_error: term()
+        }
+  def health(name), do: Config.work_for(name, &Sexy.Bot.Updates.health/0)
 
   # ── Telegram API ──────────────────────────────────────────────
 

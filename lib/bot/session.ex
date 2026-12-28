@@ -64,6 +64,9 @@ defmodule Sexy.Bot.Session do
   deletes it, and calls `on_message_sent/4` to save the new one. Your implementation
   decides **where** state lives (database, ETS, Agent, etc.).
 
+  If one module serves several bots, keep the state by `Sexy.Bot.current_bot/0` **and** chat: a
+  person has the same chat id with each of them.
+
   ## Dispatch callbacks
 
   The `Sexy.Bot.Poller` routes every Telegram update to one of these callbacks.

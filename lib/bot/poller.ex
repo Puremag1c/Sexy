@@ -56,7 +56,7 @@ defmodule Sexy.Bot.Poller do
   # Longer than a poll, @finish_within and the last confirmation together.
   use GenServer, shutdown: 40_000
 
-  alias Sexy.Bot.{Api, Updates}
+  alias Sexy.Bot.{Api, Config, Updates}
   alias Sexy.Utils
 
   require Logger
@@ -75,13 +75,16 @@ defmodule Sexy.Bot.Poller do
 
   # Server
 
-  def start_link(_g) do
-    Logger.log(:info, "Started poller")
-    GenServer.start_link(__MODULE__, :ok, name: __MODULE__)
+  # The option :bot is the name of the bot, if it has one.
+  def start_link(opts) do
+    bot = opts[:bot]
+    GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
   end
 
   # asked: the last offset Telegram has been given, everything below is confirmed.
-  def init(:ok) do
+  def init(bot) do
+    Config.work_for(bot)
+    Logger.info(Config.tag("Started poller"))
     # terminate/2 has to run when the bot is stopped.
     Process.flag(:trap_exit, true)
     Updates.reopen()
@@ -127,15 +130,17 @@ defmodule Sexy.Bot.Poller do
   # Client
 
   def update do
-    GenServer.cast(__MODULE__, :update)
+    GenServer.cast(Config.process(__MODULE__), :update)
   end
 
   # Helpers
 
   defp dispatchers do
     # Gone if it is their crashes that end the bot.
-    if Process.whereis(Sexy.Bot.Dispatchers) do
-      for {_, pid, _, _} <- PartitionSupervisor.which_children(Sexy.Bot.Dispatchers),
+    queues = Config.process(Sexy.Bot.Dispatchers)
+
+    if GenServer.whereis(queues) do
+      for {_, pid, _, _} <- PartitionSupervisor.which_children(queues),
           is_pid(pid),
           do: pid
     else
@@ -164,7 +169,12 @@ defmodule Sexy.Bot.Poller do
 
       {:error, error} ->
         Updates.failed(error)
-        Logger.log(:error, "Sexy.Bot.Poller | getUpdates failed: #{inspect(error)}")
+
+        Logger.log(
+          :error,
+          "#{Config.tag("Sexy.Bot.Poller")} | getUpdates failed: #{inspect(error)}"
+        )
+
         {asked, @backoff}
     end
   end
@@ -195,7 +205,7 @@ defmodule Sexy.Bot.Poller do
   # Without one the poll has to end here: passing over an update and taking the next
   # would confirm it.
   defp dispatcher(key) do
-    GenServer.whereis({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, key}}) ||
+    GenServer.whereis({:via, PartitionSupervisor, {Config.process(Sexy.Bot.Dispatchers), key}}) ||
       exit(:no_dispatcher)
   end
 
@@ -248,8 +258,14 @@ defmodule Sexy.Bot.Poller do
   # What people write is not for the log of a server.
   defp match_update(%{update_id: id} = u) do
     kind = u |> Map.delete(:update_id) |> Map.keys() |> Enum.join(", ")
-    Logger.warning("Sexy.Bot | Unknown update #{id}: there is no callback for #{kind}")
-    Logger.debug(fn -> "Sexy.Bot | Unknown update #{inspect(u, pretty: true)}" end)
+
+    Logger.warning(
+      "#{Config.tag("Sexy.Bot")} | Unknown update #{id}: there is no callback for #{kind}"
+    )
+
+    Logger.debug(fn ->
+      "#{Config.tag("Sexy.Bot")} | Unknown update #{inspect(u, pretty: true)}"
+    end)
   end
 
   defp handle_builtin_delete(query) do
@@ -281,7 +297,7 @@ defmodule Sexy.Bot.Poller do
 
   # The session module is loaded at boot by Sexy.Bot.start_link
   # (Code.ensure_loaded!), so function_exported? checks here are reliable.
-  defp session, do: :persistent_term.get({Sexy.Bot, :session})
+  defp session, do: Config.get(:session)
 
   def apply_command(u), do: session().handle_command(u)
   def apply_message(u), do: session().handle_message(u)
@@ -307,7 +323,10 @@ defmodule Sexy.Bot.Poller do
   # Nobody else looks at the answer, and the buyer can't pay without it.
   defp approve(id) do
     with %{ok: false} = refusal <- Api.answer_pre_checkout(id) do
-      Logger.error("Sexy.Bot | a payment was not approved: #{refusal[:description]}")
+      Logger.error(
+        "#{Config.tag("Sexy.Bot")} | a payment was not approved: #{refusal[:description]}"
+      )
+
       refusal
     end
   end
@@ -319,7 +338,7 @@ defmodule Sexy.Bot.Poller do
       charge_id = u.message.successful_payment[:telegram_payment_charge_id]
 
       Logger.warning(
-        "Sexy.Bot | payment #{inspect(charge_id)} of user #{inspect(u.message[:from][:id])} has " <>
+        "#{Config.tag("Sexy.Bot")} | payment #{inspect(charge_id)} of user #{inspect(u.message[:from][:id])} has " <>
           "arrived, and there is no handle_successful_payment/1 to take it"
       )
     end

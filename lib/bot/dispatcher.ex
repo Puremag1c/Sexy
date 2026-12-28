@@ -22,18 +22,22 @@ defmodule Sexy.Bot.Dispatcher do
   # after that has had its time, and the partitions are stopped one after another.
   use GenServer, shutdown: :brutal_kill
 
-  alias Sexy.Bot.Updates
+  alias Sexy.Bot.{Config, Updates}
 
   require Logger
 
-  def start_link(_opts), do: GenServer.start_link(__MODULE__, :ok)
+  # The option :bot is the name of the bot, if it has one.
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts[:bot])
 
   @impl true
-  def init(:ok) do
+  def init(bot) do
+    # The callbacks run here, and what they send is this bot's.
+    Config.work_for(bot)
     # A handler's Task that crashes would take the whole queue along.
     Process.flag(:trap_exit, true)
-    # Sexy.Bot.Api.with_429_retry/1 looks whether chats wait behind it.
-    Process.put({Sexy.Bot, :handles_updates}, true)
+    # Sexy.Bot.Api.with_429_retry/1 looks whether chats wait behind it, Sexy.Bot.close/1
+    # whether it is asked by the bot itself.
+    Process.put({Sexy.Bot, :handles_updates}, {:bot, bot})
     {:ok, :ok}
   end
 
@@ -57,10 +61,10 @@ defmodule Sexy.Bot.Dispatcher do
   defp log_crash(id, kind, reason, stacktrace) do
     reason = Exception.normalize(kind, reason, stacktrace)
     plain = Exception.format(kind, without_text(reason), without_text(stacktrace))
-    Logger.error("Sexy.Bot | the handler of update #{id} crashed: #{plain}")
+    Logger.error("#{Config.tag("Sexy.Bot")} | the handler of update #{id} crashed: #{plain}")
 
     Logger.debug(fn ->
-      "Sexy.Bot | update #{id}, the crash with its values: " <>
+      "#{Config.tag("Sexy.Bot")} | update #{id}, the crash with its values: " <>
         Exception.format(kind, reason, stacktrace)
     end)
   end
@@ -96,7 +100,7 @@ defmodule Sexy.Bot.Dispatcher do
     do: {:noreply, state}
 
   def handle_info({:EXIT, pid, reason}, state) do
-    died = "Sexy.Bot | #{inspect(pid)}, linked to an update handler, died: "
+    died = "#{Config.tag("Sexy.Bot")} | #{inspect(pid)}, linked to an update handler, died: "
     Logger.warning(died <> Exception.format_exit(without_text(reason)))
     Logger.debug(fn -> died <> Exception.format_exit(reason) end)
     {:noreply, state}

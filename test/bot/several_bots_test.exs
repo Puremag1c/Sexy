@@ -1,0 +1,478 @@
+defmodule Sexy.Bot.SeveralBotsTest do
+  # Whole bots, started the way an app does it, against one Telegram that tells them apart by
+  # the token in the address.
+  use ExUnit.Case, async: false
+
+  import ExUnit.CaptureLog
+
+  @moduletag :capture_log
+
+  defmodule Telegram do
+    use Agent
+
+    def start_link(test),
+      do: Agent.start_link(fn -> %{test: test, pending: %{}, offsets: %{}} end, name: __MODULE__)
+
+    def put(bot, updates) do
+      new = for {id, chat, text} <- updates, do: update(id, chat, text)
+      Agent.update(__MODULE__, &update_in(&1.pending[bot], fn old -> (old || []) ++ new end))
+    end
+
+    defp update(id, chat, text),
+      do: %{update_id: id, message: %{text: text, chat: %{id: chat}, from: %{id: chat}}}
+
+    def pending(bot),
+      do: Agent.get(__MODULE__, fn s -> for u <- s.pending[bot] || [], do: u.update_id end)
+
+    # The offsets a bot has asked with, the last one first.
+    def offsets(bot), do: Agent.get(__MODULE__, &(&1.offsets[bot] || []))
+
+    def call(conn) do
+      ["bot" <> token, method] = conn.path_info
+      {bot, ":" <> _} = Integer.parse(token)
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      {status, answer} = answer(bot, method, Jason.decode!(body))
+
+      conn
+      |> Plug.Conn.put_resp_content_type("application/json")
+      |> Plug.Conn.resp(status, Jason.encode!(answer))
+    end
+
+    # Bot 409 is polled by somebody else too.
+    defp answer(409, "getUpdates", _),
+      do: {409, %{ok: false, error_code: 409, description: "Conflict: terminated by other"}}
+
+    defp answer(bot, "getUpdates", %{"offset" => offset} = asked) do
+      updates =
+        Agent.get_and_update(__MODULE__, fn s ->
+          kept = Enum.filter(s.pending[bot] || [], &(&1.update_id >= offset))
+          s = put_in(s.pending[bot], kept)
+          {kept, update_in(s.offsets[bot], &[offset | &1 || []])}
+        end)
+
+      if updates == [], do: Process.sleep(20)
+      {200, %{ok: true, result: Enum.take(updates, asked["limit"] || 100)}}
+    end
+
+    defp answer(bot, method, body) do
+      send(Agent.get(__MODULE__, & &1.test), {:sent_by, bot, method, body})
+      {200, %{ok: true, result: %{message_id: 1}}}
+    end
+  end
+
+  # One module for all of them, as in an app that runs the bots of its customers.
+  defmodule Shop do
+    @behaviour Sexy.Bot.Session
+
+    @impl true
+    def handle_message(%{update_id: id, message: %{text: text, chat: %{id: chat}}}) do
+      say({:started, Sexy.Bot.current_bot(), id})
+      act(text, chat)
+      say({:done, Sexy.Bot.current_bot(), id})
+    end
+
+    defp act("sleep " <> ms, _), do: ms |> String.to_integer() |> Process.sleep()
+    defp act("tell admin", chat), do: Sexy.Bot.with_bot(:admin, fn -> hello(chat) end)
+    defp act("raise", _), do: raise("boom")
+
+    defp act("in a task", chat) do
+      task = Task.async(fn -> say({:task, catch_error(hello(chat))}) end)
+      Task.await(task)
+    end
+
+    defp act("pass it on", chat) do
+      bot = Sexy.Bot.current_bot()
+      Task.await(Task.async(fn -> Sexy.Bot.with_bot(bot, fn -> hello(chat) end) end))
+    end
+
+    defp act("close me", _), do: say({:closed, Sexy.Bot.close(Sexy.Bot.current_bot())})
+    defp act("for a moment", chat), do: Sexy.Bot.delete_message(chat, 5, after: 0.05)
+    defp act("hi", chat), do: hello(chat)
+
+    defp hello(chat), do: Sexy.Bot.send(%{chat_id: chat, text: "hello"})
+    defp say(message), do: send(:persistent_term.get(__MODULE__), message)
+
+    @impl true
+    def get_message_id(_), do: nil
+    @impl true
+    def on_message_sent(_, _, _, _), do: say({:saved_for, Sexy.Bot.current_bot()})
+    @impl true
+    def handle_command(_), do: :ok
+    @impl true
+    def handle_query(_), do: :ok
+    @impl true
+    def handle_chat_member(_), do: :ok
+  end
+
+  setup do
+    bypass = Bypass.open()
+    start_supervised!({Telegram, self()})
+    :persistent_term.put(Shop, self())
+    Bypass.stub(bypass, :any, :any, &Telegram.call/1)
+
+    # As in a new VM: where a bot was is kept by its number.
+    on_exit(fn ->
+      for id <- [1, 2, 3, 409], do: Registry.delete_meta(Sexy.Bot.Registry, {:offset, id})
+    end)
+
+    %{url: "http://localhost:#{bypass.port}"}
+  end
+
+  defp bot(url, number, opts \\ []),
+    do: Keyword.merge([token: "#{number}:secret", session: Shop, api_url: url], opts)
+
+  defp wait_until(fun, tries \\ 250) do
+    cond do
+      fun.() -> :ok
+      tries == 0 -> flunk("condition not met in time")
+      true -> Process.sleep(20) && wait_until(fun, tries - 1)
+    end
+  end
+
+  describe "bots known beforehand" do
+    setup %{url: url} do
+      children = [{Sexy.Bot, bot(url, 1, name: :shop)}, {Sexy.Bot, bot(url, 2, name: :admin)}]
+
+      start_supervised!(%{
+        id: :app,
+        type: :supervisor,
+        start: {Supervisor, :start_link, [children, [strategy: :one_for_one]]}
+      })
+
+      :ok
+    end
+
+    # Chats and updates have the same numbers with both.
+    test "each answers its own people" do
+      Telegram.put(1, [{10, 7, "hi"}])
+      assert_receive {:sent_by, 1, "sendMessage", %{"chat_id" => 7}}, 2_000
+      assert_receive {:saved_for, :shop}
+      assert_receive {:done, :shop, 10}
+
+      Telegram.put(2, [{10, 7, "hi"}])
+      assert_receive {:sent_by, 2, "sendMessage", %{"chat_id" => 7}}, 2_000
+      assert_receive {:saved_for, :admin}
+      assert_receive {:done, :admin, 10}
+      refute_received {:sent_by, _, _, _}
+    end
+
+    test "with_bot/2 is another bot until it returns, however it does" do
+      Telegram.put(1, [{10, 7, "tell admin"}])
+      assert_receive {:sent_by, 2, "sendMessage", _}, 2_000
+      assert_receive {:saved_for, :admin}
+      assert_receive {:done, :shop, 10}, 2_000
+
+      assert Sexy.Bot.with_bot(:shop, fn ->
+               assert_raise RuntimeError, fn ->
+                 Sexy.Bot.with_bot(:admin, fn -> raise "boom" end)
+               end
+
+               catch_throw(Sexy.Bot.with_bot(:admin, fn -> throw(:up) end))
+               Sexy.Bot.current_bot()
+             end) == :shop
+
+      assert Sexy.Bot.current_bot() == nil
+    end
+
+    test "a call that names no bot raises and says what to do, also in a handler's Task" do
+      Telegram.put(1, [{10, 7, "in a task"}, {11, 7, "pass it on"}])
+      assert_receive {:task, %ArgumentError{message: message}}, 2_000
+      assert message =~ "with_bot"
+      assert message =~ ":admin" and message =~ ":shop"
+      refute message =~ "secret"
+      assert_receive {:sent_by, 1, "sendMessage", _}, 2_000
+
+      for call <- [
+            fn -> Sexy.Bot.send(%{chat_id: 1, text: "hi"}) end,
+            fn -> Sexy.Bot.get_me() end,
+            fn -> Sexy.Bot.delete_message(1, 2, after: 1) end,
+            fn -> Sexy.Bot.download("AgAC") end,
+            fn -> Sexy.Bot.health() end
+          ],
+          do: assert_raise(ArgumentError, ~r/with_bot/, call)
+
+      assert_raise ArgumentError, ~r/:shoop.*:admin/s, fn ->
+        Sexy.Bot.with_bot(:shoop, fn -> :never end)
+      end
+    end
+
+    test "a message that is deleted later goes to its own bot" do
+      Telegram.put(2, [{10, 7, "for a moment"}])
+      assert_receive {:sent_by, 2, "deleteMessage", %{"message_id" => 5}}, 2_000
+    end
+
+    test "busy handlers and a crash of one leave the other alone" do
+      Telegram.put(1, for(chat <- 1..20, do: {chat, chat, "sleep 600"}))
+      assert_receive {:started, :shop, _}, 2_000
+      Telegram.put(2, [{10, 7, "hi"}])
+      assert_receive {:done, :admin, 10}, 2_000
+      refute_received {:done, :shop, _}
+
+      admin = Sexy.Bot.whereis(:admin)
+      shop = Sexy.Bot.whereis(:shop)
+      break(:shop)
+      wait_until(fn -> Sexy.Bot.whereis(:shop) not in [nil, shop] end)
+      Telegram.put(2, [{11, 7, "hi"}])
+      assert_receive {:done, :admin, 11}, 2_000
+      assert Sexy.Bot.whereis(:admin) == admin
+    end
+
+    test "the log and the health say which bot" do
+      Telegram.put(1, [{10, 7, "raise"}])
+
+      log =
+        capture_log(fn ->
+          assert_receive {:started, :shop, 10}, 2_000
+          Process.sleep(50)
+        end)
+
+      assert log =~ "Sexy.Bot :shop | the handler of update 10 crashed"
+
+      wait_until(fn -> Sexy.Bot.health(:admin).last_ok_at end)
+      assert %{last_ok_at: nil} = Sexy.Bot.health(:nobody)
+      assert Enum.sort(Sexy.Bot.list()) == [:admin, :shop]
+    end
+
+    test "close/1 is for bots that open/1 has started" do
+      assert Sexy.Bot.close(:shop) == {:error, :not_found}
+      assert Sexy.Bot.whereis(:shop)
+    end
+  end
+
+  describe "bots opened while the app runs" do
+    setup do
+      start_supervised!(Sexy.Bots)
+      :ok
+    end
+
+    test "as many as there are, named by their number, one module for all", %{url: url} do
+      for number <- 1..3, do: assert({:ok, ^number} = Sexy.Bot.open(bot(url, number)))
+      for number <- 1..3, do: Telegram.put(number, [{10, 7, "hi"}])
+
+      for number <- 1..3 do
+        assert_receive {:done, ^number, 10}, 2_000
+        assert_received {:sent_by, ^number, "sendMessage", _}
+      end
+    end
+
+    test "next to those in the list, under any name", %{url: url} do
+      start_supervised!({Sexy.Bot, bot(url, 1, name: :admin)})
+      assert {:ok, {"shop", 42}} = Sexy.Bot.open(bot(url, 2, name: {"shop", 42}))
+      Telegram.put(2, [{10, 7, "tell admin"}])
+      assert_receive {:sent_by, 1, "sendMessage", _}, 2_000
+      assert_receive {:done, {"shop", 42}, 10}
+    end
+
+    test "one bot runs once, whatever its name, and a name belongs to one bot", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      pid = Sexy.Bot.whereis(1)
+      assert {:error, {:already_started, ^pid}} = Sexy.Bot.open(bot(url, 1))
+      assert {:error, {:already_started, ^pid}} = Sexy.Bot.open(bot(url, 1, name: :other))
+      # A new token of the same bot.
+      assert {:error, {:already_started, ^pid}} = Sexy.Bot.open(bot(url, 1, token: "1:new"))
+      assert {:error, {:already_started, ^pid}} = Sexy.Bot.open(bot(url, 2, name: 1))
+      assert {:error, {:already_started, ^pid}} = Sexy.Bot.start_link(bot(url, 1, name: :other))
+      assert Sexy.Bot.list() == [1]
+
+      # Of many at once one gets through.
+      opened =
+        1..20 |> Task.async_stream(fn _ -> Sexy.Bot.open(bot(url, 2)) end) |> Enum.to_list()
+
+      assert Enum.count(opened, &(&1 == {:ok, {:ok, 2}})) == 1
+      assert Enum.count(opened, &match?({:ok, {:error, {:already_started, _}}}, &1)) == 19
+    end
+
+    test "close/1 lets the handlers finish, and the bot can be opened again", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+      Telegram.put(1, [{10, 7, "sleep 200"}, {11, 7, "hi"}])
+      assert_receive {:started, 1, 10}, 2_000
+
+      assert Sexy.Bot.close(1) == :ok
+      assert_received {:done, 1, 10}
+      assert_received {:done, 1, 11}
+      assert Telegram.pending(1) == []
+      assert_receive {:DOWN, ^ref, _, _, {:shutdown, :closed}}
+      assert Sexy.Bot.whereis(1) == nil
+      assert Sexy.Bot.close(1) == {:error, :not_found}
+      assert_raise ArgumentError, fn -> Sexy.Bot.with_bot(1, fn -> :never end) end
+
+      assert {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      Telegram.put(1, [{12, 7, "hi"}])
+      assert_receive {:done, 1, 12}, 2_000
+      refute_received {:started, 1, 10}
+    end
+
+    # Each would wait for the other, and the update would come again and close the next one.
+    test "a handler may close its own bot", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+      Telegram.put(1, [{10, 7, "close me"}])
+      assert_receive {:closed, :ok}, 2_000
+      assert_receive {:done, 1, 10}, 1_000
+      assert_receive {:DOWN, ^ref, _, _, {:shutdown, :closed}}, 2_000
+      assert Telegram.pending(1) == []
+    end
+
+    test "closing one that hangs holds up neither opening nor closing others", %{url: url} do
+      for number <- 1..2, do: {:ok, _} = Sexy.Bot.open(bot(url, number))
+      Telegram.put(1, [{10, 7, "sleep 1500"}])
+      assert_receive {:started, 1, 10}, 2_000
+      closing = Task.async(fn -> Sexy.Bot.close(1) end)
+      Process.sleep(50)
+
+      {time, _} =
+        :timer.tc(fn ->
+          assert {:ok, 3} = Sexy.Bot.open(bot(url, 3))
+          assert :ok = Sexy.Bot.close(2)
+        end)
+
+      assert time < 1_000_000
+      assert Task.await(closing) == :ok
+    end
+
+    test "one that keeps failing goes alone, and its token isn't in the log", %{url: url} do
+      for number <- 1..2, do: {:ok, _} = Sexy.Bot.open(bot(url, number))
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+
+      log =
+        capture_log(fn ->
+          break(1)
+          assert_receive {:DOWN, ^ref, _, _, _}, 2_000
+          Process.sleep(50)
+        end)
+
+      refute log =~ "secret"
+      assert Sexy.Bot.list() == [2]
+      Telegram.put(2, [{10, 7, "hi"}])
+      assert_receive {:done, 2, 10}, 2_000
+      assert {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+    end
+
+    test "one that is deaf says so", %{url: url} do
+      log =
+        capture_log(fn ->
+          {:ok, 409} = Sexy.Bot.open(bot(url, 409))
+          wait_until(fn -> Sexy.Bot.health(409).last_error end)
+        end)
+
+      assert Sexy.Bot.health(409).last_error == {:http_status, 409}
+      assert log =~ "Sexy.Bot.Poller 409 | getUpdates failed"
+    end
+
+    # A name can be given to another bot. Going on from the place of the first would confirm
+    # updates that nobody has seen.
+    test "where a bot was is kept by its number, not by its name", %{url: url} do
+      {:ok, :shop} = Sexy.Bot.open(bot(url, 1, name: :shop))
+      Telegram.put(1, [{500, 7, "hi"}])
+      assert_receive {:done, :shop, 500}, 2_000
+      :ok = Sexy.Bot.close(:shop)
+
+      Telegram.put(2, [{10, 7, "hi"}])
+      {:ok, :shop} = Sexy.Bot.open(bot(url, 2, name: :shop))
+      assert_receive {:done, :shop, 10}, 2_000
+      assert List.last(Telegram.offsets(2)) == 0
+
+      {:ok, :again} = Sexy.Bot.open(bot(url, 1, name: :again))
+      asked = length(Telegram.offsets(1))
+      wait_until(fn -> length(Telegram.offsets(1)) > asked end)
+      assert hd(Telegram.offsets(1)) == 501
+    end
+
+    test "nothing of a closed bot is left", %{url: url} do
+      left = fn ->
+        {length(:ets.all()), length(Process.list()), Registry.count(Sexy.Bot.Registry)}
+      end
+
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      :ok = Sexy.Bot.close(1)
+      wait_until(fn -> Registry.count(Sexy.Bot.Registry) == 0 end)
+      {tables, processes, 0} = left.()
+
+      for _ <- 1..3 do
+        for n <- 1..3, do: {:ok, _} = Sexy.Bot.open(bot(url, n))
+        for n <- 1..3, do: :ok = Sexy.Bot.close(n)
+      end
+
+      # The HTTP client keeps a few connections.
+      wait_until(fn ->
+        {t, p, r} = left.()
+        r == 0 and t <= tables and p < processes + 16
+      end)
+    end
+
+    test "the token isn't in the state of the bot's processes either", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      supervisor = Sexy.Bot.whereis(1)
+
+      for {_, pid, _, _} <- [{0, supervisor, 0, 0} | Supervisor.which_children(supervisor)],
+          do: refute(inspect(:sys.get_state(pid), limit: :infinity) =~ "secret")
+    end
+
+    test "open/1 raises in the caller, and what it needs is said", %{url: url} do
+      for {error, opts} <- [
+            {~r/:token/, bot(url, 1, token: nil)},
+            {~r/:api_url/, bot("localhost", 1)},
+            {~r/:name/, bot(url, 1, name: nil)},
+            {~r/:name/, bot(url, 1, token: "no-number")},
+            {~r/nmae/, bot(url, 1, nmae: :shop)}
+          ] do
+        error = assert_raise ArgumentError, error, fn -> Sexy.Bot.open(opts) end
+        refute error.message =~ "secret"
+      end
+
+      stop_supervised!(Sexy.Bots)
+      assert_raise ArgumentError, ~r/Sexy\.Bots/, fn -> Sexy.Bot.open(bot(url, 1)) end
+      assert Sexy.Bot.close(1) == {:error, :not_found}
+    end
+  end
+
+  describe "a bot without a name" do
+    test "is alone", %{url: url} do
+      start_supervised!({Sexy.Bot, bot(url, 1)})
+      # The names it has always had.
+      assert Process.whereis(Sexy.Bot) && Process.whereis(Sexy.Bot.Poller)
+      assert Sexy.Bot.list() == []
+      Telegram.put(1, [{10, 7, "hi"}, {11, 7, "pass it on"}])
+      assert_receive {:done, nil, 11}, 2_000
+      assert %{ok: true} = Sexy.Bot.send(%{chat_id: 1, text: "hi"})
+
+      for start <- [
+            fn -> Sexy.Bot.start_link(bot(url, 2, name: :shop)) end,
+            fn -> Sexy.Bots.start_link([]) end
+          ],
+          do: assert_raise(ArgumentError, ~r/without a name/, start)
+    end
+
+    test "doesn't start where there are others", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      assert_raise ArgumentError, ~r/:name/, fn -> Sexy.Bot.start_link(bot(url, 1)) end
+      stop_supervised!(Sexy.Bots)
+      start_supervised!({Sexy.Bot, bot(url, 2, name: :shop)})
+      assert_raise ArgumentError, ~r/:name/, fn -> Sexy.Bot.start_link(bot(url, 1)) end
+    end
+  end
+
+  test "bots in the list come back if the registry of the names crashes", %{url: url} do
+    start_supervised!({Sexy.Bot, bot(url, 1, name: :shop)}, restart: :permanent)
+    wait_until(fn -> Sexy.Bot.health(:shop).last_ok_at end)
+    [{_, registry, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    Process.exit(registry, :kill)
+    wait_until(fn -> not Process.alive?(registry) end)
+    Telegram.put(1, [{10, 7, "hi"}])
+    assert_receive {:done, :shop, 10}, 5_000
+  end
+
+  # Until its supervisor gives up. Other parts fail along with this one, so there is no telling
+  # after how many times that is.
+  defp break(name) do
+    bot = Sexy.Bot.whereis(name)
+
+    wait_until(fn ->
+      for {pid, _} <- Registry.lookup(Sexy.Bot.Registry, {name, Sexy.Bot.Config}),
+          do: Process.exit(pid, :kill)
+
+      Sexy.Bot.whereis(name) != bot
+    end)
+  end
+end

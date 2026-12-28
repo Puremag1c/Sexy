@@ -21,7 +21,7 @@ defmodule Sexy.Bot.Sender do
   error of Telegram.
   """
 
-  alias Sexy.Bot.Api
+  alias Sexy.Bot.{Api, Config}
   alias Sexy.Utils
   require Logger
 
@@ -54,7 +54,7 @@ defmodule Sexy.Bot.Sender do
   end
 
   defp deliver_one(%{chat_id: nil} = item, _update_mid) do
-    Logger.warning("Sexy.Bot.Sender | chat_id is nil, message not sent")
+    Logger.warning("#{Config.tag("Sexy.Bot.Sender")} | chat_id is nil, message not sent")
     log_content(item)
     refuse("chat_id is nil")
   end
@@ -70,7 +70,7 @@ defmodule Sexy.Bot.Sender do
 
       error ->
         Logger.error(
-          "Sexy.Bot.Sender | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
+          "#{Config.tag("Sexy.Bot.Sender")} | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
             "#{error[:description]}"
         )
 
@@ -82,7 +82,9 @@ defmodule Sexy.Bot.Sender do
 
   # Names, free text, links that log somebody in or pay: not for the log of a server.
   defp log_content(object) do
-    Logger.debug(fn -> "Sexy.Bot.Sender | not sent: #{inspect(object, pretty: true)}" end)
+    Logger.debug(fn ->
+      "#{Config.tag("Sexy.Bot.Sender")} | not sent: #{inspect(object, pretty: true)}"
+    end)
   end
 
   # Telegram rate limit: wait the advertised retry_after once and retry.
@@ -196,7 +198,5 @@ defmodule Sexy.Bot.Sender do
     )
   end
 
-  defp session_module do
-    :persistent_term.get({Sexy.Bot, :session})
-  end
+  defp session_module, do: Config.get(:session)
 end

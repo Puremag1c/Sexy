@@ -35,6 +35,7 @@ defmodule Sexy.Bot.Api do
   (`with_429_retry/1`).
   """
 
+  alias Sexy.Bot.Config
   alias Sexy.HTTP
   alias Sexy.Utils
   require Logger
@@ -74,10 +75,10 @@ defmodule Sexy.Bot.Api do
       %{ok: false, error_code: 429, parameters: %{retry_after: s}} = response
       when is_number(s) ->
         if s > @max_retry_after and Process.get({Sexy.Bot, :handles_updates}) do
-          Logger.warning("Sexy.Bot.Api | rate limited for #{s}s, not sent")
+          Logger.warning("#{Config.tag("Sexy.Bot.Api")} | rate limited for #{s}s, not sent")
           response
         else
-          Logger.warning("Sexy.Bot.Api | rate limited, retrying in #{s}s")
+          Logger.warning("#{Config.tag("Sexy.Bot.Api")} | rate limited, retrying in #{s}s")
           Process.sleep(round(s * 1000))
           fun.()
         end
@@ -89,9 +90,7 @@ defmodule Sexy.Bot.Api do
 
   # ── Internal HTTP ──────────────────────────────────────────────
 
-  defp api_url do
-    :persistent_term.get({Sexy.Bot, :api_url})
-  end
+  defp api_url, do: Config.get(:api_url)
 
   defp do_request(method, params, opts \\ []) do
     url = api_url() <> "/" <> method
@@ -175,7 +174,9 @@ defmodule Sexy.Bot.Api do
   defp log_refusal(status, body) do
     with {:ok, %{"description" => description}} when is_binary(description) <-
            Jason.decode(body) do
-      Logger.error("Sexy.Bot.Api | Telegram refuses getUpdates (#{status}): #{description}")
+      Logger.error(
+        "#{Config.tag("Sexy.Bot.Api")} | Telegram refuses getUpdates (#{status}): #{description}"
+      )
     end
   end
 
@@ -191,7 +192,7 @@ defmodule Sexy.Bot.Api do
 
       other ->
         Logger.warning(
-          "Sexy.Bot.Api | the last updates could not be confirmed, Telegram will give them " <>
+          "#{Config.tag("Sexy.Bot.Api")} | the last updates could not be confirmed, Telegram will give them " <>
             "again: #{inspect(other)}"
         )
     end
@@ -332,7 +333,12 @@ defmodule Sexy.Bot.Api do
         do_request("deleteMessage", %{chat_id: chat_id, message_id: message_id})
 
       seconds when is_number(seconds) ->
-        Task.Supervisor.start_child(Sexy.Bot.TaskSupervisor, fn ->
+        # Raises here if there is no bot, not later in the Task.
+        _ = api_url()
+        bot = Config.current()
+
+        Task.Supervisor.start_child(Config.process(bot, Sexy.Bot.TaskSupervisor), fn ->
+          Config.work_for(bot)
           Process.sleep(trunc(seconds * 1000))
           clear_away(chat_id, message_id)
         end)
@@ -352,7 +358,7 @@ defmodule Sexy.Bot.Api do
 
         Logger.log(
           level,
-          "Sexy.Bot.Api | message #{message_id} in chat #{chat_id} was not deleted: " <>
+          "#{Config.tag("Sexy.Bot.Api")} | message #{message_id} in chat #{chat_id} was not deleted: " <>
             "#{response[:description]}"
         )
 
@@ -409,7 +415,7 @@ defmodule Sexy.Bot.Api do
       # nil too, as it always was, so the log has to tell the one from the other.
       refusal ->
         Logger.warning(
-          "Sexy.Bot.Api | the photo of user #{user_id} is unknown: #{refusal[:description]}"
+          "#{Config.tag("Sexy.Bot.Api")} | the photo of user #{user_id} is unknown: #{refusal[:description]}"
         )
 
         nil
@@ -576,7 +582,7 @@ defmodule Sexy.Bot.Api do
 
   defp fetch(_relative, path, _max_bytes, timeout) do
     escaped = URI.encode(path, &(&1 == ?/ or URI.char_unreserved?(&1)))
-    url = :persistent_term.get({Sexy.Bot, :file_url}) <> "/" <> escaped
+    url = Config.get(:file_url) <> "/" <> escaped
 
     case HTTP.get(url, [], timeout) do
       {:ok, 200, content} -> {:ok, content}

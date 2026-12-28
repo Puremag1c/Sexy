@@ -9,6 +9,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | Module | For |
 |---|---|
 | `Sexy.Bot` | Everything an app calls |
+| `Sexy.Bots` | The place in the supervision tree for bots that are opened while the app runs |
 | `Sexy.Bot.Session` | The callbacks an app implements |
 | `Sexy.Utils.Object` | The fields of a screen, for `send/2` and `notify/3` |
 | `Sexy.Bot.Notification` | The options of `notify/3` |
@@ -83,13 +84,26 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `set_commands("start - Launch, help - Help")`, `delete_commands()` | Answer |
 | `set_commands([%{command: "start", description: "Launch"}])` | Answer. The same as a list |
 
+### Several bots
+
+| Call | Gives |
+|---|---|
+| `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}` or `{:error, {:already_started, pid}}`. Without a `name:` it is the number of the bot. Needs `Sexy.Bots` in your supervision tree |
+| `close(name)` | `:ok` once its handlers have finished, or `{:error, :not_found}`, also for a bot that `open` hasn't started |
+| `with_bot(name, fun)` | What `fun` returns. The calls in it are this bot's |
+| `current_bot()` | The name of the bot whose update is handled, or `nil` |
+| `list()` | The names of the bots that run |
+| `whereis(name)` | The pid of the bot, or `nil` |
+
+[How they go together](bot-quickstart.md#several-bots).
+
 ### Anything else
 
 | Call | Gives |
 |---|---|
 | `request(method, params)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
 | `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
-| `health()` | `%{last_ok_at: at, last_error_at: at, last_error: reason}`, `nil` for what hasn't happened |
+| `health()`, of several bots `health(name)` | `%{last_ok_at: at, last_error_at: at, last_error: reason}`, `nil` for what hasn't happened |
 | `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
 
 ## What raises
@@ -102,8 +116,11 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
 | `KeyError` | At the start: `token:` or `session:` is missing |
 | `ArgumentError` | At the start: the token is `nil` or empty, or `api_url:` is no address |
+| `ArgumentError` | At the start: a bot without a `name:` next to others |
+| `ArgumentError` | `open` without `Sexy.Bots`, or without a `name:` if the token doesn't begin with a number and a colon |
+| `ArgumentError` | With several bots: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
-| `ArgumentError` | Any call to Telegram while the bot isn't running. `delete_message` with `after:` exits with `:noproc` |
+| `ArgumentError` | Any call to Telegram while the bot isn't running |
 | `FunctionClauseError` | `params` that are neither a map nor a string, a keyword list for example |
 | `Jason.EncodeError` | A text that is no valid UTF-8: cut with `binary_part/3` in the middle of a letter. `String.slice/3` cuts between letters |
 | `Protocol.UndefinedError` | A value in `params` that JSON doesn't have, a pid for example |
