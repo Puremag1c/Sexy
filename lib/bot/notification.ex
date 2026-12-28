@@ -28,7 +28,9 @@ defmodule Sexy.Bot.Notification do
         navigate: {"View Order", "/order id=42"}
       )
 
-  You can also pass a function for custom callback data:
+  With a function the button has `callback_data` of your own, made from the id of the
+  notification. Its press comes to `handle_query/1` as that of any button: the notification
+  stays until your handler deletes it, and `handle_transit/3` isn't called.
 
       Sexy.Bot.notify(chat_id, %{text: "Alert"},
         navigate: {"Details", fn mid -> "/show mid=\#{mid}" end}

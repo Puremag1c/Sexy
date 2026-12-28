@@ -462,6 +462,9 @@ In your Session, implement the optional callback:
 def handle_transit(chat_id, "order", %{id: order_id}) do
   show_order_screen(chat_id, order_id)
 end
+
+# The last clause: a press on a button of a version before this one
+def handle_transit(_chat_id, _command, _query), do: :ok
 ```
 
 #### Extra buttons
@@ -609,7 +612,9 @@ As many as you like, for the bots of your customers for example:
 # lib/my_app/shops.ex
 defmodule MyApp.Shops do
   # Sexy doesn't remember them, so this is for every start of the app.
-  def open_bots, do: Enum.each(MyApp.Store.shops(), &open_bot/1)
+  def open_bots do
+    for shop <- MyApp.Store.shops(), shop.token not in [nil, ""], do: open_bot(shop)
+  end
 
   def open_bot(shop), do: Sexy.Bot.open(name: shop.id, token: shop.token, session: MyApp.Shop)
 
@@ -635,9 +640,13 @@ end
   stands in the token before the colon: `{:ok, 123456789} = Sexy.Bot.open(token: token, session: MyApp.Shop)`.
 - **The same bot twice**, under whatever name, is `{:error, {:already_started, pid}}`. Two that
   poll with one token would take the updates from each other.
+- **A token that is `nil` or empty** raises `ArgumentError`, as at the start of the app, where
+  it is a variable that isn't set. Check what a customer has typed before it gets to `open/1`.
 - **`close/1`** waits for the handlers, up to 20 s, so nothing is lost or repeated.
-- **A crash** is repaired inside the bot. One that keeps failing goes alone, with an error in
-  the log, and isn't started again. `Process.monitor(Sexy.Bot.whereis(name))` tells you.
+- **A crash** is repaired inside the bot. One that keeps failing stops alone, so that the
+  others go on, and isn't started again. The log has its crashes and no line that it is gone:
+  `Process.monitor(Sexy.Bot.whereis(name))` in a process of yours tells you, and
+  `Sexy.Bot.list()` has the names of those that run.
 - **At a stop of the app** the bots under `Sexy.Bots` stop all at once, those in the list one
   after another. Reckon with 45 s for each of the latter.
 - **How many?** Each takes about 20 processes and asks Telegram once a second. 500 on one
@@ -735,17 +744,38 @@ What to know:
 - **A repeat is possible**, as with polling, so a handler that moves money has to
   [recognize it](#stops-crashes-and-repeated-updates).
 - **A slow handler** may take its time. After 2 seconds Telegram is asked to come again later,
-  and the update isn't handled twice.
+  and the update isn't handled twice. To a quiet bot Telegram brings one update at a time, so
+  ten people who write at once to a bot with such handlers are begun 2 seconds apart. If most
+  of your handlers take seconds, poll.
+- **A handler that hangs** holds up the chats of its queue, as with polling. Once 40 updates
+  wait behind handlers that have been at work for more than 5 seconds, Telegram is told that
+  they have come through: it would bring nothing more to any chat otherwise. The log has an
+  error then. They are handled when the handler lets them, and lost if the bot stops first.
+- **The order** holds within a kind: the messages of a chat among themselves, and the presses
+  of one person. A press and a message may come the other way round, and so may the
+  unblocking of the bot and the `/start` after it, mostly after the server was away. Telegram
+  brings each kind by itself. If your bot depends on their order, poll.
 - **The site before the bots** in the list, as above. A stop goes the other way round: the bots
   finish while the site still answers. Otherwise some finished updates come again after a deploy.
 - **One server.** Two copies of the app behind one address don't know what the other has handled.
 - **If the address doesn't work**, the log says what Telegram has met with there, and
-  [`bot_ok?`](#is-the-bot-alive) is false. Every 30 seconds the bot looks after that, and sets the
-  address again if somebody has changed it.
+  [`bot_ok?`](#is-the-bot-alive) turns false within a minute. Every 30 seconds the bot looks
+  after that, and sets the address again if somebody has changed it.
+- **`Sexy.Bot.close/1`** takes the webhook of its bot along, so Telegram keeps what comes until
+  the next `open/1`. At a stop of the app the webhook stays.
 
-Back to polling: take the variable away and call `Sexy.Bot.request("deleteWebhook", %{})` once.
-Until then Telegram doesn't answer a bot that polls, and the log says so. Call it as well before
-you close a bot for good.
+Back to polling: take the variable away and remove the webhook once, in `iex` or in the remote
+console of the server:
+
+```elixir
+Sexy.Bot.request("deleteWebhook", %{})
+# A bot with a name
+Sexy.Bot.with_bot(:admin, fn -> Sexy.Bot.request("deleteWebhook", %{}) end)
+```
+
+Until then Telegram doesn't answer a bot that polls, and the log says so, with this call. Don't
+call it in a handler of a bot that still has the webhook: the update it handles would stay with
+Telegram and come again.
 
 One bot may differ from the others, to try it out for example: it has a `:webhook` of its own, an
 address or `false`.
@@ -786,6 +816,11 @@ setup do
 
   Bypass.stub(telegram, "POST", "/bottest/getUpdates", fn conn ->
     Plug.Conn.resp(conn, 200, ~s({"ok": true, "result": []}))
+  end)
+
+  # The screen that the test before has left in the chat is deleted by the next one.
+  Bypass.stub(telegram, "POST", "/bottest/deleteMessage", fn conn ->
+    Plug.Conn.resp(conn, 200, ~s({"ok": true, "result": true}))
   end)
 
   start_supervised!(

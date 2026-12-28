@@ -146,6 +146,12 @@ defmodule Sexy.Utils.Object do
   defp detect_upload(:document), do: "file"
   defp detect_upload(nil), do: nil
 
+  defp detect_upload(other) do
+    raise ArgumentError,
+          "Sexy.Utils.Object | upload_type: #{inspect(other)} isn't :photo, :video, :animation or " <>
+            ":document. Anything else that is uploaded goes with Sexy.Bot.request_multipart/3"
+  end
+
   defp detect_media(nil), do: "txt"
   defp detect_media("file"), do: "file"
 

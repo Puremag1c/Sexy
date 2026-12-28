@@ -185,11 +185,21 @@ defmodule Sexy.Bot.Api do
   # Not removed by itself: it may be that of the server, and this the copy on a laptop.
   defp webhook_hint(409, description) do
     if description =~ "webhook",
-      do: ". If no other copy of the bot needs it: Sexy.Bot.request(\"deleteWebhook\", %{})",
+      do:
+        ". If no other copy of the bot needs it: " <>
+          for_this_bot(~s|Sexy.Bot.request("deleteWebhook", %{})|),
       else: ""
   end
 
   defp webhook_hint(_status, _description), do: ""
+
+  # As it has to be typed outside of a callback.
+  defp for_this_bot(call) do
+    case Config.current() do
+      nil -> call
+      name -> "Sexy.Bot.with_bot(#{inspect(name)}, fn -> #{call} end)"
+    end
+  end
 
   @doc false
   # Telegram takes the updates below `offset` for received. What it answers stays with

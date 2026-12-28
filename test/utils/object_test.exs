@@ -96,6 +96,12 @@ defmodule Sexy.Utils.ObjectTest do
       assert Object.detect_object_type(%Object{upload_type: :document}) == "file"
     end
 
+    test "an upload_type that isn't one raises and names those that are" do
+      assert_raise ArgumentError, ~r/:voice.*:photo, :video, :animation or :document/s, fn ->
+        Object.detect_object_type(%Object{upload_type: :voice})
+      end
+    end
+
     test "upload_type wins over media file_id prefix" do
       assert Object.detect_object_type(%Object{upload_type: :photo, media: "AgACAgIAA"}) ==
                "photo_upload"

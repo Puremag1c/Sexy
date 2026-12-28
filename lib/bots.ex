@@ -14,8 +14,9 @@ defmodule Sexy.Bots do
   Bots known beforehand may stand in the same list, `{Sexy.Bot, name: :admin, ...}`. Then each
   needs a `:name`.
 
-  A crash inside a bot is repaired inside. One that keeps failing goes alone, isn't started
-  again, and leaves an error in the log. To hear of that, monitor `Sexy.Bot.whereis/1`.
+  A crash inside a bot is repaired inside. One that keeps failing stops alone and isn't
+  started again. The log has its crashes and no line that it is gone: to hear of that, monitor
+  `Sexy.Bot.whereis/1`.
   """
   use DynamicSupervisor
 

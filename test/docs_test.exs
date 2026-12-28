@@ -29,6 +29,9 @@ defmodule Sexy.DocsTest do
           {ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q", error: "") end},
           {ArgumentError, fn -> Sexy.Bot.set_commands("start") end},
           {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1, upload_type: :photo}) end},
+          {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1, upload_type: :voice, file: "x"}) end},
+          {BadMapError, fn -> Sexy.Bot.notify(1, text: "hi") end},
+          {FunctionClauseError, fn -> Sexy.Bot.request("sendMessage", chat_id: 1) end},
           {ArgumentError, fn -> Sexy.Bot.send(%{chat_id: 1, params: %{text: "hi"}}) end},
           {FunctionClauseError, fn -> Sexy.Bot.send_photo(nil) end},
           {FunctionClauseError, fn -> Sexy.Bot.send_photo(chat_id: 1, photo: "AgAC") end},
@@ -45,6 +48,7 @@ defmodule Sexy.DocsTest do
           {KeyError, [session: Sexy.Bot.Session]},
           {KeyError, [token: "x"]},
           {ArgumentError, [token: nil, session: Sexy.Bot.Session]},
+          {ArgumentError, [token: "x", session: Sexy.Bot.NoSuchSession]},
           {ArgumentError, [token: "x", session: Sexy.Bot.Session, api_url: "localhost"]}
         ],
         do: assert_raise(error, fn -> Sexy.Bot.start_link(opts) end)

@@ -105,7 +105,7 @@ defmodule MyApp.Session do
   def handle_message(update), do: MyApp.Bot.message(update)
 
   @impl true
-  def handle_chat_member(update), do: :ok
+  def handle_chat_member(_update), do: :ok
 end
 ```
 
@@ -315,7 +315,7 @@ Sexy.Bot.build(%{chat_id: id, text: "Tip of the day"}) |> Sexy.Bot.send(update_m
 | `replace: false` | `false` | **Overlay** — sends without replacing current screen, adds dismiss button |
 | `replace: true` | — | **Replace** — becomes new active screen (mid updated via Session) |
 | `navigate: {text, path}` | `nil` | Adds a button that deletes the notification and calls `Session.handle_transit/3` |
-| `navigate: {text, fn}` | `nil` | Same, but with a function `fn mid -> callback_data end` for custom routing |
+| `navigate: {text, fn}` | `nil` | A button with `callback_data` of your own, `fn mid -> callback_data end`. Its press comes to `handle_query/1`: the notification stays, `handle_transit/3` isn't called |
 | `dismiss_text: "text"` | `"OK"` | Custom dismiss button text |
 | `extra_buttons: [[...]]` | `[]` | Additional button rows appended after navigate/dismiss |
 | `after: seconds` | `nil` | Auto-delete notification after N seconds |
@@ -335,7 +335,7 @@ Sexy.Bot.notify(chat_id, %{text: "New order!"},
   navigate: {"View Order", "/order id=123"}
 )
 
-# Navigate with custom callback + extra buttons
+# A button of your own, handled in handle_query/1, + extra buttons
 Sexy.Bot.notify(chat_id, %{text: "Alert!"},
   navigate: {"Details", fn mid -> "/show mid=#{mid}" end},
   extra_buttons: [[%{text: "Mute", callback_data: "/mute"}]]

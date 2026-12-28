@@ -32,8 +32,19 @@ defmodule Sexy.Bot.WebhookTest do
         {{400, %{ok: false, error_code: 400, description: "Bad Request: bad webhook: no answer"}},
          %{s | fail: n - 1}}
 
-    defp answer(s, token, "setWebhook", params),
-      do: {{200, %{ok: true, result: true}}, put_in(s.hooks[token], %{url: params["url"]})}
+    # As Telegram: the same address again changes nothing, its last error stays.
+    defp answer(s, token, "setWebhook", %{"url" => url}) do
+      hook =
+        case s.hooks[token] do
+          %{url: ^url} = old -> old
+          _ -> %{url: url}
+        end
+
+      {{200, %{ok: true, result: true}}, put_in(s.hooks[token], hook)}
+    end
+
+    defp answer(s, token, "deleteWebhook", _),
+      do: {{200, %{ok: true, result: true}}, put_in(s.hooks[token], nil)}
 
     defp answer(s, token, "getWebhookInfo", _),
       do: {{200, %{ok: true, result: s.hooks[token] || %{url: ""}}}, s}
@@ -73,6 +84,22 @@ defmodule Sexy.Bot.WebhookTest do
 
     defp act("sleep " <> ms), do: ms |> String.to_integer() |> Process.sleep()
     defp act("die"), do: Process.exit(self(), :kill)
+    defp act("close"), do: :ok = Sexy.Bot.close(Sexy.Bot.current_bot())
+
+    defp act("close late") do
+      Process.sleep(2_300)
+      act("close")
+    end
+
+    # Until the test lets it go.
+    defp act("hang") do
+      say({:hangs, self()})
+
+      receive do
+        :go -> :ok
+      end
+    end
+
     defp act("raise"), do: raise("boom")
     defp act(_), do: :ok
 
@@ -116,9 +143,22 @@ defmodule Sexy.Bot.WebhookTest do
     opts = Keyword.merge([token: "1:x", session: Session, api_url: api, webhook: @url], opts)
     pid = start_supervised!({Sexy.Bot, opts})
     token = opts[:token]
-    if opts[:webhook], do: wait_until(fn -> Telegram.hook(token) != nil end)
+
+    if opts[:webhook],
+      do: wait_until(fn -> Telegram.hook(token) != nil and looked?(opts[:name]) end)
+
     pid
   end
+
+  # The keeper has asked Telegram once how the webhook is doing.
+  defp looked?(bot), do: :sys.get_state(keeper(bot)).seen != nil
+
+  # The queue of a chat.
+  defp queue(chat, bot \\ nil),
+    do:
+      GenServer.whereis(
+        {:via, PartitionSupervisor, {Config.process(bot, Sexy.Bot.Dispatchers), chat}}
+      )
 
   defp update(id, text \\ "hi", chat \\ 1),
     do: %{update_id: id, message: %{text: text, chat: %{id: chat}}}
@@ -292,10 +332,14 @@ defmodule Sexy.Bot.WebhookTest do
       assert get_resp_header(conn, "retry-after") == ["1"]
       assert (System.monotonic_time(:millisecond) - started) in 1_900..2_400
 
-      # Telegram comes again, waits for the rest of it and gets its answer.
+      # Telegram comes again. Only the request that brings an update waits for it: a quiet
+      # bot has one connection from Telegram, and every wait keeps the other chats from it.
+      {us, conn} = :timer.tc(fn -> post(update(10, "sleep 2500")) end)
+      assert conn.status == 425
+      assert us < 300_000
+      assert_receive {:done, 10}, 1_000
       assert post(update(10, "sleep 2500")).status == 200
       assert_received {:started, 10, _}
-      assert_received {:done, 10}
       refute_received {:started, 10, _}
     end
 
@@ -355,15 +399,80 @@ defmodule Sexy.Bot.WebhookTest do
       s = secret()
       slow = Task.async(fn -> post(update(1, "sleep 1500", 1), s).status end)
       assert_receive {:started, 1, _}, 1_000
-      # Another queue than that of chat 1.
-      other = Enum.find(2..100, &(:erlang.phash2(&1, queues()) != :erlang.phash2(1, queues())))
+      other = Enum.find(2..100, &(queue(&1) != queue(1)))
       assert post(update(2, "hi", other), s).status == 200
       refute_received {:done, 1}
       assert Task.await(slow) == 200
     end
   end
 
-  defp queues, do: length(PartitionSupervisor.which_children(Sexy.Bot.Dispatchers))
+  describe "a handler that hangs" do
+    test "holds up its own queue only: what waits behind it is let go, and the log says so",
+         %{api: api} do
+      start(api)
+      s = secret()
+      # The keeper looks at the handlers every `stuck_after`: from now on, not in 5 s.
+      :sys.replace_state(keeper(), &%{&1 | stuck_after: 300, let_go_from: 4, finish_within: 100})
+      send(keeper(), :stuck)
+      [a, b, c] = 2..400 |> Enum.filter(&(queue(&1) == queue(1))) |> Enum.take(3)
+
+      first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+
+      behind =
+        for {chat, id} <- [{a, 2}, {b, 3}],
+            do: Task.async(fn -> post(update(id, "hi", chat), s).status end)
+
+      assert Task.await_many([first | behind]) == [425, 425, 425]
+
+      # Three wait: Telegram has room for more.
+      refute capture_log(fn -> Process.sleep(800) end) =~ "held up"
+      assert post(update(2, "hi", a), s).status == 425
+
+      # With the fourth Telegram hears that they have come through, and goes on to the
+      # other chats.
+      log =
+        capture_log(fn ->
+          assert post(update(4, "hi", c), s).status == 425
+          wait_until(fn -> post(update(1, "hang", 1), s).status == 200 end)
+        end)
+
+      assert log =~ "update 1 is held up by a handler that takes more than 300 ms"
+      assert log =~ "Going on without waiting for 4 unfinished"
+
+      for {id, chat} <- [{2, a}, {3, b}, {4, c}],
+          do: assert(post(update(id, "hi", chat), s).status == 200)
+
+      refute_received {:started, 2, _}
+
+      # They are handled all the same, as soon as the handler lets them.
+      send(handler, :go)
+      for id <- 2..4, do: assert_receive({:started, ^id, _}, 1_000)
+    end
+  end
+
+  test "while the queues are being started again an update is put off, not an error", %{api: api} do
+    bot = start(api)
+    s = secret()
+    :ok = Supervisor.terminate_child(bot, Sexy.Bot.Dispatchers)
+    assert post(update(1), s).status == 425
+    {:ok, _} = Supervisor.restart_child(bot, Sexy.Bot.Dispatchers)
+    assert post(update(1), s).status == 200
+  end
+
+  test "a crash of the keeper alone loses nothing of what is at work", %{api: api} do
+    start(api)
+    s = secret()
+    slow = Task.async(fn -> post(update(1, "sleep 700"), s).status end)
+    assert_receive {:started, 1, _}, 1_000
+    old = keeper()
+    Process.exit(old, :kill)
+    wait_until(fn -> keeper() not in [nil, old] end)
+    assert Task.await(slow) == 200
+    wait_until(fn -> post(update(2), s).status == 200 end)
+    assert_received {:started, 2, _}
+    refute_received {:started, 1, _}
+  end
 
   test "one address serves many bots, the secret says whose it is", %{api: api} do
     for {name, token} <- [a: "1:x", b: "2:x"], do: start(api, name: name, token: token)
@@ -475,6 +584,24 @@ defmodule Sexy.Bot.WebhookTest do
       refute_received {:started, 1, _}
     end
 
+    test "that runs out of time starts no handler that it would have to cut off", %{api: api} do
+      start(api)
+      s = secret()
+      other = Enum.find(2..100, &(queue(&1) != queue(1)))
+      same = Enum.find(2..400, &(queue(&1) == queue(1)))
+      :sys.replace_state(keeper(), &%{&1 | finish_within: 300})
+
+      # Done, and Telegram doesn't know yet: the stop gives it three seconds to come again.
+      assert post(update(1, "sleep 2100", other), s).status == 425
+      assert_receive {:done, 1}, 1_000
+      spawn(fn -> post(update(2, "sleep 1000", 1), s) end)
+      assert_receive {:started, 2, _}, 1_000
+      spawn(fn -> post(update(3, "hi", same), s) end)
+      Process.sleep(50)
+      stop_supervised(Sexy.Bot)
+      refute_received {:started, 3, _}
+    end
+
     test "doesn't wait long for a Telegram that doesn't come", %{api: api} do
       start(api)
       assert post(update(1, "sleep 2100")).status == 425
@@ -492,6 +619,44 @@ defmodule Sexy.Bot.WebhookTest do
       start(api, webhook: false)
       wait_until(fn -> Telegram.calls("getUpdates") != [] end)
       assert [{_, %{"offset" => 0}} | _] = Telegram.calls("getUpdates")
+    end
+  end
+
+  describe "close/1" do
+    setup %{api: api} do
+      start_supervised!(Sexy.Bots)
+      opts = [name: :shop, token: "1:x", session: Session, api_url: api, webhook: @url]
+      {:ok, :shop} = Sexy.Bot.open(opts)
+      wait_until(fn -> Telegram.hook("1:x") != nil and looked?(:shop) end)
+      :ok
+    end
+
+    test "takes the webhook along, so that Telegram keeps what comes next" do
+      assert Sexy.Bot.close(:shop) == :ok
+      assert [{"1:x", _}] = Telegram.calls("deleteWebhook")
+      assert Telegram.hook("1:x") == nil
+    end
+
+    test "by the bot's own handler: Telegram first hears that its update is done" do
+      s = secret()
+      # Put off after 2 s. At 2.3 s the handler closes its bot.
+      assert post(update(1, "close late"), s).status == 425
+      wait_until(fn -> Config.work_for(:shop, &Updates.refusing?/0) end)
+      Process.sleep(300)
+      # Deleted now, the webhook would leave the update with Telegram: it would come again
+      # with the next open/1, and close the bot once more.
+      assert Telegram.calls("deleteWebhook") == []
+      assert post(update(1, "close late"), s).status == 200
+      wait_until(fn -> Telegram.calls("deleteWebhook") != [] end, 400)
+      wait_until(fn -> Sexy.Bot.whereis(:shop) == nil end)
+      assert_received {:started, 1, :shop}
+      refute_received {:started, 1, _}
+    end
+
+    test "of a bot that polls asks Telegram for nothing of the kind", %{api: api} do
+      {:ok, 2} = Sexy.Bot.open(token: "2:x", session: Session, api_url: api, webhook: false)
+      assert Sexy.Bot.close(2) == :ok
+      assert for({"2:x", _} = call <- Telegram.calls("deleteWebhook"), do: call) == []
     end
   end
 
@@ -573,18 +738,38 @@ defmodule Sexy.Bot.WebhookTest do
       assert DateTime.after?(Sexy.Bot.health().last_ok_at, checked)
     end
 
-    test "takes neither its own 425 nor an error from before the start for one", %{api: api} do
+    test "takes its own 425 for no error", %{api: api} do
       start(api)
-      now = System.system_time(:second)
+      message = "Wrong response from the webhook: 425 Too Early"
+      Telegram.hook("1:x", %{url: @url, last_error_date: 5, last_error_message: message})
+      check()
+      assert %{last_ok_at: %DateTime{}, last_error: nil} = Sexy.Bot.health()
+    end
 
-      for {at, message} <- [
-            {now + 1, "Wrong response from the webhook: 425 Too Early"},
-            {now - 100, "Connection refused"}
-          ] do
-        Telegram.hook("1:x", %{url: @url, last_error_date: at, last_error_message: message})
-        check()
-        assert %{last_ok_at: %DateTime{}, last_error: nil} = Sexy.Bot.health()
-      end
+    test "tells an old error from a new one by Telegram's clock, not by the server's", %{api: api} do
+      # An hour ago by the server's clock, which may be wrong.
+      at = System.system_time(:second) - 3_600
+      error = %{url: @url, last_error_date: at, last_error_message: "Connection refused"}
+
+      # From before the start: the bot wasn't running then.
+      Telegram.hook("1:x", error)
+      start(api)
+      check()
+      assert %{last_error: nil} = Sexy.Bot.health()
+
+      Telegram.hook("1:x", %{error | last_error_date: at + 1})
+      assert capture_log(fn -> check() end) =~ "Connection refused"
+    end
+
+    test "sets the secret again if Telegram comes without it", %{api: api} do
+      # Somebody has set the same address anew by hand, and no secret with it.
+      start(api)
+      message = "Wrong response from the webhook: 401 Unauthorized"
+      Telegram.hook("1:x", %{url: @url, last_error_date: 5, last_error_message: message})
+      assert capture_log(fn -> check() end) =~ "401 Unauthorized"
+      wait_until(fn -> length(Telegram.calls("setWebhook")) == 2 end)
+      assert [_, {"1:x", %{"secret_token" => again}}] = Telegram.calls("setWebhook")
+      assert again == secret()
     end
 
     test "forgets the updates handled an hour ago, not the later ones", %{api: api} do
@@ -610,6 +795,21 @@ defmodule Sexy.Bot.WebhookTest do
       end)
 
     assert log =~ ~s|Sexy.Bot.request("deleteWebhook", %{})|
+    refute log =~ "with_bot"
     assert Telegram.calls("deleteWebhook") == []
+  end
+
+  test "the hint for a bot with a name says how to call it", %{api: api} do
+    Telegram.hook("1:x", %{url: @url})
+    opts = [name: :admin, token: "1:x", session: Session, api_url: api, webhook: false]
+
+    log =
+      capture_log(fn ->
+        start_supervised!({Sexy.Bot, opts})
+        wait_until(fn -> Sexy.Bot.health(:admin).last_error end)
+      end)
+
+    assert log =~
+             ~s|Sexy.Bot.with_bot(:admin, fn -> Sexy.Bot.request("deleteWebhook", %{}) end)|
   end
 end
