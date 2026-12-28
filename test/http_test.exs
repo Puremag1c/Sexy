@@ -141,7 +141,7 @@ defmodule Sexy.HTTPTest do
          [_, size] <- Regex.run(~r/content-length: *(\d+)/i, head),
          size = String.to_integer(size),
          true <- byte_size(rest) >= size do
-      <<body::binary-size(size), more::binary>> = rest
+      {body, more} = :erlang.split_binary(rest, size)
       {:ok, body, more}
     else
       _incomplete ->

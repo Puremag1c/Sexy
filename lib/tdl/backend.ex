@@ -349,7 +349,7 @@ defmodule Sexy.TDL.Backend do
   defp split_line(line) do
     case json_start(line) do
       {start, _} ->
-        <<log::binary-size(start), json::binary>> = line
+        {log, json} = :erlang.split_binary(line, start)
         # A record starts with "[ 1][t 4][time][file:line]" and a tab. The tab is
         # raw, while in JSON TDLib escapes it, so a message can't fake a record.
         [json | record] = String.split(json, ~r/(?=\[ \d\]\[t[^\t"]*\t)/, parts: 2)
