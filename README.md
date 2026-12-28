@@ -397,23 +397,23 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `build(map)` | Map -> Object struct |
 | `send(object, opts)` | Send to Telegram, manage mid lifecycle |
 | `notify(chat_id, msg, opts)` | Notification with dismiss/navigate |
-| `send_message(chat_id, text)` / `send_message(body)` | Send text message |
-| `send_photo(body)` / `send_photo(chat_id, file, name, text, kb)` | Send photo by file_id (JSON) or multipart upload |
-| `send_video(body)` / `send_video(chat_id, file, name, text, kb)` | Send video by file_id (JSON) or multipart upload |
-| `send_animation(body)` / `send_animation(chat_id, file, name, text, kb)` | Send animation by file_id (JSON) or multipart upload |
+| `send_message(chat_id, text)` / `send_message(params)` | Send text message |
+| `send_photo(params)` / `send_photo(chat_id, file, name, text, kb)` | Send photo by file_id or link, or upload it |
+| `send_video(params)` / `send_video(chat_id, file, name, text, kb)` | Send video by file_id or link, or upload it |
+| `send_animation(params)` / `send_animation(chat_id, file, name, text, kb)` | Send animation by file_id or link, or upload it |
 | `send_document(chat_id, file, name, text, kb)` | Send document (multipart upload) |
-| `send_poll(body)` | Send a poll |
+| `send_poll(params)` | Send a poll |
 | `send_dice(chat_id, emoji)` | Send a dice animation |
 | `send_chat_action(chat_id, action)` | Show "typing" and the like |
-| `edit_text(body)` | Edit message text (`body` is a map here) |
-| `edit_reply_markup(body)` | Edit buttons |
-| `edit_media(body)` | Edit the media of a message |
-| `forward_message(body)` | Forward a message |
+| `edit_text(params)` | Edit message text |
+| `edit_reply_markup(params)` | Edit buttons |
+| `edit_media(params)` | Edit the media of a message |
+| `forward_message(params)` | Forward a message |
 | `copy_message(chat_id, from_chat_id, mid)` | Copy a message to another chat |
 | `delete_message(chat_id, mid, opts)` | Delete message. `after: seconds` for delayed deletion |
-| `answer_callback(id, text, alert)` / `answer_callback(map)` | Answer callback query |
+| `answer_callback(id, text, alert)` / `answer_callback(params)` | Answer callback query |
 | `send_invoice(chat_id, title, desc, payload, cur, prices)` | Telegram Stars payment |
-| `answer_pre_checkout(pre_checkout_query_id)` | Approve pre-checkout query |
+| `answer_pre_checkout(id)` / `answer_pre_checkout(id, error: "Sold out")` | Approve a payment, or refuse it with words for the buyer |
 | `refund_star_payment(user_id, charge_id)` | Refund a Stars payment |
 | `get_me()` | The bot itself |
 | `health()` | When Telegram last answered the bot, and the last error. For your health check |
@@ -421,9 +421,10 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `get_user_photo(user_id)` | file_id of a user's profile photo |
 | `set_commands("start - Launch, help - Help")` / `delete_commands()` | The bot's menu |
 | `get_updates(offset)` | What the poller calls. Don't call it next to a running bot |
-| `request(body, method)` | Any Telegram Bot API method |
+| `request(method, params)` | Any Telegram Bot API method |
+| `request_multipart(method, {field, file, name}, params)` | Upload a file with any method |
 
-`body` is a JSON string, unless the table says otherwise. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Three don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
+`params` is a map with the parameters of the Telegram method, sent as it is: `%{chat_id: 123, text: "hi"}`. `kb` is the reply markup, a map as well. Both may be JSON strings, as before 0.16. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Three don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
 
 ### Sexy.TDL
 

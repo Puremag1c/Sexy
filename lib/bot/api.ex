@@ -8,8 +8,7 @@ defmodule Sexy.Bot.Api do
   Most users don't need to call this module directly — use `Sexy.Bot` which
   delegates here. For any Telegram method not explicitly wrapped, call `request/2`:
 
-      body = Jason.encode!(%{chat_id: 123, text: "hi"})
-      Sexy.Bot.Api.request(body, "sendMessage")
+      Sexy.Bot.request("sendMessage", %{chat_id: 123, text: "hi"})
 
   ## Timeouts
 
@@ -40,6 +39,12 @@ defmodule Sexy.Bot.Api do
   require Logger
 
   @type tg_response :: map()
+
+  @typedoc "Parameters of a method: a map, sent as it is. A string is taken for its JSON."
+  @type params :: map() | String.t()
+
+  @typedoc "Buttons under a message: a map, or its JSON."
+  @type reply_markup :: map() | String.t()
 
   # Has to stay above the 8 s Telegram itself may hold a call: its server waits
   # out a bot's short flood limits (TDLib, NetQueryCreator.cpp:
@@ -90,12 +95,15 @@ defmodule Sexy.Bot.Api do
     :persistent_term.get({Sexy.Bot, :api_url})
   end
 
-  defp do_request(method, body, opts \\ []) do
+  defp do_request(method, params, opts \\ []) do
     url = api_url() <> "/" <> method
     timeout = Keyword.get(opts, :timeout, @json_timeout)
 
-    HTTP.post(url, "application/json", body, timeout) |> decode_response()
+    HTTP.post(url, "application/json", json(params), timeout) |> decode_response()
   end
+
+  defp json(params) when is_map(params), do: Jason.encode!(params)
+  defp json(params) when is_binary(params), do: params
 
   defp do_multipart(method, fields, upload, opts \\ []) do
     url = api_url() <> "/" <> method
@@ -176,46 +184,56 @@ defmodule Sexy.Bot.Api do
     |> then(&do_request("sendMessage", &1))
   end
 
-  @spec send_message(String.t()) :: tg_response()
-  def send_message(body) when is_binary(body) do
-    do_request("sendMessage", body)
-  end
+  @spec send_message(params()) :: tg_response()
+  def send_message(params), do: do_request("sendMessage", params)
 
-  @spec send_photo(String.t()) :: tg_response()
-  def send_photo(body), do: do_request("sendPhoto", body)
+  @spec send_photo(params()) :: tg_response()
+  def send_photo(params), do: do_request("sendPhoto", params)
 
-  @spec send_photo(integer(), binary() | {:path, String.t()}, String.t(), String.t(), String.t()) ::
+  @spec send_photo(
+          integer(),
+          binary() | {:path, String.t()},
+          String.t(),
+          String.t(),
+          reply_markup()
+        ) ::
           tg_response()
   def send_photo(chat_id, file, filename, text, reply_markup),
     do: upload("sendPhoto", "photo", chat_id, file, filename, text, reply_markup)
 
-  @spec send_video(String.t()) :: tg_response()
-  def send_video(body), do: do_request("sendVideo", body)
+  @spec send_video(params()) :: tg_response()
+  def send_video(params), do: do_request("sendVideo", params)
 
-  @spec send_video(integer(), binary() | {:path, String.t()}, String.t(), String.t(), String.t()) ::
+  @spec send_video(
+          integer(),
+          binary() | {:path, String.t()},
+          String.t(),
+          String.t(),
+          reply_markup()
+        ) ::
           tg_response()
   def send_video(chat_id, file, filename, text, reply_markup),
     do: upload("sendVideo", "video", chat_id, file, filename, text, reply_markup)
 
-  @spec send_animation(String.t()) :: tg_response()
-  def send_animation(body), do: do_request("sendAnimation", body)
+  @spec send_animation(params()) :: tg_response()
+  def send_animation(params), do: do_request("sendAnimation", params)
 
   @spec send_animation(
           integer(),
           binary() | {:path, String.t()},
           String.t(),
           String.t(),
-          String.t()
+          reply_markup()
         ) ::
           tg_response()
   def send_animation(chat_id, file, filename, text, reply_markup),
     do: upload("sendAnimation", "animation", chat_id, file, filename, text, reply_markup)
 
-  @spec send_poll(String.t()) :: tg_response()
-  def send_poll(body), do: do_request("sendPoll", body)
+  @spec send_poll(params()) :: tg_response()
+  def send_poll(params), do: do_request("sendPoll", params)
 
-  @spec forward_message(String.t()) :: tg_response()
-  def forward_message(body), do: do_request("forwardMessage", body)
+  @spec forward_message(params()) :: tg_response()
+  def forward_message(params), do: do_request("forwardMessage", params)
 
   @spec copy_message(integer(), integer(), integer()) :: tg_response()
   def copy_message(chat_id, from_chat_id, message_id) do
@@ -228,7 +246,7 @@ defmodule Sexy.Bot.Api do
           binary() | {:path, String.t()},
           String.t(),
           String.t(),
-          String.t()
+          reply_markup()
         ) ::
           tg_response()
   def send_document(chat_id, file, filename, text, reply_markup),
@@ -257,19 +275,13 @@ defmodule Sexy.Bot.Api do
   # ── Edit Messages ──────────────────────────────────────────────
 
   @spec edit_text(map()) :: tg_response()
-  def edit_text(body) when is_map(body) do
-    do_request("editMessageText", Jason.encode!(body))
-  end
+  def edit_text(params) when is_map(params), do: do_request("editMessageText", params)
 
-  @spec edit_reply_markup(String.t()) :: tg_response()
-  def edit_reply_markup(body) when is_binary(body) do
-    do_request("editMessageReplyMarkup", body)
-  end
+  @spec edit_reply_markup(params()) :: tg_response()
+  def edit_reply_markup(params), do: do_request("editMessageReplyMarkup", params)
 
-  @spec edit_media(String.t()) :: tg_response()
-  def edit_media(body) do
-    do_request("editMessageMedia", body)
-  end
+  @spec edit_media(params()) :: tg_response()
+  def edit_media(params), do: do_request("editMessageMedia", params)
 
   # ── Delete Messages ────────────────────────────────────────────
 
@@ -427,10 +439,31 @@ defmodule Sexy.Bot.Api do
     |> then(&do_request("sendInvoice", &1))
   end
 
-  @spec answer_pre_checkout(String.t()) :: tg_response()
-  def answer_pre_checkout(pre_checkout_query_id) do
-    Jason.encode!(%{pre_checkout_query_id: pre_checkout_query_id, ok: true})
-    |> then(&do_request("answerPreCheckoutQuery", &1))
+  @doc """
+  Approve a payment, or refuse it with `error: "text"`, which Telegram shows to the buyer.
+
+  An `:error` that is `nil` or empty raises: it must not turn into an approval.
+  """
+  @spec answer_pre_checkout(String.t(), error: String.t()) :: tg_response()
+  def answer_pre_checkout(pre_checkout_query_id, opts \\ []) do
+    answer =
+      case Keyword.validate!(opts, [:error]) do
+        [] ->
+          %{ok: true}
+
+        [error: text] when is_binary(text) and text != "" ->
+          %{ok: false, error_message: text}
+
+        _ ->
+          raise ArgumentError,
+                "answer_pre_checkout: a refusal needs words for the buyer, error: \"text\". " <>
+                  "To approve, leave :error out"
+      end
+
+    do_request(
+      "answerPreCheckoutQuery",
+      Map.put(answer, :pre_checkout_query_id, pre_checkout_query_id)
+    )
   end
 
   @spec refund_star_payment(integer(), String.t()) :: tg_response()
@@ -441,8 +474,28 @@ defmodule Sexy.Bot.Api do
 
   # ── Universal ──────────────────────────────────────────────────
 
-  @spec request(String.t(), String.t()) :: tg_response()
-  def request(body, method), do: do_request(method, body)
+  @doc """
+  Call any method: `request("getChat", %{chat_id: 123})`.
+
+  The parameters may also stand first, as a map or as JSON: `request(json, "getChat")`.
+  """
+  @spec request(String.t(), map()) :: tg_response()
+  @spec request(params(), String.t()) :: tg_response()
+  def request(method, params) when is_binary(method) and is_map(params),
+    do: do_request(method!(method), params)
+
+  def request(params, method) when is_binary(method), do: do_request(method!(method), params)
+
+  # Without the string that came instead: it may be the message.
+  defp method!(method) do
+    if method =~ ~r/\A[A-Za-z]+\z/ do
+      method
+    else
+      raise ArgumentError,
+            "Sexy.Bot.request/2 needs the name of a method: " <>
+              ~s|request("sendMessage", %{chat_id: 123, text: "hi"})|
+    end
+  end
 
   @doc """
   Multipart counterpart of `request/2`: upload `file` as form field `field`,
@@ -452,8 +505,8 @@ defmodule Sexy.Bot.Api do
   Telegram expects for `reply_markup`, `caption_entities`, etc.), other
   scalars via `to_string/1`.
 
-      Sexy.Bot.Api.request_multipart("sendPhoto", {"photo", jpeg, "p.jpg"}, %{chat_id: 123})
-      Sexy.Bot.Api.request_multipart("sendDocument", {"document", {:path, "/tmp/r.pdf"}, "r.pdf"}, %{chat_id: 123})
+      Sexy.Bot.request_multipart("sendPhoto", {"photo", jpeg, "p.jpg"}, %{chat_id: 123})
+      Sexy.Bot.request_multipart("sendDocument", {"document", {:path, "/tmp/r.pdf"}, "r.pdf"}, %{chat_id: 123})
   """
   @spec request_multipart(
           String.t(),
@@ -490,8 +543,7 @@ defmodule Sexy.Bot.Api do
 
   defp check_readable(_content), do: :ok
 
-  # Legacy positional upload helpers (send_photo/5 & co.): HTML caption,
-  # pre-encoded reply_markup.
+  # Legacy positional upload helpers (send_photo/5 & co.): HTML caption.
   defp upload(method, field, chat_id, file, filename, text, reply_markup) do
     fields = %{chat_id: chat_id, caption: text, reply_markup: reply_markup, parse_mode: "HTML"}
     request_multipart(method, {field, file, filename}, fields)

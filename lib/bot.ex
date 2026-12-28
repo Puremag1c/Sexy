@@ -234,35 +234,38 @@ defmodule Sexy.Bot do
   @doc "Send a text message with HTML parse mode."
   defdelegate send_message(chat_id, text), to: Sexy.Bot.Api
 
-  @doc "Send a pre-encoded JSON body as a message."
-  defdelegate send_message(body), to: Sexy.Bot.Api
+  @doc "Send a message with parameters of your own: `%{chat_id: 123, text: \"hi\"}`. No parse mode is added."
+  defdelegate send_message(params), to: Sexy.Bot.Api
 
-  @doc "Send a photo by file_id. Body is a JSON-encoded string."
-  defdelegate send_photo(body), to: Sexy.Bot.Api
+  @doc "Send a photo by file_id or link: `%{chat_id: 123, photo: file_id}`."
+  defdelegate send_photo(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload a photo as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload a photo as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
   defdelegate send_photo(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send a video by file_id. Body is a JSON-encoded string."
-  defdelegate send_video(body), to: Sexy.Bot.Api
+  @doc "Send a video by file_id or link: `%{chat_id: 123, video: file_id}`."
+  defdelegate send_video(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload a video as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload a video as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
   defdelegate send_video(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send an animation (GIF) by file_id. Body is a JSON-encoded string."
-  defdelegate send_animation(body), to: Sexy.Bot.Api
+  @doc "Send an animation (GIF) by file_id or link: `%{chat_id: 123, animation: file_id}`."
+  defdelegate send_animation(params), to: Sexy.Bot.Api
 
   @doc """
-  Upload an animation as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is a JSON-encoded reply markup.
+  Upload an animation as multipart. `file` is the content (binary) or `{:path, path}`; `kb` is the
+  reply markup, `%{inline_keyboard: [...]}`.
   """
   defdelegate send_animation(chat_id, file, filename, text, kb), to: Sexy.Bot.Api
 
-  @doc "Send a poll. Body is a JSON-encoded string."
-  defdelegate send_poll(body), to: Sexy.Bot.Api
+  @doc "Send a poll: `%{chat_id: 123, question: \"Tea?\", options: [%{text: \"Yes\"}, %{text: \"No\"}]}`."
+  defdelegate send_poll(params), to: Sexy.Bot.Api
 
   @doc """
   Send a document as multipart upload.
@@ -273,7 +276,7 @@ defmodule Sexy.Bot do
     * `file` — file content (binary) or `{:path, path}`
     * `name` — filename shown to the user
     * `text` — caption (HTML)
-    * `kb` — JSON-encoded reply markup
+    * `kb` — reply markup, `%{inline_keyboard: [...]}`
   """
   defdelegate send_document(chat_id, file, name, text, kb), to: Sexy.Bot.Api
 
@@ -289,14 +292,14 @@ defmodule Sexy.Bot do
   """
   defdelegate send_chat_action(chat_id, action), to: Sexy.Bot.Api
 
-  @doc "Edit message text. Body is a map with `:chat_id`, `:message_id`, `:text`, etc."
-  defdelegate edit_text(body), to: Sexy.Bot.Api
+  @doc "Edit the text of a message: `%{chat_id: 123, message_id: 5, text: \"hi\"}`."
+  defdelegate edit_text(params), to: Sexy.Bot.Api
 
-  @doc "Edit message reply markup (buttons). Body is a JSON-encoded string."
-  defdelegate edit_reply_markup(body), to: Sexy.Bot.Api
+  @doc "Edit the buttons of a message: `%{chat_id: 123, message_id: 5, reply_markup: kb}`."
+  defdelegate edit_reply_markup(params), to: Sexy.Bot.Api
 
-  @doc "Edit message media. Body is a JSON-encoded string."
-  defdelegate edit_media(body), to: Sexy.Bot.Api
+  @doc "Edit the media of a message: `%{chat_id: 123, message_id: 5, media: %{type: \"photo\", media: file_id}}`."
+  defdelegate edit_media(params), to: Sexy.Bot.Api
 
   @doc """
   Delete a message. Pass `after: seconds` to delay deletion.
@@ -339,8 +342,8 @@ defmodule Sexy.Bot do
   @doc "Delete all bot menu commands."
   defdelegate delete_commands(), to: Sexy.Bot.Api
 
-  @doc "Forward a message. Body is a JSON-encoded string."
-  defdelegate forward_message(body), to: Sexy.Bot.Api
+  @doc "Forward a message: `%{chat_id: 123, from_chat_id: 456, message_id: 5}`."
+  defdelegate forward_message(params), to: Sexy.Bot.Api
 
   @doc "Copy a message to another chat."
   defdelegate copy_message(chat_id, from_chat_id, message_id), to: Sexy.Bot.Api
@@ -350,17 +353,36 @@ defmodule Sexy.Bot do
 
   ## Example
 
-      body = Jason.encode!(%{chat_id: 123, text: "hi"})
-      Sexy.Bot.request(body, "sendMessage")
+      Sexy.Bot.request("sendMessage", %{chat_id: 123, text: "hi"})
+
+  The older order works too, with a map or its JSON: `request(json, "sendMessage")`.
   """
-  defdelegate request(body, method), to: Sexy.Bot.Api
+  defdelegate request(method, params), to: Sexy.Bot.Api
+
+  @doc """
+  Upload a file with any method. The file is `{field, content, filename}`, where the content
+  is a binary or `{:path, path}`.
+
+  ## Example
+
+      Sexy.Bot.request_multipart("sendVoice", {"voice", {:path, "/tmp/a.ogg"}, "a.ogg"}, %{chat_id: 123})
+  """
+  defdelegate request_multipart(method, file, params), to: Sexy.Bot.Api
 
   @doc "Send a Telegram Stars invoice."
   defdelegate send_invoice(chat_id, title, description, payload, currency, prices),
     to: Sexy.Bot.Api
 
-  @doc "Confirm a pre-checkout query (for Telegram Payments)."
-  defdelegate answer_pre_checkout(pre_checkout_query_id), to: Sexy.Bot.Api
+  @doc """
+  Answer a pre-checkout query: approve the payment, or refuse it with words for the buyer.
+  Telegram waits 10 seconds.
+
+      Sexy.Bot.answer_pre_checkout(id)
+      Sexy.Bot.answer_pre_checkout(id, error: "Sold out")
+
+  An `:error` that is `nil` or empty raises: it must not turn into an approval.
+  """
+  defdelegate answer_pre_checkout(pre_checkout_query_id, opts \\ []), to: Sexy.Bot.Api
 
   @doc "Refund a Telegram Stars payment."
   defdelegate refund_star_payment(user_id, charge_id), to: Sexy.Bot.Api

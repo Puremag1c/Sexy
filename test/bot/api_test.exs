@@ -56,6 +56,102 @@ defmodule Sexy.Bot.ApiTest do
     end
   end
 
+  # ── A map or its JSON ───────────────────────────────────────
+
+  describe "the parameters of a method" do
+    for {fun, method} <- [
+          send_message: "sendMessage",
+          send_photo: "sendPhoto",
+          send_video: "sendVideo",
+          send_animation: "sendAnimation",
+          send_poll: "sendPoll",
+          forward_message: "forwardMessage",
+          edit_reply_markup: "editMessageReplyMarkup",
+          edit_media: "editMessageMedia"
+        ] do
+      test "#{fun}/1 takes a map, and the JSON of it as before", %{bypass: bypass} do
+        echo(bypass, unquote(method))
+        params = %{chat_id: 1, text: "Привет", reply_markup: %{inline_keyboard: []}, x: nil}
+
+        sent = apply(Sexy.Bot, unquote(fun), [params])
+        # As it is given: nothing added, nothing left out.
+        assert Jason.decode!(sent["result"]) == params |> Jason.encode!() |> Jason.decode!()
+        assert apply(Sexy.Bot, unquote(fun), [Jason.encode!(params)]) == sent
+      end
+    end
+
+    test "request/2 takes a map on either side of the method, and JSON before it",
+         %{bypass: bypass} do
+      echo(bypass, "getChat")
+      sent = Sexy.Bot.request("getChat", %{chat_id: 1})
+      assert sent["result"] == ~s({"chat_id":1})
+      assert Sexy.Bot.request(%{chat_id: 1}, "getChat") == sent
+      assert Sexy.Bot.request(~s({"chat_id":1}), "getChat") == sent
+    end
+
+    # No request: Bypass fails the test on one it doesn't expect.
+    test "request/2 with the two strings mixed up says so, without the message" do
+      for args <- [
+            ["sendMessage", ~s({"chat_id":1,"text":"my passport"})],
+            [~s({"text":"my passport"}), %{}],
+            ["{}", ""],
+            ["{}", "getMe\n"]
+          ] do
+        error = assert_raise ArgumentError, fn -> apply(Sexy.Bot, :request, args) end
+        assert error.message =~ ~s|request("sendMessage", %{|
+        refute error.message =~ "passport"
+      end
+    end
+
+    for fun <- [:send_photo, :send_video, :send_animation, :send_document] do
+      test "#{fun}/5 takes the keyboard as a map, and as JSON", %{bypass: bypass} do
+        method = unquote(fun) |> to_string() |> Macro.camelize()
+        echo(bypass, "s" <> String.trim_leading(method, "S"))
+
+        for kb <- [%{inline_keyboard: []}, ~s({"inline_keyboard":[]})] do
+          sent = apply(Sexy.Bot, unquote(fun), [1, "content", "a.bin", "text", kb])
+          assert sent["result"] =~ ~s(name="reply_markup"\r\n\r\n{"inline_keyboard":[]}\r\n)
+        end
+      end
+    end
+
+    test "Sexy.Bot.request_multipart/3 uploads a file with any method", %{bypass: bypass} do
+      echo(bypass, "sendVoice")
+      sent = Sexy.Bot.request_multipart("sendVoice", {"voice", "opus", "a.ogg"}, %{chat_id: 7})
+      assert sent["result"] =~ ~s(name="voice"; filename="a.ogg"\r\n\r\nopus\r\n)
+      assert sent["result"] =~ ~s(name="chat_id"\r\n\r\n7\r\n)
+    end
+  end
+
+  # ── answer_pre_checkout/2 ───────────────────────────────────
+
+  describe "answer_pre_checkout/2" do
+    test "approves, or refuses with the words for the buyer", %{bypass: bypass} do
+      echo(bypass, "answerPreCheckoutQuery")
+
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1")["result"]) ==
+               %{"pre_checkout_query_id" => "q1", "ok" => true}
+
+      assert Jason.decode!(Sexy.Bot.answer_pre_checkout("q1", error: "Sold out")["result"]) ==
+               %{"pre_checkout_query_id" => "q1", "ok" => false, "error_message" => "Sold out"}
+    end
+
+    # No request: Bypass fails the test on one it doesn't expect.
+    test "never approves when there is an error without words" do
+      for opts <- [[error: nil], [error: ""], [error: :sold_out], [eror: "Sold out"]] do
+        assert_raise ArgumentError, fn -> Sexy.Bot.answer_pre_checkout("q1", opts) end
+      end
+    end
+  end
+
+  # Answers with what it was sent.
+  defp echo(bypass, method) do
+    Bypass.expect(bypass, "POST", "/" <> method, fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: body}))
+    end)
+  end
+
   # ── send_document/5 ─────────────────────────────────────────
 
   describe "send_document/5" do
