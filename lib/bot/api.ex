@@ -104,7 +104,7 @@ defmodule Sexy.Bot.Api do
   end
 
   defp json(params) when is_map(params), do: Jason.encode!(params)
-  defp json(params) when is_binary(params), do: params
+  defp json(json) when is_binary(json) or is_list(json), do: json
 
   defp do_multipart(method, fields, upload, opts \\ []) do
     url = api_url() <> "/" <> method

@@ -579,8 +579,29 @@ in `response["parameters"]["retry_after"]`.
 
 ## Tests without Telegram
 
-`:api_url` sends the bot to a stand-in. It has to answer `getUpdates`, which the bot asks
-for ten times a second. With [Bypass](https://hex.pm/packages/bypass):
+`mix test` starts your application, and with it the real bot, if there is a token. Leave it
+out there:
+
+```elixir
+# config/config.exs
+import Config
+config :my_bot, start_bot: config_env() != :test
+```
+
+```elixir
+# lib/my_bot/application.ex
+def start(_type, _args) do
+  children = [MyBot.Session] ++ bot(Application.fetch_env!(:my_bot, :start_bot))
+  Supervisor.start_link(children, strategy: :one_for_one, name: MyBot.Supervisor)
+end
+
+defp bot(true), do: [{Sexy.Bot, token: System.get_env("BOT_TOKEN"), session: MyBot.Session}]
+defp bot(false), do: []
+```
+
+A test then starts a bot of its own, and `:api_url` sends it to a stand-in, here
+[Bypass](https://hex.pm/packages/bypass) (`{:bypass, "~> 2.1", only: :test}`). It has to
+answer `getUpdates`, which the bot asks for ten times a second:
 
 ```elixir
 setup do

@@ -427,7 +427,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `request(method, params)` | Any Telegram Bot API method |
 | `request_multipart(method, {field, file, name}, params)` | Upload a file with any method |
 
-`params` is a map with the parameters of the Telegram method, sent as it is: `%{chat_id: 123, text: "hi"}`. `kb` is the reply markup, a map as well. Both may be JSON strings, as before 0.16. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Four don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, `download` `{:ok, content}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
+`params` is a map with the parameters of the Telegram method, sent as it is: `%{chat_id: 123, text: "hi"}`. `kb` is the reply markup, a map as well. JSON strings still work where they did before 0.16. The calls return Telegram's answer as a map, `%{"ok" => true, "result" => ...}` or `%{"ok" => false, "description" => ...}`. Four don't: `get_user_photo` returns the file_id or `nil`, `get_updates` `{:ok, updates}` or `{:error, reason}`, `download` `{:ok, content}` or `{:error, reason}`, and `delete_message` with `after:` doesn't wait for the answer.
 
 ### Sexy.TDL
 

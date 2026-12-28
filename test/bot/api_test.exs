@@ -77,6 +77,7 @@ defmodule Sexy.Bot.ApiTest do
         # As it is given: nothing added, nothing left out.
         assert Jason.decode!(sent["result"]) == params |> Jason.encode!() |> Jason.decode!()
         assert apply(Sexy.Bot, unquote(fun), [Jason.encode!(params)]) == sent
+        assert apply(Sexy.Bot, unquote(fun), [Jason.encode_to_iodata!(params)]) == sent
       end
     end
 
@@ -242,6 +243,33 @@ defmodule Sexy.Bot.ApiTest do
       refute inspect(late) =~ "secret"
       # The client has hung up on the stand-in, which Bypass takes for a crash of it.
       Bypass.pass(bypass)
+    end
+
+    # Half a file must not pass for the whole. Bypass can't break off an answer.
+    test "a file cut off on the way is an error" do
+      {:ok, listen} = :gen_tcp.listen(0, [:binary, active: false, ip: {127, 0, 0, 1}])
+      {:ok, port} = :inet.port(listen)
+      file = ~s({"ok":true,"result":{"file_path":"a/b"}})
+
+      server =
+        Task.async(fn ->
+          for {length, body} <- [{byte_size(file), file}, {1000, String.duplicate("x", 500)}] do
+            {:ok, socket} = :gen_tcp.accept(listen, 5_000)
+            {:ok, request} = :gen_tcp.recv(socket, 0, 5_000)
+            head = "HTTP/1.1 200 OK\r\nconnection: close\r\ncontent-length: #{length}\r\n\r\n"
+            :ok = :gen_tcp.send(socket, [head, body])
+            :ok = :gen_tcp.shutdown(socket, :write)
+            _ = :gen_tcp.recv(socket, 0, 1_000)
+            :gen_tcp.close(socket)
+            request |> String.split(" ") |> hd()
+          end
+        end)
+
+      :persistent_term.put({Sexy.Bot, :api_url}, "http://127.0.0.1:#{port}/bot1:secret")
+      :persistent_term.put({Sexy.Bot, :file_url}, "http://127.0.0.1:#{port}/file/bot1:secret")
+      assert {:error, %{"ok" => false} = cut} = Sexy.Bot.download("x", timeout: 5_000)
+      refute inspect(cut) =~ "secret"
+      assert Task.await(server) == ["POST", "GET"]
     end
 
     test "nobody answers: no token in the error either", %{bypass: bypass} do

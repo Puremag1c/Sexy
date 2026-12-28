@@ -22,9 +22,10 @@ Calls you have keep working. There is one thing to look at, in tests.
 * **Before:** the only way to a stand-in was `:persistent_term.put({Sexy.Bot, :api_url}, ...)`.
 * **Now:** `{Sexy.Bot, token: "test", session: MyApp.Session, api_url: "http://localhost:4000"}`.
   The address is without `/bot<token>`, which Sexy adds.
-* **Do:** nothing yet, the old way works in this version. The key is internal and will move when
-  an app can run several bots, so change your tests before that. The bot has to be started
-  for it, and it polls: the stand-in answers `getUpdates` with `{"ok": true, "result": []}`.
+* **Do:** nothing yet, the old way works in this version, except for `download/2`, which
+  raises without a started bot. The key is internal and will move when an app can run several
+  bots. With `:api_url` the test starts the bot, and the bot polls: the stand-in answers
+  `getUpdates` with `{"ok": true, "result": []}`.
   See [Tests without Telegram](guides/bot-quickstart.md#tests-without-telegram).
 
 # Upgrading to 0.15.0
