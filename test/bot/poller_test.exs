@@ -189,7 +189,8 @@ defmodule Sexy.Bot.PollerTest do
     defp just_now?(at), do: DateTime.diff(DateTime.utc_now(), at) in 0..2
 
     test "nothing yet before the first poll" do
-      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+      assert Sexy.Bot.health() ==
+               %{last_ok_at: nil, last_error_at: nil, last_error: nil, behind_since: nil}
     end
 
     # A second copy of the bot, or a webhook: getMe goes on answering, and only the
@@ -225,7 +226,9 @@ defmodule Sexy.Bot.PollerTest do
 
     test "of a bot that isn't running" do
       stop_supervised!(Sexy.Bot.Config)
-      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+
+      assert Sexy.Bot.health() ==
+               %{last_ok_at: nil, last_error_at: nil, last_error: nil, behind_since: nil}
     end
   end
 

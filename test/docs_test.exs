@@ -105,6 +105,25 @@ defmodule Sexy.DocsTest do
     Code.eval_string(test, [telegram: context.telegram], __ENV__)
   end
 
+  test "the second one, whether the bot keeps up, too" do
+    [code] =
+      Regex.run(~r/```elixir\n(def bot_keeps_up\? do.*?)\n```/s, guide(), capture: :all_but_first)
+
+    [{checker, _}] = Code.compile_string("defmodule Sexy.DocsTest.KeepsUp do\n#{code}\nend")
+    start_supervised!({Sexy.Bot.Config, token: "TESTTOKEN", session: nil})
+    assert checker.bot_keeps_up?()
+    table = Sexy.Bot.Config.get(:updates)
+    now = System.monotonic_time(:millisecond)
+
+    for {ago, keeps_up?} <- [{119, true}, {121, false}] do
+      :ets.insert(table, {1, self(), 1, :open, now, now - ago * 1000})
+      assert checker.bot_keeps_up?() == keeps_up?
+    end
+
+    Sexy.Bot.Updates.done(1)
+    assert checker.bot_keeps_up?()
+  end
+
   test "the health check of the quick start works as it is written" do
     [check] =
       Regex.run(~r/```elixir\n(def bot_ok\? do.*?)\n```/s, guide(), capture: :all_but_first)

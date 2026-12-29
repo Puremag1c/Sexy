@@ -15,7 +15,7 @@ defmodule Sexy.Bot.Updates do
   require Logger
 
   # {update_id, holder, how many times its handler was started, state, when it was started
-  # last or finished}, where the state is
+  # last or finished, when it came}, where the state is
   #   :open    not finished, holds the offset back
   #   :let_go  not finished, Telegram may forget it (let_go/2, let_go_many/2)
   #   :done    finished, stays until Telegram has forgotten it. With :told for a holder
@@ -31,7 +31,8 @@ defmodule Sexy.Bot.Updates do
   #
   # Besides, {:closing, poller} from the stop of a Poller to the start of the next,
   # {:refusing, true} while a webhook lets nothing new in, {:last_ok, at} and
-  # {:last_error, at, reason}: how the last polls went.
+  # {:last_error, at, reason}: how the last polls went, and {:kept_back, at}: since when
+  # Telegram has had more than it gives at a time, whenever it was asked.
   #
   # With a webhook (Sexy.Bot.Webhook) there is no offset: Telegram forgets an update when it
   # is answered. Many requests come at once there, so taking an update is atomic.
@@ -53,7 +54,7 @@ defmodule Sexy.Bot.Updates do
   def seen(last), do: :atomics.put(offset_ref(), 1, last + 1)
 
   defp oldest_open(table) do
-    case :ets.select(table, [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
+    case :ets.select(table, [{{:"$1", :_, :_, :open, :_, :_}, [], [:"$1"]}], 1) do
       {[oldest], _} -> oldest
       :"$end_of_table" -> nil
     end
@@ -68,11 +69,11 @@ defmodule Sexy.Bot.Updates do
     # none at all, so those given are not confirmed, and it has forgotten all the old
     # ones, a handler that still hangs on one included.
     if Enum.any?(given, &(&1 < offset)) do
-      open = [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}]
+      open = [{{:"$1", :_, :_, :open, :_, :_}, [], [:"$1"]}]
       for id <- :ets.select(table(), open) -- given, do: let_go(id)
     end
 
-    finished = [{{:"$1", :_, :_, :done, :_}, [{:<, :"$1", offset}], [:"$1"]}]
+    finished = [{{:"$1", :_, :_, :done, :_, :_}, [{:<, :"$1", offset}], [:"$1"]}]
     for id <- :ets.select(table(), finished) -- given, do: :ets.delete(table(), id)
     :ok
   end
@@ -84,19 +85,19 @@ defmodule Sexy.Bot.Updates do
   def take?(id) do
     case :ets.lookup(table(), id) do
       [] ->
-        :ets.insert_new(table(), {id, self(), 0, :open, nil})
+        :ets.insert_new(table(), {id, self(), 0, :open, nil, now()})
 
-      [{_, _, _, :done, _}] ->
+      [{_, _, _, :done, _, _}] ->
         false
 
-      [{_, holder, _, _, _} = row] ->
+      [{_, holder, _, _, _, _} = row] ->
         not Process.alive?(holder) and take_over?(row)
     end
   end
 
   # Its dispatcher was killed. One more try for the update it was busy with, and no
   # third: the update may be what kills it, and would take the whole app down.
-  defp take_over?({id, _holder, starts, _state, _at}) when starts > 1 do
+  defp take_over?({id, _holder, starts, _state, _at, _came}) when starts > 1 do
     Logger.error(
       "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
     )
@@ -106,8 +107,8 @@ defmodule Sexy.Bot.Updates do
   end
 
   # Only if nobody else has taken it since.
-  defp take_over?({id, _holder, starts, state, _at} = row),
-    do: :ets.select_replace(table(), [{row, [], [{{id, self(), starts, state, nil}}]}]) == 1
+  defp take_over?({id, _holder, starts, state, _at, came} = row),
+    do: :ets.select_replace(table(), [{row, [], [{{id, self(), starts, state, nil, came}}]}]) == 1
 
   @doc """
   The update stands in the queue of `dispatcher` and is no longer the calling process's.
@@ -117,16 +118,16 @@ defmodule Sexy.Bot.Updates do
   "being handled" for good. The dispatcher may have started it by now: `start?/1`.
   """
   def hand_over(id, dispatcher) do
-    mine = {id, self(), :"$1", :"$2", :"$3"}
-    :ets.select_replace(table(), [{mine, [], [{{id, dispatcher, :"$1", :"$2", :"$3"}}]}])
+    mine = {id, self(), :"$1", :"$2", :"$3", :"$4"}
+    :ets.select_replace(table(), [{mine, [], [{{id, dispatcher, :"$1", :"$2", :"$3", :"$4"}}]}])
   end
 
   @doc "Who has the update, or `:done`, or `:let_go`. `nil` for one that isn't here."
   def holder(id) do
     case :ets.lookup(table(), id) do
-      [{_, _, _, :done, _}] -> :done
-      [{_, _, _, :let_go, _}] -> :let_go
-      [{_, holder, _, _, _}] -> holder
+      [{_, _, _, :done, _, _}] -> :done
+      [{_, _, _, :let_go, _, _}] -> :let_go
+      [{_, holder, _, _, _, _}] -> holder
       [] -> nil
     end
   end
@@ -135,7 +136,7 @@ defmodule Sexy.Bot.Updates do
 
   @doc "The handler of the update starts now, unless it already has, or the bot is closing."
   def start?(id) do
-    :ets.insert_new(table(), {id, self(), 0, :open, nil})
+    :ets.insert_new(table(), {id, self(), 0, :open, nil, now()})
 
     case {holder(id), :ets.lookup(table(), :closing)} do
       # It stood in the queue twice: its first request had ended before hand_over/2.
@@ -164,13 +165,13 @@ defmodule Sexy.Bot.Updates do
 
   @doc "Is there one that is done, and Telegram doesn't know?"
   def untold? do
-    :ets.select(table(), [{{:_, :"$1", :_, :done, :_}, [{:is_pid, :"$1"}], [true]}], 1) !=
+    :ets.select(table(), [{{:_, :"$1", :_, :done, :_, :_}, [{:is_pid, :"$1"}], [true]}], 1) !=
       :"$end_of_table"
   end
 
   @doc "Forget the updates that were finished more than `ago` ms ago. For a webhook."
   def forget_finished(ago) do
-    old = [{{:_, :_, :_, :done, :"$1"}, [{:<, :"$1", now() - ago}], [true]}]
+    old = [{{:_, :_, :_, :done, :"$1", :_}, [{:<, :"$1", now() - ago}], [true]}]
     :ets.select_delete(table(), old)
   end
 
@@ -182,7 +183,7 @@ defmodule Sexy.Bot.Updates do
   """
   def let_go(last, stuck_after) do
     stuck = at_work_for(stuck_after)
-    open = [{{:"$1", :"$2", :_, :open, :_}, [{:"=<", :"$1", last}], [{{:"$1", :"$2"}}]}]
+    open = [{{:"$1", :"$2", :_, :open, :_, :_}, [{:"=<", :"$1", last}], [{{:"$1", :"$2"}}]}]
 
     ids =
       for {id, _} <- Enum.take_while(:ets.select(table(), open), &(elem(&1, 1) in stuck)), do: id
@@ -199,7 +200,7 @@ defmodule Sexy.Bot.Updates do
   def let_go_many(at_least, stuck_after) do
     # Nearly always nobody: the table is then read once, not twice.
     with [_ | _] = stuck <- at_work_for(stuck_after),
-         open = [{{:"$1", :"$2", :_, :open, :_}, [], [{{:"$1", :"$2"}}]}],
+         open = [{{:"$1", :"$2", :_, :open, :_, :_}, [], [{{:"$1", :"$2"}}]}],
          ids = for({id, holder} <- :ets.select(table(), open), holder in stuck, do: id),
          true <- length(ids) >= at_least do
       go_on_without(ids, stuck_after)
@@ -210,7 +211,7 @@ defmodule Sexy.Bot.Updates do
 
   # The dispatchers whose handler has been at work for longer than that.
   defp at_work_for(stuck_after) do
-    at_work = [{{:_, :"$1", :_, :"$2", :"$3"}, still_at_work(stuck_after), [:"$1"]}]
+    at_work = [{{:_, :"$1", :_, :"$2", :"$3", :_}, still_at_work(stuck_after), [:"$1"]}]
     :ets.select(table(), at_work)
   end
 
@@ -230,12 +231,136 @@ defmodule Sexy.Bot.Updates do
 
   # Only one that is still open: its handler may have finished since we looked.
   defp let_go(id) do
-    row = fn state -> {:"$1", :"$2", :"$3", state, :"$4"} end
+    row = fn state -> {:"$1", :"$2", :"$3", state, :"$4", :"$5"} end
     :ets.select_replace(table(), [{row.(:open), [{:"=:=", :"$1", id}], [{row.(:let_go)}]}])
   end
 
   defp still_at_work(stuck_after),
     do: [{:"/=", :"$2", :done}, {:is_integer, :"$3"}, {:<, :"$3", now() - stuck_after}]
+
+  @doc """
+  Does Telegram keep updates back, because as many are unfinished here as it gives at most?
+  Those of all chats then wait there, and this table doesn't know of them.
+  """
+  def kept_back(true), do: :ets.insert_new(table(), {:kept_back, now()})
+  def kept_back(false), do: :ets.delete(table(), :kept_back)
+
+  # The unfinished updates, the oldest first, and since when Telegram has kept others back,
+  # `nil` if it doesn't. One whose holder has died is with Telegram again.
+  defp behind do
+    unfinished = [{{:_, :_, :_, :"$1", :_, :_}, [{:"/=", :"$1", :done}], [:"$_"]}]
+    here = Enum.filter(:ets.select(table(), unfinished), &Process.alive?(elem(&1, 1)))
+    kept_back = for {_, since} <- :ets.lookup(table(), :kept_back), do: since
+    {Enum.sort_by(here, &elem(&1, 5)), List.first(kept_back)}
+  end
+
+  # Not the oldest alone: under a lasting load the updates here are young, and the old ones
+  # are still with Telegram.
+  defp behind_since({here, kept_back}) do
+    came = for row <- Enum.take(here, 1), do: elem(row, 5)
+    Enum.min(came ++ List.wrap(kept_back), fn -> nil end)
+  end
+
+  @doc """
+  An error in the log if the bot has been behind for more than `after_ms`: when an update
+  here is that old, and once more when Telegram has kept others back for that long, as then
+  all chats wait. `said` is what the last call has returned, 0 at first.
+  """
+  def say_if_behind(said, after_ms) do
+    {here, kept_back} = behind = behind()
+    since = behind_since(behind)
+    late? = &(&1 != nil and now() - &1 > after_ms)
+
+    how_bad =
+      cond do
+        late?.(kept_back) -> 2
+        late?.(since) -> 1
+        true -> 0
+      end
+
+    cond do
+      how_bad == 0 ->
+        0
+
+      # Between two polls everything here may be done, and Telegram still has more.
+      how_bad <= said or here == [] ->
+        said
+
+      true ->
+        others = if how_bad == 2, do: ", and Telegram keeps back others, of all chats", else: ""
+
+        Logger.error(
+          "#{Config.tag("Sexy.Bot")} | the bot has been behind for #{seconds(now() - since)}: " <>
+            "#{unfinished(length(here))}#{others}. The oldest is update #{elem(hd(here), 0)}. " <>
+            what_keeps(hd(here))
+        )
+
+        how_bad
+    end
+  end
+
+  # Where in the code a handler stands, and nothing of what it works with.
+  defp what_keeps({id, queue, _starts, _state, nil, _came}) do
+    at_work = [{{:"$1", queue, :_, :"$2", :"$3", :_}, still_at_work(0), [{{:"$1", :"$3"}}]}]
+
+    case :ets.select(table(), at_work) do
+      [{other, at} | _] ->
+        "It waits for update #{other}. " <> handler(queue, at)
+
+      [] ->
+        if lost?(id, queue),
+          do:
+            "It stands in no queue any more: a `receive` in the handler of another update has " <>
+              "taken it out. It is handled after a restart of the bot",
+          else: "It waits in its queue"
+    end
+  end
+
+  defp what_keeps({_id, queue, _starts, _state, at, _came}), do: handler(queue, at)
+
+  defp handler(queue, at) do
+    case Process.info(queue, :current_stacktrace) do
+      {_, place} ->
+        "Its handler has been at work for #{seconds(now() - at)} and stands at\n" <>
+          Exception.format_stacktrace(place)
+
+      nil ->
+        "Its handler has just ended"
+    end
+  end
+
+  # The queue answers once it has worked off all that stands in it.
+  defp lost?(id, queue) do
+    GenServer.call(queue, :finish, 100)
+    not done?(id)
+  catch
+    :exit, _ -> false
+  end
+
+  @doc "For the log at a stop: the updates whose handlers haven't finished in time."
+  def say_what_is_left do
+    states = [{{:_, :_, :_, :"$1", :_, :_}, [{:"/=", :"$1", :done}], [:"$1"]}]
+    {open, let_go} = table() |> :ets.select(states) |> Enum.split_with(&(&1 == :open))
+
+    if open != [] do
+      Logger.warning(
+        "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(open))}. " <>
+          "Telegram brings #{if match?([_], open), do: "it", else: "them"} again at the next start"
+      )
+    end
+
+    if let_go != [] do
+      Logger.error(
+        "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(let_go))} that the bot " <>
+          "had gone on without. Telegram has forgotten them, they are lost"
+      )
+    end
+  end
+
+  defp unfinished(1), do: "1 update is unfinished"
+  defp unfinished(n), do: "#{n} updates are unfinished"
+
+  defp seconds(ms), do: "#{div(ms, 1000)} s"
 
   @doc "From here on no handler is started: what is unfinished now stays with Telegram."
   def close, do: :ets.insert(table(), {:closing, self()})
@@ -272,13 +397,16 @@ defmodule Sexy.Bot.Updates do
         [] -> {nil, nil}
       end
 
-    %{last_ok_at: ok_at, last_error_at: error_at, last_error: error}
+    since = behind_since(behind())
+    behind_since = since && DateTime.add(DateTime.utc_now(), since - now(), :millisecond)
+
+    %{last_ok_at: ok_at, last_error_at: error_at, last_error: error, behind_since: behind_since}
   rescue
     # No table: the bot isn't running, and nothing has heard from Telegram. If others are,
     # the question is which of them was meant.
     error in ArgumentError ->
       if Config.current() == nil and Config.names() != [], do: reraise(error, __STACKTRACE__)
-      %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+      %{last_ok_at: nil, last_error_at: nil, last_error: nil, behind_since: nil}
   end
 
   @doc """

@@ -390,7 +390,7 @@ defmodule Sexy.Bot.WebhookTest do
       for id <- 1..30 do
         {dead, ref} = spawn_monitor(fn -> :ok end)
         assert_receive {:DOWN, ^ref, _, _, _}
-        :ets.insert(Config.get(:updates), {id, dead, 1, :open, nil})
+        :ets.insert(Config.get(:updates), {id, dead, 1, :open, nil, 0})
         for(_ <- 1..4, do: Task.async(fn -> post(update(id), s).status end)) |> Task.await_many()
         assert_received {:started, ^id, _}
         refute_received {:started, ^id, _}
@@ -477,7 +477,7 @@ defmodule Sexy.Bot.WebhookTest do
 
     test "is handed over by nobody but its holder", %{api: api} do
       start(api)
-      row = {10, spawn(fn -> :ok end), 1, :open, nil}
+      row = {10, spawn(fn -> :ok end), 1, :open, nil, 0}
       :ets.insert(Config.get(:updates), row)
       Updates.hand_over(10, self())
       assert :ets.lookup(Config.get(:updates), 10) == [row]
@@ -488,7 +488,7 @@ defmodule Sexy.Bot.WebhookTest do
       {dead, ref} = spawn_monitor(fn -> :ok end)
       assert_receive {:DOWN, ^ref, _, _, _}
       ids = Enum.to_list(1..3_000)
-      :ets.insert(Config.get(:updates), for(id <- ids, do: {id, dead, 1, :open, nil}))
+      :ets.insert(Config.get(:updates), for(id <- ids, do: {id, dead, 1, :open, nil, 0}))
       test = self()
 
       for _ <- 1..4 do
@@ -564,6 +564,32 @@ defmodule Sexy.Bot.WebhookTest do
       send(handler, :go)
       for id <- 2..4, do: assert_receive({:started, ^id, _}, 1_000)
     end
+  end
+
+  test "a bot that is behind says so, once", %{api: api} do
+    start(api)
+    s = secret()
+    # Left by a request that has ended: it is with Telegram, not with the bot.
+    {_, ref} = spawn_monitor(fn -> Updates.take?(5) end)
+    assert_receive {:DOWN, ^ref, _, _, :normal}
+    assert Sexy.Bot.health().behind_since == nil
+
+    set = %{behind_after: 300, stuck_after: 100, finish_within: 100}
+    :sys.replace_state(keeper(), &Map.merge(&1, set))
+
+    log =
+      capture_log(fn ->
+        send(keeper(), :stuck)
+        hung = Task.async(fn -> post(update(1, "hang"), s).status end)
+        assert_receive {:hangs, _handler}, 1_000
+        assert Task.await(hung) == 425
+      end)
+
+    assert %DateTime{} = Sexy.Bot.health().behind_since
+    assert [_, said] = String.split(log, "has been behind")
+    assert said =~ "The oldest is update 1. Its handler has been at work"
+    log = capture_log(fn -> stop_supervised!(Sexy.Bot) end)
+    assert log =~ "2 updates are unfinished. Telegram brings them again at the next start"
   end
 
   test "while the queues are being started again an update is put off, not an error", %{api: api} do
@@ -871,6 +897,25 @@ defmodule Sexy.Bot.WebhookTest do
 
       check()
       assert DateTime.after?(Sexy.Bot.health().last_ok_at, checked)
+    end
+
+    # 80 are on their way at most, so some of a hundred wait, and those of any chat with them.
+    test "sees that Telegram keeps updates back", %{api: api} do
+      start(api)
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 99})
+      check()
+      assert Sexy.Bot.health().behind_since == nil
+
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 100})
+      check()
+      since = Sexy.Bot.health().behind_since
+      Process.sleep(100)
+      check()
+      assert DateTime.diff(Sexy.Bot.health().behind_since, since, :millisecond) in -20..20
+
+      Telegram.hook("1:x", %{url: @url})
+      check()
+      assert Sexy.Bot.health().behind_since == nil
     end
 
     test "takes its own 425 for no error", %{api: api} do

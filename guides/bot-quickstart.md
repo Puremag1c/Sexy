@@ -537,7 +537,12 @@ Telegram keeps an update until your handler has finished with it.
 - **A handler that raises** has finished: it is logged, its update is not repeated.
 - **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
   are handled in order, so the user's next press waits for it. Some other chats wait too:
-  all chats share 16 queues, or as many as the server has cores if those are more.
+  all chats share 16 queues, or as many as the server has cores if those are more. And once
+  100 updates are unfinished, all chats wait, because Telegram gives no more at a time. One
+  chat is enough for that, if it writes faster than its handler works.
+- **A `receive` in a handler** has to name the message it waits for. The next updates of the
+  queue stand in the same mailbox, and one that such a `receive` takes out is not handled
+  before the next start.
 - **Up to 16 handlers run at once**, and each may want a database connection. Don't call
   other services inside a transaction: ten handlers that wait there hold ten connections,
   the whole pool of a usual Ecto app.
@@ -560,6 +565,20 @@ def bot_ok? do
   recent?.(ok) and not (error == {:http_status, 409} and recent?.(failed))
 end
 ```
+
+A bot can hear Telegram and still not get on, behind a handler that hangs for example.
+`:behind_since` is the time since when it hasn't caught up, a moment ago for a bot at work:
+
+```elixir
+def bot_keeps_up? do
+  since = Sexy.Bot.health().behind_since
+  since == nil or DateTime.diff(DateTime.utc_now(), since) < 120
+end
+```
+
+After the same two minutes an error in the log names the update that has waited the longest
+and the lines of your code where its handler stands. Look there before you restart the app:
+that ends a handler that hangs, but a bot with too much to do only has to begin again.
 
 ### What is in the log
 

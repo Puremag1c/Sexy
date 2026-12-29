@@ -546,7 +546,7 @@ defmodule Sexy.Bot do
   def notify(chat_id, msg, opts \\ []), do: Notification.notify(chat_id, msg, opts)
 
   @doc """
-  Does the bot hear Telegram? For the health check of your app.
+  Does the bot hear Telegram, and does it keep up? For the health check of your app.
 
   A bot can be deaf while its process lives and `get_me/0` answers. The log says why, and
   this function says it to your code:
@@ -556,6 +556,10 @@ defmodule Sexy.Bot do
     * `:last_error_at`, `:last_error` — the last poll that failed, and why. A later success
       doesn't erase them: when two copies of a bot share a token, each gets an answer now
       and then
+    * `:behind_since` — since when the bot hasn't caught up, `nil` if it has. That is when its
+      oldest unfinished update came, or since when Telegram has kept updates back, because a
+      hundred are unfinished here. For a bot at work it is a moment ago, so look how long.
+      After two minutes the log names the update and the place where its handler stands
 
   | `last_error` | Meaning |
   |---|---|
@@ -564,14 +568,15 @@ defmodule Sexy.Bot do
   | anything else | the network, or Telegram itself |
   | a text | with a webhook: what Telegram has met with at the address, or why it refuses it |
 
-  The quick start has a check to copy. This function reads memory and sends nothing.
+  The quick start has two checks to copy. This function reads memory and sends nothing.
 
   Of several bots, name one: `health(:shop)`.
   """
   @spec health() :: %{
           last_ok_at: DateTime.t() | nil,
           last_error_at: DateTime.t() | nil,
-          last_error: term()
+          last_error: term(),
+          behind_since: DateTime.t() | nil
         }
   defdelegate health(), to: Sexy.Bot.Updates
 
@@ -579,7 +584,8 @@ defmodule Sexy.Bot do
   @spec health(name()) :: %{
           last_ok_at: DateTime.t() | nil,
           last_error_at: DateTime.t() | nil,
-          last_error: term()
+          last_error: term(),
+          behind_since: DateTime.t() | nil
         }
   def health(name), do: Config.work_for(name, &Sexy.Bot.Updates.health/0)
 

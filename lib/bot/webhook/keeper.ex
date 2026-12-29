@@ -28,6 +28,10 @@ defmodule Sexy.Bot.Webhook.Keeper do
   @stuck_after 5_000
   @let_go_from 40
 
+  # As for the Poller. 80 are on their way to the bot at most, so of a hundred some wait.
+  @behind_after 120_000
+  @kept_back_from 100
+
   def start_link(opts) do
     bot = opts[:bot]
     GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
@@ -52,7 +56,9 @@ defmodule Sexy.Bot.Webhook.Keeper do
        timer: nil,
        finish_within: @finish_within,
        stuck_after: @stuck_after,
-       let_go_from: @let_go_from
+       let_go_from: @let_go_from,
+       behind_after: @behind_after,
+       said: 0
      }}
   end
 
@@ -67,6 +73,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
 
     case Api.request("getWebhookInfo", %{}) do
       %{ok: true, result: %{url: ^url} = info} ->
+        Updates.kept_back(Map.get(info, :pending_update_count, 0) >= @kept_back_from)
         {:noreply, state |> report(info) |> next(:check, @check_every)}
 
       %{ok: true, result: info} ->
@@ -83,7 +90,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
   def handle_info(:stuck, state) do
     Updates.let_go_many(state.let_go_from, state.stuck_after)
     Process.send_after(self(), :stuck, state.stuck_after)
-    {:noreply, state}
+    {:noreply, %{state | said: Updates.say_if_behind(state.said, state.behind_after)}}
   end
 
   # The registry of the names has failed, and with it went the secret by which Telegram's
@@ -181,6 +188,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
     Poller.await_handlers(state.finish_within)
     # No handler is started from here on: there is no time left for it.
     Updates.close()
+    Updates.say_what_is_left()
     await_told(System.monotonic_time(:millisecond) + @told_within)
     if Updates.leaving?(), do: remove_webhook()
   end
