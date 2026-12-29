@@ -54,6 +54,12 @@ defmodule Sexy.Bot.PollerTest do
       notify(:handle_message, u)
     end
 
+    # At work until the test lets it go.
+    def handle_message(%{message: %{text: "wait"}} = u) do
+      notify(:at_work, self())
+      receive do: (:go -> notify(:handle_message, u))
+    end
+
     def handle_message(u), do: notify(:handle_message, u)
     @impl true
     def handle_chat_member(u), do: notify(:handle_chat_member, u)
@@ -178,11 +184,14 @@ defmodule Sexy.Bot.PollerTest do
     end
 
     test "the offset moves on once the handler has finished", %{bypass: bypass} do
-      expect_updates(bypass, [%{update_id: 600, message: %{text: "slow", chat: %{id: 1}}}])
+      expect_updates(bypass, [%{update_id: 600, message: %{text: "wait", chat: %{id: 1}}}])
       assert poll() == 500
+      assert_receive {:called, :at_work, handler}, 1_000
       assert Updates.offset() == 600
-      assert_receive {:called, :handle_message, %{update_id: 600}}
+
+      send(handler, :go)
       :ok = GenServer.call({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, 1}}, :finish)
+      assert_received {:called, :handle_message, %{update_id: 600}}
       assert Updates.offset() == 601
     end
   end
