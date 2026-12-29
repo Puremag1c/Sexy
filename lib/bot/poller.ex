@@ -51,11 +51,14 @@ defmodule Sexy.Bot.Poller do
     * `/_transit mid=<id>-cmd=<command>-...` — deletes the message with the button, answers
       the callback, then calls `Session.handle_transit(chat_id, command, query_params)`
 
-  `Sexy.Bot.notify/3` makes these buttons. The id is that of their own message: with the id
-  of another one nothing is deleted, and the log has a warning.
+  `Sexy.Bot.notify/3` makes these buttons. The id is that of their own message. With the id
+  of another one nothing is deleted, the log has a warning, and a transit goes on. The same
+  on a message that was sent for a business account.
 
   Callback data is client-controlled: data that are on none of the buttons of the pressed
   message, and malformed built-in routes (missing `mid`/`cmd`), are answered with a no-op.
+  A message that is deleted, or that Telegram could not fetch, comes without its buttons,
+  and there is nothing to compare the data with: nothing is deleted, and a transit goes on.
   """
   # Longer than a poll, @finish_within and the last confirmation together.
   use GenServer, shutdown: 40_000
@@ -326,14 +329,31 @@ defmodule Sexy.Bot.Poller do
     pressed = "message #{id} in chat #{chat_id}"
 
     cond do
-      # An inaccessible message, a deleted one for example. It comes without its buttons.
+      # So Telegram sends a message that is deleted, or that it could not fetch: without its
+      # content and its buttons.
       message[:date] == 0 ->
-        log_press(:info, "#{pressed} is not accessible any more, so it was not deleted")
+        log_press(
+          :info,
+          "#{pressed} was not deleted: Telegram sent it without its content. It is gone " <>
+            "already, or could not be fetched"
+        )
+
         {:ok, chat_id}
 
       query.data not in button_data(message) ->
         log_press(:info, "a press on #{pressed} did nothing: no button there has such data")
         :not_ours
+
+      # Its ids are those of the business account. In the bot's own chat with the same person,
+      # where deleteMessage looks, this one may be another message.
+      message[:business_connection_id] ->
+        log_press(
+          :warning,
+          "#{pressed} was sent for a business account, so it was not deleted. " <>
+            "Telegram's method for that is deleteBusinessMessages"
+        )
+
+        {:ok, chat_id}
 
       mid != id ->
         log_press(
@@ -352,14 +372,22 @@ defmodule Sexy.Bot.Poller do
 
   # See `callback_query_mode` of the Bot API. There is no chat to do anything in.
   defp delete_pressed(_query, _mid) do
-    log_press(:info, "a press on a built-in button came without its message and did nothing")
+    log_press(
+      :info,
+      "a press on a built-in button came without its message or message_id and did nothing"
+    )
+
     :no_message
   end
 
-  defp button_data(message) do
-    rows = message[:reply_markup][:inline_keyboard] || []
-    for row <- rows, %{callback_data: data} <- row, do: data
-  end
+  # The buttons under the message, and those in the body of a rich one.
+  defp button_data(message),
+    do: message |> Map.take([:reply_markup, :rich_message]) |> callback_data()
+
+  defp callback_data(%{callback_data: data}), do: [data]
+  defp callback_data(%{} = map), do: map |> Map.values() |> callback_data()
+  defp callback_data(list) when is_list(list), do: Enum.flat_map(list, &callback_data/1)
+  defp callback_data(_), do: []
 
   defp log_press(level, text), do: Logger.log(level, "#{Config.tag("Sexy.Bot")} | #{text}")
 

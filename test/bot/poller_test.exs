@@ -159,9 +159,11 @@ defmodule Sexy.Bot.PollerTest do
   end
 
   defp buttons(data) do
-    rows = for one <- data, do: [%{text: "x", callback_data: one}]
-    %{inline_keyboard: [[%{text: "Site", url: "https://example.org"}] | rows]}
+    site = %{text: "Site", url: "https://example.org"}
+    %{inline_keyboard: [[site], [button("/other") | Enum.map(data, &button/1)]]}
   end
+
+  defp button(data), do: %{text: "x", callback_data: data}
 
   # ── Offset handling ─────────────────────────────────────────
 
@@ -567,7 +569,43 @@ defmodule Sexy.Bot.PollerTest do
       assert log =~ "mid=78"
     end
 
-    # Telegram's word for one that is deleted, for example. It comes without its buttons.
+    test "a button in the body of a rich message is one of its buttons", %{bypass: bypass} do
+      [hide, order] = ["/_delete mid=77", "/_transit mid=77-cmd=order-id=42"]
+
+      blocks = [
+        %{type: "paragraph", text: ["Hi ", %{type: "button", button: button(hide)}]},
+        %{type: "buttons", buttons: [%{text: "Site", url: "https://example.org"}, button(order)]}
+      ]
+
+      rich = %{reply_markup: nil, rich_message: %{blocks: blocks}}
+      handle_all(bypass, [press(62, hide, rich), press(63, order, rich)])
+
+      assert_received {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
+      assert_received {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
+      assert_received {:called, :handle_transit, {5, "order", %{id: 42}}}
+    end
+
+    # Its ids are those of the business account: in the bot's own chat with the same person
+    # this one may be another message.
+    test "a message of a business account is not deleted, and the log says so", %{bypass: bypass} do
+      business = %{business_connection_id: "b1"}
+
+      updates = [
+        press(64, "/_delete mid=77", business),
+        press(65, "/_transit mid=77-cmd=order-id=42", business)
+      ]
+
+      log = capture_log([level: :warning], fn -> handle_all(bypass, updates) end)
+
+      refute_received {:api, :delete, _}
+      assert_received {:api, :answer, %{"callback_query_id" => "q64"}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q65"}}
+      assert_received {:called, :handle_transit, {5, "order", %{id: 42}}}
+      assert log =~ "message 77 in chat 5"
+      assert log =~ "business"
+    end
+
+    # So Telegram sends one that is deleted, or that it could not fetch: without its buttons.
     test "an inaccessible message is not deleted, and /_transit goes on", %{bypass: bypass} do
       gone = %{date: 0, reply_markup: nil}
 

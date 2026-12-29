@@ -5,7 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. `Sexy.TDL.open/3` sends TDLib its parameters | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -50,7 +50,9 @@ The same by call, for those that take or answer something else than they did:
 
 # Upgrading to 1.0.0
 
-What you give to a call of the bot stays as it is. What you read from its answer has to change.
+What you give to a call of the bot stays as it is, except a button written by hand that deletes
+[another message](#the-button-of-a-notification-deletes-its-own-message-only). What you read from its
+answer has to change.
 With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters).
 
 ## Answers have atoms for keys
@@ -170,18 +172,27 @@ defp with_strings(answer), do: answer |> Jason.encode!() |> Jason.decode!()
 Calls past the wrapper need the change at once. `delete_message` with `after:` answers
 `{:ok, pid}`, and `download/2` a tuple: those don't go through it.
 
-## A notification's button deletes its own message only
+## The button of a notification deletes its own message only
 
 * **Before:** the buttons that `notify/3` makes, `/_delete mid=<id>` and
   `/_transit mid=<id>-cmd=...`, deleted the message with that id, whichever message they were on.
-* **Now:** they delete the message they are on. With the id of another message nothing is deleted,
-  and the log has a warning. Data that are on none of the buttons of the pressed message are only
-  answered.
-* **Do:** nothing if only `notify/3` makes such buttons. Those that are in chats already go on
-  working. If you write them by hand, `grep -rn "_delete mid\|_transit mid" lib` finds them:
-  - A button that is to delete another message gets a command of its own, and `handle_query/1`
-    calls `Sexy.Bot.delete_message/2`.
-  - A test that simulates such a press needs the message as Telegram sends it, with `message_id`
+* **Now:** they delete the message they are on. With the id of another message nothing is deleted
+  and the log has a warning; `handle_transit/3` is called all the same. Data that are on none of
+  the buttons of the pressed message are only answered. If Telegram doesn't show the message, a
+  deleted one for example, there are no buttons to compare with: nothing is deleted, and
+  `handle_transit/3` is called with what has come.
+* **Do:** nothing for the buttons of `notify/3`, those that are in chats already included. Only if
+  your app edits a notification and leaves its buttons out, a press from a screen that still shows
+  them is just answered. Look at three things:
+  - Buttons that you write by hand, `grep -rnE '"/?_(delete|transit)' lib test`. One that is to
+    delete another message gets a command of its own, and `handle_query/1` calls
+    `Sexy.Bot.delete_message/2` and `answer_callback/3`. Take the id from your own data: what
+    comes with a press comes from the person's client, which can send any. Such buttons that are
+    in chats already delete nothing now, and `handle_query/1` doesn't get their presses. Send
+    those screens again if it matters.
+  - `navigate: {text, fn mid -> ... end}`: a handler that deletes the notification by the `mid`
+    in the data takes `callback_query.message.message_id` instead.
+  - Tests that press such a button: they need the message as Telegram sends it, with `message_id`
     and `reply_markup`.
 
 ## A list of commands, and a name without a mistake
