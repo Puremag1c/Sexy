@@ -47,12 +47,15 @@ defmodule Sexy.Bot.Poller do
 
   ## Built-in routes
 
-    * `/_delete mid=<id>` — deletes message with given id, answers the callback
-    * `/_transit mid=<id>-cmd=<command>-...` — deletes message, answers callback,
-      then calls `Session.handle_transit(chat_id, command, query_params)`
+    * `/_delete mid=<id>` — deletes the message with the button, answers the callback
+    * `/_transit mid=<id>-cmd=<command>-...` — deletes the message with the button, answers
+      the callback, then calls `Session.handle_transit(chat_id, command, query_params)`
 
-  Callback data is client-controlled: malformed built-in routes (missing `mid`/`cmd`)
-  are answered with a no-op instead of raising.
+  `Sexy.Bot.notify/3` makes these buttons. The id is that of their own message: with the id
+  of another one nothing is deleted, and the log has a warning.
+
+  Callback data is client-controlled: data that are on none of the buttons of the pressed
+  message, and malformed built-in routes (missing `mid`/`cmd`), are answered with a no-op.
   """
   # Longer than a poll, @finish_within and the last confirmation together.
   use GenServer, shutdown: 40_000
@@ -290,7 +293,7 @@ defmodule Sexy.Bot.Poller do
 
   defp handle_builtin_delete(query) do
     case Utils.get_query(Map.get(query, :data, "")) do
-      %{mid: mid} -> Api.clear_away(query.message.chat.id, mid)
+      %{mid: mid} -> delete_pressed(query, mid)
       _ -> :ok
     end
 
@@ -305,15 +308,60 @@ defmodule Sexy.Bot.Poller do
     # Check the optional callback BEFORE any side effect: forged /_transit data
     # must not delete a message when there is no handler to continue the flow.
     with [_, mid, cmd | params] <- Regex.run(route, Map.get(query, :data, "")),
-         true <- function_exported?(session(), :handle_transit, 3) do
-      chat_id = query.message.chat.id
-      Api.clear_away(chat_id, String.to_integer(mid))
+         true <- function_exported?(session(), :handle_transit, 3),
+         {:ok, chat_id} <- delete_pressed(query, String.to_integer(mid)) do
       Api.answer_callback(query.id, "", false)
       session().handle_transit(chat_id, cmd, Utils.split_query(List.first(params)))
     else
       _ -> Api.answer_callback(query.id, "", false)
     end
   end
+
+  # The data of a press come from the client, which can send any. Which message was pressed
+  # and which buttons it has, that comes from Telegram. So data are the bot's own only if they
+  # are on one of these buttons, and a button deletes no message but the one it is on.
+  #
+  # {:ok, chat_id} if the press is good for more than an answer.
+  defp delete_pressed(%{message: %{message_id: id, chat: %{id: chat_id}} = message} = query, mid) do
+    pressed = "message #{id} in chat #{chat_id}"
+
+    cond do
+      # An inaccessible message, a deleted one for example. It comes without its buttons.
+      message[:date] == 0 ->
+        log_press(:info, "#{pressed} is not accessible any more, so it was not deleted")
+        {:ok, chat_id}
+
+      query.data not in button_data(message) ->
+        log_press(:info, "a press on #{pressed} did nothing: no button there has such data")
+        :not_ours
+
+      mid != id ->
+        log_press(
+          :warning,
+          "a button of #{pressed} has mid=#{mid}, the id of another message. " <>
+            "A button deletes only the message it is on, so nothing was deleted"
+        )
+
+        {:ok, chat_id}
+
+      true ->
+        Api.clear_away(chat_id, id)
+        {:ok, chat_id}
+    end
+  end
+
+  # See `callback_query_mode` of the Bot API. There is no chat to do anything in.
+  defp delete_pressed(_query, _mid) do
+    log_press(:info, "a press on a built-in button came without its message and did nothing")
+    :no_message
+  end
+
+  defp button_data(message) do
+    rows = message[:reply_markup][:inline_keyboard] || []
+    for row <- rows, %{callback_data: data} <- row, do: data
+  end
+
+  defp log_press(level, text), do: Logger.log(level, "#{Config.tag("Sexy.Bot")} | #{text}")
 
   # The session module is loaded at boot by Sexy.Bot.start_link
   # (Code.ensure_loaded!), so function_exported? checks here are reliable.

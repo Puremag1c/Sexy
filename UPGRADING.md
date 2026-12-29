@@ -31,6 +31,7 @@ The same by call, for those that take or answer something else than they did:
 | `notify`, sent but without its buttons | `ok` is `true` | `ok` is `false`, and there is a `result` | 0.10.0 |
 | `Sexy.Utils.split_query("id=0012")` | the number 12 | the text `"0012"` | 0.14.0 |
 | `Sexy.Utils.stringify_query(map)` that can't be read back | a broken button | `ArgumentError` | 0.14.0 |
+| The buttons of `notify`: `/_delete mid=<id>`, `/_transit mid=<id>-cmd=...` | delete the message with that id | delete the message they are on | 1.0.0 |
 | `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
 | `file: "/a/path"` | documented, sent the path as content | content; a path is `{:path, path}` | 0.12.0 |
 | `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 1.0.0 |
@@ -168,6 +169,20 @@ defp with_strings(answer), do: answer |> Jason.encode!() |> Jason.decode!()
 
 Calls past the wrapper need the change at once. `delete_message` with `after:` answers
 `{:ok, pid}`, and `download/2` a tuple: those don't go through it.
+
+## A notification's button deletes its own message only
+
+* **Before:** the buttons that `notify/3` makes, `/_delete mid=<id>` and
+  `/_transit mid=<id>-cmd=...`, deleted the message with that id, whichever message they were on.
+* **Now:** they delete the message they are on. With the id of another message nothing is deleted,
+  and the log has a warning. Data that are on none of the buttons of the pressed message are only
+  answered.
+* **Do:** nothing if only `notify/3` makes such buttons. Those that are in chats already go on
+  working. If you write them by hand, `grep -rn "_delete mid\|_transit mid" lib` finds them:
+  - A button that is to delete another message gets a command of its own, and `handle_query/1`
+    calls `Sexy.Bot.delete_message/2`.
+  - A test that simulates such a press needs the message as Telegram sends it, with `message_id`
+    and `reply_markup`.
 
 ## A list of commands, and a name without a mistake
 

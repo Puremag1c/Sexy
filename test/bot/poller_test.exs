@@ -145,6 +145,18 @@ defmodule Sexy.Bot.PollerTest do
     end)
   end
 
+  # A press as Telegram sends it: with the message that was pressed, and all its buttons.
+  defp press(id, data, message \\ %{}) do
+    pressed = %{message_id: 77, date: 1, chat: %{id: 5}, reply_markup: buttons([data])}
+    query = %{id: "q#{id}", data: data, message: Map.merge(pressed, message)}
+    %{update_id: id, callback_query: query}
+  end
+
+  defp buttons(data) do
+    rows = for one <- data, do: [%{text: "x", callback_data: one}]
+    %{inline_keyboard: [[%{text: "Site", url: "https://example.org"}] | rows]}
+  end
+
   # ── Offset handling ─────────────────────────────────────────
 
   describe "offset handling" do
@@ -471,60 +483,114 @@ defmodule Sexy.Bot.PollerTest do
   # ── Built-in routes ─────────────────────────────────────────
 
   describe "built-in callback routes" do
-    test "/_delete deletes the message and answers; malformed data only answers",
-         %{bypass: bypass} do
+    setup %{bypass: bypass} do
       stub_api(bypass, "/deleteMessage", :delete, self())
       stub_api(bypass, "/answerCallbackQuery", :answer, self())
+      :ok
+    end
 
-      updates = [
-        %{
-          update_id: 30,
-          callback_query: %{id: "q1", data: "/_delete mid=77", message: %{chat: %{id: 5}}}
-        },
-        %{
-          update_id: 31,
-          callback_query: %{id: "q2", data: "/_delete", message: %{chat: %{id: 5}}}
-        }
-      ]
+    test "/_delete deletes the message with the button and answers; malformed data only answers",
+         %{bypass: bypass} do
+      handle_all(bypass, [press(30, "/_delete mid=77"), press(31, "/_delete")])
 
-      expect_updates(bypass, updates)
-      poll()
-
-      assert_receive {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
-      assert_receive {:api, :answer, %{"callback_query_id" => "q1"}}
-      assert_receive {:api, :answer, %{"callback_query_id" => "q2"}}
-      refute_receive {:api, :delete, _}
+      assert_received {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q30"}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q31"}}
+      refute_received {:api, :delete, _}
     end
 
     test "/_transit checks handle_transit and params before deleting", %{bypass: bypass} do
-      stub_api(bypass, "/deleteMessage", :delete, self())
-      stub_api(bypass, "/answerCallbackQuery", :answer, self())
+      updates = [press(40, "/_transit mid=77-cmd=order-id=42"), press(41, "/_transit mid=77")]
+      handle_all(bypass, updates)
+
+      assert_received {:called, :handle_transit, {5, "order", %{id: 42}}}
+      assert_received {:api, :delete, %{"chat_id" => 5, "message_id" => 77}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q40"}}
+      # malformed /_transit (no cmd): answered, nothing deleted, no callback
+      assert_received {:api, :answer, %{"callback_query_id" => "q41"}}
+      refute_received {:api, :delete, _}
+      refute_received {:called, :handle_transit, _}
+    end
+
+    test "/_transit without handle_transit/3 only answers", %{bypass: bypass} do
+      :persistent_term.put({Sexy.Bot, :session}, MinimalSession)
+      handle_all(bypass, [press(45, "/_transit mid=77-cmd=order-id=42")])
+
+      assert_received {:api, :answer, %{"callback_query_id" => "q45"}}
+      refute_received {:api, :delete, _}
+    end
+
+    # The data of a press come from the client, the buttons of the message from Telegram.
+    test "data that are on no button of the message do nothing", %{bypass: bypass} do
+      menu = %{reply_markup: buttons(["/menu"])}
 
       updates = [
-        %{
-          update_id: 40,
-          callback_query: %{
-            id: "q1",
-            data: "/_transit mid=9-cmd=order-id=42",
-            message: %{chat: %{id: 5}}
-          }
-        },
-        %{
-          update_id: 41,
-          callback_query: %{id: "q2", data: "/_transit mid=9", message: %{chat: %{id: 5}}}
-        }
+        press(50, "/_delete mid=77", menu),
+        press(51, "/_delete mid=78", menu),
+        press(52, "/_transit mid=77-cmd=order-id=42", menu),
+        # A message without any buttons.
+        press(53, "/_delete mid=77", %{reply_markup: nil})
       ]
 
-      expect_updates(bypass, updates)
-      poll()
+      log = capture_log([level: :info], fn -> handle_all(bypass, updates) end)
 
-      assert_receive {:called, :handle_transit, {5, "order", %{id: 42}}}
-      assert_receive {:api, :delete, %{"chat_id" => 5, "message_id" => 9}}
-      assert_receive {:api, :answer, %{"callback_query_id" => "q1"}}
-      # malformed /_transit (no cmd): answered, nothing deleted, no callback
-      assert_receive {:api, :answer, %{"callback_query_id" => "q2"}}
-      refute_receive {:api, :delete, _}
-      refute_receive {:called, :handle_transit, _}
+      refute_received {:api, :delete, _}
+      refute_received {:called, _, _}
+
+      for id <- ["q50", "q51", "q52", "q53"],
+          do: assert_received({:api, :answer, %{"callback_query_id" => ^id}})
+
+      assert log =~ "message 77 in chat 5"
+      # A stranger's words are not for the log.
+      refute log =~ "mid="
+    end
+
+    test "a button with the id of another message deletes nothing, and the log says so",
+         %{bypass: bypass} do
+      updates = [press(60, "/_delete mid=78"), press(61, "/_transit mid=78-cmd=order-id=42")]
+      log = capture_log([level: :warning], fn -> handle_all(bypass, updates) end)
+
+      refute_received {:api, :delete, _}
+      assert_received {:api, :answer, %{"callback_query_id" => "q60"}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q61"}}
+      assert_received {:called, :handle_transit, {5, "order", %{id: 42}}}
+      assert log =~ "message 77 in chat 5"
+      assert log =~ "mid=78"
+    end
+
+    # Telegram's word for one that is deleted, for example. It comes without its buttons.
+    test "an inaccessible message is not deleted, and /_transit goes on", %{bypass: bypass} do
+      gone = %{date: 0, reply_markup: nil}
+
+      updates = [
+        press(70, "/_delete mid=77", gone),
+        press(71, "/_transit mid=77-cmd=order-id=42", gone)
+      ]
+
+      log = capture_log([level: :info], fn -> handle_all(bypass, updates) end)
+
+      refute_received {:api, :delete, _}
+      assert_received {:api, :answer, %{"callback_query_id" => "q70"}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q71"}}
+      assert_received {:called, :handle_transit, {5, "order", %{id: 42}}}
+      assert log =~ "message 77 in chat 5"
+    end
+
+    # A bot can choose to get presses that way (`callback_query_mode`).
+    test "a press without its message is answered", %{bypass: bypass} do
+      updates =
+        for {id, data} <- [{80, "/_delete mid=77"}, {81, "/_transit mid=77-cmd=order-id=42"}] do
+          %{update_id: id, callback_query: %{id: "q#{id}", data: data, inline_message_id: "AgA"}}
+        end
+
+      log = capture_log([level: :info], fn -> handle_all(bypass, updates) end)
+
+      refute_received {:api, :delete, _}
+      refute_received {:called, _, _}
+      assert_received {:api, :answer, %{"callback_query_id" => "q80"}}
+      assert_received {:api, :answer, %{"callback_query_id" => "q81"}}
+      assert log =~ "without its message"
+      refute log =~ "crashed"
     end
 
     # The button as Notification makes it, pressed.
@@ -538,21 +604,16 @@ defmodule Sexy.Bot.PollerTest do
       test "navigate to #{path} deletes the notification and passes all on", %{bypass: bypass} do
         stub_api(bypass, "/sendMessage", :send, self(), %{message_id: 777})
         stub_api(bypass, "/editMessageReplyMarkup", :buttons, self())
-        stub_api(bypass, "/deleteMessage", :delete, self())
-        stub_api(bypass, "/answerCallbackQuery", :answer, self())
 
         Sexy.Bot.notify(5, %{text: "news"}, navigate: {"Open", unquote(path)})
-        assert_receive {:api, :buttons, %{"reply_markup" => markup}}
-        markup = if is_binary(markup), do: Jason.decode!(markup), else: markup
+        assert_received {:api, :buttons, %{"message_id" => 777, "reply_markup" => markup}}
         [[%{"callback_data" => data}] | _] = markup["inline_keyboard"]
 
-        query = %{id: "q", data: data, message: %{chat: %{id: 5}}}
-        expect_updates(bypass, [%{update_id: 50, callback_query: query}])
-        poll()
+        handle_all(bypass, [press(90, data, %{message_id: 777, reply_markup: markup})])
 
-        assert_receive {:api, :delete, %{"message_id" => 777}}
+        assert_received {:api, :delete, %{"message_id" => 777}}
         expected = {5, unquote(cmd), unquote(Macro.escape(query))}
-        assert_receive {:called, :handle_transit, ^expected}
+        assert_received {:called, :handle_transit, ^expected}
       end
     end
   end
