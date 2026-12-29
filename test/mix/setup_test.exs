@@ -37,7 +37,9 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
 
       for account <- ["my_account", "another"] do
         {{:ok, _pid}, _} =
-          example |> String.replace("my_account", account) |> Code.eval_string([], __ENV__)
+          example
+          |> String.replace(~s(session = "my_account"), ~s(session = "#{account}"))
+          |> Code.eval_string([], __ENV__)
 
         assert TDL.Registry.get(account).config.database_directory ==
                  Path.join([folder, account, "db"])
