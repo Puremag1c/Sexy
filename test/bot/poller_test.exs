@@ -175,6 +175,21 @@ defmodule Sexy.Bot.PollerTest do
     end
   end
 
+  test "a handler that hangs is given up on when nothing new gets through, not before",
+       %{bypass: bypass} do
+    full = for id <- 1..100, do: %{update_id: id, message: %{text: "hi", chat: %{id: id}}}
+    at_work_for_long = System.monotonic_time(:millisecond) - 10_000
+    row = {1, self(), 1, :open, at_work_for_long, at_work_for_long}
+    :ets.insert(Sexy.Bot.Config.get(:updates), row)
+
+    handle_all(bypass, full)
+    assert Updates.holder(1) == self()
+
+    log = capture_log(fn -> handle_all(bypass, full) end)
+    assert Updates.holder(1) == :let_go
+    assert log =~ "update 1 is held up by a handler that takes more than 5000 ms"
+  end
+
   # ── Health ──────────────────────────────────────────────────
 
   describe "Sexy.Bot.health/0" do
