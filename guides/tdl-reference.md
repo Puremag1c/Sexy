@@ -40,7 +40,7 @@ your app gets `AuthorizationStateWaitTdlibParameters`.
 
 With `login: :manual` Sexy only keeps the config, and **your app sends it** each time that
 `AuthorizationStateWaitTdlibParameters` arrives. That is for an app that has to do something
-before TDLib opens the database, like [turning on the log](#tdlib-s-log):
+before TDLib opens the database, like [turning on the log](#the-log-of-tdlib):
 
 ```elixir
 Sexy.TDL.open("my_account", config, app_pid: self(), login: :manual)
@@ -88,19 +88,23 @@ Riser's children, or isolate it under its own supervisor passed as one child.
 
 What TDLib has said until then reaches the receiver first, and then comes
 [the news of the restart](#system_event-type-details). But a receiver that is one of the
-children is started again as well, and what it had in its mailbox is gone.
+children is started again as well: what it had in its mailbox is gone, and its own `init/1`
+is the news.
 
 `close/1` stops your children first, then asks TDLib to close its database, waits until
-the program has exited and drops the session from the registry: about a second, 10 at
-most. Then the files are free, and what TDLib has said meanwhile is in the receiver's
-mailbox, if that is not one of the children. Only the closing itself stays inside, so an
-`AuthorizationStateClosed` you do receive is never the echo of your `close/1`. Many
-sessions close side by side with `Sexy.TDL.close_all/1`, which also names those that didn't
-make it in time:
+the program has exited and drops the session from the registry: about a second, 10 for a
+program that hangs, and then it is killed. Then the files are free, and what TDLib has said
+meanwhile is in the receiver's mailbox, if that is not one of the children. Only the closing
+itself stays inside, so an `AuthorizationStateClosed` you do receive is never the echo of your
+`close/1`. Many sessions close side by side with `Sexy.TDL.close_all/1`, which also names
+those that didn't make it in time:
 
 ```elixir
 %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
 ```
+
+An app that stops without that closes them too. One that stops in the middle of a restart may
+wait for two programs, the old one and the new one.
 
 **A session that keeps failing dies for good** with the sixth crash within 30 seconds, and
 its children with it, the receiver of the events too if it is one of them. To hear of that,
@@ -198,7 +202,7 @@ Lifecycle signals from the backend. More types may come, so take any `type`:
 
 | `type` | `details` | Meaning |
 |---|---|---|
-| `:port_exited` | the exit status, or an atom | The `tdlib_json_cli` process has died; the session is restarting. What TDLib had said has come before this. If TDLib gave up by itself, only [its log](#tdlib-s-log) says why. |
+| `:port_exited` | the exit status, or an atom | The `tdlib_json_cli` process has died; the session is restarting. What TDLib had said has come before this. If TDLib gave up by itself, only [its log](#the-log-of-tdlib) says why. |
 | `:restarted` | `nil` | TDLib runs again, and tells its state from the beginning. |
 
 There is an atom, `:epipe`, instead of the status if the program died while a request was
@@ -206,9 +210,11 @@ being written to it. Then its very last words can be missing.
 
 `:restarted` comes without a `:port_exited` before it if it was another process of the
 session that crashed, one of your children for example. **Requests that have no answer by
-then get none**, and whether TDLib has carried them out is unknown. It takes new ones once it
-has logged in again: wait for the next `AuthorizationStateReady`. After a `:port_exited`
-without a `:restarted` the session has given up, and its monitor says so.
+then get none**, and whether TDLib has carried them out is unknown. The same goes for an
+answer with the code 500, `Request aborted`: that is no refusal, but what TDLib says to all
+that is open when it closes, before a restart like this one or at your `close/1`. It takes new
+requests once it has logged in again: wait for the next `AuthorizationStateReady`. After a
+`:port_exited` without a `:restarted` the session has given up, and its monitor says so.
 
 A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 `{:error, {:shutdown, {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, reason}}}}`.
@@ -216,16 +222,20 @@ A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 ## Sending commands
 
 `Sexy.TDL.transmit/2` accepts a `Sexy.TDL.Method.*` struct or a plain map; both are
-JSON-encoded and written to the port. Returns `{:error, :no_backend}` if the session
-isn't running, is being closed or started again, and `{:error, :no_port}` if TDLib has just
-died: the request was not sent then.
+JSON-encoded and written to TDLib by the calling process. `:ok` means that it is on its way,
+the answer comes as an event. Anything else means that it was not sent:
+
+- `{:error, :no_backend}`: the session isn't running, or is being closed or started again;
+- `{:error, :no_port}`: TDLib has just died, and is started again;
+- `{:error, :timeout}`: TDLib has read nothing for 5 seconds. It may be busy, or hang:
+  `close/1` ends it either way.
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})
 Sexy.TDL.transmit("my_account", %{"@type" => "getMe"})
 ```
 
-## TDLib's log
+## The log of TDLib
 
 Off by default. To have it from the start, open the session with `login: :manual`, and name
 a file and a level when `AuthorizationStateWaitTdlibParameters` arrives, before you send the

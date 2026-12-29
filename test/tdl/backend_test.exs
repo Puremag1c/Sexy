@@ -10,8 +10,8 @@ defmodule Sexy.TDL.BackendTest do
 
   setup do
     start_supervised!(Registry)
-    # both the Handler (JSON lines) and app_pid (proxy/system events) = test pid
-    Registry.set("b", %Registry{name: "b", app_pid: self()})
+    # Both the Handler, which gets all that the Backend has, and the app are the test.
+    Registry.set("b", %Registry{name: "b", app_pid: self(), handler_pid: self()})
     %{state: %Backend{name: "b", handler: self(), port: :fake, buffer: ""}}
   end
 
@@ -35,17 +35,18 @@ defmodule Sexy.TDL.BackendTest do
   end
 
   test "the answer to Backend's own request stays out of the app" do
-    Handler.handle_info({:backend, ~s({"@type":"ok","@extra":"sexy_log"})}, "b")
+    state = %Handler{session: "b"}
+    Handler.handle_info({:backend, ~s({"@type":"ok","@extra":"sexy_log"})}, state)
     error = ~s({"@type":"error","code":400,"message":"no such method","@extra":"sexy_log"})
-    log = capture_log(fn -> Handler.handle_info({:backend, error}, "b") end)
+    log = capture_log(fn -> Handler.handle_info({:backend, error}, state) end)
 
     assert log =~ "TDLib's log still shares the pipe with its answers: no such method"
     refute_received _
   end
 
-  test "forwards proxychains output as a proxy event to app_pid", %{state: state} do
+  test "forwards proxychains output as a proxy event", %{state: state} do
     Backend.handle_info({:p, {:data, {:eol, "[proxychains] DLL init"}}}, state)
-    assert_receive {:proxy_event, "DLL init"}
+    assert_receive {:event, {:proxy_event, "DLL init"}}
   end
 
   describe "proxychains and TDLib sharing one pipe" do
@@ -68,8 +69,9 @@ defmodule Sexy.TDL.BackendTest do
       assert_receive {:backend, ~s({"@type":"ok","@extra":"1"})}
       assert_receive {:backend, ~s({"@type":"ok","@extra":"2"})}
 
-      assert_receive {:proxy_event,
-                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+      assert_receive {:event,
+                      {:proxy_event,
+                       "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}}
 
       refute_receive _, 50
     end
@@ -86,21 +88,22 @@ defmodule Sexy.TDL.BackendTest do
       feed(state, [@start <> ~s({"@type":"ok"}), "dyld: missing symbol", @step <> " ...  OK"])
       assert_receive {:backend, ~s({"@type":"ok"})}
 
-      assert_receive {:proxy_event,
-                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+      assert_receive {:event,
+                      {:proxy_event,
+                       "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}}
 
       refute_receive _, 50
     end
 
     test "a proxy failure torn off its line is still a proxy event", %{state: state} do
       feed(state, [@start <> ~s({"@type":"ok"}), " ...  timeout"])
-      assert_receive {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}
+      assert_receive {:event, {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}}
 
       # Two connections at once: the first ending takes both starts, the second
       # comes alone and must not vanish.
       feed(state, [@start <> @start <> " ...  OK", "<--socket error or timeout!"])
-      assert_receive {:proxy_event, "Strict chain" <> _}
-      assert_receive {:proxy_event, "<--socket error or timeout!"}
+      assert_receive {:event, {:proxy_event, "Strict chain" <> _}}
+      assert_receive {:event, {:proxy_event, "<--socket error or timeout!"}}
     end
 
     test "an unbroken proxychains line keeps its text", %{state: state} do
@@ -111,16 +114,28 @@ defmodule Sexy.TDL.BackendTest do
         "error: no valid proxy found in config"
       ])
 
-      assert_receive {:proxy_event,
-                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}
+      assert_receive {:event,
+                      {:proxy_event,
+                       "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}}
 
-      assert_receive {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}
+      assert_receive {:event, {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}}
 
-      assert_receive {:proxy_event,
-                      "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443 <--denied"}
+      assert_receive {:event,
+                      {:proxy_event,
+                       "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443 <--denied"}}
 
-      assert_receive {:proxy_event, "error: no valid proxy found in config"}
+      assert_receive {:event, {:proxy_event, "error: no valid proxy found in config"}}
       refute_receive _, 50
+    end
+
+    test "what stays inside at the closing takes no proxy line with it", %{state: state} do
+      feed(%{state | leaving: :closing}, [@start <> news("Closing"), @step <> " ...  OK"])
+
+      assert_receive {:event,
+                      {:proxy_event,
+                       "Strict chain  ...  1.2.3.4:1080  ...  149.154.167.51:443  ...  OK"}}
+
+      refute_received _
     end
 
     test "proxychains text inside a message is left alone", %{state: state} do
@@ -168,7 +183,7 @@ defmodule Sexy.TDL.BackendTest do
       feed_pipe(state, [@start, "\e[1;31m", "text", @answer <> "\n", "\e[0m", "\n", " ...  OK\n"])
 
       assert_received {:backend, @answer}
-      assert_received {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  OK"}
+      assert_received {:event, {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  OK"}}
       refute_received _
     end
 
@@ -219,35 +234,76 @@ defmodule Sexy.TDL.BackendTest do
     end
   end
 
-  # It is the news of the port's end that stops the Backend, see tdl_test.exs.
-  test "transmit into a dead port returns :no_port", %{state: state} do
-    # Port.command on a non-port raises ArgumentError -> handled as a dead port
-    for state <- [state, %{state | port: nil}] do
-      assert {:reply, {:error, :no_port}, ^state} =
-               Backend.handle_call({:transmit, "cmd"}, self(), state)
+  # An app takes "closing" and "closed" for a session that Telegram has ended, and here it is
+  # Sexy that ends or restarts it.
+  test "what the app gets of the closing: all but the closing itself", %{state: state} do
+    inside = [
+      news("Closing"),
+      news("Closed"),
+      ~s({"@type":"ok","@extra":"sexy_close"}),
+      ~s({"@type":"authorizationStateClosed","@extra":"sexy_close"}),
+      # A refusal is no news any more either.
+      ~s({"@type":"error","code":400,"message":"no","@extra":"sexy_login"})
+    ]
+
+    passed_on = [
+      news("WaitPhoneNumber"),
+      ~s({"@type":"authorizationStateClosed","@extra":"the app's own question"}),
+      ~S({"@type":"testString","value":"{\"@type\":\"updateAuthorizationState\",\"@type\":\"authorizationStateClosed\"}"})
+    ]
+
+    for leaving <- [:closing, :exiting, :killed] do
+      feed(%{state | leaving: leaving}, inside ++ passed_on)
+      assert arrived() == passed_on
     end
+
+    feed(state, inside ++ passed_on)
+    assert arrived() == inside ++ passed_on
   end
 
-  test "crash report shows the transmit payload size, never its content" do
-    # A request carries 2FA passwords / login codes as plain text. Drive the
-    # real OTP terminate path (not a direct format_status call) so the test
-    # proves what actually lands in the log.
-    secret = ~s({"@type":"checkAuthenticationPassword","password":"hunter2"})
+  defp news(state) do
+    ~s({"@type":"updateAuthorizationState","authorization_state":) <>
+      ~s({"@type":"authorizationState#{state}"}})
+  end
 
-    log =
-      capture_log(fn ->
-        # No request makes a Backend crash, a broken state does.
-        pid = :proc_lib.spawn(fn -> :gen_server.enter_loop(Backend, [], %{name: "b"}) end)
-        ref = Process.monitor(pid)
+  test "a write into a dead port is no crash", %{state: state} do
+    port = Port.open({:spawn, "sh -c 'read -r line'"}, [:binary])
+    assert Backend.write(port, "x") == true
+    Port.close(port)
+    assert Backend.write(port, "x") == false
+    assert Backend.write(state.port, "x") == false
+  end
 
-        catch_exit(GenServer.call(pid, {:transmit, secret}))
-        assert_receive {:DOWN, ^ref, :process, _, {{:badkey, :port, _}, _stack}}
-        Logger.flush()
-      end)
+  # Both processes get what people write. Driven through the real OTP terminate path (not a
+  # direct format_status call), so the test proves what actually lands in the log.
+  test "crash reports show how much TDLib has said, never what" do
+    said = ~s({"@type":"testString","value":"my passport"})
 
-    assert log =~ "terminating"
-    assert log =~ "{:transmit, {:redacted, #{byte_size(secret)}}}"
-    refute log =~ "hunter2"
+    size = byte_size(said)
+
+    for {module, message, broken, shown} <- [
+          {Backend, {:fake, {:data, {:eol, said}}},
+           %Backend{name: "b", handler: :nobody, buffer: said, proxy_log: said},
+           "buffer: #{size}, proxy_log: #{size}"},
+          {Handler, {:backend, said}, %{}, "{:backend, #{size}}"}
+        ] do
+      log =
+        capture_log(fn ->
+          pid =
+            :proc_lib.spawn(fn ->
+              :gen_server.enter_loop(module, [], broken)
+            end)
+
+          ref = Process.monitor(pid)
+          send(pid, message)
+          assert_receive {:DOWN, ^ref, :process, _, reason} when reason != :normal, 1_000
+          Logger.flush()
+        end)
+
+      assert log =~ "terminating"
+      assert log =~ shown
+      refute log =~ "passport"
+    end
   end
 
   # Every order in which the pieces of several writers can land in one pipe.
@@ -270,7 +326,7 @@ defmodule Sexy.TDL.BackendTest do
   defp arrived do
     receive do
       {:backend, json} -> [parse(json) | arrived()]
-      {:proxy_event, _} -> arrived()
+      {:event, {:proxy_event, _}} -> arrived()
     after
       0 -> []
     end

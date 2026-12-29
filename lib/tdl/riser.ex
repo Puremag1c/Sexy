@@ -57,7 +57,11 @@ defmodule Sexy.TDL.Riser do
   # its exit restarts all of this.
   def send_parameters(session_name) do
     parameters = session_name |> Registry.get(:config) |> Sexy.Utils.strip()
-    Sexy.TDL.transmit(session_name, Map.put(parameters, :"@extra", "sexy_login"))
-    :ignore
+
+    case Sexy.TDL.transmit(session_name, Map.put(parameters, :"@extra", "sexy_login")) do
+      # It lives and takes nothing: without this the login would never go on.
+      {:error, :timeout} = error -> error
+      _ -> :ignore
+    end
   end
 end

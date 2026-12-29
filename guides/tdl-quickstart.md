@@ -107,7 +107,8 @@ end
 
 If the program dies, Sexy starts it again and sends the config again, so an account that is
 logged in goes on. Requests that have no answer when `{:system_event, :restarted, nil}` comes
-get none. Send those you still need once `AuthorizationStateReady` has come again.
+get none, though TDLib may have done what they ask. Once `AuthorizationStateReady` has come
+again, look what is done, and send the rest.
 
 ## 3. Send commands
 

@@ -106,6 +106,9 @@ defmodule Sexy.TDL do
   alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
+  # ms a TDLib that is behind gets to take a command.
+  @take_within 5_000
+
   @doc """
   Default TDLib parameters, for `open/3`.
 
@@ -250,9 +253,15 @@ defmodule Sexy.TDL do
   """
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
   def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
-    if Registry.update_if(session_name, {:closing, false}, app_pid: pid),
-      do: :ok,
-      else: {:error, :not_found}
+    if Registry.update_if(session_name, {:closing, false}, app_pid: pid) do
+      # It watches the receiver. One that starts only now finds the new one by itself.
+      with handler when is_pid(handler) <- Registry.get(session_name, :handler_pid),
+           do: send(handler, :new_receiver)
+
+      :ok
+    else
+      {:error, :not_found}
+    end
   end
 
   @doc """
@@ -264,19 +273,20 @@ defmodule Sexy.TDL do
   log.
 
   What TDLib says until then, new messages and the answers to your last requests, is in
-  the mailbox of the receiver when `close/1` returns. A receiver among the `:children` is
-  stopped before that and gets none of it. The closing itself is no event: the updates
-  "closing" and "closed" are not passed on for a session closed this way.
+  the mailbox of the receiver when `close/1` returns. An answer with the code 500, `Request
+  aborted`, is no refusal: TDLib gives it to whatever is still open when it closes. A
+  receiver among the `:children` is stopped before that and gets none of it. The closing
+  itself is no event: the updates "closing" and "closed" are not passed on for a session
+  closed this way.
   """
   @spec close(String.t()) :: :ok | {:error, :not_found}
   def close(session_name) do
     case Registry.get(session_name, :supervisor_pid) do
       pid when is_pid(pid) ->
+        # From here on nobody starts its program again, see Sexy.TDL.Backend.init/1, or
+        # becomes its receiver.
         Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
-        %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get(session_name) || %Registry{}
-        ref = is_pid(backend) && Process.monitor(backend)
         result = stop_session(pid)
-        if ref, do: Backend.gone(ref, session_name, os_pid)
         Registry.drop_dead(session_name)
         result
 
@@ -300,8 +310,8 @@ defmodule Sexy.TDL do
   Close all the sessions side by side, within `timeout` milliseconds.
 
   Returns how many are closed and the names of those that didn't make it in time;
-  these go on closing. For an app that stops its sessions before the rest of its
-  processes:
+  these go on closing. A TDLib takes about a second, one that hangs 10. For an app that
+  stops its sessions before the rest of its processes:
 
       %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
   """
@@ -328,18 +338,22 @@ defmodule Sexy.TDL do
   @doc """
   Send a TDLib command over the session. Accepts maps or pre-encoded JSON strings.
 
-  Returns `:ok` when the command was written to the tdlib port. TDLib's answer comes as an
-  event. Otherwise the command was not written:
+  Returns `:ok` when the command is on its way to TDLib, whose answer comes as an event. One
+  that is still on its way when TDLib dies gets none, see `:restarted` in the TDLib Reference
+  guide.
+
+  Otherwise the command was not sent:
 
     - `{:error, :no_backend}`: there is no such session, or it is being closed or started
       again
     - `{:error, :no_port}`: TDLib has just died, the session is being started again
+    - `{:error, :timeout}`: TDLib has not read the commands before this one for 5 seconds
 
-  Exits like any `GenServer.call/2` if TDLib doesn't take the command within 5 seconds, or
-  if the process that writes it is killed or crashes. Whether the command was written is
-  unknown then. The command, with its passwords, is not in the reason of the exit.
+  It is the calling process that writes to TDLib, so nothing that happens to the session
+  ends it.
   """
-  @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
+  @spec transmit(String.t(), map() | String.t()) ::
+          :ok | {:error, :no_backend | :no_port | :timeout}
   def transmit(session_name, msg) when is_map(msg) do
     stripped = Utils.strip(msg)
 
@@ -347,34 +361,39 @@ defmodule Sexy.TDL do
   end
 
   def transmit(session_name, json) when is_binary(json) do
-    case Registry.get(session_name, :backend_pid) do
-      pid when is_pid(pid) ->
-        try do
-          GenServer.call(pid, {:transmit, json})
-        catch
-          # Gone, or it stops: a request that it has written is answered before anything
-          # else, so this one was not.
-          :exit, {reason, _} when reason in [:noproc, :normal, :shutdown] ->
-            {:error, :no_backend}
-
-          :exit, {{:shutdown, _}, _} ->
-            {:error, :no_backend}
-
-          :exit, {{:port_exited, _}, _} ->
-            {:error, :no_port}
-
-          # Timeout (tdlib stopped reading) or a crash mid-call: nobody knows whether the
-          # request was written, or will be. The exit reason carries it — plain-text
-          # passwords included — into the caller's crash report. Same exit, payload replaced.
-          :exit, {reason, {GenServer, :call, [server, request, timeout]}} ->
-            redacted = {reason, {GenServer, :call, [server, Backend.redact(request), timeout]}}
-            :erlang.raise(:exit, redacted, __STACKTRACE__)
-        end
-
-      _ ->
-        {:error, :no_backend}
+    case Registry.get(session_name, :port) do
+      nil -> {:error, :no_backend}
+      port -> write(session_name, port, json <> "\n", now() + @take_within)
     end
   end
+
+  # By the calling process itself. A command that waits in the queue of another one is lost
+  # with it, or ends the caller, and a crash report shows it with the passwords in it.
+  defp write(session_name, port, line, deadline) do
+    case Backend.write(port, line) do
+      true ->
+        :ok
+
+      false ->
+        {:error, :no_port}
+
+      # Nothing says when there is room again, so look.
+      :full ->
+        cond do
+          Registry.get(session_name, :port) != port ->
+            {:error, :no_backend}
+
+          now() > deadline ->
+            {:error, :timeout}
+
+          true ->
+            Process.sleep(5)
+            write(session_name, port, line, deadline)
+        end
+    end
+  end
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   # Supervisor
 

@@ -5,19 +5,24 @@ defmodule Sexy.TDL.Handler do
   Receives raw JSON strings from `Sexy.TDL.Backend`, decodes them, and recursively
   converts nested `@type` objects into the corresponding `Sexy.TDL.Object.*` structs.
 
+  Every event of a session goes through here, so the app gets them in the order in which
+  they happened. When the session stops this process first works off what it still has.
+
   Started automatically by `Sexy.TDL.Riser` — not called directly.
 
   ## Event types
 
   The handler forwards deserialized objects to `app_pid` as `{:recv, struct}`
   (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). System and proxy events
-  (`{:system_event, type, details}`, `{:proxy_event, text}`) are sent to
-  `app_pid` directly by `Sexy.TDL.Backend`.
+  (`{:system_event, type, details}`, `{:proxy_event, text}`) come from
+  `Sexy.TDL.Backend` as they are.
 
   One event is not forwarded: that TDLib waits for its parameters, if it is Sexy that sends
   them (see `Sexy.TDL.open/3`).
   """
-  use GenServer
+  # Stopped after the Backend, so its queue has an end by then, and the order to stop stands
+  # behind it. However long that takes: what TDLib has said it doesn't say again.
+  use GenServer, shutdown: :infinity
 
   alias Sexy.TDL.Registry
 
@@ -25,90 +30,159 @@ defmodule Sexy.TDL.Handler do
 
   @wait %{"@type" => "authorizationStateWaitTdlibParameters"}
 
+  # again: TDLib has run before in this session
+  # receiver: {pid, monitor} of the process that gets the events
+  # lost: the session is gone, and the log says so already
+  defstruct [:session, :again, :receiver, lost: false]
+
   # The queue off the heap: see Sexy.TDL.Backend.
   def start_link(session_name) do
     GenServer.start_link(__MODULE__, session_name, spawn_opt: [message_queue_data: :off_heap])
   end
 
   def init(session) do
+    # The order to stop is to wait in the queue like a message.
+    Process.flag(:trap_exit, true)
+
     # The registry entry can be gone (session closed mid-restart) — stop
     # cleanly instead of crash-looping the whole Riser.
-    case Registry.update(session, handler_pid: self()) do
-      true -> {:ok, session}
-      false -> {:stop, :session_unregistered}
+    if Registry.update(session, handler_pid: self()) do
+      again = Registry.get(session, :tdlib_pid) != nil
+      {:ok, watch_receiver(%__MODULE__{session: session, again: again})}
+    else
+      {:stop, :session_unregistered}
     end
   end
 
-  # Backend asks before it stops. Messages are taken in their order: all that it has sent is
-  # with the app by now.
-  def handle_call(:handed_on, _from, session), do: {:reply, :ok, session}
-
   # Messages from Backend
-  def handle_info({:backend, text}, session) do
-    case Jason.decode(text) do
-      {:ok, json} ->
-        keys = Map.keys(json)
+  def handle_info({:backend, text}, state),
+    do: {:noreply, text |> events(state.session) |> Enum.reduce(state, &hand_on/2)}
 
-        cond do
-          "@cli" in keys -> handle_cli(json, session)
-          "@type" in keys -> handle_object(json, session)
-          true -> Logger.warning("#{session}: unknown JSON structure received")
-        end
+  def handle_info({:event, event}, state), do: {:noreply, hand_on(event, state)}
+
+  # Sexy.TDL.attach/2 has named another one.
+  def handle_info(:new_receiver, state), do: {:noreply, watch_receiver(state)}
+
+  def handle_info({:DOWN, ref, _, pid, reason}, %{receiver: {pid, ref}} = state) do
+    if Registry.get(state.session, :app_pid) == pid do
+      Logger.log(
+        if(expected?(reason, state), do: :info, else: :warning),
+        "#{state.session}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
+          "dropped until another process takes over with Sexy.TDL.attach/2"
+      )
+    end
+
+    {:noreply, state}
+  end
+
+  def handle_info(msg, state) do
+    Logger.debug("Sexy.TDL.Handler ignored message: #{inspect(msg)}")
+    {:noreply, state}
+  end
+
+  # The next Handler begins with the news that the session was started again, and that might
+  # overtake the last event from here. Once the receiver is asked whether it lives, it has
+  # that: is_process_alive/1.
+  def terminate(_reason, %{receiver: {pid, _ref}}), do: Process.alive?(pid)
+  def terminate(_reason, _state), do: :ok
+
+  # Crash reports print the last message, and this one holds what people write.
+  def format_status(status) do
+    Map.new(status, fn
+      {:message, {:backend, text}} when is_binary(text) -> {:message, {:backend, byte_size(text)}}
+      other -> other
+    end)
+  end
+
+  # Private
+
+  defp hand_on(event, %{session: session} = state) do
+    case Registry.get(session) do
+      # The name may belong to another session by now, if this one was killed.
+      %{handler_pid: me, app_pid: pid} when me == self() ->
+        send(pid, event)
+        state
+
+      _ ->
+        unless state.lost,
+          do: Logger.warning("#{session}: TDLib's last events are lost, the session is gone")
+
+        %{state | lost: true}
+    end
+  end
+
+  # Stopped by its supervisor: the app stops, or the session.
+  defp expected?(:shutdown, _state), do: true
+  defp expected?({:shutdown, _}, _state), do: true
+  # Dead before this process saw it. After a restart that is no news, and one among the
+  # session's children is about to be started again.
+  defp expected?(:noproc, state), do: state.again
+  defp expected?(_reason, _state), do: false
+
+  # Not with a question before each event: a receiver that is busy takes its time with the
+  # answer.
+  defp watch_receiver(state) do
+    with {_former, ref} <- state.receiver, do: Process.demonitor(ref, [:flush])
+    pid = Registry.get(state.session, :app_pid)
+    %{state | receiver: {pid, Process.monitor(pid)}}
+  end
+
+  # What a line of TDLib's is to the app: one event, or none.
+  defp events(text, session) do
+    case Jason.decode(text) do
+      {:ok, %{"@cli" => cli}} ->
+        Logger.debug("#{session}: CLI event #{inspect(cli)}")
+        []
+
+      {:ok, %{"@type" => _} = json} ->
+        object(json, session)
+
+      {:ok, _} ->
+        Logger.warning("#{session}: unknown JSON structure received")
+        []
 
       {:error, _} ->
         # Cut or broken, it may still be somebody's message.
         Logger.warning("#{session}: invalid JSON from backend, #{byte_size(text)} bytes")
         Logger.debug(fn -> "#{session}: invalid JSON from backend: #{inspect(text)}" end)
+        []
     end
-
-    {:noreply, session}
-  end
-
-  def terminate(_reason, _session) do
-    Logger.warning("TDL Handler closing")
-  end
-
-  # Private
-
-  defp handle_cli(json, session) do
-    event = json |> Map.get("@cli") |> Map.get("event")
-    Logger.debug("#{session}: CLI event #{event}")
   end
 
   # The answer to Backend's own request.
-  defp handle_object(%{"@extra" => "sexy_log"} = json, session) do
+  defp object(%{"@extra" => "sexy_log"} = json, session) do
     if json["@type"] == "error" do
       Logger.warning(
         "#{session}: TDLib's log still shares the pipe with its answers: #{json["message"]}"
       )
     end
+
+    []
   end
 
   # The answer to the parameters that Sexy has sent. After a refusal TDLib goes on waiting,
   # but doesn't ask again: now the app is asked in its place.
-  defp handle_object(%{"@extra" => "sexy_login"} = json, session) do
+  defp object(%{"@extra" => "sexy_login"} = json, session) do
     if json["@type"] == "error" do
       Logger.error("#{session}: TDLib refused the parameters: #{json["message"]}")
-      forward(%{"@type" => "updateAuthorizationState", "authorization_state" => @wait}, session)
+      event(%{"@type" => "updateAuthorizationState", "authorization_state" => @wait}, session)
+    else
+      []
     end
   end
 
   # Sexy has the parameters and sends them by itself, so this is no question for the app.
-  defp handle_object(%{"authorization_state" => @wait} = json, session) do
-    unless Registry.get(session, :login) == :auto, do: forward(json, session)
-  end
+  defp object(%{"authorization_state" => @wait} = json, session),
+    do: if(Registry.get(session, :login) == :auto, do: [], else: event(json, session))
 
-  defp handle_object(json, session), do: forward(json, session)
+  defp object(json, session), do: event(json, session)
 
-  defp forward(json, session) do
-    type = Map.get(json, "@type")
-
-    try do
-      struct = recursive_match(json, "Elixir.Sexy.TDL.Object.")
-      Registry.send_to_app(session, {:recv, struct})
-    rescue
-      _ -> Logger.warning("#{session}: no matching object for type #{inspect(type)}")
-    end
+  defp event(json, session) do
+    [{:recv, recursive_match(json, "Elixir.Sexy.TDL.Object.")}]
+  rescue
+    _ ->
+      Logger.warning("#{session}: no matching object for type #{inspect(json["@type"])}")
+      []
   end
 
   defp recursive_match(json, prefix) when is_map(json) do
