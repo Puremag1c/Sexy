@@ -10,9 +10,12 @@ defmodule Sexy.Bot.Config do
   # Being the supervisor's first child, this process guarantees that all of it exists before
   # the Poller starts and is gone when the bot has stopped: a stopped bot must not keep
   # sending with a stale token.
+  #
   use GenServer
 
   alias Sexy.Bot.Updates
+
+  require Logger
 
   @telegram "https://api.telegram.org"
   @registry Sexy.Bot.Registry
@@ -25,29 +28,96 @@ defmodule Sexy.Bot.Config do
   @impl true
   def init(opts) do
     Process.flag(:trap_exit, true)
+    work_for(opts[:name])
+
+    if forgotten?(opts[:name], opts[:supervisor]),
+      do: {:stop, {:shutdown, :forgotten}},
+      else: begin(opts)
+  end
+
+  # The supervisor has taken the name of the bot a moment ago. If the registry has failed
+  # since, the name is gone and never comes back, and nothing else would say so: what is put
+  # into the registry after its failure finds each other. This process stands there by now,
+  # under its own name, so a failure from here on reaches it: handle_info/2.
+  defp forgotten?(name, supervisor),
+    do: name != nil and supervisor != nil and whereis(name) != supervisor
+
+  defp begin(opts) do
     token = opts |> Keyword.fetch!(:token) |> reveal()
     server = opts |> Keyword.get(:api_url, @telegram) |> String.trim_trailing("/")
-    work_for(opts[:name])
 
     # Before the api_url: no Bot API call can run without its HTTP profile.
     :ok = Sexy.HTTP.start_profile()
 
-    put(%{
+    values = %{
       api_url: "#{server}/bot#{token}",
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
       updates: Updates.new(opts[:name]),
       webhook: webhook(opts[:webhook], token)
-    })
+    }
 
-    {:ok, :ok}
+    put(values)
+
+    # What this process needs at its end, so that it needn't be found by then.
+    {:ok, %{updates: values.updates, offset_ref: values.offset_ref}}
+  end
+
+  # This process is linked to nothing but its supervisor and, through its entries, to the
+  # part of the registry that holds the names. That one has failed.
+  #
+  # Only a process itself can put its name there again, so the bot ends as a whole: this
+  # process is the one that the bot's supervisor ends with (Sexy.Bot.init/1). Whoever has
+  # started the bot starts it anew: its supervisor, or Sexy.Bots.Watcher, which tells by
+  # registry/0 that this is what has happened.
+  @impl true
+  def handle_info({:EXIT, _registry, _reason}, state) do
+    Logger.error(
+      "#{tag("Sexy.Bot")} | the registry of the names has failed and has forgotten the bot. " <>
+        "It ends, and is started anew"
+    )
+
+    {:stop, {:shutdown, :forgotten}, state}
+  end
+
+  def handle_info(message, state) do
+    Logger.debug("Sexy.Bot.Config ignored message: #{inspect(message)}")
+    {:noreply, state}
+  end
+
+  @doc """
+  The parts of the registry of the names, once all of them run. They are others after it
+  has failed, and by that a bot is known to have been forgotten, whatever has ended it.
+  From then on a bot can take its name again, too: that is a matter of microseconds, but
+  whoever starts a bot anew does so at once. `:stopped` if the app :sexy has stopped.
+  """
+  def registry do
+    cond do
+      parts = running_parts() ->
+        parts
+
+      Process.whereis(Sexy.Supervisor) == nil ->
+        :stopped
+
+      true ->
+        Process.sleep(5)
+        registry()
+    end
+  end
+
+  defp running_parts do
+    parts = for {_, pid, _, _} <- Supervisor.which_children(@registry), do: pid
+    if Enum.all?(parts, &(is_pid(&1) and Process.alive?(&1))), do: parts
+  catch
+    # All of the registry is being started anew.
+    :exit, _ -> nil
   end
 
   @impl true
-  def terminate(_reason, _state) do
+  def terminate(_reason, state) do
     # Here and not in the Poller, which may have crashed: this is the last to stop.
-    Updates.rewind()
+    Updates.rewind(state.updates, state.offset_ref)
     if current() == nil, do: for(key <- @keys, do: :persistent_term.erase({Sexy.Bot, key}))
   end
 
@@ -80,9 +150,12 @@ defmodule Sexy.Bot.Config do
 
   @doc "The name of the bot whose webhook has this secret, and the pid, another at each start."
   def by_secret(secret) do
-    case Registry.lookup(@registry, by_secret_key(secret)) do
-      [{pid, name}] -> {:ok, name, pid}
-      [] -> :error
+    # The registry learns that a process has ended a moment after everybody else.
+    with [{pid, name}] <- Registry.lookup(@registry, by_secret_key(secret)),
+         true <- Process.alive?(pid) do
+      {:ok, name, pid}
+    else
+      _ -> :error
     end
   end
 

@@ -86,6 +86,18 @@ defmodule Sexy.Bot.Webhook.Keeper do
     {:noreply, state}
   end
 
+  # The registry of the names has failed, and with it went the secret by which Telegram's
+  # requests find this bot. The bot without a name has nothing else there, and puts it back.
+  # One with a name is forgotten altogether, and ends: Sexy.Bot.Config.
+  def handle_info({:EXIT, _registry, _reason}, state) do
+    if Config.current() == nil do
+      Config.registry()
+      Config.answer_to_secret()
+    end
+
+    {:noreply, state}
+  end
+
   def handle_info(msg, state) do
     Logger.debug("Sexy.Bot.Webhook ignored message: #{inspect(msg)}")
     {:noreply, state}

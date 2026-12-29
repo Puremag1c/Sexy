@@ -17,6 +17,9 @@ defmodule Sexy.Bots do
   A crash inside a bot is repaired inside. One that keeps failing stops alone and isn't
   started again: the log has an error that names it, and `Sexy.Bot.whereis/1` is there to
   monitor, if your app is to hear of it.
+
+  If Sexy's own registry of the names fails, the bots are started anew, and what they were
+  handling at that moment is handled again.
   """
   use Supervisor
 
@@ -28,6 +31,26 @@ defmodule Sexy.Bots do
     end
 
     Supervisor.start_link(__MODULE__, :ok, name: __MODULE__)
+  end
+
+  @doc false
+  # Start a bot here. With it comes the registry of the names as it was before: the watcher
+  # tells by it whether the bot has been forgotten since.
+  def start(spec) do
+    registry = Sexy.Bot.Config.registry()
+
+    case DynamicSupervisor.start_child(Sexy.Bots.Opened, spec) do
+      {:ok, pid} ->
+        {:ok, pid, registry}
+
+      {:error, {:already_started, _pid}} = error ->
+        error
+
+      # If the registry has failed in the middle of it, the bot couldn't take its name, or
+      # has lost it at once: once more.
+      error ->
+        if Sexy.Bot.Config.registry() == registry, do: error, else: start(spec)
+    end
   end
 
   @impl true

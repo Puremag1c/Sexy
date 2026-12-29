@@ -37,10 +37,12 @@ defmodule Sexy.Bot.Updates do
   end
 
   @doc "The offset to ask Telegram with."
-  def offset do
-    case :ets.select(table(), [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
+  def offset, do: oldest_open(table()) || :atomics.get(offset_ref(), 1)
+
+  defp oldest_open(table) do
+    case :ets.select(table, [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
       {[oldest], _} -> oldest
-      :"$end_of_table" -> :atomics.get(offset_ref(), 1)
+      :"$end_of_table" -> nil
     end
   end
 
@@ -248,8 +250,17 @@ defmodule Sexy.Bot.Updates do
       %{last_ok_at: nil, last_error_at: nil, last_error: nil}
   end
 
-  @doc "The table goes, and the next bot in this VM is to begin with the unfinished ones."
-  def rewind, do: :atomics.put(offset_ref(), 1, offset())
+  @doc """
+  The table goes, and the next bot in this VM is to begin with the unfinished ones.
+
+  Sexy.Bot.Config hands in what is its own. Looked up, it wouldn't be found by a bot that
+  the registry of the names has forgotten, and the next one would begin behind the
+  unfinished ones: Telegram would never give them again.
+  """
+  def rewind(table, offset_ref) do
+    if oldest = oldest_open(table), do: :atomics.put(offset_ref, 1, oldest)
+    :ok
+  end
 
   # Atomics, not a term somewhere: it changes with every update.
   defp offset_ref, do: Config.get(:offset_ref)

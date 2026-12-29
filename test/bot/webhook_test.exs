@@ -367,8 +367,11 @@ defmodule Sexy.Bot.WebhookTest do
         capture_log(fn ->
           # As Telegram does it: again until it is a 200. One that comes while the killed
           # queue is being started again gets a 425 without a try.
+          # Under load that takes longer than many requests one after another, and with no
+          # answer but 425 there is no place of the first other one: nil, which is >= 2.
           answers = Stream.repeatedly(fn -> post(update(10, "die")).status end)
-          assert answers |> Stream.take(50) |> Enum.find_index(&(&1 != 425)) >= 2
+          tries = answers |> Stream.take(10_000) |> Enum.find_index(&(&1 != 425))
+          assert is_integer(tries) and tries >= 2
           assert post(update(10, "die")).status == 200
         end)
 
@@ -502,6 +505,24 @@ defmodule Sexy.Bot.WebhookTest do
     assert get_resp_header(conn, "retry-after") == ["5"]
   end
 
+  # The registry of the names learns that a process has ended a moment after the others.
+  test "for a bot that has just stopped too, while the registry still has it", %{api: api} do
+    for {name, token} <- [a: "1:x", b: "2:x"], do: start(api, name: name, token: token)
+    [{_, registry, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    :sys.suspend(registry)
+
+    answers =
+      try do
+        :ok = stop_supervised({Sexy.Bot, :a})
+        for token <- ["1:x", "2:x"], do: post(update(11), secret(token))
+      after
+        :sys.resume(registry)
+      end
+
+    assert [%{status: 401} = stopped, %{status: 200}] = answers
+    assert get_resp_header(stopped, "retry-after") == ["5"]
+  end
+
   test "whose bot goes away in the middle is put off, not an error", %{api: api} do
     start(api)
     s = secret()
@@ -544,7 +565,9 @@ defmodule Sexy.Bot.WebhookTest do
         end)
 
       assert_receive {:started, 1, _}, 1_000
-      Process.sleep(150)
+      # The second is in the queue by now. One that comes after the stop has begun is put
+      # off like the third, and under load a pause alone doesn't keep the two apart.
+      wait_until(fn -> is_pid(Updates.holder(2)) end)
 
       late =
         Task.async(fn ->
@@ -781,6 +804,61 @@ defmodule Sexy.Bot.WebhookTest do
       assert :ets.lookup(table, 1) == []
       assert [_] = :ets.lookup(table, 2)
     end
+  end
+
+  describe "if the registry of the names crashes" do
+    # Its supervisor gives up at the fourth crash in five seconds, and these tests are quick.
+    setup do
+      :ok = Supervisor.terminate_child(Sexy.Supervisor, Sexy.Bot.Registry)
+      {:ok, _} = Supervisor.restart_child(Sexy.Supervisor, Sexy.Bot.Registry)
+      :ok
+    end
+
+    # Nothing of it is in the registry but the secret by which Telegram's requests find it.
+    test "the bot without a name is found again, and goes on", %{api: api} do
+      bot = start(api)
+      assert post(update(10)).status == 200
+      crash_registry()
+      wait_until(fn -> post(update(11)).status == 200 end)
+      assert_received {:done, 11}
+      assert Process.whereis(Sexy.Bot) == bot
+      assert length(Telegram.calls("setWebhook")) == 1
+    end
+
+    test "bots with a name come back, and are found by their secrets", %{api: api} do
+      listed = [name: :listed, token: "1:x", session: Session, api_url: api, webhook: @url]
+      start_supervised!({Sexy.Bot, listed}, restart: :permanent)
+      start_supervised!(Sexy.Bots)
+      {:ok, 2} = Sexy.Bot.open(token: "2:x", session: Session, api_url: api, webhook: @url)
+      wait_until(fn -> Telegram.hook("1:x") != nil and Telegram.hook("2:x") != nil end)
+      old = for name <- [:listed, 2], do: Sexy.Bot.whereis(name)
+      assert post(update(10), secret("2:x")).status == 200
+
+      crash_registry()
+
+      wait_until(fn ->
+        now = for name <- [:listed, 2], do: Sexy.Bot.whereis(name)
+        Enum.all?(now) and now -- old == now
+      end)
+
+      wait_until(fn -> post(update(11), secret("1:x")).status == 200 end)
+      assert_received {:started, 11, :listed}
+      wait_until(fn -> post(update(11), secret("2:x")).status == 200 end)
+      assert_received {:started, 11, 2}
+    end
+  end
+
+  # Its only part holds all the names, and takes them along.
+  defp crash_registry do
+    [{_, part, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    Process.exit(part, :kill)
+
+    wait_until(fn ->
+      match?(
+        [{_, new, _, _}] when is_pid(new) and new != part,
+        Supervisor.which_children(Sexy.Bot.Registry)
+      )
+    end)
   end
 
   test "a polling bot leaves the webhook of another copy alone, and says how to remove it", %{

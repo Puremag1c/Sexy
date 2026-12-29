@@ -289,8 +289,13 @@ defmodule Sexy.Bot do
   def init(opts) do
     name = opts[:name]
 
+    config =
+      {Config, [supervisor: self()] ++ Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
+
     children = [
-      {Config, Keyword.replace_lazy(opts, :token, &Config.conceal/1)},
+      # The bot ends with this one, when it says that the registry of the names has
+      # forgotten the bot. If it fails, it is started again like the others.
+      Supervisor.child_spec(config, restart: :transient, significant: true),
       {Task.Supervisor, name: Config.process(name, Sexy.Bot.TaskSupervisor)},
       {PartitionSupervisor,
        child_spec: {Sexy.Bot.Dispatcher, bot: name},
@@ -304,7 +309,7 @@ defmodule Sexy.Bot do
 
     # The bot without a name is alone by its process' name.
     if name == nil or match?({:ok, _}, Config.claim(opts[:token])),
-      do: Supervisor.init(children, strategy: :one_for_one),
+      do: Supervisor.init(children, strategy: :one_for_one, auto_shutdown: :any_significant),
       else: :ignore
   end
 
@@ -326,15 +331,18 @@ defmodule Sexy.Bot do
   another one under this name. Sexy doesn't remember the bots after a restart of the app:
   open them again when it starts.
 
-  Answers `{:error, :no_token}` for a token that is `nil` or empty. That is a row of your
-  data and not a mistake in the code, so it doesn't raise as it does in `start_link/1`, and
-  a loop over your customers goes on.
+  Answers `{:error, :no_token}` for a token that is `nil` or empty, and
+  `{:error, :bad_token}` for one without a `:name` whose token doesn't begin with the number
+  of the bot, as Telegram's do: there is nothing to name it by. That is a row of your data
+  and not a mistake in the code, so it doesn't raise as it does in `start_link/1`, and a loop
+  over your customers goes on. With a `:name` the token isn't looked into.
 
   A bot that keeps failing stops alone and isn't started again. The log has an error that
   names it.
   """
   @spec open([option()]) ::
-          {:ok, name()} | {:error, :no_token | {:already_started, pid()} | term()}
+          {:ok, name()}
+          | {:error, :no_token | :bad_token | {:already_started, pid()} | term()}
   def open(opts) do
     if Process.whereis(Sexy.Bots) == nil do
       raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
@@ -346,26 +354,31 @@ defmodule Sexy.Bot do
       opts |> Keyword.replace!(:token, "-") |> check!()
       {:error, :no_token}
     else
-      opts |> check!() |> open_checked()
+      with {:ok, opts} <- opts |> check!() |> named(), do: open_checked(opts)
+    end
+  end
+
+  # Without a :name it is the number of the bot. What a customer has mistyped has none, and
+  # neither has the token of a stand-in.
+  defp named(opts) do
+    if Keyword.has_key?(opts, :name) do
+      {:ok, opts}
+    else
+      case Config.id(opts[:token]) do
+        number when is_integer(number) -> {:ok, Keyword.put(opts, :name, number)}
+        _none -> {:error, :bad_token}
+      end
     end
   end
 
   defp open_checked(opts) do
-    opts =
-      Keyword.put_new_lazy(opts, :name, fn ->
-        with id when not is_integer(id) <- Config.id(opts[:token]) do
-          raise ArgumentError,
-                "Sexy.Bot.open/1 | the token doesn't begin with the number of the bot, as " <>
-                  "Telegram's do. Give the bot a :name"
-        end
-      end)
-
     # :temporary, one that keeps failing must not take the others along.
     spec = Supervisor.child_spec({__MODULE__, opts}, restart: :temporary)
 
-    with {:ok, pid} <- DynamicSupervisor.start_child(Sexy.Bots.Opened, spec) do
-      # Nothing else would say that such a bot is gone.
-      Sexy.Bots.Watcher.watch(opts[:name], pid)
+    with {:ok, pid, registry} <- Sexy.Bots.start(spec) do
+      # Nothing else would say that such a bot is gone, or start one anew that the registry
+      # of the names has forgotten.
+      Sexy.Bots.Watcher.watch(opts[:name], pid, spec, registry)
       {:ok, opts[:name]}
     end
   end

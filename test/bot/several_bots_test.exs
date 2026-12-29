@@ -462,11 +462,30 @@ defmodule Sexy.Bot.SeveralBotsTest do
       end
     end
 
+    test "open/1 without a name is an error for a token that has no number to name it by" do
+      # What a customer has typed: a row of your data, like an empty one.
+      for token <- ["no-number", "1secret", "12 34:secret", " 1:secret", ":secret"] do
+        assert Sexy.Bot.open(bot("http://localhost:9", 1, token: token)) == {:error, :bad_token}
+      end
+
+      assert Sexy.Bot.list() == []
+
+      # A mistake in the code raises all the same.
+      assert_raise ArgumentError, ~r/nmae/, fn ->
+        Sexy.Bot.open(bot("http://localhost:9", 1, token: "no-number", nmae: :shop))
+      end
+
+      # With a name the token isn't looked into. Whether it is good, Telegram says.
+      assert {:ok, :shop} =
+               Sexy.Bot.open(bot("http://localhost:9", 1, token: "no-number", name: :shop))
+
+      assert Sexy.Bot.close(:shop) == :ok
+    end
+
     test "open/1 raises in the caller, and what it needs is said", %{url: url} do
       for {error, opts} <- [
             {~r/:api_url/, bot("localhost", 1)},
             {~r/:name/, bot(url, 1, name: nil)},
-            {~r/:name/, bot(url, 1, token: "no-number")},
             {~r/nmae/, bot(url, 1, nmae: :shop)}
           ] do
         error = assert_raise ArgumentError, error, fn -> Sexy.Bot.open(opts) end
@@ -505,14 +524,192 @@ defmodule Sexy.Bot.SeveralBotsTest do
     end
   end
 
-  test "bots in the list come back if the registry of the names crashes", %{url: url} do
-    start_supervised!({Sexy.Bot, bot(url, 1, name: :shop)}, restart: :permanent)
-    wait_until(fn -> Sexy.Bot.health(:shop).last_ok_at end)
-    [{_, registry, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
-    Process.exit(registry, :kill)
-    wait_until(fn -> not Process.alive?(registry) end)
-    Telegram.put(1, [{10, 7, "hi"}])
-    assert_receive {:done, :shop, 10}, 5_000
+  describe "if the registry of the names crashes" do
+    # Its supervisor gives up at the fourth crash in five seconds, and these tests are quick.
+    setup do
+      restart_registry()
+    end
+
+    test "bots in the list come back, at once", %{url: url} do
+      start_supervised!({Sexy.Bot, bot(url, 1, name: :shop)}, restart: :permanent)
+      Telegram.put(1, [{9, 7, "sleep 300"}])
+      assert_receive {:started, :shop, 9}, 2_000
+      old = Sexy.Bot.whereis(:shop)
+      ref = Process.monitor(old)
+
+      log =
+        capture_log(fn ->
+          crash_registry()
+          assert_receive {:DOWN, ^ref, _, _, _}, 1_000
+          # What was being handled wasn't finished, so Telegram gives it again.
+          assert_receive {:started, :shop, 9}, 5_000
+          Telegram.put(1, [{10, 7, "hi"}])
+          assert_receive {:done, :shop, 10}, 5_000
+        end)
+
+      assert Sexy.Bot.whereis(:shop) != old
+      assert log =~ "[error] Sexy.Bot :shop | the registry of the names has failed"
+      refute log =~ "unexpected message"
+      refute log =~ "secret"
+    end
+
+    test "bots opened while the app runs come back too", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      for number <- 1..3, do: {:ok, _} = Sexy.Bot.open(bot(url, number))
+      old = for number <- 1..3, do: Sexy.Bot.whereis(number)
+      # One of them is at work.
+      Telegram.put(1, [{10, 7, "sleep 300"}])
+      assert_receive {:started, 1, 10}, 2_000
+
+      log =
+        capture_log(fn ->
+          crash_registry()
+
+          wait_until(fn ->
+            now = for number <- 1..3, do: Sexy.Bot.whereis(number)
+            Enum.all?(now) and now -- old == now
+          end)
+
+          # What was being handled wasn't finished, so Telegram gives it again.
+          assert_receive {:started, 1, 10}, 5_000
+          assert_receive {:done, 1, 10}, 5_000
+          Telegram.put(2, [{10, 7, "hi"}])
+          assert_receive {:done, 2, 10}, 5_000
+        end)
+
+      assert Enum.sort(Sexy.Bot.list()) == [1, 2, 3]
+      assert log =~ "[error] Sexy.Bot 3 | the registry of the names has failed"
+      refute log =~ "has stopped by itself"
+      refute log =~ "secret"
+
+      # They are those of open/1 as before: closed by close/1, and watched.
+      assert Sexy.Bot.close(3) == :ok
+      ref = Process.monitor(Sexy.Bot.whereis(2))
+
+      assert capture_log(fn ->
+               break(2)
+               assert_receive {:DOWN, ^ref, _, _, _}, 2_000
+               Process.sleep(50)
+             end) =~ "Sexy.Bots | the bot 2 has stopped by itself"
+
+      assert Sexy.Bot.list() == [1]
+    end
+
+    test "twice in a row", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+
+      for _ <- 1..2 do
+        old = Sexy.Bot.whereis(1)
+        crash_registry()
+        wait_until(fn -> Sexy.Bot.whereis(1) not in [nil, old] end)
+      end
+
+      Telegram.put(1, [{10, 7, "hi"}])
+      assert_receive {:done, 1, 10}, 5_000
+    end
+
+    # The bot takes its name first, and all the rest a moment later.
+    test "in the middle of open/1", %{url: url} do
+      start_supervised!(Sexy.Bots)
+
+      crashing =
+        Task.async(fn ->
+          for _ <- 1..3 do
+            Process.sleep(Enum.random(1..15))
+            crash_registry()
+          end
+        end)
+
+      for number <- 1..40, do: assert({:ok, ^number} = Sexy.Bot.open(bot(url, number)))
+      Task.await(crashing)
+      wait_until(fn -> Enum.sort(Sexy.Bot.list()) == Enum.to_list(1..40) end)
+
+      # None of them is one that runs and isn't found.
+      wait_until(fn ->
+        opened = DynamicSupervisor.which_children(Sexy.Bots.Opened)
+
+        Enum.sort(for {_, pid, _, _} <- opened, do: pid) ==
+          Enum.sort(for number <- 1..40, do: Sexy.Bot.whereis(number))
+      end)
+
+      for number <- [1, 20, 40], do: Telegram.put(number, [{10, 7, "hi"}])
+      for number <- [1, 20, 40], do: assert_receive({:done, ^number, 10}, 5_000)
+    end
+
+    test "one that the app has closed meanwhile stays closed", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      for number <- 1..2, do: {:ok, _} = Sexy.Bot.open(bot(url, number))
+      :ok = Sexy.Bot.close(1)
+      old = Sexy.Bot.whereis(2)
+      crash_registry()
+      wait_until(fn -> Sexy.Bot.whereis(2) not in [nil, old] end)
+      assert Sexy.Bot.list() == [2]
+    end
+
+    test "also when all of the registry is started anew", %{url: url} do
+      start_supervised!({Sexy.Bot, bot(url, 1, name: :shop)}, restart: :permanent)
+      start_supervised!(Sexy.Bots)
+      {:ok, 2} = Sexy.Bot.open(bot(url, 2))
+      old = for name <- [:shop, 2], do: Sexy.Bot.whereis(name)
+      Telegram.put(2, [{10, 7, "sleep 300"}])
+      assert_receive {:started, 2, 10}, 2_000
+
+      restart_registry(fn -> Process.sleep(50) end)
+
+      wait_until(fn ->
+        now = for name <- [:shop, 2], do: Sexy.Bot.whereis(name)
+        Enum.all?(now) and now -- old == now
+      end)
+
+      # Where the bots were is gone with it. They begin with all that Telegram still has.
+      assert_receive {:done, 2, 10}, 5_000
+      Telegram.put(1, [{10, 7, "hi"}])
+      assert_receive {:done, :shop, 10}, 5_000
+    end
+
+    # It has forgotten with what they were opened.
+    test "after a crash of the watcher the log names the bots that are gone", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      watcher = Process.whereis(Sexy.Bots.Watcher)
+      Process.exit(watcher, :kill)
+      wait_until(fn -> Process.whereis(Sexy.Bots.Watcher) not in [nil, watcher] end)
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+
+      log =
+        capture_log(fn ->
+          crash_registry()
+          assert_receive {:DOWN, ^ref, _, _, _}, 2_000
+          Process.sleep(50)
+        end)
+
+      assert log =~ "Sexy.Bots | the bot 1 has stopped by itself"
+      assert Sexy.Bot.list() == []
+      assert {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+    end
+  end
+
+  # Its only part holds all the names, and takes them along.
+  defp crash_registry do
+    [{_, part, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    Process.exit(part, :kill)
+    await_another_part(part)
+  end
+
+  # Who looks into the registry before that finds none there at all.
+  defp await_another_part(old) do
+    case Supervisor.which_children(Sexy.Bot.Registry) do
+      [{_, new, _, _}] when is_pid(new) and new != old -> :ok
+      _ -> Process.sleep(1) && await_another_part(old)
+    end
+  end
+
+  defp restart_registry(meanwhile \\ fn -> :ok end) do
+    :ok = Supervisor.terminate_child(Sexy.Supervisor, Sexy.Bot.Registry)
+    meanwhile.()
+    {:ok, _} = Supervisor.restart_child(Sexy.Supervisor, Sexy.Bot.Registry)
+    :ok
   end
 
   # Until its supervisor gives up. Other parts fail along with this one, so there is no telling
