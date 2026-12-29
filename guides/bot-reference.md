@@ -118,6 +118,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `KeyError` | At the start: `token:` or `session:` is missing |
 | `ArgumentError` | At the start: the token is `nil` or empty (`open` answers `{:error, :no_token}` for it), `session:` is no module that is there, or `api_url:` is no address |
 | `ArgumentError` | At the start: the webhook, in `config :sexy` or in `webhook:`, is no address (an empty string isn't one), or `:plug` is missing |
+| `ArgumentError` | At the start: a bot with a webhook, but no `webhook_secret:` in `config :sexy`, or one shorter than 32 characters |
 | `ArgumentError` | At the start: a bot without a `name:` next to others |
 | `ArgumentError` | `open` without `Sexy.Bots` |
 | `ArgumentError` | With a bot that has a name: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |

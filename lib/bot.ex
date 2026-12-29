@@ -31,7 +31,8 @@ defmodule Sexy.Bot do
   ## Webhook
 
   The bots poll, unless `config :sexy, webhook: "https://example.com/telegram"` says where
-  Telegram is to bring the updates. See `Sexy.Bot.Webhook`.
+  Telegram is to bring the updates. That needs a key of your app too, `webhook_secret:`. See
+  `Sexy.Bot.Webhook`.
 
   ## Core workflow
 
@@ -273,6 +274,8 @@ defmodule Sexy.Bot do
     unless Code.ensure_loaded?(Plug.Conn) do
       raise ArgumentError, "Sexy.Bot | a webhook needs :plug among the dependencies of your app"
     end
+
+    Config.webhook_key!()
   end
 
   defp server?(url) when is_binary(url) do

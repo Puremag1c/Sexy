@@ -128,14 +128,35 @@ defmodule Sexy.Bot.Config do
     end
   end
 
-  # The secret is the same at every start, so nobody has to keep it, and Telegram's requests
-  # from before are still good. Nothing about the token follows from it.
+  # Whoever has the secret can speak for Telegram. So it is made with a key that only the app
+  # has: the token alone may be known to others, as to the customer whose bot it is. It is the
+  # same at every start, so nobody has to keep it, and Telegram's requests from before are
+  # still good.
   defp webhook(url, token) when is_binary(url) do
-    secret = :crypto.mac(:hmac, :sha256, token, "Sexy.Bot.Webhook")
+    secret = :crypto.mac(:hmac, :sha256, webhook_key!(), "Sexy.Bot.Webhook" <> token)
     {url, Base.url_encode64(secret, padding: false)}
   end
 
   defp webhook(_none, _token), do: nil
+
+  @doc "The key of the app for the secrets of its webhooks. Raises without one, or with a weak one."
+  def webhook_key! do
+    key = Application.get_env(:sexy, :webhook_secret)
+
+    if is_binary(key) and byte_size(String.trim(key)) >= 32 do
+      key
+    else
+      # Not the value: it may be a real one, cut short.
+      raise ArgumentError,
+            "Sexy.Bot | a bot with a webhook needs a key of your app, by which Telegram's requests are " <>
+              "told from forged ones: config :sexy, webhook_secret: System.get_env(\"WEBHOOK_SECRET\"), " <>
+              "at least 32 characters. Make one with `mix phx.gen.secret` or `openssl rand -hex 32`. " <>
+              if(key in [nil, ""],
+                do: "There is none",
+                else: "The one that is set is no such key"
+              )
+    end
+  end
 
   @doc """
   From here on the bot is found by the secret of its webhook, for as long as the calling

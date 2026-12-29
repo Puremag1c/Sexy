@@ -719,7 +719,9 @@ One address serves all bots of the app, and you say it once:
 
 ```elixir
 # config/runtime.exs
-config :sexy, webhook: System.get_env("WEBHOOK_URL")
+config :sexy,
+  webhook: System.get_env("WEBHOOK_URL"),
+  webhook_secret: System.get_env("WEBHOOK_SECRET")
 ```
 
 ```elixir
@@ -736,11 +738,16 @@ children = [
 ]
 ```
 
-Start the server with `WEBHOOK_URL=https://example.com/telegram`, and every bot tells Telegram
-the address, those that `Sexy.Bot.open/1` starts too. Where the variable isn't set, on your
-laptop for example, they poll. The callbacks are the same. Use another token on the laptop: a bot
-with a webhook can't be polled. Without Phoenix it is `forward "/telegram", to: Sexy.Bot.Webhook`
-in a `Plug.Router`.
+The secret is a key of your app, by which Telegram's requests are told from forged ones. Make
+one with `mix phx.gen.secret` or `openssl rand -hex 32`, and keep it as you keep
+`SECRET_KEY_BASE`: the same at every start, and out of the repository.
+
+Start the server with `WEBHOOK_URL=https://example.com/telegram` and `WEBHOOK_SECRET`, and every
+bot tells Telegram the address, those that `Sexy.Bot.open/1` starts too. Without the secret a bot
+with a webhook doesn't start, and says so. Where `WEBHOOK_URL` isn't set, on your laptop for
+example, they poll. The callbacks are the same. Use another token on the laptop: a bot with a
+webhook can't be polled. Without Phoenix it is `forward "/telegram", to: Sexy.Bot.Webhook` in a
+`Plug.Router`.
 
 What to know:
 
@@ -769,7 +776,7 @@ What to know:
 - **`Sexy.Bot.close/1`** takes the webhook of its bot along, so Telegram keeps what comes until
   the next `open/1`. At a stop of the app the webhook stays.
 
-Back to polling: take the variable away and remove the webhook once, in `iex` or in the remote
+Back to polling: take `WEBHOOK_URL` away and remove the webhook once, in `iex` or in the remote
 console of the server:
 
 ```elixir
