@@ -19,6 +19,20 @@ defmodule Sexy.DocsTest do
     assert changes =~ "not released yet" == dev?
   end
 
+  # The front page and the setup task had one that kept the login under /tmp.
+  test "every example of a TDLib session names a folder for the login" do
+    generated = ["lib/tdl/method.ex", "lib/tdl/object.ex"]
+    code = Path.wildcard("lib/**/*.ex") -- generated
+
+    examples =
+      for file <- ["README.md" | Path.wildcard("guides/*.md")] ++ code,
+          [example] <- Regex.scan(~r/default_config\(\)\s*\|[^}]*}/, File.read!(file)),
+          do: {file, example}
+
+    assert length(examples) >= 5
+    for {file, example} <- examples, do: assert(example =~ "database_directory", file)
+  end
+
   test "the reference tells what raises" do
     :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:1")
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)

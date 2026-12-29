@@ -5,7 +5,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   Guides through configuration:
   1. Path to tdlib_json_cli binary (optional — by default Sexy downloads a
      prebuilt binary for your platform at startup, see `Sexy.TDL.Binary`)
-  2. Data root directory for session storage
+  2. Data root directory for session storage. The example that is printed at the end
+     keeps each session in a folder of its own under it
 
   `Sexy.TDL.Object`/`Sexy.TDL.Method` types are bundled with the library —
   no generation step is needed. To regenerate them for a newer TDLib, run
@@ -38,11 +39,17 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
           # ...
         ]
 
-    Then open sessions with:
+    Then open a session. Its login lives in its folder, so keep that:
 
-        config = Sexy.TDL.default_config()
-        config = %{config | api_id: "YOUR_ID", api_hash: "YOUR_HASH"}
-        Sexy.TDL.open("session_name", config, app_pid: self())
+        session = "my_account"
+
+        config = %{Sexy.TDL.default_config() |
+          api_id: "YOUR_ID",
+          api_hash: "YOUR_HASH",
+          database_directory: Path.join(Application.fetch_env!(:sexy, :tdlib_data_root), session)
+        }
+
+        Sexy.TDL.open(session, config, app_pid: self())
     """)
   end
 

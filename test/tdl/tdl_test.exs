@@ -379,7 +379,12 @@ defmodule Sexy.TDLTest do
       times = fn -> sent |> File.read!() |> String.split("setTdlibParameters") |> length() end
 
       %{
-        config: %{TDL.default_config() | api_id: "1", api_hash: "abc"},
+        config: %{
+          TDL.default_config()
+          | api_id: "1",
+            api_hash: "abc",
+            database_directory: Path.join(tmp, "db")
+        },
         sent: fn -> times.() - 1 end
       }
     end
@@ -483,6 +488,21 @@ defmodule Sexy.TDLTest do
       end
 
       assert Registry.get("l7") == nil
+    end
+
+    # TDLib would take the directory in which the app was started, and Sexy took /tmp/tdlib.
+    test "parameters without a folder for the login raise", %{config: config} do
+      assert TDL.default_config().database_directory == nil
+
+      for folder <- [nil, ""], login <- [:auto, :manual] do
+        config = %{config | database_directory: folder}
+
+        assert_raise ArgumentError, ~r/:database_directory.*\/tmp\/tdlib/, fn ->
+          TDL.open("l8", config, app_pid: self(), login: login)
+        end
+      end
+
+      assert Registry.get("l8") == nil
     end
   end
 
