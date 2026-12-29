@@ -39,14 +39,17 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
           # ...
         ]
 
-    Then open a session. Its login lives in its folder, so keep that:
+    Then open a session. Its login lives in its folder, so keep that. The folder is one of
+    this computer: for a server set :tdlib_data_root in config/runtime.exs, for a container
+    to a place on a volume.
 
         session = "my_account"
+        root = Application.fetch_env!(:sexy, :tdlib_data_root)
 
         config = %{Sexy.TDL.default_config() |
           api_id: "YOUR_ID",
           api_hash: "YOUR_HASH",
-          database_directory: Path.join(Application.fetch_env!(:sexy, :tdlib_data_root), session)
+          database_directory: Path.join([root, session, "db"])
         }
 
         Sexy.TDL.open(session, config, app_pid: self())
@@ -68,11 +71,13 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if input == "" do
       nil
     else
-      unless File.exists?(input) do
-        Mix.shell().info("Warning: #{input} not found. Make sure it exists at runtime.")
+      path = Path.expand(input)
+
+      unless File.exists?(path) do
+        Mix.shell().info("Warning: #{path} not found. Make sure it exists at runtime.")
       end
 
-      input
+      path
     end
   end
 
@@ -80,7 +85,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     # Not /tmp: systems clean it up, and the accounts' logins live here.
     default = :filename.basedir(:user_data, "sexy") |> to_string() |> Path.join("tdlib")
     input = prompt("Data root directory for sessions [#{default}]:")
-    if input == "", do: default, else: input
+    # TDLib takes "~" for a name, and begins a relative path where the app was started.
+    if input == "", do: default, else: Path.expand(input)
   end
 
   defp write_config(binary, data_root) do
@@ -107,8 +113,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
         Mix.shell().info("\nAppended TDL config to #{config_path}")
       end
     else
-      Mix.shell().info("\nNo #{config_path} found. Add this to your config manually:")
-      Mix.shell().info(snippet)
+      Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
+      Mix.shell().info("import Config" <> "\n" <> snippet)
     end
   end
 end

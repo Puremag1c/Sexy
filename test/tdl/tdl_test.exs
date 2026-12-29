@@ -494,15 +494,34 @@ defmodule Sexy.TDLTest do
     test "parameters without a folder for the login raise", %{config: config} do
       assert TDL.default_config().database_directory == nil
 
-      for folder <- [nil, ""], login <- [:auto, :manual] do
-        config = %{config | database_directory: folder}
-
+      for folder <- [nil, "", " \n"] do
         assert_raise ArgumentError, ~r/:database_directory.*\/tmp\/tdlib/, fn ->
-          TDL.open("l8", config, app_pid: self(), login: login)
+          TDL.open("l8", %{config | database_directory: folder}, app_pid: self())
         end
       end
 
       assert Registry.get("l8") == nil
+    end
+
+    test "those that the app sends itself too, and TDLib gets none of them", context do
+      # What open/3 only keeps is the app's own affair, whatever it is.
+      {:ok, _pid} = TDL.open("l9", %{7 => nil}, app_pid: self(), login: :manual)
+      assert_state("WaitTdlibParameters")
+
+      for folder <- [nil, "", " \n"],
+          nameless = %{context.config | database_directory: folder},
+          map = Sexy.Utils.strip(nameless),
+          parameters <- [nameless, map, Map.delete(map, :database_directory), Jason.encode!(map)] do
+        assert_raise ArgumentError, ~r/:database_directory/, fn ->
+          TDL.transmit("l9", parameters)
+        end
+      end
+
+      :ok = TDL.transmit("l9", %TDL.Method.TestCallString{x: "a word like setTdlibParameters"})
+      :ok = TDL.transmit("l9", context.config)
+      assert_state("WaitPhoneNumber")
+      assert context.sent.() == 2
+      TDL.close("l9")
     end
   end
 

@@ -242,15 +242,20 @@ Only if you use `Sexy.TDL`.
 * **Before:** `Sexy.TDL.default_config/0` had the folder `/tmp/tdlib`. Systems clean `/tmp` up, and
   the login of the account went with it.
 * **Now:** it has none, and `Sexy.TDL.open/3` raises `ArgumentError` if `database_directory` is
-  `nil` or empty.
+  `nil` or empty. If your app sends the parameters itself, `Sexy.TDL.transmit/2` does.
 * **Do:** nothing if your config names a folder, `grep -rn database_directory lib config`.
   Otherwise the account is logged in in `/tmp/tdlib`, and with a new folder it would have to log in
-  again. Stop the app, move the folder, and name its new place in the config:
+  again. Stop the app, move the folder, and name its new place in the config. If the app has
+  already been started with the new place, rename that one first: `mv` would put the old folder
+  inside of it.
 
   ```bash
   mkdir -p /var/lib/my_app/tdlib
   mv /tmp/tdlib /var/lib/my_app/tdlib/my_account
   ```
+
+  If your config had an empty folder, from a variable that isn't set for example, the login is in
+  the directory in which the app was started: move `td.binlog` and the files `db.sqlite*` from there.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 

@@ -107,7 +107,8 @@ defmodule Sexy.TDL do
   Set `:api_id`, `:api_hash` and `:database_directory`, a folder of this account alone. The
   account's login lives there, and without it somebody has to log in again: take a folder
   that stays, not one under `/tmp`, and in a container one on a volume. There is no default.
-  `:database_encryption_key` encrypts the database.
+  Name it by its whole path: TDLib takes `~` for a name, and a relative path begins where the
+  app was started. `:database_encryption_key` encrypts the database.
   """
   @spec default_config() :: struct()
   def default_config do
@@ -152,8 +153,8 @@ defmodule Sexy.TDL do
       that, or that receives the events in a process which isn't there yet. `config` is only
       kept then (default: `:auto`)
 
-  Any other option raises `ArgumentError`, and so does a `config` without a
-  `:database_directory`.
+  Any other option raises `ArgumentError`, and so do parameters without a
+  `:database_directory`: here, or in `transmit/2` if the app sends them.
 
   TDLib's log is off; the TDLib Reference guide says how to turn it on.
 
@@ -204,24 +205,20 @@ defmodule Sexy.TDL do
     end
   end
 
-  # With login: :manual the config may be anything. If it is the parameters, the app is
-  # going to send them.
-  defp check_login(login, config) when login in [:auto, :manual] do
+  # The config may be anything then. The app sends the parameters, see check_parameters/1.
+  defp check_login(:manual, _config), do: :ok
+
+  defp check_login(:auto, config) do
     parameters = if is_map(config), do: Utils.strip(config)
 
-    cond do
-      parameters[:"@type"] == "setTdlibParameters" ->
-        check_folder(parameters[:database_directory])
-
-      login == :auto ->
-        raise ArgumentError,
-              "Sexy.TDL.open/3 sends the config to TDLib, so it has to be the parameters: " <>
-                "%{Sexy.TDL.default_config() | api_id: ..., api_hash: ..., database_directory: ...}. " <>
-                "If your app sends them itself, open the session with login: :manual"
-
-      true ->
-        :ok
+    if parameters[:"@type"] != "setTdlibParameters" do
+      raise ArgumentError,
+            "Sexy.TDL.open/3 sends the config to TDLib, so it has to be the parameters: " <>
+              "%{Sexy.TDL.default_config() | api_id: ..., api_hash: ..., database_directory: ...}. " <>
+              "If your app sends them itself, open the session with login: :manual"
     end
+
+    check_folder(parameters[:database_directory])
   end
 
   defp check_login(other, _config) do
@@ -229,15 +226,23 @@ defmodule Sexy.TDL do
   end
 
   # TDLib itself takes the directory in which the app was started, without a word.
-  defp check_folder(none) when none in [nil, ""] do
-    raise ArgumentError,
-          "the config of Sexy.TDL.open/3 needs a :database_directory: a folder of this account " <>
-            "alone that stays, because its login lives there. The default was /tmp/tdlib up to " <>
-            "0.15. If the account is logged in there, stop the app, move that folder to a place " <>
-            "outside of /tmp and name it here, and the account stays logged in"
+  defp check_folder(folder) do
+    if folder == nil or (is_binary(folder) and String.trim(folder) == "") do
+      raise ArgumentError,
+            "TDLib's parameters need a :database_directory: a folder of this account alone that " <>
+              "stays, because its login lives there. An account that is logged in already has it " <>
+              "in /tmp/tdlib, the default up to 0.15, or in the directory the app was started in, " <>
+              "if the folder was empty. Stop the app, move it to a place outside of /tmp and name " <>
+              "that here, and the account stays logged in"
+    end
   end
 
-  defp check_folder(_folder), do: :ok
+  # Every request goes through here, so the parameters that the app sends itself do too.
+  defp check_parameters(json) do
+    with true <- String.contains?(json, "setTdlibParameters"),
+         {:ok, %{"@type" => "setTdlibParameters"} = parameters} <- Jason.decode(json),
+         do: check_folder(parameters["database_directory"])
+  end
 
   # It was stored and never used: the database stayed unencrypted. It can't start
   # working now, a database made without a key doesn't open with one.
@@ -345,6 +350,9 @@ defmodule Sexy.TDL do
   Returns `:ok` when the command was written to the tdlib port,
   `{:error, :no_backend}` when the session has no live backend, or
   `{:error, :no_port}` when the port just died (the session is restarting).
+
+  TDLib's parameters without a `database_directory` raise `ArgumentError`, see
+  `default_config/0`.
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do
@@ -354,6 +362,8 @@ defmodule Sexy.TDL do
   end
 
   def transmit(session_name, json) when is_binary(json) do
+    check_parameters(json)
+
     case Registry.get(session_name, :backend_pid) do
       pid when is_pid(pid) ->
         try do

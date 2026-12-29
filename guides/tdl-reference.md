@@ -29,7 +29,7 @@ Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 
 | Field | Purpose |
 |---|---|
-| `database_directory` | TDLib database for this account, its login with it. Has to be set: a folder that stays, not one under `/tmp` |
+| `database_directory` | TDLib database for this account, its login with it. Has to be set: the whole path of a folder that stays, not one under `/tmp` |
 | `files_directory` | downloaded media for this account |
 | `api_id` / `api_hash` | credentials from [my.telegram.org](https://my.telegram.org) |
 | `database_encryption_key` | encrypts the database; a database made without a key doesn't open with one |

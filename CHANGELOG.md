@@ -22,7 +22,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - **Breaking:** the answer of every call has atoms for keys, at every depth: `%{ok: true, result: %{message_id: 7}}`. It had strings, while updates had atoms. The type `tg_response` says so exactly, so dialyzer names old patterns like `%{"ok" => true}`. It sees neither `answer["ok"]` nor what is inside `result`.
 - An answer that is JSON but not Telegram's, a proxy's for example, is `%{ok: false, description: "HTTP 502: not an answer of Telegram"}`. It was handed on as it came, without an `ok`.
 - **Breaking:** `Sexy.TDL.open/3` sends TDLib the parameters it is given, also after a restart of TDLib. It only kept them, the app had to send them once more, and an app that didn't had a login that hung without a word. `login: :manual` leaves it to the app as before. A config that isn't TDLib's parameters raises `ArgumentError`.
-- **Breaking:** `Sexy.TDL.default_config/0` has no `database_directory`, and `Sexy.TDL.open/3` raises without one. It was `/tmp/tdlib`: systems clean `/tmp` up, and the login of the account went with it. [UPGRADING.md](UPGRADING.md#a-tdlib-session-needs-a-folder) says how to keep a login that is there.
+- **Breaking:** `Sexy.TDL.default_config/0` has no `database_directory`, and `Sexy.TDL.open/3` raises without one, or `transmit/2` if the app sends the parameters itself. It was `/tmp/tdlib`: systems clean `/tmp` up, and the login of the account went with it. [UPGRADING.md](UPGRADING.md#a-tdlib-session-needs-a-folder) says how to keep a login that is there.
 - `set_commands/1` takes a list as well, `[%{command: "start", description: "Menu"}]`.
 - `Sexy.Utils.Bot.parse_command_and_query/1` is the right name of `parse_comand_and_query/1`. The old one stays.
 - `send_message/1`, `send_photo/1`, `send_video/1`, `send_animation/1`, `send_poll/1`, `edit_reply_markup/1`, `edit_media/1` and `forward_message/1` take a map, like `edit_text/1`. JSON still works.
@@ -47,7 +47,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
-- The example that `mix sexy.tdl.setup` prints keeps the login in the folder you have named. It kept it under `/tmp`, whatever the answer was.
+- The example that `mix sexy.tdl.setup` prints keeps the login in the folder you have named, also in one like `~/tdlib`. It kept it under `/tmp`, whatever the answer was.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
 
