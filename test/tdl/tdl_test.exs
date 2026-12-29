@@ -477,7 +477,7 @@ defmodule Sexy.TDLTest do
       assert_state("WaitPhoneNumber")
       TDL.close("l6")
 
-      for config <- [%{}, nil, %TDL.Method.GetMe{}, %{api_id: "1"}] do
+      for config <- [%{}, nil, "x", %TDL.Method.GetMe{}, %{api_id: "1"}] do
         assert_raise ArgumentError, ~r/login: :manual/, fn ->
           TDL.open("l7", config, app_pid: self())
         end
@@ -494,9 +494,12 @@ defmodule Sexy.TDLTest do
     test "parameters without a folder for the login raise", %{config: config} do
       assert TDL.default_config().database_directory == nil
 
-      for folder <- [nil, "", " \n"] do
+      for folder <- [nil, "", " \n"],
+          nameless = %{config | database_directory: folder},
+          map = Sexy.Utils.strip(nameless),
+          parameters <- [nameless, map, Map.delete(map, :database_directory)] do
         assert_raise ArgumentError, ~r/:database_directory.*\/tmp\/tdlib/, fn ->
-          TDL.open("l8", %{config | database_directory: folder}, app_pid: self())
+          TDL.open("l8", parameters, app_pid: self())
         end
       end
 
@@ -522,6 +525,31 @@ defmodule Sexy.TDLTest do
       assert_state("WaitPhoneNumber")
       assert context.sent.() == 2
       TDL.close("l9")
+    end
+
+    # Where Sexy's own guides had it up to 0.13. The system cleans it up without a word.
+    test "a login under /tmp is a warning in the log", %{config: config} do
+      log = fn folder, login ->
+        config = %{config | database_directory: folder}
+
+        capture_log(fn ->
+          {:ok, _pid} = TDL.open("l10", config, app_pid: self(), login: login)
+
+          if login == :manual do
+            assert_state("WaitTdlibParameters")
+            :ok = TDL.transmit("l10", config)
+          end
+
+          assert_state("WaitPhoneNumber")
+          :ok = TDL.close("l10")
+        end)
+      end
+
+      for login <- [:auto, :manual] do
+        warning = "l10: the login of this account is in /tmp/tdlib_data/my_account"
+        assert log.("/tmp/tdlib_data/my_account", login) =~ warning
+        for stays <- ["/srv/tmp/a", "/tmpfiles/a"], do: refute(log.(stays, login) =~ "the login")
+      end
     end
   end
 

@@ -98,6 +98,8 @@ defmodule Sexy.TDL do
 
   use Supervisor
 
+  require Logger
+
   alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
@@ -154,7 +156,8 @@ defmodule Sexy.TDL do
       kept then (default: `:auto`)
 
   Any other option raises `ArgumentError`, and so do parameters without a
-  `:database_directory`: here, or in `transmit/2` if the app sends them.
+  `:database_directory`: here, or in `transmit/2` if the app sends them. One under `/tmp` is
+  a warning in the log.
 
   TDLib's log is off; the TDLib Reference guide says how to turn it on.
 
@@ -189,7 +192,7 @@ defmodule Sexy.TDL do
       raise ArgumentError, ":app_pid must be a pid of this node, got: #{inspect(app_pid)}"
     end
 
-    check_login(opts[:login], config)
+    check_login(session_name, opts[:login], config)
     entry = %Registry{config: config, login: opts[:login], app_pid: app_pid}
 
     case DynamicSupervisor.start_child(
@@ -206,9 +209,9 @@ defmodule Sexy.TDL do
   end
 
   # The config may be anything then. The app sends the parameters, see check_parameters/1.
-  defp check_login(:manual, _config), do: :ok
+  defp check_login(_session_name, :manual, _config), do: :ok
 
-  defp check_login(:auto, config) do
+  defp check_login(session_name, :auto, config) do
     parameters = if is_map(config), do: Utils.strip(config)
 
     if parameters[:"@type"] != "setTdlibParameters" do
@@ -218,30 +221,42 @@ defmodule Sexy.TDL do
               "If your app sends them itself, open the session with login: :manual"
     end
 
-    check_folder(parameters[:database_directory])
+    check_folder(session_name, parameters[:database_directory])
   end
 
-  defp check_login(other, _config) do
+  defp check_login(_session_name, other, _config) do
     raise ArgumentError, ":login must be :auto or :manual, got: #{inspect(other)}"
   end
 
   # TDLib itself takes the directory in which the app was started, without a word.
-  defp check_folder(folder) do
-    if folder == nil or (is_binary(folder) and String.trim(folder) == "") do
-      raise ArgumentError,
-            "TDLib's parameters need a :database_directory: a folder of this account alone that " <>
-              "stays, because its login lives there. An account that is logged in already has it " <>
-              "in /tmp/tdlib, the default up to 0.15, or in the directory the app was started in, " <>
-              "if the folder was empty. Stop the app, move it to a place outside of /tmp and name " <>
-              "that here, and the account stays logged in"
+  defp check_folder(session_name, folder) do
+    cond do
+      folder == nil or (is_binary(folder) and String.trim(folder) == "") ->
+        raise ArgumentError,
+              "TDLib's parameters need a :database_directory: a folder of this account alone that " <>
+                "stays, because its login lives there. An account that is logged in already has it " <>
+                "in /tmp/tdlib, the default up to 0.15, or in the directory the app was started in, " <>
+                "if the folder was empty. Stop the app, move it to a place outside of /tmp and name " <>
+                "that here, and the account stays logged in"
+
+      # Sexy's own guides named one there up to 0.13.
+      is_binary(folder) and String.starts_with?(Path.absname(folder), "/tmp/") ->
+        Logger.warning(
+          "#{session_name}: the login of this account is in #{folder}, and systems clean /tmp up. " <>
+            "Stop the app, move the folder to a place that stays and name that as " <>
+            ":database_directory, and the account stays logged in"
+        )
+
+      true ->
+        :ok
     end
   end
 
   # Every request goes through here, so the parameters that the app sends itself do too.
-  defp check_parameters(json) do
+  defp check_parameters(session_name, json) do
     with true <- String.contains?(json, "setTdlibParameters"),
          {:ok, %{"@type" => "setTdlibParameters"} = parameters} <- Jason.decode(json),
-         do: check_folder(parameters["database_directory"])
+         do: check_folder(session_name, parameters["database_directory"])
   end
 
   # It was stored and never used: the database stayed unencrypted. It can't start
@@ -362,7 +377,7 @@ defmodule Sexy.TDL do
   end
 
   def transmit(session_name, json) when is_binary(json) do
-    check_parameters(json)
+    check_parameters(session_name, json)
 
     case Registry.get(session_name, :backend_pid) do
       pid when is_pid(pid) ->

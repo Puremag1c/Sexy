@@ -19,18 +19,26 @@ defmodule Sexy.DocsTest do
     assert changes =~ "not released yet" == dev?
   end
 
-  # The front page and the setup task had one that kept the login under /tmp.
-  test "every example of a TDLib session names a folder for the login" do
-    generated = ["lib/tdl/method.ex", "lib/tdl/object.ex"]
-    code = Path.wildcard("lib/**/*.ex") -- generated
+  # The guides, the front page and the setup task had it under /tmp, one after another.
+  test "every example of a TDLib session names a folder for the login, none under /tmp" do
+    code = Path.wildcard("lib/**/*.ex") -- ["lib/tdl/method.ex", "lib/tdl/object.ex"]
 
-    examples =
+    pages =
       for file <- ["README.md" | Path.wildcard("guides/*.md")] ++ code,
-          [example] <- Regex.scan(~r/default_config\(\)\s*\|[^}]*}/, File.read!(file)),
-          do: {file, example}
+          do: {file, File.read!(file)}
 
-    assert length(examples) >= 5
-    for {file, example} <- examples, do: assert(example =~ "database_directory", file)
+    for {file, text} <- pages,
+        do: refute(text =~ ~r/(database_directory|tdlib_data_root):\s*"\/tmp/, file)
+
+    # Whatever its form: the folder stands within the lines that follow.
+    examples =
+      for {file, text} <- pages, example <- tl(String.split(text, "default_config()")) do
+        assert example |> String.split("\n") |> Enum.take(8) |> Enum.join() =~
+                 "database_directory",
+               file
+      end
+
+    assert length(examples) >= 6
   end
 
   test "the reference tells what raises" do

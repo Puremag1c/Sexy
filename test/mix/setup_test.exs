@@ -1,6 +1,8 @@
 defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
   use ExUnit.Case, async: false
 
+  alias Sexy.TDL
+
   setup do
     shell = Mix.shell()
     Mix.shell(Mix.Shell.Process)
@@ -9,7 +11,15 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
 
   # The folder went into the config, and the example kept the login under /tmp.
   @tag :tmp_dir
-  test "the example it prints keeps the login in the folder it was told", %{tmp_dir: tmp} do
+  test "the example it prints keeps every login in the folder it was told", %{tmp_dir: tmp} do
+    Application.put_env(:sexy, :tdlib_binary, Path.expand("test/tdl/fake_tdlib.sh"))
+
+    on_exit(fn ->
+      for key <- [:tdlib_binary, :tdlib_data_root], do: Application.delete_env(:sexy, key)
+    end)
+
+    start_supervised!(TDL)
+
     for {answer, folder} <- [
           {"/srv/tdlib", "/srv/tdlib"},
           # TDLib would make a folder of this name.
@@ -18,30 +28,65 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
       File.cd!(tmp, fn ->
         File.mkdir_p!("config")
         File.write!("config/config.exs", "import Config\n")
-        for answer <- ["", answer], do: send(self(), {:mix_shell_input, :prompt, answer})
-        Mix.Tasks.Sexy.Tdl.Setup.run([])
-
-        [sexy: written] = Config.Reader.read!("config/config.exs")
-        Application.put_all_env(sexy: written)
-        on_exit(fn -> for {key, _} <- written, do: Application.delete_env(:sexy, key) end)
+        run(answer)
+        Application.put_all_env(Config.Reader.read!("config/config.exs"))
       end)
 
-      assert [example] = Regex.run(~r/^ +session = .*(?=^ +Sexy\.TDL\.open)/ms, printed())
-      {_, bindings} = Code.eval_string(example)
-      assert bindings[:config].database_directory == Path.join(folder, "my_account/db")
+      # From its first line to the last, for two accounts.
+      assert [example] = Regex.run(~r/^ +session = .*Sexy\.TDL\.open[^\n]*/ms, printed())
+
+      for account <- ["my_account", "another"] do
+        {{:ok, _pid}, _} =
+          example |> String.replace("my_account", account) |> Code.eval_string([], __ENV__)
+
+        assert TDL.Registry.get(account).config.database_directory ==
+                 Path.join([folder, account, "db"])
+
+        :ok = TDL.close(account)
+      end
     end
+  end
+
+  @tag :tmp_dir
+  test "the folder it proposes isn't under /tmp", %{tmp_dir: tmp} do
+    File.cd!(tmp, fn ->
+      run("")
+      assert [root] = Regex.run(~r/tdlib_data_root: "(.*)"/, printed(), capture: :all_but_first)
+      assert Path.type(root) == :absolute
+      refute root =~ ~r/^\/tmp/
+    end)
+  end
+
+  # Of an older run, which proposed it. The example takes the folder from the config.
+  @tag :tmp_dir
+  test "a folder that is in the config already stays, and it says so", %{tmp_dir: tmp} do
+    File.cd!(tmp, fn ->
+      File.mkdir!("config")
+      config = ~s(import Config\nconfig :sexy, tdlib_data_root: "/tmp/tdlib_data"\n)
+      File.write!("config/config.exs", config)
+      run("/srv/tdlib")
+      assert File.read!("config/config.exs") == config
+
+      text = printed()
+      assert text =~ ~r/already.* stays.* example .*from there/s
+      assert text =~ ~s(tdlib_data_root: "/srv/tdlib")
+    end)
   end
 
   # A project of `mix new` has none.
   @tag :tmp_dir
   test "without a config file it prints a whole one", %{tmp_dir: tmp} do
     File.cd!(tmp, fn ->
-      for answer <- ["", "/srv/tdlib"], do: send(self(), {:mix_shell_input, :prompt, answer})
-      Mix.Tasks.Sexy.Tdl.Setup.run([])
+      run("/srv/tdlib")
       assert_received {:mix_shell, :info, ["import Config" <> _ = file]}
       File.write!("printed.exs", file)
       assert Config.Reader.read!("printed.exs") == [sexy: [tdlib_data_root: "/srv/tdlib"]]
     end)
+  end
+
+  defp run(data_root) do
+    for answer <- ["", data_root], do: send(self(), {:mix_shell_input, :prompt, answer})
+    Mix.Tasks.Sexy.Tdl.Setup.run([])
   end
 
   defp printed do
@@ -58,10 +103,7 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
       File.mkdir!("config")
       File.write!("config/config.exs", "import Config\n")
 
-      for _ <- 1..2 do
-        for answer <- ["", "/srv/tdlib"], do: send(self(), {:mix_shell_input, :prompt, answer})
-        Mix.Tasks.Sexy.Tdl.Setup.run([])
-      end
+      for _ <- 1..2, do: run("/srv/tdlib")
 
       config = File.read!("config/config.exs")
       assert length(String.split(config, "config :sexy")) == 2
