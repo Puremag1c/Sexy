@@ -86,9 +86,14 @@ session restarts together — Backend, Handler, and every worker you injected. A
 app worker will therefore restart the TDLib port too. Keep crash-prone logic out of the
 Riser's children, or isolate it under its own supervisor passed as one child.
 
+What TDLib has said until then reaches the receiver first, and then comes
+[the news of the restart](#system_event-type-details). But a receiver that is one of the
+children is started again as well, and what it had in its mailbox is gone.
+
 `close/1` stops your children first, then asks TDLib to close its database, waits until
 the program has exited and drops the session from the registry: about a second, 10 at
-most. Then the files are free. TDLib's own "closed" update stays inside, so an
+most. Then the files are free, and what TDLib has said meanwhile is in the receiver's
+mailbox, if that is not one of the children. Only the closing itself stays inside, so an
 `AuthorizationStateClosed` you do receive is never the echo of your `close/1`. Many
 sessions close side by side with `Sexy.TDL.close_all/1`, which also names those that didn't
 make it in time:
@@ -97,9 +102,9 @@ make it in time:
 %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
 ```
 
-**A session that keeps failing dies for good**, and its children with it, the receiver of
-the events too if it is one of them. To hear of that, monitor the session's pid from a
-process outside:
+**A session that keeps failing dies for good** with the sixth crash within 30 seconds, and
+its children with it, the receiver of the events too if it is one of them. To hear of that,
+monitor the session's pid from a process outside:
 
 ```elixir
 {:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
@@ -189,11 +194,21 @@ line, without the `[proxychains]` prefix:
 
 ### `{:system_event, type, details}`
 
-Lifecycle signals from the backend:
+Lifecycle signals from the backend. More types may come, so take any `type`:
 
 | `type` | `details` | Meaning |
 |---|---|---|
-| `:port_exited` | exit status | The `tdlib_json_cli` process exited; the session is restarting. If TDLib gave up by itself, only [its log](#tdlib-s-log) says why. |
+| `:port_exited` | the exit status, or an atom | The `tdlib_json_cli` process has died; the session is restarting. What TDLib had said has come before this. If TDLib gave up by itself, only [its log](#tdlib-s-log) says why. |
+| `:restarted` | `nil` | TDLib runs again, and tells its state from the beginning. |
+
+There is an atom, `:epipe`, instead of the status if the program died while a request was
+being written to it. Then its very last words can be missing.
+
+`:restarted` comes without a `:port_exited` before it if it was another process of the
+session that crashed, one of your children for example. **Requests that have no answer by
+then get none**, and whether TDLib has carried them out is unknown. It takes new ones once it
+has logged in again: wait for the next `AuthorizationStateReady`. After a `:port_exited`
+without a `:restarted` the session has given up, and its monitor says so.
 
 A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 `{:error, {:shutdown, {:failed_to_start_child, Sexy.TDL.Backend, {:port_failed, reason}}}}`.
@@ -202,7 +217,8 @@ A port that cannot be opened at all is not an event: `Sexy.TDL.open/3` returns
 
 `Sexy.TDL.transmit/2` accepts a `Sexy.TDL.Method.*` struct or a plain map; both are
 JSON-encoded and written to the port. Returns `{:error, :no_backend}` if the session
-isn't running.
+isn't running, is being closed or started again, and `{:error, :no_port}` if TDLib has just
+died: the request was not sent then.
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})

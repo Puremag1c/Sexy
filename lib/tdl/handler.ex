@@ -25,8 +25,9 @@ defmodule Sexy.TDL.Handler do
 
   @wait %{"@type" => "authorizationStateWaitTdlibParameters"}
 
+  # The queue off the heap: see Sexy.TDL.Backend.
   def start_link(session_name) do
-    GenServer.start_link(__MODULE__, session_name, [])
+    GenServer.start_link(__MODULE__, session_name, spawn_opt: [message_queue_data: :off_heap])
   end
 
   def init(session) do
@@ -37,6 +38,10 @@ defmodule Sexy.TDL.Handler do
       false -> {:stop, :session_unregistered}
     end
   end
+
+  # Backend asks before it stops. Messages are taken in their order: all that it has sent is
+  # with the app by now.
+  def handle_call(:handed_on, _from, session), do: {:reply, :ok, session}
 
   # Messages from Backend
   def handle_info({:backend, text}, session) do

@@ -42,6 +42,8 @@ The same by call, for those that take or answer something else than they did:
 | `get_user_photo(id)` without a photo | the id of some other photo | `nil` | 0.9.14 |
 | A proxy's page instead of an answer | an exception | a refusal; the same for a proxy's JSON since 1.0.0 | 0.10.0 |
 | `Sexy.TDL.open(name, config, opts)` | kept `config`, the app sent it | sends `config` to TDLib, unless `login: :manual` | 1.0.0 |
+| `Sexy.TDL.transmit(name, request)` to a session that stops or starts again | could exit | `{:error, :no_backend}` or `{:error, :no_port}` | 1.0.0 |
+| The events of `Sexy.TDL` | `{:system_event, :port_exited, status}` | also `{:system_event, :restarted, nil}` | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
@@ -232,6 +234,28 @@ Only if you use `Sexy.TDL`.
     logged out. `login: :manual` helps here too.
   - `open/3` gets something that isn't TDLib's parameters, `%{}` in a test for example: it
     raises `ArgumentError` now. Pass the parameters, or `login: :manual`.
+
+## The app hears of every restart of TDLib
+
+Only if you use `Sexy.TDL`.
+
+* **Before:** the app got `{:system_event, :port_exited, status}` if the program had died by
+  itself, and nothing if a request had found it dead or another process of the session had
+  crashed. Some of what TDLib had said until then was lost. `transmit/2` could end the process
+  that called it.
+* **Now:** what TDLib has said comes first, then `:port_exited` if the program has died, and in
+  every case `{:system_event, :restarted, nil}` when it runs again. `transmit/2`
+  answers `{:error, :no_backend}` or `{:error, :no_port}`. `close/1` passes on what TDLib says
+  until it has closed.
+* **Do:** find the places, `grep -rn 'system_event\|port_exited' lib`.
+  - The process that gets the events needs a clause for any `{:system_event, type, details}`.
+    With one for `:port_exited` only, as the page of `Sexy.TDL` had it, the first restart
+    crashes it.
+  - The status may be an atom, `:epipe`: `inspect/1` it, don't count with it.
+  - If the app waits for answers of TDLib, let it stop waiting at `:restarted`: they don't
+    come any more. TDLib takes new requests after the next `AuthorizationStateReady`.
+  - If the app finds out about a restart in a way of its own, by the pid of the program for
+    example, that can go.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 

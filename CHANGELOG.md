@@ -14,6 +14,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
 - Parameters that TDLib refuses (a wrong `api_id`, the wrong key of the database) are an error in the log with TDLib's reason.
+- `{:system_event, :restarted, nil}`: a TDLib session has started again, whatever the reason, and requests without an answer by then get none. The app heard of a program that had died by itself, not of the other restarts. **A receiver that takes `:port_exited` only, as the page of `Sexy.TDL` showed it, has to take any type.**
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -48,6 +49,8 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
+- What TDLib has said before its session is closed or starts again reaches the app: before `Sexy.TDL.close/1` returns, or before the news of the restart. The last of it was dropped, new messages and answers to requests as well.
+- `Sexy.TDL.transmit/2` to a session that stops or starts again answers `{:error, :no_backend}` or `{:error, :no_port}`. It could end the process that called it. A request that found the program dead made the death itself invisible: the app got no `:port_exited`.
 
 ## 0.15.0
 

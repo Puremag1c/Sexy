@@ -126,15 +126,17 @@ defmodule Sexy.TDL.Registry do
   # Hands an event to the session's receiver. If that has died the event is lost,
   # which each sending process says once per receiver.
   def send_to_app(session_name, message) do
-    case get(session_name, :app_pid) do
-      nil -> :ok
-      pid -> if Process.alive?(pid), do: send(pid, message), else: complain(session_name, pid)
+    with %{app_pid: pid} = entry when is_pid(pid) <- get(session_name) do
+      if Process.alive?(pid), do: send(pid, message), else: complain(session_name, entry)
     end
   end
 
-  defp complain(session_name, pid) do
+  # A session without a Backend is being stopped. That its receiver has gone first is no
+  # alarm then: it is one of the children, or the whole app stops.
+  defp complain(session_name, %{app_pid: pid, backend_pid: backend}) do
     if Process.put({__MODULE__, :lost, session_name}, pid) != pid do
-      Logger.warning(
+      Logger.log(
+        if(backend, do: :warning, else: :info),
         "#{session_name}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
           "dropped until another process takes over with Sexy.TDL.attach/2"
       )

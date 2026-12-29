@@ -3,6 +3,7 @@ defmodule Sexy.TDLTest do
   # Port. The real one is in real_binary_test.exs.
   use ExUnit.Case, async: false
 
+  import ExUnit.CaptureIO
   import ExUnit.CaptureLog
 
   alias Sexy.TDL
@@ -10,6 +11,8 @@ defmodule Sexy.TDLTest do
 
   @closed ~s({"@type":"updateAuthorizationState","authorization_state":) <>
             ~s({"@type":"authorizationStateClosed"}})
+
+  @stand_in File.read!(Path.join(__DIR__, "fake_tdlib.sh"))
 
   setup do
     Application.put_env(:sexy, :tdlib_binary, Path.join(__DIR__, "fake_tdlib.sh"))
@@ -52,18 +55,9 @@ defmodule Sexy.TDLTest do
   describe "closing" do
     @describetag :tmp_dir
 
-    # Takes 0.4 s to leave, the real program takes 1. Like the real one it says
-    # "closed" twice: when it has closed, and when it is asked for its state.
+    # Takes 0.4 s to leave, the real program takes 1.
     setup %{tmp_dir: tmp} do
-      program(tmp, """
-      while IFS= read -r line; do
-        case "$line" in
-          exit) sleep 0.4; exit 0 ;;
-          *'"@type":"close"'*) echo '#{@closed}' ;;
-          *'"@type":"getAuthorizationState"'*) echo '{"@type":"authorizationStateClosed"}' ;;
-        esac
-      done
-      """)
+      program(tmp, String.replace(@stand_in, "exit) exit 0", "exit) sleep 0.4; exit 0"))
     end
 
     test "close/1 returns once the program is gone, and the name is free" do
@@ -84,6 +78,7 @@ defmodule Sexy.TDLTest do
     # An app takes "closed" for a session that Telegram ended.
     test "the app gets no event of the closing it asked for" do
       assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self(), login: :manual)
+      assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
       assert :ok = TDL.close("c2")
       refute_receive _, 50
     end
@@ -188,6 +183,157 @@ defmodule Sexy.TDLTest do
     assert_receive {:system_event, :port_exited, 137}, 1_000
     wait_until(fn -> Registry.get("c7", :tdlib_pid) not in [nil, os_pid] end)
     assert :ok = TDL.close("c7")
+  end
+
+  # TDLib says each thing once: what is lost here never comes again.
+  describe "what TDLib has said" do
+    @describetag :tmp_dir
+
+    # The stand-in, with a lot to say: when it is told to talk, before it dies, and before
+    # it closes. A request that is still open then is answered like this.
+    @aborted ~s({"@type":"error","code":500,"message":"Request aborted","@extra":"open"})
+    @numbers Enum.to_list(1..1000)
+
+    setup %{tmp_dir: tmp} do
+      talk = ~S"""
+      talk() {
+        i=0
+        while [ $i -lt 1000 ]; do i=$((i+1)); echo "{\"@type\":\"testInt\",\"value\":$i}"; done
+      }
+      """
+
+      more = """
+      exit) exit 0 ;;
+      talk) talk ;;
+      die) talk ; exit 3 ;;
+      deaf) exec 0<&- ; talk ; sleep 1 ;;
+      """
+
+      stand_in =
+        @stand_in
+        |> String.replace("state Closing ;;", "talk ; state Closing ; echo '#{@aborted}' ;;")
+        |> String.replace("exit) exit 0 ;;", more)
+
+      program(tmp, talk <> stand_in)
+    end
+
+    test "before it died reaches the app, then the news of the death and of the restart" do
+      {:ok, _pid} = TDL.open("e1", %{}, app_pid: self(), login: :manual)
+      assert until_started() == []
+      :ok = TDL.transmit("e1", "die")
+
+      assert until_started() ==
+               @numbers ++ [{:system_event, :port_exited, 3}, {:system_event, :restarted, nil}]
+
+      TDL.close("e1")
+    end
+
+    test "until it has closed reaches the app when another process of the session crashes" do
+      child = %{id: :child, start: {Agent, :start_link, [fn -> nil end]}}
+      {:ok, pid} = TDL.open("e2", %{}, app_pid: self(), login: :manual, children: [child])
+      assert until_started() == []
+
+      :ok = TDL.transmit("e2", "talk")
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 2_000
+      Process.exit(child(pid), :kill)
+
+      assert until_started() ==
+               tl(@numbers) ++ @numbers ++ [:aborted, {:system_event, :restarted, nil}]
+
+      TDL.close("e2")
+    end
+
+    test "until it has closed is with the app when close/1 returns" do
+      {:ok, _pid} = TDL.open("e3", %{}, app_pid: self(), login: :manual)
+      assert until_started() == []
+      :ok = TDL.transmit("e3", "talk")
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 2_000
+      :ok = TDL.close("e3")
+      send(self(), {:recv, %TDL.Object.TestString{}})
+      assert until_started() == tl(@numbers) ++ @numbers ++ [:aborted]
+    end
+
+    # The request is first in the queue of the Backend, and the last words of the program
+    # behind it.
+    test "reaches the app when a request finds the program dead" do
+      {:ok, _pid} = TDL.open("e4", %{}, app_pid: self(), login: :manual)
+      assert until_started() == []
+      backend = Registry.get("e4", :backend_pid)
+      %{port: port} = :sys.get_state(backend)
+
+      :sys.suspend(backend)
+      request = Task.async(fn -> TDL.transmit("e4", ~s({"@type":"getMe"})) end)
+
+      wait_until(fn ->
+        {:messages, waiting} = Process.info(backend, :messages)
+        List.keymember?(waiting, :"$gen_call", 0)
+      end)
+
+      Port.command(port, "die\n")
+      wait_until(fn -> Port.info(port) == nil end)
+      :sys.resume(backend)
+
+      assert Task.await(request) == {:error, :no_port}
+
+      assert until_started() ==
+               @numbers ++ [{:system_event, :port_exited, 3}, {:system_event, :restarted, nil}]
+
+      TDL.close("e4")
+    end
+
+    # Erlang closes the port when a write fails, and no exit status comes any more.
+    test "is followed by the news of the death when the pipe broke first" do
+      {:ok, _pid} = TDL.open("e5", %{}, app_pid: self(), login: :manual)
+      assert until_started() == []
+      :ok = TDL.transmit("e5", "deaf")
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1000}}, 2_000
+      TDL.transmit("e5", ~s({"@type":"getMe"}))
+
+      assert until_started() ==
+               Enum.drop(@numbers, -1) ++
+                 [{:system_event, :port_exited, :epipe}, {:system_event, :restarted, nil}]
+
+      TDL.close("e5")
+    end
+
+    # An app that stops, stops its receiver first if that was started last. close/1 does so
+    # with one that is among the children.
+    test "after its receiver has stopped is no alarm in the log" do
+      child = %{id: :child, start: {Agent, :start_link, [fn -> nil end]}}
+      {:ok, _pid} = TDL.open("e6", %{}, app_pid: self(), login: :manual)
+      {:ok, pid} = TDL.open("e7", %{}, app_pid: self(), login: :manual, children: [child])
+      assert until_started() ++ until_started() == []
+
+      {receiver, ref} = spawn_monitor(fn -> :ok end)
+      assert_receive {:DOWN, ^ref, _, _, _}
+      :ok = TDL.attach("e6", receiver)
+      :ok = TDL.attach("e7", child(pid))
+
+      log =
+        capture_log([level: :warning], fn ->
+          :ok = TDL.close("e7")
+          stop_supervised!(Sexy.TDL)
+        end)
+
+      assert log == ""
+    end
+
+    defp child(session) do
+      {:child, pid, _, _} = session |> Supervisor.which_children() |> List.keyfind(:child, 0)
+      pid
+    end
+
+    # All that comes before the program's first line.
+    defp until_started do
+      receive do
+        {:recv, %TDL.Object.TestString{}} -> []
+        {:recv, %TDL.Object.TestInt{value: n}} -> [n | until_started()]
+        {:recv, %TDL.Object.Error{message: "Request aborted"}} -> [:aborted | until_started()]
+        other -> [other | until_started()]
+      after
+        5_000 -> [:nothing_more]
+      end
+    end
   end
 
   describe "the receiver of the events" do
@@ -539,8 +685,37 @@ defmodule Sexy.TDLTest do
     stop_supervised!(worker)
   end
 
-  # A command sent later leaves TDLib logging everything until then, into the pipe
-  # its first answers use.
+  test "the receivers in the docs take every event there is" do
+    {:docs_v1, _, _, _, %{"en" => page}, _, _} = Code.fetch_docs(TDL)
+    [_, events | _] = String.split(page, ["## Receiving events\n", "## Sending commands\n"])
+    clauses = for "    " <> line <- String.split(events, "\n"), do: [line, "\n"]
+
+    [worker] =
+      Regex.run(~r/defmodule MyApp\.TDLWorker (.*?)```/s, File.read!("guides/tdl-quickstart.md"),
+        capture: :all_but_first
+      )
+
+    for code <- [
+          "defmodule MyApp.ReceiverOfThePage do\n#{clauses}end",
+          "defmodule MyApp.ReceiverOfTheGuide #{worker}"
+        ] do
+      [{receiver, _}] = Code.compile_string(code)
+
+      capture_io(fn ->
+        for event <- [
+              {:recv, %TDL.Object.UpdateNewMessage{message: %TDL.Object.Message{chat_id: 7}}},
+              {:recv, %TDL.Object.Ok{}},
+              {:system_event, :port_exited, 137},
+              {:system_event, :port_exited, :epipe},
+              {:system_event, :restarted, nil},
+              {:system_event, :of_a_later_version, %{}},
+              {:proxy_event, "Strict chain  ...  1.2.3.4:1080  ...  timeout"}
+            ],
+            do: assert({:noreply, :state} == receiver.handle_info(event, :state))
+      end)
+    end
+  end
+
   test "the program is started with its log off" do
     assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self(), login: :manual)
     assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
@@ -615,11 +790,23 @@ defmodule Sexy.TDLTest do
     assert :ok = TDL.close("t4")
   end
 
-  test "transmit exit (timeout / backend death mid-call) keeps its shape, drops the payload" do
+  # It answers a request that it has written before it does anything else, its stop included.
+  test "a request that a stopping session no longer takes is answered, no exit" do
+    for {reason, answer} <- [
+          {:normal, :no_backend},
+          {:shutdown, :no_backend},
+          {{:shutdown, :closed}, :no_backend},
+          {{:port_exited, 137}, :no_port}
+        ] do
+      Registry.set("t17", %Registry{name: "t17", backend_pid: dying(reason)})
+      assert TDL.transmit("t17", ~s({"@type":"getMe"})) == {:error, answer}
+    end
+  end
+
+  test "transmit exit (timeout / a crash mid-call) keeps its shape, drops the payload" do
     secret = ~s({"@type":"checkAuthenticationPassword","password":"hunter2"})
-    Registry.set("t10", %Registry{name: "t10"})
-    dying = spawn(fn -> receive do: ({:"$gen_call", _, _} -> exit(:boom)) end)
-    Registry.update("t10", backend_pid: dying)
+    dying = dying(:boom)
+    Registry.set("t10", %Registry{name: "t10", backend_pid: dying})
 
     reason = catch_exit(TDL.transmit("t10", secret))
 
@@ -627,6 +814,9 @@ defmodule Sexy.TDLTest do
     assert size == byte_size(secret)
     refute inspect(reason) =~ "hunter2"
   end
+
+  defp dying(reason),
+    do: spawn(fn -> receive do: ({:"$gen_call", _, _} -> exit(reason)) end)
 
   test "a non-encodable request raises without quoting the value" do
     # Jason's own message would print the password as <<255, 104, 117, ...>>.

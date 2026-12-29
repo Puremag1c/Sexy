@@ -81,9 +81,15 @@ defmodule MyApp.TDLWorker do
   # All other TDLib events
   def handle_info({:recv, _other}, state), do: {:noreply, state}
 
-  # System events
+  # The program has died (:port_exited), or runs again (:restarted)
   def handle_info({:system_event, type, details}, state) do
     IO.puts("System event: #{type} — #{inspect(details)}")
+    {:noreply, state}
+  end
+
+  # The log of the proxy, if there is one
+  def handle_info({:proxy_event, text}, state) do
+    IO.puts("Proxy: #{text}")
     {:noreply, state}
   end
 
@@ -99,8 +105,9 @@ defmodule MyApp.TDLWorker do
 end
 ```
 
-If the program dies, Sexy starts it again and sends the config again: the worker needs
-nothing extra for that.
+If the program dies, Sexy starts it again and sends the config again, so an account that is
+logged in goes on. Requests that have no answer when `{:system_event, :restarted, nil}` comes
+get none. Send those you still need once `AuthorizationStateReady` has come again.
 
 ## 3. Send commands
 
@@ -133,7 +140,8 @@ Sexy.TDL.transmit("my_account", %{
 Sexy.TDL.close("my_account")
 ```
 
-It returns once TDLib has closed its database and exited, in about a second.
+It returns once TDLib has closed its database and exited, in about a second. What TDLib has
+said until then is in the worker's mailbox.
 
 ## Auto-generated types
 

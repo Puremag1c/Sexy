@@ -29,19 +29,24 @@ defmodule Sexy.TDL do
 
   ## Receiving events
 
-  All TDLib events are sent as messages to the `app_pid` process:
+  All that TDLib says is sent as messages to the `app_pid` process, and so is the news of a
+  TDLib that has died:
 
-      def handle_info({:recv, %Sexy.TDL.Object.UpdateNewMessage{} = msg}, state) do
-        # Handle new message
+      def handle_info({:recv, %Sexy.TDL.Object.UpdateNewMessage{message: msg}}, state) do
+        IO.puts("New message in chat \#{msg.chat_id}")
         {:noreply, state}
       end
 
       def handle_info({:recv, _other}, state), do: {:noreply, state}
 
-      def handle_info({:system_event, :port_exited, status}, state) do
-        Logger.error("TDLib port exited: \#{status}")
+      # :port_exited, the program has died. :restarted, it runs again
+      def handle_info({:system_event, type, details}, state) do
+        IO.puts("TDLib: \#{type} \#{inspect(details)}")
         {:noreply, state}
       end
+
+      # The log of the proxy, if there is one
+      def handle_info({:proxy_event, _text}, state), do: {:noreply, state}
 
   ## Sending commands
 
@@ -133,8 +138,8 @@ defmodule Sexy.TDL do
 
   This starts TDLib and sends it `config`, its parameters: `default_config/0` with yours in
   it. An account that is logged in goes on from there, a new one is asked for its phone
-  number, see the TDLib Quick Start guide. If TDLib dies and is started again, it gets
-  `config` again.
+  number, see the TDLib Quick Start guide. If TDLib dies, it is started again and gets
+  `config` again. The app hears of that as `{:system_event, :restarted, nil}`.
 
   If TDLib refuses the parameters (a wrong `api_id`, the wrong key of the database), the
   reason is logged as an error, and the app gets `AuthorizationStateWaitTdlibParameters`:
@@ -258,7 +263,10 @@ defmodule Sexy.TDL do
   second. A TDLib that hasn't left after 10 seconds is killed, with a warning in the
   log.
 
-  TDLib's own "closed" update is not passed on for a session closed this way.
+  What TDLib says until then, new messages and the answers to your last requests, is in
+  the mailbox of the receiver when `close/1` returns. A receiver among the `:children` is
+  stopped before that and gets none of it. The closing itself is no event: the updates
+  "closing" and "closed" are not passed on for a session closed this way.
   """
   @spec close(String.t()) :: :ok | {:error, :not_found}
   def close(session_name) do
@@ -320,9 +328,16 @@ defmodule Sexy.TDL do
   @doc """
   Send a TDLib command over the session. Accepts maps or pre-encoded JSON strings.
 
-  Returns `:ok` when the command was written to the tdlib port,
-  `{:error, :no_backend}` when the session has no live backend, or
-  `{:error, :no_port}` when the port just died (the session is restarting).
+  Returns `:ok` when the command was written to the tdlib port. TDLib's answer comes as an
+  event. Otherwise the command was not written:
+
+    - `{:error, :no_backend}`: there is no such session, or it is being closed or started
+      again
+    - `{:error, :no_port}`: TDLib has just died, the session is being started again
+
+  Exits like any `GenServer.call/2` if TDLib doesn't take the command within 5 seconds, or
+  if the process that writes it is killed or crashes. Whether the command was written is
+  unknown then. The command, with its passwords, is not in the reason of the exit.
   """
   @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
   def transmit(session_name, msg) when is_map(msg) do
@@ -337,14 +352,20 @@ defmodule Sexy.TDL do
         try do
           GenServer.call(pid, {:transmit, json})
         catch
-          # The registry entry can briefly hold a dead pid during a restart —
-          # same condition as a missing pid, same answer.
-          :exit, {:noproc, _} ->
+          # Gone, or it stops: a request that it has written is answered before anything
+          # else, so this one was not.
+          :exit, {reason, _} when reason in [:noproc, :normal, :shutdown] ->
             {:error, :no_backend}
 
-          # Timeout (tdlib stopped reading) or backend death mid-call: the exit
-          # reason carries the request — plain-text passwords included — into
-          # the caller's crash report. Same exit, payload replaced.
+          :exit, {{:shutdown, _}, _} ->
+            {:error, :no_backend}
+
+          :exit, {{:port_exited, _}, _} ->
+            {:error, :no_port}
+
+          # Timeout (tdlib stopped reading) or a crash mid-call: nobody knows whether the
+          # request was written, or will be. The exit reason carries it — plain-text
+          # passwords included — into the caller's crash report. Same exit, payload replaced.
           :exit, {reason, {GenServer, :call, [server, request, timeout]}} ->
             redacted = {reason, {GenServer, :call, [server, Backend.redact(request), timeout]}}
             :erlang.raise(:exit, redacted, __STACKTRACE__)

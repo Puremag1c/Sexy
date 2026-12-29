@@ -10,9 +10,9 @@ defmodule Sexy.TDL.BackendTest do
 
   setup do
     start_supervised!(Registry)
-    # both handler_pid (JSON lines) and app_pid (proxy/system events) = test pid
-    Registry.set("b", %Registry{name: "b", handler_pid: self(), app_pid: self()})
-    %{state: %Backend{name: "b", port: :fake, buffer: ""}}
+    # both the Handler (JSON lines) and app_pid (proxy/system events) = test pid
+    Registry.set("b", %Registry{name: "b", app_pid: self()})
+    %{state: %Backend{name: "b", handler: self(), port: :fake, buffer: ""}}
   end
 
   test "reassembles a JSON line split across noeol/eol fragments", %{state: state} do
@@ -219,15 +219,13 @@ defmodule Sexy.TDL.BackendTest do
     end
   end
 
-  test "transmit into a dead port returns :no_port and stops for restart", %{state: state} do
+  # It is the news of the port's end that stops the Backend, see tdl_test.exs.
+  test "transmit into a dead port returns :no_port", %{state: state} do
     # Port.command on a non-port raises ArgumentError -> handled as a dead port
-    assert {:stop, {:port_exited, :closed}, {:error, :no_port}, _} =
-             Backend.handle_call({:transmit, "cmd"}, self(), state)
-  end
-
-  test "transmit with no port returns :no_port" do
-    assert {:reply, {:error, :no_port}, _} =
-             Backend.handle_call({:transmit, "cmd"}, self(), %Backend{name: "b", port: nil})
+    for state <- [state, %{state | port: nil}] do
+      assert {:reply, {:error, :no_port}, ^state} =
+               Backend.handle_call({:transmit, "cmd"}, self(), state)
+    end
   end
 
   test "crash report shows the transmit payload size, never its content" do
@@ -235,16 +233,15 @@ defmodule Sexy.TDL.BackendTest do
     # real OTP terminate path (not a direct format_status call) so the test
     # proves what actually lands in the log.
     secret = ~s({"@type":"checkAuthenticationPassword","password":"hunter2"})
-    port = Port.open({:spawn, "cat"}, [:binary])
-    Port.close(port)
-    state = %Backend{name: "b", port: port, buffer: ""}
 
     log =
       capture_log(fn ->
-        pid = :proc_lib.spawn(fn -> :gen_server.enter_loop(Backend, [], state) end)
+        # No request makes a Backend crash, a broken state does.
+        pid = :proc_lib.spawn(fn -> :gen_server.enter_loop(Backend, [], %{name: "b"}) end)
         ref = Process.monitor(pid)
-        assert {:error, :no_port} = GenServer.call(pid, {:transmit, secret})
-        assert_receive {:DOWN, ^ref, :process, _, {:port_exited, :closed}}
+
+        catch_exit(GenServer.call(pid, {:transmit, secret}))
+        assert_receive {:DOWN, ^ref, :process, _, {{:badkey, :port, _}, _stack}}
         Logger.flush()
       end)
 
