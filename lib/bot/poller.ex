@@ -29,7 +29,8 @@ defmodule Sexy.Bot.Poller do
 
   Telegram gives out 100 updates at a time. If 100 are waiting behind a handler that
   takes more than 5 seconds, the bot goes on without waiting for it and its queue, and
-  logs an error: these updates are lost if the bot stops or dies before they are done.
+  logs an error: these updates are lost if the process of that handler dies, or the bot
+  stops, before they are done.
 
   ## Routing rules
 
@@ -202,6 +203,7 @@ defmodule Sexy.Bot.Poller do
     dispatchers = Map.new(dispatchers)
 
     new = Enum.count(updates, &hand_out(&1, dispatchers[chat_key(&1)]))
+    if updates != [], do: Updates.seen(List.last(updates).update_id)
     full? = new == 0 and length(updates) >= @batch
 
     # Nothing but known ones, and no room for more. In a long queue that is as it should

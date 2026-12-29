@@ -312,7 +312,8 @@ options that were ignored so far.
     still in work, and both handle them.
   - Long work belongs in a process of its own. When 100 updates stand behind a handler
     that takes more than 5 s, the bot goes on without waiting for it and its queue. An
-    error in the log says so: these are lost if the bot stops or dies before they end.
+    error in the log says so: these are lost if the process of that handler dies, or the bot
+    stops, before they end.
 
 ## A crash of a linked process stays away from the handlers
 

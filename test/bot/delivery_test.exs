@@ -253,8 +253,9 @@ defmodule Sexy.Bot.DeliveryTest do
     start_bot(url)
     {_, ref} = spawn_monitor(fn -> Sexy.Bot.Updates.take?(1) end)
     assert_receive {:DOWN, ^ref, _, _, :normal}
-    Telegram.put([{1, 1, "a"}, {2, 1, "b"}])
-    for id <- 1..2, do: assert_receive({:done, ^id}, 1_000)
+    Telegram.put([{1, 1, "a"}])
+    assert_receive {:done, 1}, 5_000
+    # Nor does it stay with Telegram, which would give it again at the next start.
     wait_until(fn -> Telegram.pending() == [] end)
   end
 

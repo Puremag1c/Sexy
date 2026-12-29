@@ -22,8 +22,9 @@ defmodule Sexy.Bot.Updates do
   #            once a webhook has answered so
   #
   # The holder is the process that has the update right now: the one that has brought it,
-  # and once it stands in a queue its dispatcher. So nobody has to look after an update
-  # whose holder has died: whoever brings it again takes it over.
+  # once it stands in a queue its dispatcher, and at a stop the one that closes the bot. So
+  # nobody has to look after an update whose holder has died: whoever brings it again takes
+  # it over.
   #
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
@@ -42,6 +43,14 @@ defmodule Sexy.Bot.Updates do
 
   @doc "The offset to ask Telegram with."
   def offset, do: oldest_open(table()) || :atomics.get(offset_ref(), 1)
+
+  @doc """
+  All updates up to `last` have their rows: what is finished among them may be confirmed.
+
+  Not before they have, or Telegram would forget one that nobody has. A Poller that ends
+  before it gets here is no harm: Telegram brings them again, and they are known then.
+  """
+  def seen(last), do: :atomics.put(offset_ref(), 1, last + 1)
 
   defp oldest_open(table) do
     case :ets.select(table, [{{:"$1", :_, :_, :open, :_}, [], [:"$1"]}], 1) do
@@ -75,9 +84,7 @@ defmodule Sexy.Bot.Updates do
   def take?(id) do
     case :ets.lookup(table(), id) do
       [] ->
-        new? = :ets.insert_new(table(), {id, self(), 0, :open, nil})
-        if new?, do: :atomics.put(offset_ref(), 1, id + 1)
-        new?
+        :ets.insert_new(table(), {id, self(), 0, :open, nil})
 
       [{_, _, _, :done, _}] ->
         false
@@ -135,9 +142,12 @@ defmodule Sexy.Bot.Updates do
       {:done, _} ->
         false
 
+      # First the holder, then the count: an update that has started twice and whose holder
+      # is dead is given up, and somebody may be looking just now.
       {_, []} ->
-        :ets.update_counter(table(), id, {3, 1})
         :ets.update_element(table(), id, [{2, self()}, {5, now()}])
+        :ets.update_counter(table(), id, {3, 1})
+        true
 
       # If only the Poller has stopped, the next one finds the holder dead and hands
       # the update out again.
@@ -209,7 +219,8 @@ defmodule Sexy.Bot.Updates do
       Logger.error(
         "#{Config.tag("Sexy.Bot")} | update #{hd(ids)} is held up by a handler that takes more than " <>
           "#{stuck_after} ms, and new updates don't get through. Going on without waiting " <>
-          "for #{length(ids)} unfinished: they are lost if the bot stops or dies first"
+          "for #{length(ids)} unfinished: they are lost if the process of that handler dies " <>
+          "or the bot stops first"
       )
     end
 
