@@ -14,12 +14,16 @@ defmodule Sexy.Bot.Updates do
 
   require Logger
 
-  # {update_id, dispatcher, how many times its handler was started, state, when it was
-  # started last or finished}, where the state is
+  # {update_id, holder, how many times its handler was started, state, when it was started
+  # last or finished}, where the state is
   #   :open    not finished, holds the offset back
   #   :let_go  not finished, Telegram may forget it (let_go/2, let_go_many/2)
-  #   :done    finished, stays until Telegram has forgotten it. With :told for a dispatcher
+  #   :done    finished, stays until Telegram has forgotten it. With :told for a holder
   #            once a webhook has answered so
+  #
+  # The holder is the process that has the update right now: the one that has brought it,
+  # and once it stands in a queue its dispatcher. So nobody has to look after an update
+  # whose holder has died: whoever brings it again takes it over.
   #
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
@@ -64,11 +68,14 @@ defmodule Sexy.Bot.Updates do
     :ok
   end
 
-  @doc "Is this update to be handled by `dispatcher`? Not if it already was, or is being."
-  def take?(id, dispatcher) do
+  @doc """
+  Is this update to be handled? Not if it already was, or is being. It is the calling
+  process's then, which puts it into a queue and calls `hand_over/2`.
+  """
+  def take?(id) do
     case :ets.lookup(table(), id) do
       [] ->
-        new? = :ets.insert_new(table(), {id, dispatcher, 0, :open, nil})
+        new? = :ets.insert_new(table(), {id, self(), 0, :open, nil})
         if new?, do: :atomics.put(offset_ref(), 1, id + 1)
         new?
 
@@ -76,13 +83,13 @@ defmodule Sexy.Bot.Updates do
         false
 
       [{_, holder, _, _, _} = row] ->
-        not Process.alive?(holder) and take_over?(row, dispatcher)
+        not Process.alive?(holder) and take_over?(row)
     end
   end
 
   # Its dispatcher was killed. One more try for the update it was busy with, and no
   # third: the update may be what kills it, and would take the whole app down.
-  defp take_over?({id, _holder, starts, _state, _at}, _dispatcher) when starts > 1 do
+  defp take_over?({id, _holder, starts, _state, _at}) when starts > 1 do
     Logger.error(
       "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
     )
@@ -92,10 +99,19 @@ defmodule Sexy.Bot.Updates do
   end
 
   # Only if nobody else has taken it since.
-  defp take_over?({id, holder, starts, state, at}, dispatcher) do
-    is_it = [{:"=:=", :"$1", id}]
-    taken = {{:"$1", dispatcher, starts, state, nil}}
-    :ets.select_replace(table(), [{{:"$1", holder, starts, state, at}, is_it, [taken]}]) == 1
+  defp take_over?({id, _holder, starts, state, _at} = row),
+    do: :ets.select_replace(table(), [{row, [], [{{id, self(), starts, state, nil}}]}]) == 1
+
+  @doc """
+  The update stands in the queue of `dispatcher` and is no longer the calling process's.
+
+  Not before it stands there: a web server ends the process of a request whose client has
+  hung up, and an update that names a dispatcher which has never heard of it would be
+  "being handled" for good. The dispatcher may have started it by now: `start?/1`.
+  """
+  def hand_over(id, dispatcher) do
+    mine = {id, self(), :"$1", :"$2", :"$3"}
+    :ets.select_replace(table(), [{mine, [], [{{id, dispatcher, :"$1", :"$2", :"$3"}}]}])
   end
 
   @doc "Who has the update, or `:done`, or `:let_go`. `nil` for one that isn't here."
@@ -110,18 +126,22 @@ defmodule Sexy.Bot.Updates do
 
   def done?(id), do: holder(id) == :done
 
-  @doc "The handler of the update starts now, unless the bot is closing."
+  @doc "The handler of the update starts now, unless it already has, or the bot is closing."
   def start?(id) do
     :ets.insert_new(table(), {id, self(), 0, :open, nil})
 
-    case :ets.lookup(table(), :closing) do
-      [] ->
+    case {holder(id), :ets.lookup(table(), :closing)} do
+      # It stood in the queue twice: its first request had ended before hand_over/2.
+      {:done, _} ->
+        false
+
+      {_, []} ->
         :ets.update_counter(table(), id, {3, 1})
-        :ets.update_element(table(), id, {5, now()})
+        :ets.update_element(table(), id, [{2, self()}, {5, now()}])
 
       # If only the Poller has stopped, the next one finds the holder dead and hands
       # the update out again.
-      [{:closing, poller}] ->
+      {_, [{:closing, poller}]} ->
         :ets.update_element(table(), id, {2, poller})
         false
     end

@@ -397,6 +397,67 @@ defmodule Sexy.Bot.WebhookTest do
       end
     end
 
+    # A web server ends the process of a request when the client hangs up, wherever it stands.
+    test "whose request has ended before it was queued is handled when it comes again",
+         %{api: api} do
+      start(api)
+      cut_off(fn -> Updates.take?(10) end)
+      assert post(update(10)).status == 200
+      assert_received {:started, 10, _}
+    end
+
+    test "whose request has ended right after that is at work, like any other", %{api: api} do
+      start(api)
+      queue = queue(1)
+
+      cut_off(fn ->
+        Updates.take?(10)
+
+        GenServer.cast(
+          queue,
+          {:dispatch, 10, fn -> Session.handle_message(update(10, "hang")) end}
+        )
+      end)
+
+      assert_receive {:hangs, handler}, 1_000
+      assert post(update(10, "hang")).status == 425
+      # The keeper sees what a handler that hangs holds up by the queue it is in.
+      assert Updates.holder(10) == queue
+      wait_until(fn -> Updates.let_go_many(1, 1) == 1 end)
+      send(handler, :go)
+      assert_receive {:done, 10}, 1_000
+      assert post(update(10, "hang")).status == 200
+      assert_received {:started, 10, _}
+      refute_received {:started, 10, _}
+    end
+
+    test "that is queued twice, as its first request has ended, is handled once", %{api: api} do
+      start(api)
+      s = secret()
+      queue = queue(1)
+      first = Task.async(fn -> post(update(9, "hang"), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+
+      cut_off(fn ->
+        Updates.take?(10)
+        GenServer.cast(queue, {:dispatch, 10, fn -> Session.handle_message(update(10)) end})
+      end)
+
+      again = Task.async(fn -> post(update(10), s).status end)
+      wait_until(fn -> Updates.holder(10) == queue end)
+      send(handler, :go)
+      assert Task.await_many([first, again]) == [200, 200]
+      GenServer.call(queue, :finish)
+      assert_received {:started, 10, _}
+      refute_received {:started, 10, _}
+    end
+
+    # Runs a part of what a request does, in a process that is gone afterwards.
+    defp cut_off(fun) do
+      {_, ref} = spawn_monitor(fun)
+      assert_receive {:DOWN, ^ref, _, _, :normal}
+    end
+
     test "of another chat doesn't wait for a slow one", %{api: api} do
       start(api)
       s = secret()

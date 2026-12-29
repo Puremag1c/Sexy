@@ -229,10 +229,16 @@ defmodule Sexy.Bot.Poller do
     pid || exit(:no_dispatcher)
   end
 
-  # False for an update that is already in work, or done.
+  # False for an update that is already in work, or done. This process may end anywhere on
+  # the way, so the three steps stand in this order: Updates.hand_over/2.
   defp hand_out(%{update_id: id} = u, dispatcher) do
-    new? = Updates.take?(id, dispatcher)
-    if new?, do: GenServer.cast(dispatcher, {:dispatch, id, fn -> match_update(u) end})
+    new? = Updates.take?(id)
+
+    if new? do
+      GenServer.cast(dispatcher, {:dispatch, id, fn -> match_update(u) end})
+      Updates.hand_over(id, dispatcher)
+    end
+
     new?
   end
 

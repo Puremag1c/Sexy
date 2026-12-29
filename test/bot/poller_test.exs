@@ -365,7 +365,7 @@ defmodule Sexy.Bot.PollerTest do
 
       for {call, i} <- Enum.with_index(calls, 90) do
         {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
-        Updates.take?(i, d)
+        Updates.take?(i)
 
         log =
           capture_log([level: :info], fn ->
