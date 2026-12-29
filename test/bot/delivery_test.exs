@@ -128,7 +128,8 @@ defmodule Sexy.Bot.DeliveryTest do
   defp start_bot(url) do
     {:ok, {flags, [config | rest]}} = Sexy.Bot.init(token: "x", session: Session)
     address = %{id: :address, start: {__MODULE__, :point_to, [url]}}
-    {:ok, bot} = Supervisor.start_link([config, address | rest], strategy: flags.strategy)
+    flags = Map.to_list(Map.take(flags, [:strategy, :auto_shutdown]))
+    {:ok, bot} = Supervisor.start_link([config, address | rest], flags)
     Process.unlink(bot)
     on_exit(fn -> if Process.alive?(bot), do: kill(bot) end)
     bot

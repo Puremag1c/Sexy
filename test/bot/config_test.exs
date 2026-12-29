@@ -71,4 +71,17 @@ defmodule Sexy.Bot.ConfigTest do
     start_supervised!({Config, token: "b", session: M})
     assert Sexy.Bot.Updates.offset() == 0
   end
+
+  # The registry of the names has failed between the two. All the rest of such a bot would
+  # find each other, and nobody the bot.
+  test "doesn't start for a bot whose supervisor has lost its name" do
+    Process.flag(:trap_exit, true)
+    opts = [name: :shop, token: "1:a", session: M]
+
+    assert Config.start_link([supervisor: self()] ++ opts) == {:error, {:shutdown, :forgotten}}
+
+    {:ok, _} = Registry.register(Sexy.Bot.Registry, {:shop, Sexy.Bot}, nil)
+    assert {:ok, config} = Config.start_link([supervisor: self()] ++ opts)
+    GenServer.stop(config)
+  end
 end

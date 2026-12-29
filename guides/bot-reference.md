@@ -89,7 +89,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 
 | Call | Gives |
 |---|---|
-| `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}`, `{:error, {:already_started, pid}}`, or `{:error, :no_token}` for a token that is `nil` or empty. Without a `name:` it is the number of the bot. Needs `Sexy.Bots` in your supervision tree. The options are those of `{Sexy.Bot, ...}`, `webhook:` is the fifth |
+| `open(token: token, session: module, name: name, api_url: url)` | `{:ok, name}`, `{:error, {:already_started, pid}}`, or `{:error, :no_token}` for a token that is `nil` or empty. Without a `name:` it is the number of the bot, and `{:error, :bad_token}` if the token doesn't begin with a number and a colon. Needs `Sexy.Bots` in your supervision tree. The options are those of `{Sexy.Bot, ...}`, `webhook:` is the fifth |
 | `close(name)` | `:ok` once its handlers have finished, or `{:error, :not_found}`, also for a bot that `open` hasn't started. Removes the bot's webhook |
 | `with_bot(name, fun)` | What `fun` returns. The calls in it are this bot's |
 | `current_bot()` | The name of the bot whose update is handled, or `nil` |
@@ -119,7 +119,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | `ArgumentError` | At the start: the token is `nil` or empty (`open` answers `{:error, :no_token}` for it), `session:` is no module that is there, or `api_url:` is no address |
 | `ArgumentError` | At the start: the webhook, in `config :sexy` or in `webhook:`, is no address (an empty string isn't one), or `:plug` is missing |
 | `ArgumentError` | At the start: a bot without a `name:` next to others |
-| `ArgumentError` | `open` without `Sexy.Bots`, or without a `name:` if the token doesn't begin with a number and a colon |
+| `ArgumentError` | `open` without `Sexy.Bots` |
 | `ArgumentError` | With a bot that has a name: a call outside of a callback and of `with_bot`, or `with_bot` for a bot that isn't running |
 | `ArgumentError` | `set_commands` with a text that isn't `"command - description, ..."` |
 | `ArgumentError` | Any call to Telegram while the bot isn't running |
