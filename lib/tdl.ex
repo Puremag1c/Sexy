@@ -339,8 +339,8 @@ defmodule Sexy.TDL do
   Send a TDLib command over the session. Accepts maps or pre-encoded JSON strings.
 
   Returns `:ok` when the command is on its way to TDLib, whose answer comes as an event. One
-  that is still on its way when TDLib dies gets none, see `:restarted` in the TDLib Reference
-  guide.
+  that is still on its way when TDLib dies or is closed gets none, see `:restarted` in the
+  TDLib Reference guide.
 
   Otherwise the command was not sent:
 

@@ -200,7 +200,8 @@ defmodule Sexy.TDL.Backend do
 
   defp tell(state, event), do: send(state.handler, {:event, event})
 
-  # From here on transmit/2 answers :no_backend: nothing is written behind "close".
+  # From here on transmit/2 answers :no_backend. Who has looked up the port before may still
+  # write behind "close", and TDLib answers that as well, for as long as it reads.
   defp unregister(name),
     do: Registry.update_if(name, {:backend_pid, self()}, backend_pid: nil, port: nil)
 

@@ -157,6 +157,20 @@ defmodule Sexy.TDLTest do
       assert Task.await_many(closings) == [{:ok, false}, {:ok, false}]
     end
 
+    # The registry learns by itself that a session is gone, but a moment later.
+    test "close/1 returns when the registry has dropped the session, not before" do
+      {:ok, pid} = TDL.open("c11", %{}, app_pid: self(), login: :manual)
+      closing = Task.async(fn -> TDL.close("c11") end)
+      wait_until(fn -> Registry.get("c11", :backend_pid) == nil end)
+      registry = Process.whereis(Registry)
+      :erlang.suspend_process(registry)
+      wait_until(fn -> not Process.alive?(pid) end)
+      assert Task.yield(closing, 100) == nil
+      :erlang.resume_process(registry)
+      assert Task.await(closing) == :ok
+      assert Registry.get("c11") == nil
+    end
+
     test "close_all/1 closes them side by side" do
       for i <- 1..10,
           do: assert({:ok, _} = TDL.open("all#{i}", %{}, app_pid: self(), login: :manual))
@@ -260,7 +274,9 @@ defmodule Sexy.TDLTest do
 
   @tag :tmp_dir
   test "a TDLib that stalls for a while is asked to close once it reads again", %{tmp_dir: tmp} do
-    program(tmp, "sleep 1\n" <> @stand_in)
+    # It says nothing by which one could tell.
+    quiet = String.replace(@stand_in, ~S[*) printf '%s\n' "$line" ;;], "*) ;;")
+    program(tmp, "sleep 1\n" <> quiet)
     {:ok, _pid} = TDL.open("q3", %{}, app_pid: self(), login: :manual)
     filling = Task.async(fn -> fill_pipe("q3") end)
     wait_until(fn -> Process.info(filling.pid, :status) == {:status, :waiting} end)
@@ -468,14 +484,23 @@ defmodule Sexy.TDLTest do
       assert List.last(numbers) >= length(said)
     end
 
-    # An app may ask for the state at any time, and the answer is the same word.
+    # An app may ask for the state at any time, and the answer is the same word. TDLib reads
+    # on while it closes, and an "exit" that comes too early ends it there.
     test "until it has closed goes on behind an answer that names the closing", %{tmp_dir: tmp} do
-      answers = """
+      closes = """
+      state Closing
       echo '{"@type":"authorizationStateClosed","@extra":"mine"}'
-      echo '{"@type":"testString","value":"last"}'
+      ( sleep 0.3 ; echo '{"@type":"testString","value":"last"}' ; state Closed ) &
+      ;;
       """
 
-      program(tmp, String.replace(@stand_in, "state Closing ;;", "#{answers} state Closing ;;"))
+      stand_in =
+        @stand_in
+        |> String.replace("state Closing ;;", closes)
+        |> String.replace("answer authorizationStateClosing ; state Closed ;;", ";;")
+        |> String.replace("exit) exit 0 ;;", "exit) kill $! 2>/dev/null ; exit 0 ;;")
+
+      program(tmp, stand_in)
       {:ok, _pid} = TDL.open("e12", %{}, app_pid: self(), login: :manual)
       assert until_started() == []
       assert TDL.close("e12") == :ok
@@ -560,6 +585,31 @@ defmodule Sexy.TDLTest do
                :ok = TDL.attach("r3", dead)
                echoes("r3")
              end) =~ "r3: nobody receives"
+    end
+
+    # As when a supervisor has started it again, and the session is behind.
+    test "has a successor when the session hears of its death: no alarm" do
+      former = spawn(fn -> Process.sleep(:infinity) end)
+      {:ok, _pid} = TDL.open("r6", %{}, app_pid: former, login: :manual)
+      handler = Registry.get("r6", :handler_pid)
+
+      log =
+        capture_log([level: :info], fn ->
+          :erlang.suspend_process(handler)
+          Process.exit(former, :kill)
+
+          wait_until(fn ->
+            {:messages, waiting} = Process.info(handler, :messages)
+            Enum.any?(waiting, &match?({:DOWN, _, _, ^former, _}, &1))
+          end)
+
+          :ok = TDL.attach("r6")
+          :erlang.resume_process(handler)
+          echoes("r6")
+        end)
+
+      refute log =~ "nobody receives"
+      assert_received {:recv, %TDL.Object.TestString{value: "x"}}
     end
 
     # An app that stops, stops its receiver first if that was started last.
