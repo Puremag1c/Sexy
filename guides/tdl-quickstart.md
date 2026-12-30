@@ -49,17 +49,23 @@ defmodule MyApp.TDLWorker do
     }
 
     case TDL.open(@session, config, app_pid: self()) do
-      {:ok, _pid} ->
-        :ok
-
-      # This worker crashed and is back, its session went on without it: take the
-      # events over and ask where TDLib stands.
-      {:error, {:already_started, _pid}} ->
-        :ok = TDL.attach(@session)
-        TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
+      {:ok, _pid} -> {:ok, nil}
+      {:error, {:already_started, _pid}} -> take_over()
     end
+  end
 
-    {:ok, nil}
+  # This worker crashed and is back, its session went on without it: take the events
+  # over and ask where TDLib stands.
+  defp take_over do
+    case TDL.attach(@session) do
+      :ok ->
+        TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
+        {:ok, nil}
+
+      # Somebody is closing the session at this moment.
+      {:error, :not_found} ->
+        :ignore
+    end
   end
 
   # TDLib authorization flow
@@ -83,9 +89,15 @@ defmodule MyApp.TDLWorker do
   # All other TDLib events
   def handle_info({:recv, _other}, state), do: {:noreply, state}
 
-  # System events
+  # The program has died (:port_exited), or runs again (:restarted)
   def handle_info({:system_event, type, details}, state) do
     IO.puts("System event: #{type} — #{inspect(details)}")
+    {:noreply, state}
+  end
+
+  # The log of the proxy, if there is one
+  def handle_info({:proxy_event, text}, state) do
+    IO.puts("Proxy: #{text}")
     {:noreply, state}
   end
 
@@ -101,8 +113,12 @@ defmodule MyApp.TDLWorker do
 end
 ```
 
-If the program dies, Sexy starts it again and sends the config again: the worker needs
-nothing extra for that.
+If the program dies, Sexy starts it again and sends the config again, so an account that is
+logged in goes on. What the program before was asked gets no answer any more once
+`{:system_event, :restarted, nil}` has come, though TDLib may have done it. When
+`AuthorizationStateReady` has come again, look what is done, and send the rest. After the sixth
+crash within 30 seconds Sexy gives up:
+[a monitor of the session](tdl-reference.md#supervision-model) tells you.
 
 ## 3. Send commands
 
@@ -135,7 +151,12 @@ Sexy.TDL.transmit("my_account", %{
 Sexy.TDL.close("my_account")
 ```
 
-It returns once TDLib has closed its database and exited, in about a second.
+It returns once TDLib has closed its database and exited, in about a second. What TDLib has
+said until then is in the worker's mailbox. `transmit/2` answers `{:error, :no_backend}` in that
+second, so don't write `:ok = Sexy.TDL.transmit(...)` in the worker.
+
+[When the app stops](tdl-reference.md#when-the-app-stops) the worker is stopped before the
+session. To lose nothing of that last second, close the sessions in `prep_stop/1`.
 
 ## Auto-generated types
 

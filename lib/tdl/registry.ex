@@ -15,6 +15,7 @@ defmodule Sexy.TDL.Registry do
     * `:login` — who sends it to TDLib: `:auto` (Sexy) or `:manual` (the app)
     * `:supervisor_pid` — Riser supervisor pid
     * `:backend_pid` — Backend GenServer pid
+    * `:port` — the pipe to TDLib, `nil` while there is none to write into
     * `:handler_pid` — Handler GenServer pid
     * `:app_pid` — target process for events
     * `:tdlib_pid` — OS pid of the tdlib process. A `:tdlib_binary` that is a
@@ -42,6 +43,7 @@ defmodule Sexy.TDL.Registry do
     :login,
     :supervisor_pid,
     :backend_pid,
+    :port,
     :handler_pid,
     :app_pid,
     :shell_pid,
@@ -71,12 +73,13 @@ defmodule Sexy.TDL.Registry do
 
   @spec get(String.t()) :: t() | nil
   def get(session_name) do
-    with true <- running?(),
-         [{_key, value}] <- :ets.lookup(@name, session_name) do
-      value
-    else
-      _ -> nil
+    case :ets.lookup(@name, session_name) do
+      [{_key, value}] -> value
+      [] -> nil
     end
+  rescue
+    # No table: Sexy.TDL isn't running, or stops this moment.
+    ArgumentError -> nil
   end
 
   @spec get(String.t(), atom()) :: term() | nil
@@ -98,9 +101,8 @@ defmodule Sexy.TDL.Registry do
   @doc false
   # Only if `field` still holds `value`: the name may belong to another session by now.
   @spec update_if(String.t(), {atom(), term()}, keyword()) :: boolean()
-  def update_if(session_name, {field, value}, change) do
-    GenServer.call(@name, {:update_if, session_name, field, value, change})
-  end
+  def update_if(session_name, {field, value}, change),
+    do: call_if_there({:update_if, session_name, field, value, change}, false)
 
   @spec drop(String.t()) :: true
   def drop(session_name) do
@@ -111,34 +113,21 @@ defmodule Sexy.TDL.Registry do
   # For a session that has just stopped: its entry goes at once, not when the
   # Registry hears of it. One opened under the same name meanwhile stays.
   @spec drop_dead(String.t()) :: :ok
-  def drop_dead(session_name) do
-    GenServer.call(@name, {:drop_dead, session_name})
+  def drop_dead(session_name), do: call_if_there({:drop_dead, session_name}, :ok)
+
+  # Of a session on its way out. If all of Sexy.TDL stops this process may be the first to go,
+  # and what it knows goes with it.
+  defp call_if_there(request, otherwise) do
+    GenServer.call(@name, request)
+  catch
+    :exit, {reason, _} when reason in [:noproc, :normal, :shutdown, :killed] -> otherwise
   end
 
   @spec list() :: [{String.t(), t()}]
   def list do
-    if running?(), do: :ets.tab2list(@name), else: []
-  end
-
-  defp running?, do: :ets.whereis(@name) != :undefined
-
-  @doc false
-  # Hands an event to the session's receiver. If that has died the event is lost,
-  # which each sending process says once per receiver.
-  def send_to_app(session_name, message) do
-    case get(session_name, :app_pid) do
-      nil -> :ok
-      pid -> if Process.alive?(pid), do: send(pid, message), else: complain(session_name, pid)
-    end
-  end
-
-  defp complain(session_name, pid) do
-    if Process.put({__MODULE__, :lost, session_name}, pid) != pid do
-      Logger.warning(
-        "#{session_name}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
-          "dropped until another process takes over with Sexy.TDL.attach/2"
-      )
-    end
+    :ets.tab2list(@name)
+  rescue
+    ArgumentError -> []
   end
 
   # Worker discovery (delegates to Sexy.TDL.Workers registry)

@@ -21,6 +21,8 @@ defmodule Sexy.TDL.Riser do
 
   alias Sexy.TDL.{Backend, Handler, Registry}
 
+  require Logger
+
   # The name makes a session unique: of several starts at once OTP lets one
   # through and answers the others {:error, {:already_started, pid}}.
   def start_link({session_name, _entry, _proxy, _extra_children} = arg) do
@@ -40,10 +42,14 @@ defmodule Sexy.TDL.Riser do
       [
         {Handler, session_name},
         {Backend, {session_name, proxy}}
-      ] ++ extra_children ++ login(session_name, entry)
+      ] ++ extra_children ++ [started(session_name)] ++ login(session_name, entry)
 
     Supervisor.init(children, strategy: :one_for_all, max_restarts: 5, max_seconds: 30)
   end
+
+  # A step, not a process. The receiver may be one of the children: only now it has to live.
+  defp started(session_name),
+    do: %{id: {__MODULE__, :started}, start: {Handler, :watch_receiver, [session_name]}}
 
   # TDLib does nothing until it has its parameters, so nobody misses anything as long as
   # the children start.
@@ -57,7 +63,15 @@ defmodule Sexy.TDL.Riser do
   # its exit restarts all of this.
   def send_parameters(session_name) do
     parameters = session_name |> Registry.get(:config) |> Sexy.Utils.strip()
-    Sexy.TDL.transmit(session_name, Map.put(parameters, :"@extra", "sexy_login"))
-    :ignore
+
+    case Sexy.TDL.transmit(session_name, Map.put(parameters, :"@extra", "sexy_login")) do
+      # It lives and takes nothing: without this the login would never go on.
+      {:error, :timeout} = error ->
+        Logger.error("#{session_name}: TDLib has not taken its parameters, it hangs")
+        error
+
+      _ ->
+        :ignore
+    end
   end
 end
