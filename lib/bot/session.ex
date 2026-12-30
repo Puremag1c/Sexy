@@ -79,6 +79,8 @@ defmodule Sexy.Bot.Session do
 
   ## Optional callbacks
 
+    * `handle_update/1` — for every kind of update that has no callback of its own (a warning in the
+      log if not implemented)
     * `handle_poll/1` — for poll and poll answer updates (logged if not implemented)
     * `handle_transit/3` — for built-in `/_transit` navigation buttons
       (see `Sexy.Bot.Notification`)
@@ -118,13 +120,16 @@ defmodule Sexy.Bot.Session do
 
   # ── Dispatch ─────────────────────────────────────────────────
 
-  @doc "Handle messages starting with `/` (bot commands)."
+  @doc """
+  Handle messages starting with `/` (bot commands). In a group those for another bot,
+  `/start@other_bot`, go to `handle_message/1`.
+  """
   @callback handle_command(update :: map()) :: any()
 
   @doc "Handle inline keyboard button presses (callback queries)."
   @callback handle_query(update :: map()) :: any()
 
-  @doc "Handle regular text messages (not starting with `/`)."
+  @doc "Handle every other message: a text, a photo, a file, somebody who has joined a group."
   @callback handle_message(update :: map()) :: any()
 
   @doc "The bot itself was blocked, unblocked, added to a group or removed from it."
@@ -144,8 +149,9 @@ defmodule Sexy.Bot.Session do
   Handle transit button clicks (built-in `/_transit` route).
 
   Called when a user clicks a navigation button created by `Sexy.Bot.Notification`.
-  Sexy automatically deletes the notification message and answers the callback —
-  your implementation only needs to render the target screen.
+  Sexy has answered the callback by then, and deletes the notification message once this
+  has returned — your implementation only needs to render the target screen. If it
+  crashes, the notification stays, and its button for another try.
 
   In a group every member can press the button, and nothing here says who did. If Telegram
   doesn't show the message, a deleted one for example, Sexy can't compare the press with its
@@ -181,7 +187,24 @@ defmodule Sexy.Bot.Session do
   """
   @callback handle_successful_payment(update :: map()) :: any()
 
+  @doc """
+  Handle every other kind of update: an edited message, a post in a channel, an inline query, a
+  request to join a chat, the shipping address of a payment.
+
+  Which one it is, its key says:
+
+      def handle_update(%{edited_message: message}), do: ...
+      def handle_update(%{inline_query: query}), do: ...
+      def handle_update(_update), do: :ok
+
+  Telegram brings all kinds but `chat_member`, `message_reaction` and `message_reaction_count`.
+
+  Optional — if not implemented, the log has a warning with the kind of the update.
+  """
+  @callback handle_update(update :: map()) :: any()
+
   @optional_callbacks [
+    handle_update: 1,
     handle_poll: 1,
     handle_transit: 3,
     handle_pre_checkout: 1,

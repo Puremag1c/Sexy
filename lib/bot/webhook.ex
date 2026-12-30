@@ -36,9 +36,7 @@ defmodule Sexy.Bot.Webhook do
   tell Telegram their new secrets when they start.
 
   The keys of an update are atoms, as with polling. A request makes no new ones, so a field that
-  is newer than this version of Sexy has a string for its key unless your code names it. Name it
-  in the module of the session: that one is loaded before the bot starts, the others not until
-  they are called, except in a release.
+  is newer than this version of Sexy has a string for its key unless the code of your app names it.
 
   ## Delivery
 

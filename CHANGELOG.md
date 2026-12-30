@@ -20,6 +20,8 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Utils.Bot.escape_html/1` makes a name, or anything else that people have written, fit for HTML. Telegram refuses a message for a single `<` in it. The log of such a refusal names the function.
 - `executed: :unknown` in an answer: nobody knows whether Telegram has done what it was asked, after a timeout, a lost connection or an error 500. After any other refusal nothing was done, and the call may be repeated.
 - `request/3` and `request_multipart/4` take a `:timeout`.
+- `Sexy.Bot.healthy?/0`: is all well with the bot? `health/0` in one word, for the health page of an app.
+- `handle_update/1`, an optional callback for every kind of update that has none of its own: edited messages, posts in channels, inline queries, requests to join a chat. They were a warning in the log and no more.
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -45,6 +47,10 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `notify/3` leaves the buttons of the message where they are, `kb: %{inline_keyboard: [...]}`, and puts its own below them. It put them in their place.
 - A list for `send/2` is checked as a whole before the first message goes out. A mistake in one of them raised in the middle: some were sent, and nobody got their answers.
 - `on_message_sent/4` is called before the old screen is deleted, not after.
+- A button with `navigate:` calls `handle_transit/3` first and deletes the notification after it. If the callback crashes, the notification stays for another try. It was gone before there was anything else to look at.
+- In a group `/start@other_bot` is a message like any other and goes to `handle_message/1`. It came to `handle_command/1` as if it was for this bot.
+- Spaces and line breaks around a `:token` don't count.
+- In development all modules of the app are loaded before its bot starts, as in a release. The first press of a button could come without its parameters.
 - An `upload_type:` other than `:photo`, `:video`, `:animation` and `:document` raises `ArgumentError` and names them. It was a `FunctionClauseError` from inside Sexy.
 - The log says how to remove a webhook that keeps a bot from polling, with the call as it is typed for that bot. It only had Telegram's words, "Conflict: can't use getUpdates method while webhook is active".
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
@@ -67,6 +73,10 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - Two messages that are sent to a chat at the same time, by a handler and a job for example, leave one screen. Both took the same old one away, and one of the new ones stayed for good.
 - `download/2` with a `:timeout` below 1 raises. It waited without an end.
 - If the buttons of a notification are too long for Telegram, the log says how long they are and how long they may be.
+- A press whose handler crashes is answered. Telegram went on showing a clock on the button.
+- A press on a button with `navigate:` is a warning in the log if there is no `handle_transit/3`. Nothing said why it did nothing.
+- Updates without a chat that belong together are handled in order: the answers of one person to polls, the counts of one poll.
+- With more than 16 calls at once most of them opened a connection of their own, which takes longer than the call. 256 are kept for the next call now, and closed after 20 seconds without one.
 - The example that `mix sexy.tdl.setup` prints keeps the login in the folder you have named, also in one like `~/tdlib`. It kept it under `/tmp`, whatever the answer was.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A press on a button of a notification is answered, and does nothing else, if it comes without its message, which a bot can choose since Bot API 10.5. The handler crashed, and the button went on spinning.

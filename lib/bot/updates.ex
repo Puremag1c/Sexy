@@ -36,8 +36,9 @@ defmodule Sexy.Bot.Updates do
   # Besides, {:seen, next}: all below `next` have come, and the unfinished have rows (seen/1),
   # {:closing, poller} from the stop of a Poller to the start of the next,
   # {:refusing, true} while a webhook lets nothing new in, {:last_ok, at} and
-  # {:last_error, at, reason}: how the last polls went, and {:kept_back, at}: since when
-  # Telegram has had more than it gives at a time, whenever it was asked.
+  # {:last_error, at, reason}: how the last polls went, {:kept_back, at}: since when
+  # Telegram has had more than it gives at a time, whenever it was asked, and {:my_name, name}:
+  # what the bot is called, in small letters.
   #
   # With a webhook (Sexy.Bot.Webhook) there is no offset: Telegram forgets an update when it
   # is answered. Many requests come at once there, so taking an update is atomic.
@@ -545,6 +546,28 @@ defmodule Sexy.Bot.Updates do
 
   @doc "A poll has failed."
   def failed(reason), do: :ets.insert(table(), {:last_error, DateTime.utc_now(), reason})
+
+  @doc "What the bot is called, `nil` as long as Telegram hasn't said it."
+  def my_name do
+    case :ets.lookup(table(), :my_name) do
+      [{_, name}] -> name
+      [] -> nil
+    end
+  end
+
+  def my_name(name), do: :ets.insert(table(), {:my_name, name})
+
+  @doc "See `Sexy.Bot.healthy?/0`."
+  def healthy? do
+    %{last_ok_at: ok, last_error_at: failed, last_error: error, behind_since: behind} = health()
+
+    # Two copies on one token take turns, so a 409 counts even if the last poll went well.
+    within?(ok, 60) and not (error == {:http_status, 409} and within?(failed, 60)) and
+      (behind == nil or within?(behind, 120))
+  end
+
+  defp within?(nil, _seconds), do: false
+  defp within?(at, seconds), do: DateTime.diff(DateTime.utc_now(), at) < seconds
 
   def health do
     ok_at =

@@ -21,7 +21,7 @@ defmodule Sexy.Bot.Notification do
 
   ## Navigation buttons
 
-  Add a button that deletes the notification and navigates to a command.
+  Add a button that navigates to a command and then deletes the notification.
   Sexy wraps this into the built-in `/_transit` route:
 
       Sexy.Bot.notify(chat_id, %{text: "New order #42"},

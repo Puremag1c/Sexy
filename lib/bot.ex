@@ -252,7 +252,8 @@ defmodule Sexy.Bot do
       raise ArgumentError, "Sexy.Bot | the application :sexy isn't started"
     end
 
-    token = opts |> option!(:token) |> Config.reveal()
+    option!(opts, :token)
+    token = token(opts)
     session = option!(opts, :session)
 
     # Fail at boot, not at runtime: a nil token (unset env var) or a typo'd
@@ -277,11 +278,26 @@ defmodule Sexy.Bot do
     end
 
     Code.ensure_loaded!(session)
+    load_app_of(session)
 
     opts
     |> Keyword.put(:token, Config.conceal(token))
     |> Keyword.put_new_lazy(:webhook, fn -> Application.get_env(:sexy, :webhook) end)
     |> tap(&check_webhook!(&1[:webhook]))
+  end
+
+  # As it was copied: with the line break of a file, or a space from a chat.
+  defp token(opts) do
+    token = Config.reveal(opts[:token])
+    if is_binary(token), do: String.trim(token), else: token
+  end
+
+  # The parameters of a button become atoms that the code of the app names. Outside of a release
+  # a module is loaded when it is first called, so the first press of a button would go without
+  # them. One that can't be loaded says so itself when it is called.
+  defp load_app_of(session) do
+    with app when app != nil <- Application.get_application(session),
+         do: app |> Application.spec(:modules) |> Code.ensure_all_loaded()
   end
 
   defp check_webhook!(none) when none in [nil, false], do: :ok
@@ -379,7 +395,7 @@ defmodule Sexy.Bot do
       raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
     end
 
-    if Keyword.has_key?(opts, :token) and Config.reveal(opts[:token]) in [nil, ""] do
+    if Keyword.has_key?(opts, :token) and token(opts) in [nil, ""] do
       # The other options are checked all the same: a mistake in the code raises, with or
       # without a token.
       opts |> Keyword.replace!(:token, "-") |> check!()
@@ -419,7 +435,9 @@ defmodule Sexy.Bot do
 
   Returns once its handlers have finished, 20 seconds at most, and Telegram knows what is
   done. The handler of an update may close its own bot: then `:ok` comes at once, and the bot
-  stops when the handler has returned.
+  stops when the handler has returned. If a handler waits for another process that is to close the
+  bot, that one has to do it in a process of its own, `spawn(fn -> Sexy.Bot.close(name) end)`, or
+  each waits for the other.
 
   The webhook of the bot is removed, so that Telegram keeps what comes until the next
   `open/1`. If Telegram refuses that, the log has an error.
@@ -602,7 +620,7 @@ defmodule Sexy.Bot do
   | anything else | the network, or Telegram itself |
   | a text | with a webhook: what Telegram has met with at the address, or why it refuses it |
 
-  The quick start has two checks to copy. This function reads memory and sends nothing.
+  `healthy?/0` says it in one word. This function reads memory and sends nothing.
 
   Of several bots, name one: `health(:shop)`.
   """
@@ -622,6 +640,29 @@ defmodule Sexy.Bot do
           behind_since: DateTime.t() | nil
         }
   def health(name), do: Config.work_for(name, &Updates.health/0)
+
+  @doc """
+  Is all well with the bot? `health/0` in one word, for the health page of your app.
+
+  `false` if
+
+    * Telegram hasn't answered for a minute, or the bot isn't running
+    * another copy of the bot has polled with this token within the last minute. Two copies take
+      turns, so this counts even if the last poll went well
+    * the bot hasn't caught up for two minutes, behind a handler that hangs for example
+
+  A bot that has just started is `false` too, until Telegram has answered for the first time.
+  Reads memory and sends nothing. Of several bots, name one: `healthy?(:shop)`.
+
+  Let it call somebody, not restart the app: after a restart Telegram brings the same update
+  first, and a handler that hangs on it does so again.
+  """
+  @spec healthy?() :: boolean()
+  defdelegate healthy?(), to: Updates
+
+  @doc "The same as `healthy?/0`, for the bot of this name."
+  @spec healthy?(name()) :: boolean()
+  def healthy?(name), do: Config.work_for(name, &Updates.healthy?/0)
 
   # ── Telegram API ──────────────────────────────────────────────
 

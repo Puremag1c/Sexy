@@ -45,6 +45,44 @@ defmodule Sexy.BotTest do
     end
   end
 
+  # Sexy.Utils.get_query/1 makes atoms of nothing but what the code of the app names, and outside of
+  # a release a module is loaded when it is first called.
+  test "all modules of the app are loaded before its bot starts" do
+    dir = Path.join(System.tmp_dir!(), "sexy_bot_test_#{System.unique_integer([:positive])}")
+    File.mkdir_p!(dir)
+
+    beams =
+      Code.compile_string("""
+      defmodule Sexy.BotTest.App.Session do
+      end
+      defmodule Sexy.BotTest.App.Screen do
+        def show(%{page_of_the_screen: page}), do: page
+      end
+      """)
+
+    for {module, beam} <- beams do
+      File.write!(Path.join(dir, "#{module}.beam"), beam)
+      :code.delete(module)
+      :code.purge(module)
+    end
+
+    [session, screen] = Enum.map(beams, &elem(&1, 0))
+    Code.prepend_path(dir)
+    :ok = :application.load({:application, :sexy_bot_test_app, modules: [session, screen]})
+
+    on_exit(fn ->
+      Application.unload(:sexy_bot_test_app)
+      Code.delete_path(dir)
+      File.rm_rf!(dir)
+    end)
+
+    refute :code.is_loaded(screen)
+    # A wrong webhook, so that nothing is started.
+    start = fn -> Sexy.Bot.start_link(token: "1:x", session: session, webhook: "nowhere") end
+    assert_raise ArgumentError, ~r/webhook/, start
+    assert :code.is_loaded(screen)
+  end
+
   # The error of a start that fails goes to the log, with the arguments of the call that raised.
   test "no mistake at the start shows the token" do
     token = "1:secret"

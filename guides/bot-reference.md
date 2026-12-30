@@ -106,6 +106,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 |---|---|
 | `request(method, params, timeout: 15_000)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
 | `request_multipart(method, {field, file, filename}, params, timeout: 20_000)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
+| `healthy?()`, of several bots `healthy?(name)` | `true` if Telegram has answered within the last minute, no other copy of the bot polls, and the bot has caught up within two minutes |
 | `health()`, of several bots `health(name)` | `%{last_ok_at: at, last_error_at: at, last_error: reason, behind_since: at}`, `nil` for what hasn't happened, and all of them for a bot that isn't running |
 | `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
 
@@ -138,14 +139,15 @@ fields newer than Sexy see [Webhook](bot-quickstart.md#webhook)). What it return
 
 | Update | Callback | Without it |
 |---|---|---|
-| `message`, the text starts with `/` | `handle_command(update)` | required |
+| `message`, the text starts with `/`, and not for another bot: `/start@other_bot` | `handle_command(update)` | required |
 | `message`, any other | `handle_message(update)` | required |
 | `callback_query` | `handle_query(update)` | required |
 | `my_chat_member` | `handle_chat_member(update)` | required |
 | `message` with `successful_payment` | `handle_successful_payment(update)` | a warning with the id of the payment and of the payer |
 | `pre_checkout_query` | `handle_pre_checkout(update)` | the payment is approved |
 | `poll`, `poll_answer` | `handle_poll(update)` | a line in the log |
-| the button of `notify/3` with `navigate:` | `handle_transit(chat_id, command, query)` | nothing happens |
+| the button of `notify/3` with `navigate:` | `handle_transit(chat_id, command, query)` | a warning in the log, the message stays |
+| any other kind | `handle_update(update)` | a warning in the log |
 
 Two more keep the id of the current screen: `get_message_id(chat_id)` returns it, or `nil`, and
 `on_message_sent(chat_id, message_id, type, update_data)` saves it.

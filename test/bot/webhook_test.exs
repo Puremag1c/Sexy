@@ -51,6 +51,7 @@ defmodule Sexy.Bot.WebhookTest do
     defp answer(s, token, "getWebhookInfo", _) do
       case s.hooks[token] do
         :no_answer -> {{502, %{ok: false, error_code: 502, description: "Bad Gateway"}}, s}
+        :revoked -> {{401, %{ok: false, error_code: 401, description: "Unauthorized"}}, s}
         look when is_function(look) -> {{200, %{ok: true, result: look.()}}, s}
         hook -> {{200, %{ok: true, result: hook || %{url: ""}}}, s}
       end
@@ -1032,6 +1033,13 @@ defmodule Sexy.Bot.WebhookTest do
         assert log =~ said
         assert Telegram.hook("1:x") == %{url: @url}
       end
+    end
+
+    test "a revoked token looks as it does to a bot that polls", %{api: api} do
+      start(api)
+      Telegram.hook("1:x", :revoked)
+      assert capture_log(fn -> check() end) =~ "Unauthorized"
+      assert Sexy.Bot.health().last_error == {:http_status, 401}
     end
 
     test "reports what Telegram has met with at the address, once each time", %{api: api} do

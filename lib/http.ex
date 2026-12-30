@@ -13,10 +13,12 @@ defmodule Sexy.HTTP do
   # plus bursts of sends from the dispatcher partitions. httpc's default queues
   # up to 5 requests behind a *busy* keep-alive connection, so a send could
   # wait out the long poll; with 0 a request takes an idle connection or opens
-  # a new one. During a burst httpc opens a new persistent connection per
-  # concurrent request (max_sessions only limits reuse of idle ones), so
-  # keep_alive_timeout is what drains them afterwards; it also drops idle
-  # connections long before Telegram does (> 330 s). nodelay: httpc writes the
+  # a new one. During a burst httpc opens a connection per concurrent request
+  # and keeps max_sessions of them for the next one. Those above it are closed
+  # after a single request: with 16, and 100 calls at once, two calls of three
+  # had to open one. The long poll of each bot takes one too. keep_alive_timeout
+  # drains them after the burst; it also drops idle connections long before
+  # Telegram does (> 330 s). nodelay: httpc writes the
   # headers and the body separately, and without it the body of every send
   # waits for the headers' ACK, one more round trip. send_timeout: on a reused
   # connection httpc writes the request from inside the profile manager's call,
@@ -33,7 +35,7 @@ defmodule Sexy.HTTP do
   # place, with defaults, if it crashes: ensure_started/1 re-applies them.
   @profiles [
     sexy: [
-      max_sessions: 16,
+      max_sessions: 256,
       max_keep_alive_length: 0,
       keep_alive_timeout: 20_000,
       socket_opts: [nodelay: true, send_timeout: 5_000, send_timeout_close: true]
