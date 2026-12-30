@@ -22,6 +22,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `request/3` and `request_multipart/4` take a `:timeout`.
 - `Sexy.Bot.healthy?/0`: is all well with the bot? `health/0` in one word, for the health page of an app.
 - `handle_update/1`, an optional callback for every kind of update that has none of its own: edited messages, posts in channels, inline queries, requests to join a chat. They were a warning in the log and no more.
+- `mix sexy.tdl.install --to PATH` puts TDLib's program where an image or a release wants it. [Three lines in the Dockerfile](guides/tdl-quickstart.md#docker), and no container downloads it at its start.
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -51,6 +52,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - In a group `/start@other_bot` is a message like any other and goes to `handle_message/1`. It came to `handle_command/1` as if it was for this bot.
 - Spaces and line breaks around a `:token` don't count.
 - In development all modules of the app are loaded before its bot starts, as in a release. The first press of a button could come without its parameters.
+- **Breaking:** if `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` leads to no program, `Sexy.TDL` doesn't start and names the path, so a deploy fails at once. It started, and each `Sexy.TDL.open/3` failed. [What to look at](UPGRADING.md#a-wrong-path-to-the-tdlib-program-stops-the-start).
+- `mix sexy.tdl.install` doesn't read `config/runtime.exs`, which asks for variables that the build of an image lacks. The task failed there.
+- Sexy is tested with each Elixir from 1.17 to 1.20, on OTP 27, 28 and 29, and the README says so. Elixir 1.17 and 1.18 run on OTP 25 and 26 too, but nobody has tried Sexy there.
 - An `upload_type:` other than `:photo`, `:video`, `:animation` and `:document` raises `ArgumentError` and names them. It was a `FunctionClauseError` from inside Sexy.
 - The log says how to remove a webhook that keeps a bot from polling, with the call as it is typed for that bot. It only had Telegram's words, "Conflict: can't use getUpdates method while webhook is active".
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
@@ -76,6 +80,8 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - A TDLib session that keeps failing and isn't started again is an error in the log that names it. If the program can't start, because the system lacks a library or `proxychains4` for example, the log has its words. They were there at the level `debug` only.
 - An object of TDLib's whose type this version of Sexy doesn't have stays a map, and the update around it arrives. The whole update was dropped, a new message for example.
 - `Sexy.TDL.open/3` raises for a name that can't be written into the log, a tuple for example. The session crashed with its first line there.
+- Without a `HOME`, or with one that can't be written, `Sexy.TDL` says what to do. It crashed with a `MatchError` or a `File.Error`.
+- TDLib's program is compared with its checksum at each start, and downloaded again if it is damaged. The download goes through `HTTPS_PROXY` if that is set, may take ten minutes, not two, and is tried again if GitHub answers with an error 500 or above.
 - A press whose handler crashes is answered. Telegram went on showing a clock on the button.
 - A press on a button with `navigate:` is a warning in the log if there is no `handle_transit/3`. Nothing said why it did nothing.
 - Updates without a chat that belong together are handled in order: the answers of one person to polls, the counts of one poll.

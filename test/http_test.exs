@@ -92,8 +92,10 @@ defmodule Sexy.HTTPTest do
   # response or :close. Reports {:request, connection, body} for every request
   # that arrived whole and {:incomplete, connection} for one that did not.
   defp scripted_peer(script) do
-    {:ok, listen} =
-      :gen_tcp.listen(0, [:binary, active: false, reuseaddr: true, ip: {127, 0, 0, 1}])
+    # Without a word gen_tcp lets five connections wait to be taken. Of 24 that come at once Linux
+    # resets one now and then.
+    options = [:binary, active: false, reuseaddr: true, backlog: 128, ip: {127, 0, 0, 1}]
+    {:ok, listen} = :gen_tcp.listen(0, options)
 
     {:ok, port} = :inet.port(listen)
     test = self()

@@ -50,6 +50,7 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL.transmit(name, request)` that isn't sent | could exit | `{:error, :no_backend}`, `{:error, :no_port}` or `{:error, :timeout}` | 1.0.0 |
 | The events of `Sexy.TDL` | `{:system_event, :port_exited, status}` | also `{:system_event, :restarted, nil}`: [every receiver needs a clause](#the-app-hears-of-every-restart-of-tdlib) | 1.0.0 |
 | `Sexy.TDL.Registry.update(name, app_pid: pid)` | how a worker took the events over | `Sexy.TDL.attach(name, pid)`. The old call works, but may change in 1.x | 1.0.0 |
+| `config :sexy, :tdlib_binary`, `SEXY_TDLIB_PATH` that lead to no program | `Sexy.TDL` starts, each `open` fails | `Sexy.TDL` doesn't start, and names the path | 1.0.0 |
 | `Sexy.TDL.default_config()` | the login is in `/tmp/tdlib` | names no folder, and `open` raises without one. One under `/tmp` is a warning | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
@@ -64,8 +65,9 @@ answer has to change.
 A handler that leaves something in its process for the next one has to
 [keep it elsewhere](#each-handler-has-a-process-of-its-own).
 With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters),
-[its folder](#a-tdlib-session-needs-a-folder) and
-[the restarts](#the-app-hears-of-every-restart-of-tdlib).
+[its folder](#a-tdlib-session-needs-a-folder),
+[the restarts](#the-app-hears-of-every-restart-of-tdlib) and, if you have named one, at
+[the path of the program](#a-wrong-path-to-the-tdlib-program-stops-the-start).
 
 ## Answers have atoms for keys
 
@@ -370,6 +372,20 @@ Rename that one first, or `mv` puts the old folder inside of it.
 In a container `/tmp` goes with the container: stop it, don't remove it, and copy the folder to a
 volume with `docker cp`. A systemd service with `PrivateTmp` loses it when it stops: end the
 session with `Sexy.TDL.close/1` in a remote shell and copy the folder first.
+
+## A wrong path to the TDLib program stops the start
+
+For apps with `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH`. The others have nothing to do.
+
+* **Before:** `Sexy.TDL` started with any path. If there was no program, each `open/3` failed.
+* **Now:** `Sexy.TDL` doesn't start and names the path, so an app that has it among its children
+  doesn't start either. And the program in Sexy's cache is compared with its checksum at each
+  start: another one that somebody has put there by hand is replaced.
+* **Do:** look where a path is set, `grep -rnE 'tdlib_binary|SEXY_TDLIB_PATH' . --exclude-dir=deps --exclude-dir=_build`,
+  and that the file is there and may be run.
+  - A path that is wrong on purpose, so that tests don't download the program: name one that
+    exists, `/bin/cat` for example, as long as they open no session.
+  - A build of your own in Sexy's cache: give its path instead.
 
 ## The application `:sexy` has to run
 
@@ -743,8 +759,9 @@ unchanged. Sexy.TDL is unchanged apart from the TDLib download's trust store
   `mix sexy.tdl.install`. Point `SEXY_TDLIB_PATH` or
   `config :sexy, :tdlib_binary` at a binary fetched outside the inspection.
   A cache filled by 0.11/0.12 keeps working (same TDLib 1.8.66 file). The
-  override and a hand-placed cache file both skip Sexy's sha256 check, so
-  verify the file against `priv/tdlib/manifest.json`.
+  override skips Sexy's sha256 check, so verify the file against
+  `priv/tdlib/manifest.json`. A file placed into the cache by hand skipped it
+  too, until 1.0.0.
 
 ## Crash reports of `:httpc`
 

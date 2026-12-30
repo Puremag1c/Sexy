@@ -17,10 +17,11 @@ config :sexy,
 doesn't read it: it is for your app, and the example that the task prints uses it.)
 
 Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
-`priv/tdlib/manifest.json` at startup into the user cache (sha256-verified;
-`SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches — see
-`Sexy.TDL.Binary`). A configured path is authoritative: if it is wrong the
-session fails, it does not fall back to auto-download. Sexy starts the binary
+`priv/tdlib/manifest.json` at startup into the user cache (sha256-verified at
+each start; `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches
+or brings it [into an image](tdl-quickstart.md#docker) — see `Sexy.TDL.Binary`).
+A configured path is authoritative: if it leads to no program, `Sexy.TDL`
+doesn't start, and nothing is downloaded instead. Sexy starts the binary
 with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
 start the program with `exec`: `exec tdlib_json_cli "$@"`.
 

@@ -62,7 +62,9 @@ defmodule Sexy.BotTest do
 
     for {module, beam} <- beams do
       File.write!(Path.join(dir, "#{module}.beam"), beam)
-      :code.delete(module)
+      # Of an earlier run in the same VM. With that one there, delete does nothing.
+      :code.purge(module)
+      true = :code.delete(module)
       :code.purge(module)
     end
 
