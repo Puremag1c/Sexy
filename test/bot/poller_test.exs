@@ -403,6 +403,11 @@ defmodule Sexy.Bot.PollerTest do
       assert capture_log(fn -> handle_all(bypass, [update]) end) =~ "my passport is 42"
     end
 
+    # In which of them Elixir quotes nothing. It shows the list of Enum.fetch!/2 since 1.19.
+    @not_quoted if Map.has_key?(struct(Enum.OutOfBoundsError), :enumerable),
+                  do: [:raise],
+                  else: [:raise, :words]
+
     # `%{text: text} = message` meets a photo: Elixir quotes the message in the error.
     for {how, reason} <- [
           key: "key :photo not found",
@@ -442,7 +447,7 @@ defmodule Sexy.Bot.PollerTest do
           do: assert(log =~ "first_name:" and log =~ "4242")
 
         log = capture_log(crash.(81))
-        if unquote(how) != :raise, do: assert(log =~ "passport" or log =~ "Olena")
+        if unquote(how) not in @not_quoted, do: assert(log =~ "passport" or log =~ "Olena")
         # The queue goes on.
         assert Updates.offset() == 82
       end
