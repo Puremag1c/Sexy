@@ -278,6 +278,18 @@ defmodule Sexy.Bot.PollerTest do
       assert error not in [nil, :unexpected_format]
     end
 
+    # How much Telegram has, nobody knows then. That it can't be reached is an error of its own.
+    @tag :capture_log
+    test "doesn't say that the bot is behind when it can't reach Telegram", %{bypass: bypass} do
+      full = for id <- 1..100, do: %{update_id: id, message: %{text: "hi", chat: %{id: id}}}
+      handle_all(bypass, full)
+      assert Sexy.Bot.health().behind_since
+
+      Bypass.down(bypass)
+      poll()
+      assert Sexy.Bot.health().behind_since == nil
+    end
+
     test "of a bot that isn't running" do
       stop_supervised!(Sexy.Bot.Config)
 

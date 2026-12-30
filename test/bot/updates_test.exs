@@ -249,6 +249,11 @@ defmodule Sexy.Bot.UpdatesTest do
     refute log =~ "update 1 "
     assert say(said) == {said, ""}
 
+    # Seen for the first time at once, they are two lines too.
+    assert {_, log} = say()
+    assert log =~ "update 1 came"
+    assert log =~ "update 2 came"
+
     put({4, c.other, 1, :open, c.now - 130_000, c.now - 130_000})
     put({5, c.other, 0, :open, nil, c.now - 125_000})
     assert {said, log} = say(said)
