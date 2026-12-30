@@ -5,7 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. Each handler has a process of its own. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). Look for [what handlers leave behind](#each-handler-has-a-process-of-its-own). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. Each handler has a process of its own. A `/_delete` or `/_transit` button deletes its own message only: [a security fix](#the-button-of-a-notification-deletes-its-own-message-only). `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). Look for [what handlers leave behind](#each-handler-has-a-process-of-its-own). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -191,6 +191,9 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 
 * **Before:** the buttons that `notify/3` makes, `/_delete mid=<id>` and
   `/_transit mid=<id>-cmd=...`, deleted the message with that id, whichever message they were on.
+  That was a hole: a person's client can send any id, so whoever can press a button of the bot in
+  a group or a channel could have it delete other messages there, whether the app uses `notify/3`
+  or not.
 * **Now:** they delete the message they are on. With the id of another message nothing is deleted
   and the log has a warning; `handle_transit/3` is called all the same. Data that are on none of
   the buttons of the pressed message are only answered. If Telegram doesn't show the message, a

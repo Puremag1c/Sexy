@@ -1,10 +1,16 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## 1.0.0
 
 **Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.
 
 One app can run several bots, also bots that are opened while it runs. Telegram can bring the updates to your site instead of being polled. Every call takes a map, a payment can be refused, and a file that somebody has sent is one call away.
+
+### Security
+
+- **If a bot of yours has buttons in a group or a channel, upgrade.** In every version up to 0.15.0 the built-in commands `/_delete` and `/_transit` trusted the id of a message that came with a press. So whoever can press a button there could have the bot delete another message of that chat: one of its own, and as an administrator with the right to delete messages anybody's. Now they delete the message they are on, and no other. It doesn't matter whether your app uses `notify/3`. Until you upgrade, take that right from the bot. [UPGRADING.md](UPGRADING.md#the-button-of-a-notification-deletes-its-own-message-only) says what changes for buttons written by hand.
+- The bot's token was in the log when a supervisor reported a crash of the bot or of one of its parts, and in the error for a misspelled option.
+- No error at the start of a bot shows its token, whichever option is missing or wrong, and neither does the answer of a call whose connection has crashed. `Sexy.TDL.open/3` without a running `Sexy.TDL` leaves the parameters of the account out of its exit.
 
 ### Added
 
@@ -67,7 +73,6 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 
 - Other chats are served while the handler of one is at work, also if it takes long or hangs. The bot waits half a second before it asks Telegram for the same update again: asked for it sooner, Telegram gives out nothing else.
 - The bot goes on when Telegram has thrown away an update that it still waits for, such as the press of a button after 150 seconds. What is lost is an error in the log now.
-- The bot's token was in the log when a supervisor reported a crash of the bot or of one of its parts, and in the error for a misspelled option.
 - A bot that was started with another token in the same VM went on from the place of the first one, and confirmed updates that nobody had seen. Each bot has its own place now.
 - On OTP 29 one to three of a hundred calls that opened a new connection failed with `HTTP error: {:failed_connect, ... :closed}`, uploads above all: Telegram now and then closes a connection whose first TLS message comes in two packets, and OTP 29's is that long. Sexy offers the same key exchanges in another order, which makes the message short. The post-quantum one is still used. A connection that is closed all the same, or not opened in time, is tried once more before the request has left, within the time of the call.
 - The log always says when the HTTP client was restarted after a crash. A request that met the crash halfway brought its settings back without a word.
@@ -99,7 +104,6 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - An update that a poller had taken and not yet handed on when it was killed is handled by the next one. It was taken for one that is being handled, for good.
 - Which updates are unfinished is known for as long as the bot runs, whichever of its processes ends, and the next bot in the same VM begins no later than with the oldest of them, however the last one has ended.
 - A bot without a name that was killed, or that has failed too often, sends nothing any more: calls raise, as they do after a stop.
-- No error at the start of a bot shows its token, whichever option is missing or wrong, and neither does the answer of a call whose connection has crashed. `Sexy.TDL.open/3` without a running `Sexy.TDL` leaves the parameters of the account out of its exit.
 - The path for `proxy:` in `Sexy.TDL.open/3`, and that of the TDLib program, may hold any character. The shell that starts the program takes them as they are.
 - README and `Sexy.Bot.Session` say what `handle_chat_member/1` is called for: the bot's own place in a chat, not that of other people.
 
