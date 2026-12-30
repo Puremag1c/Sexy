@@ -14,7 +14,8 @@ defmodule Sexy.Bot.Dispatcher do
 
   A handler that crashes is logged, and the queue moves on. If its process is killed, by a
   limit of memory for example, it is started once more, and not a third time. When a process
-  that is linked to a handler crashes, that is logged and the handler goes on.
+  that is linked to a handler crashes, that is logged and the handler goes on. If the VM has no
+  process left for a handler, its queue waits for one, and the log says so.
   Texts in the values that Elixir quotes with an error, the update among them, are logged
   at the level `debug` only.
 
@@ -31,6 +32,9 @@ defmodule Sexy.Bot.Dispatcher do
   alias Sexy.Bot.{Config, Updates}
 
   require Logger
+
+  # So long a queue waits before it looks for a process again.
+  @look_again 1_000
 
   # The option :bot is the name of the bot, if it has one.
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts[:bot])
@@ -53,21 +57,41 @@ defmodule Sexy.Bot.Dispatcher do
 
   defp handle(id, fun, handlers) do
     bot = Config.current()
-    run = fn -> run(bot, id, fun) end
-    task = Task.Supervisor.async_nolink(handlers, run, shutdown: :brutal_kill)
-    # If it hangs, the log says where it stands: Updates.say_if_behind/2.
-    Process.put({Sexy.Bot, :handler}, task.pid)
 
-    case Task.yield(task, :infinity) do
-      # A crash counts too: the same update would crash the same way again.
-      {:ok, _} ->
-        Updates.done(id)
+    case start(handlers, fn -> run(bot, id, fun) end) do
+      {:ok, task} ->
+        # If it hangs, the log says where it stands: Updates.say_if_behind/2.
+        Process.put({Sexy.Bot, :handler}, task.pid)
+        ended(Task.yield(task, :infinity), id, fun, handlers)
 
-      {:exit, reason} ->
-        lost = "update #{id} has lost one of its two tries, the process of its handler died: "
-        log_exit(lost, reason, :error)
-        if Updates.start_again?(id), do: handle(id, fun, handlers)
+      {:error, error} ->
+        Updates.not_started(id)
+
+        Logger.error(
+          "#{Config.tag("Sexy.Bot")} | update #{id} waits, there is no process for its handler: " <>
+            inspect(error, limit: 4, printable_limit: 60)
+        )
+
+        Process.sleep(@look_again)
+        if Updates.start?(id), do: handle(id, fun, handlers)
     end
+  end
+
+  # The VM may have as many processes as it may have. The queue waits then and doesn't end:
+  # nobody could start it again, so the bot would end, and the app with it.
+  defp start(handlers, run) do
+    {:ok, Task.Supervisor.async_nolink(handlers, run, shutdown: :brutal_kill)}
+  rescue
+    error -> {:error, error}
+  end
+
+  # A crash counts too: the same update would crash the same way again.
+  defp ended({:ok, _}, id, _fun, _handlers), do: Updates.done(id)
+
+  defp ended({:exit, reason}, id, fun, handlers) do
+    lost = "update #{id} has lost one of its two tries, the process of its handler died: "
+    log_exit(lost, reason, :error)
+    if Updates.start_again?(id), do: handle(id, fun, handlers)
   end
 
   # In the process of the handler. Its answer goes to the queue, so it is a short one.

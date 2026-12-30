@@ -6,6 +6,8 @@ defmodule Sexy.Bot.DispatcherTest do
 
   alias Sexy.Bot.{Config, Dispatcher, Updates}
 
+  @asleep {:current_function, {Process, :sleep, 1}}
+
   setup do
     start_supervised!({Config, token: "x", session: nil})
     [queue, other] = for id <- 1..2, do: start_supervised!(queue(id), id: id)
@@ -105,10 +107,11 @@ defmodule Sexy.Bot.DispatcherTest do
     refute_received :started
     assert_received :next
     assert Updates.done?(1)
-    # Once for each, also at `debug`: there is nothing to hide.
-    lost = "update 1 has lost one of its two tries, the process of its handler died: killed"
-    assert length(String.split(log, lost)) == 3
-    assert log =~ "update 1 killed the process of its handler twice, it is not tried again"
+    # Not at `debug` once more: there is nothing to hide.
+    said = List.flatten(Regex.scan(~r/\[\w+\] Sexy.Bot \| update 1 .*/, log))
+    lost = "has lost one of its two tries, the process of its handler died: killed"
+    given_up = "killed the process of its handler twice, it is not tried again"
+    assert said == for(what <- [lost, lost, given_up], do: "[error] Sexy.Bot | update 1 " <> what)
   end
 
   test "one that is killed while the bot closes stays unfinished", %{queue: queue} do
@@ -153,6 +156,57 @@ defmodule Sexy.Bot.DispatcherTest do
     assert Updates.done?(1)
   end
 
+  # If the VM has as many processes as it may have, for example.
+  test "one waits if there is no process for its handler, and that is no try", %{queue: queue} do
+    me = self()
+    hand_out(1, queue, fn -> :ok end)
+    finish(queue)
+
+    # Its one process is taken until the queue has looked for it and waits.
+    full = start_supervised!({Task.Supervisor, max_children: 1})
+    {:ok, _} = Task.Supervisor.start_child(full, fn -> receive(do: (:end -> :ok)) end)
+    :sys.replace_state(queue, fn _handlers -> full end)
+
+    log =
+      capture_log(fn ->
+        hand_out(2, queue, fn ->
+          send(me, :started)
+          Process.exit(self(), :kill)
+        end)
+
+        wait_until(fn -> Process.info(queue, :current_function) == @asleep end)
+        refute_received :started
+        Updates.say_if_behind([], -1)
+        for pid <- Task.Supervisor.children(full), do: send(pid, :end)
+        finish(queue)
+      end)
+
+    assert log =~ "[error] Sexy.Bot | update 2 waits, there is no process for its handler: "
+    assert log =~ "maximum number of tasks"
+    # The sign of a bot that is behind doesn't take the last handler for the one of this update.
+    assert log =~ "update 2 came 0 s ago and isn't finished. It waits in its queue"
+    for _ <- 1..2, do: assert_received(:started)
+    refute_received :started
+    assert Updates.done?(2)
+  end
+
+  test "one that waits for a process isn't started when the bot closes", %{queue: queue} do
+    me = self()
+    full = start_supervised!({Task.Supervisor, max_children: 0})
+    :sys.replace_state(queue, fn _handlers -> full end)
+
+    capture_log(fn ->
+      hand_out(1, queue, fn -> send(me, :started) end)
+      wait_until(fn -> Process.info(queue, :current_function) == @asleep end)
+      Updates.close()
+      finish(queue)
+    end)
+
+    refute_received :started
+    refute Updates.done?(1)
+    assert Updates.offset() == 1
+  end
+
   # Nobody else would say so.
   test "a handler goes on when a process linked to it dies, and the log says so", c do
     me = self()
@@ -172,6 +226,13 @@ defmodule Sexy.Bot.DispatcherTest do
     # The other two have ended as they should.
     assert [_, "died: :oops" <> _] = String.split(log, "linked to an update handler, ")
     refute log =~ "crashed"
+  end
+
+  defp wait_until(fun) do
+    if not fun.() do
+      Process.sleep(1)
+      wait_until(fun)
+    end
   end
 
   # Until the ends of `n` processes stand in its mailbox.

@@ -184,6 +184,15 @@ defmodule Sexy.Bot.Updates do
   end
 
   @doc """
+  There was no process for its handler, so that was no try, and it isn't at work. `start?/1`
+  counts before there is one: else a handler that kills its process at once would start for ever.
+  """
+  def not_started(id) do
+    :ets.update_counter(table(), id, {3, -1})
+    :ets.update_element(table(), id, {5, nil})
+  end
+
+  @doc """
   The process of its handler has died. The handler starts once more now, and no third time: the
   update may be what kills it.
   """
