@@ -593,6 +593,14 @@ defmodule Sexy.Bot.DeliveryTest do
     assert_receive {:started, 1}, 2_000
     refute stop.(bot) =~ "at the stop"
 
+    # One that is done is nothing to wait for, also before Telegram has heard of it.
+    bot = start_bot(url)
+    :sys.suspend(Sexy.Bot.Poller)
+    Sexy.Bot.Poller.hand_out(%{update_id: 1, message: %{text: "hi", chat: %{id: 7}}})
+    wait_until(fn -> Sexy.Bot.Updates.done?(1) end)
+    :sys.resume(Sexy.Bot.Poller)
+    refute stop.(bot) =~ "unfinished"
+
     bot = start_bot(url)
     :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 50})
     Telegram.put([{2, 7, "sleep 1500"}, {3, 7, "hi"}])
@@ -615,6 +623,7 @@ defmodule Sexy.Bot.DeliveryTest do
     Telegram.put([{1, chat, "sleep 1500"} | for(id <- 2..31, do: {id, other, "hi"})])
     assert_receive {:done, 31}, 2_000
     log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
+    assert log =~ "stopping, 1 update is unfinished"
 
     assert log =~
              "1 update is unfinished. Telegram brings it again at the next start, and 30 that"
