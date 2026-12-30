@@ -5,7 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -45,6 +45,7 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL.open(name, config, opts)` | kept `config`, the app sent it | sends `config` to TDLib, unless `login: :manual` | 1.0.0 |
 | `Sexy.TDL.transmit(name, request)` that isn't sent | could exit | `{:error, :no_backend}`, `{:error, :no_port}` or `{:error, :timeout}` | 1.0.0 |
 | The events of `Sexy.TDL` | `{:system_event, :port_exited, status}` | also `{:system_event, :restarted, nil}`: [every receiver needs a clause](#the-app-hears-of-every-restart-of-tdlib) | 1.0.0 |
+| `Sexy.TDL.default_config()` | the login is in `/tmp/tdlib` | names no folder, and `open` raises without one. One under `/tmp` is a warning | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
@@ -55,7 +56,8 @@ The same by call, for those that take or answer something else than they did:
 What you give to a call of the bot stays as it is, except a button written by hand that deletes
 [another message](#the-button-of-a-notification-deletes-its-own-message-only). What you read from its
 answer has to change.
-With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters) and
+With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters),
+[its folder](#a-tdlib-session-needs-a-folder) and
 [the restarts](#the-app-hears-of-every-restart-of-tdlib).
 
 ## Answers have atoms for keys
@@ -300,6 +302,37 @@ Only if you use `Sexy.TDL`.
   - Tests with a program of your own in place of `tdlib_json_cli`: Sexy closes it with
     `{"@type":"close","@extra":"sexy_close"}`. One that compares the whole line with
     `{"@type":"close"}` is killed after 10 seconds.
+
+## A TDLib session needs a folder
+
+Only if you use `Sexy.TDL`.
+
+* **Before:** `Sexy.TDL.default_config/0` had the folder `/tmp/tdlib`, and up to 0.13 our guides
+  named one under `/tmp` too. Systems clean `/tmp` up, and the login of the account goes with it.
+* **Now:** there is no default. `Sexy.TDL.open/3` raises `ArgumentError` if `database_directory` is
+  `nil` or empty, and if your app sends the parameters itself, `Sexy.TDL.transmit/2` does. A
+  folder under `/tmp` works, with a warning in the log.
+* **Do:** look which folder your config names, `grep -rnE 'database_directory|tdlib_data_root' lib config`.
+  - One outside of `/tmp`: nothing.
+  - One under `/tmp`, `/tmp/tdlib_data/my_account` for example: move it.
+  - None: the account is logged in in `/tmp/tdlib`. Move that, with a new folder the account would
+    have to log in again.
+  - An empty one, from a variable that isn't set for example: the login is in the directory in
+    which the app was started. Move `td.binlog` and the files `db.sqlite*` from there.
+
+To move a folder, stop the app, and name the new place in the config before you start it again:
+
+```bash
+mkdir -p /var/lib/my_app/tdlib
+mv /tmp/tdlib /var/lib/my_app/tdlib/my_account
+```
+
+If the app has already been started with the new place, there is a folder without your login.
+Rename that one first, or `mv` puts the old folder inside of it.
+
+In a container `/tmp` goes with the container: stop it, don't remove it, and copy the folder to a
+volume with `docker cp`. A systemd service with `PrivateTmp` loses it when it stops: end the
+session with `Sexy.TDL.close/1` in a remote shell and copy the folder first.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 
