@@ -514,16 +514,15 @@ Send them from one too: over a slow line an upload takes up to 20 s and 8 more f
 
 ## Stops, crashes and repeated updates
 
-Telegram keeps an update until your handler has finished with it.
+Telegram keeps an update until your handler has finished with it: a message for a day at most,
+the press of a button and a payment that waits for your approval for 150 seconds.
 
 - **At a stop** the bot takes no new updates and lets the handlers finish, up to 20 s.
   Give the app at least 45 s to stop: `TimeoutStopSec` of systemd, `stop_grace_period`
   of Docker Compose (10 s by default), `terminationGracePeriodSeconds` of Kubernetes (30 s).
 - **After a crash**, or a stop that ran out of its 20 s, Telegram sends the unfinished updates
-  again, and with them some that were finished. It keeps a message for a day, but the press of
-  a button and a payment that waits for your approval for 150 s only. So a handler that moves
-  money has to recognize a repeat. Let the database decide, with the check and the change in
-  one transaction:
+  again, and with them some that were finished. So a handler that moves money has to recognize a
+  repeat. Let the database decide, with the check and the change in one transaction:
 
   ```elixir
   Repo.transaction(fn ->
@@ -590,8 +589,8 @@ After the same two minutes an error in the log names the update that has waited 
 callback and the place in the code where its handler stands, for each queue by itself.
 
 Let this check call somebody, not restart the app. After a restart Telegram brings the same
-update first, so a handler that hangs on it does so again, and those that were finished behind
-it are handled twice. A bot with too much to do only has to begin again.
+update first, so a handler that hangs on it does so again. To a bot that polls it also brings
+those that were finished behind it. A bot with too much to do only has to begin again.
 
 ### What is in the log
 
