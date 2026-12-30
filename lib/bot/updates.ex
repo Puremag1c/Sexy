@@ -168,8 +168,6 @@ defmodule Sexy.Bot.Updates do
 
   @doc "The handler of the update starts now, unless it already has, or the bot is closing."
   def start?(id) do
-    :ets.insert_new(table(), {id, self(), 0, :open, nil, now(), now() + @a_day})
-
     case {holder(id), :ets.lookup(table(), :closing)} do
       # It stood in the queue twice: its first request had ended before hand_over/2.
       {:done, _} ->
@@ -179,7 +177,9 @@ defmodule Sexy.Bot.Updates do
       # is dead is given up, and somebody may be looking just now.
       {_, []} ->
         :ets.update_element(table(), id, [{2, self()}, {5, now()}])
-        :ets.update_counter(table(), id, {3, 1})
+        # One that was taken for lost has no row any more: say_lost/2.
+        new = {id, self(), 0, :open, now(), now(), now() + @a_day}
+        :ets.update_counter(table(), id, {3, 1}, new)
         true
 
       # If only the Poller has stopped, the next one finds the holder dead and hands
@@ -302,22 +302,48 @@ defmodule Sexy.Bot.Updates do
   And one for the updates that are lost.
   """
   def say_if_behind(said, after_ms) do
-    say_lost()
+    missing = missing()
+    {_, missing_before} = List.keyfind(said, :missing, 0, {:missing, MapSet.new()})
+    taken_out = MapSet.intersection(missing, missing_before)
+    say_lost(taken_out)
+
+    look = %{said: said, after_ms: after_ms, taken_out: taken_out}
     {here, kept_back} = behind()
     queues = Enum.group_by(here, &elem(&1, 1))
     open = here |> Enum.filter(&(elem(&1, 3) == :open)) |> Enum.sort()
 
-    Enum.flat_map(queues, fn {queue, rows} -> say_queue(queue, rows, said, after_ms) end) ++
-      say_all_wait(open, kept_back, said, after_ms)
+    Enum.flat_map(queues, fn {queue, rows} -> say_queue(queue, rows, look) end) ++
+      say_all_wait(open, kept_back, look) ++
+      if(MapSet.size(missing) > 0, do: [{:missing, missing}], else: [])
+  end
+
+  # The updates that wait for their handler and don't stand in its queue. If that is so twice in
+  # a row, a `receive` in another handler has taken them out. Once, they may just have been on
+  # their way from the queue to their handler.
+  #
+  # The queue is not asked but looked up, as it may be busy with another. Its messages are only
+  # read if they are fewer than the updates that wait: behind a handler that hangs there may be
+  # thousands.
+  defp missing do
+    waiting = for {id, queue, _, _, nil, _, _} <- unfinished(), do: {queue, id}
+
+    for {queue, ids} <- Enum.group_by(waiting, &elem(&1, 0), &elem(&1, 1)),
+        {_, n} when n < length(ids) <- [Process.info(queue, :message_queue_len)],
+        {_, messages} <- [Process.info(queue, :messages)],
+        there = for({:"$gen_cast", {:dispatch, id, _}} <- messages, into: MapSet.new(), do: id),
+        id <- ids,
+        id not in there,
+        into: MapSet.new(),
+        do: id
   end
 
   # Those that Telegram has forgotten and no handler will see.
-  defp say_lost do
-    for {id, _, _, _, _, _, _} = row <- unfinished(), gone?(row) do
-      forgotten(id)
-      {why_lost(row), row}
-    end
-    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+  defp say_lost(taken_out) do
+    gone = Enum.filter(unfinished(), &gone?/1)
+    for {id, _, _, state, _, _, _} <- gone, state != :forgotten, do: forgotten(id)
+
+    gone
+    |> Enum.group_by(&why_lost(&1, taken_out))
     |> Enum.each(fn {why, rows} -> say_lost(why, rows) end)
   end
 
@@ -327,24 +353,20 @@ defmodule Sexy.Bot.Updates do
     ids = for row <- rows, do: elem(row, 0)
     Logger.error("#{Config.tag("Sexy.Bot")} | " <> lost(ids, why))
 
-    # If Telegram brings one again all the same, because it hasn't got our answer, it is handled:
-    # so the row goes, unless somebody has taken it over by now. One that was taken out of its
-    # queue might just be on its way to its handler, which has to find the row.
-    case why do
-      :died -> for row <- rows, do: :ets.delete_object(table(), put_elem(row, 3, :forgotten))
-      :taken_out -> Enum.each(ids, &done/1)
-    end
+    # Should Telegram bring one again all the same, because it hasn't got our answer, or should
+    # its handler come after all, it is handled. So the row goes, unless somebody has it by now.
+    for row <- rows, do: :ets.delete_object(table(), put_elem(row, 3, :forgotten))
   end
 
   # Telegram was told to forget it, or has thrown it away: with a webhook it doesn't say so.
   defp gone?({_id, _holder, _starts, state, _at, _came, until}),
     do: state == :forgotten or until < now()
 
-  defp why_lost({id, holder, _starts, _state, at, _came, _until}) do
+  defp why_lost({id, holder, _starts, _state, _at, _came, _until}, taken_out) do
     cond do
       # Looked at once more after that: its last act may have been to finish the update.
       not Process.alive?(holder) -> if not done?(id), do: :died
-      at == nil and taken_out?(id, holder) -> :taken_out
+      id in taken_out -> :taken_out
       true -> nil
     end
   end
@@ -366,9 +388,9 @@ defmodule Sexy.Bot.Updates do
 
   # Two things can be wrong with a queue, and neither may hide the other: its oldest update has
   # waited for too long, and its handler has been at work for too long.
-  defp say_queue(queue, [oldest | _] = rows, said, after_ms) do
-    causes = late(queue, oldest, said, after_ms) ++ hangs(queue, rows, after_ms)
-    news = Enum.reject(causes, fn {cause, _} -> cause in said end)
+  defp say_queue(queue, [oldest | _] = rows, look) do
+    causes = late(queue, oldest, look) ++ hangs(queue, rows, look)
+    news = Enum.reject(causes, fn {cause, _} -> cause in look.said end)
 
     # Mostly they are one: the line of an update that waits says where the handler stands.
     lines = if match?([{{_, :waits}, _} | _], news), do: [hd(news)], else: news
@@ -378,7 +400,7 @@ defmodule Sexy.Bot.Updates do
 
       Logger.error(
         "#{Config.tag("Sexy.Bot")} | update #{id} came #{seconds(now() - came)} ago and isn't " <>
-          "finished#{behind_it(behind)}. " <> what_keeps(row)
+          "finished#{behind_it(behind)}. " <> what_keeps(row, look)
       )
     end
 
@@ -387,36 +409,34 @@ defmodule Sexy.Bot.Updates do
 
   # Known until the lag is half of that: right at the limit it would be news all the time.
   # So what has waited for a handler that hung is no news when that one has ended.
-  defp late(queue, {id, _, _, _, at, came, _} = oldest, said, after_ms) do
-    age = now() - came
-    half = div(after_ms, 2)
-    why = if age > half and at == nil and taken_out?(id, queue), do: :taken_out, else: :waits
-
-    if age > if({queue, why} in said, do: half, else: after_ms),
-      do: [{{queue, why}, oldest}],
-      else: []
+  defp late(queue, {id, _, _, _, _, came, _} = oldest, look) do
+    cause = {queue, if(id in look.taken_out, do: :taken_out, else: :waits)}
+    at_most = if cause in look.said, do: div(look.after_ms, 2), else: look.after_ms
+    if now() - came > at_most, do: [{cause, oldest}], else: []
   end
 
-  defp hangs(queue, rows, after_ms) do
-    for {_, _, _, _, at, _, _} = row <- rows, at && at < now() - after_ms, do: {{queue, at}, row}
+  defp hangs(queue, rows, look) do
+    for {_, _, _, _, at, _, _} = row <- rows,
+        at && at < now() - look.after_ms,
+        do: {{queue, at}, row}
   end
 
   defp behind_it(0), do: ""
   defp behind_it(n), do: ", with #{n} more behind it"
 
   # `open` begins with the one that holds the offset back.
-  defp say_all_wait(open, kept_back, said, after_ms) do
+  defp say_all_wait(open, kept_back, look) do
     cond do
-      kept_back == nil or kept_back > now() - after_ms ->
+      kept_back == nil or kept_back > now() - look.after_ms ->
         []
 
-      :all in said ->
+      :all in look.said ->
         [:all]
 
       true ->
         Logger.error(
           "#{Config.tag("Sexy.Bot")} | all chats wait: for #{seconds(now() - kept_back)} Telegram " <>
-            "has had more updates than it gives at a time" <> for_whom(open)
+            "has had more updates than it gives at a time" <> for_whom(open, look)
         )
 
         [:all]
@@ -424,14 +444,16 @@ defmodule Sexy.Bot.Updates do
   end
 
   # Between two polls everything here may be done.
-  defp for_whom([]), do: ""
-  defp for_whom([row | _]), do: ". They wait for update #{elem(row, 0)}. " <> what_keeps(row)
+  defp for_whom([], _look), do: ""
+
+  defp for_whom([row | _], look),
+    do: ". They wait for update #{elem(row, 0)}. " <> what_keeps(row, look)
 
   # What an unfinished update waits for.
-  defp what_keeps({id, queue, _starts, _state, nil, _came, _until}) do
+  defp what_keeps({id, queue, _starts, _state, nil, _came, _until}, look) do
     at_work = [{{:"$1", queue, :_, :"$2", :"$3", :_, :_}, still_at_work(0), [{{:"$1", :"$3"}}]}]
 
-    case {taken_out?(id, queue), :ets.select(table(), at_work)} do
+    case {id in look.taken_out, :ets.select(table(), at_work)} do
       {true, _} ->
         "It stands in no queue any more: a `receive` in another handler has taken it out. " <>
           "Telegram brings it again at the next start. " <> @presses
@@ -444,7 +466,7 @@ defmodule Sexy.Bot.Updates do
     end
   end
 
-  defp what_keeps({_id, queue, _starts, _state, at, _came, _until}),
+  defp what_keeps({_id, queue, _starts, _state, at, _came, _until}, _look),
     do: "Its handler " <> at_work(queue, at)
 
   # Where in the code a handler stands, and nothing of what it works with. The callback by
@@ -464,19 +486,6 @@ defmodule Sexy.Bot.Updates do
     case List.keyfind(dictionary, {Sexy.Bot, :callback}, 0) do
       {_, {module, name, arity}} -> " in " <> Exception.format_mfa(module, name, arity)
       nil -> ""
-    end
-  end
-
-  # Neither in the mailbox of its queue nor started. Not asked but looked up: the queue may be
-  # busy with another.
-  defp taken_out?(id, queue) do
-    case Process.info(queue, :messages) do
-      {_, waiting} ->
-        not Enum.any?(waiting, &match?({:"$gen_cast", {:dispatch, ^id, _}}, &1)) and
-          :ets.lookup_element(table(), id, 5) == nil
-
-      nil ->
-        false
     end
   end
 

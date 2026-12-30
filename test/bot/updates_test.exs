@@ -32,6 +32,10 @@ defmodule Sexy.Bot.UpdatesTest do
 
   defp say(said \\ []), do: with_log(fn -> Updates.say_if_behind(said, @after_ms) end)
 
+  # That one stands in no queue is certain at the second look. The first comes long before
+  # anything is late.
+  defp say_twice, do: say(Updates.say_if_behind([], 1_000_000_000))
+
   test "an update is as old as ever when somebody else takes it over", %{now: now} do
     put({1, dead(), 1, :let_go, now - 150_000, now - 200_000})
     assert Updates.take?(1, 60_000)
@@ -222,7 +226,7 @@ defmodule Sexy.Bot.UpdatesTest do
     # Not the fault of the handler that is at work now.
     put({1, queue, 0, :open, nil, now - 121_000})
     put({2, queue, 1, :open, now - 1_000, now - 1_000})
-    assert {_, log} = say()
+    assert {_, log} = say_twice()
 
     assert log =~
              "update 1 came 121 s ago and isn't finished, with 1 more behind it. It stands in"
@@ -232,25 +236,73 @@ defmodule Sexy.Bot.UpdatesTest do
     refute log =~ "update 2"
 
     put({1, queue, 0, :forgotten, nil, now - 121_000})
-    assert {[], log} = say()
+    assert {said, log} = say_twice()
     assert log =~ "update 1 is lost: a `receive` in another handler has taken it out of the queue"
-    assert Updates.done?(1)
-    assert say() == {[], ""}
+    assert Updates.holder(1) == nil
+    assert say(said) == {[], ""}
+  end
+
+  test "one on its way from its queue to its handler isn't taken for lost", c do
+    for id <- 1..3, do: put({id, c.queue, 0, :forgotten, nil, c.now})
+    stands_in(c.queue, 3)
+    assert {said, ""} = say()
+    assert Updates.start?(1)
+    assert {_, log} = say(said)
+    assert log =~ "update 2 is lost"
+    refute log =~ "update 1 is lost"
+
+    # Should its handler come after all, it is handled.
+    assert Updates.start?(2)
+    assert [{2, me, 1, :open, at, _, _}] = :ets.lookup(Config.get(:updates), 2)
+    assert me == self() and is_integer(at)
+  end
+
+  defmodule JustThen do
+    def log(_event, _config), do: Updates.start?(1)
+  end
+
+  test "one whose handler comes just when it is said to be lost stays here", c do
+    put({1, c.queue, 0, :forgotten, nil, c.now})
+    {said, ""} = say()
+    # A handler of the log runs in the process that logs, between the look and its end.
+    :ok = :logger.add_handler(:just_then, JustThen, %{})
+    on_exit(fn -> :logger.remove_handler(:just_then) end)
+
+    assert {_, log} = say(said)
+    assert log =~ "update 1 is lost"
+    assert [{1, me, 1, :forgotten, _, _, _}] = :ets.lookup(Config.get(:updates), 1)
+    assert me == self()
+  end
+
+  # As many as wait there after hours. Reading what stands in the queue for each of them took
+  # half a minute, and the bot asks Telegram for nothing meanwhile.
+  test "a look is quick, however many wait behind a handler that hangs", c do
+    put({0, c.queue, 1, :forgotten, c.now, c.now})
+    text = String.to_charlist(String.duplicate("a", 200))
+
+    for id <- 1..5_000 do
+      put({id, c.queue, 0, :forgotten, nil, c.now})
+      GenServer.cast(c.queue, {:dispatch, id, fn -> text end})
+    end
+
+    assert {ms, {[], ""}} = :timer.tc(&say/0, :millisecond)
+    assert ms < 1_000
   end
 
   test "one that was taken out doesn't hide a handler that hangs, nor the other way round", c do
     put({1, c.queue, 0, :open, nil, c.now - 125_000})
-    assert {said, log} = say()
+    assert {said, log} = say_twice()
     assert log =~ "update 1 came"
     put({2, c.queue, 1, :open, c.now - 121_000, c.now - 121_000})
     put({3, c.queue, 0, :open, nil, c.now})
+    stands_in(c.queue, 3)
     assert {said, log} = say(said)
     assert log =~ "update 2 came 121 s ago and isn't finished, with 1 more behind it. Its handler"
     refute log =~ "update 1 "
     assert say(said) == {said, ""}
 
-    # Seen for the first time at once, they are two lines too.
-    assert {_, log} = say()
+    # Not said before, they are two lines too.
+    assert {_, log} = say_twice()
     assert log =~ "update 1 came"
     assert log =~ "update 2 came"
 
