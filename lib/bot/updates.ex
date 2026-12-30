@@ -345,20 +345,23 @@ defmodule Sexy.Bot.Updates do
     if open != [] do
       Logger.warning(
         "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(open))}. " <>
-          "Telegram brings #{if match?([_], open), do: "it", else: "them"} again at the next start"
+          "Telegram brings #{them(open)} again at the next start"
       )
     end
 
     if let_go != [] do
       Logger.error(
         "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(let_go))} that the bot " <>
-          "had gone on without. Telegram has forgotten them, they are lost"
+          "had gone on without. Lost: Telegram has forgotten #{them(let_go)}"
       )
     end
   end
 
   defp unfinished(1), do: "1 update is unfinished"
   defp unfinished(n), do: "#{n} updates are unfinished"
+
+  defp them([_]), do: "it"
+  defp them(_), do: "them"
 
   defp seconds(ms), do: "#{div(ms, 1000)} s"
 

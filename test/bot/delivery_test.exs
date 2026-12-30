@@ -559,7 +559,10 @@ defmodule Sexy.Bot.DeliveryTest do
     end)
 
     log = stop.(bot)
-    assert log =~ "1 update is unfinished that the bot had gone on without"
+
+    assert log =~
+             "1 update is unfinished that the bot had gone on without. Lost: Telegram has " <>
+               "forgotten it"
   end
 
   test "a quick chat doesn't wait for a slow one", %{url: url} do
