@@ -121,7 +121,7 @@ And a callback query update (when a user presses an inline button):
 %{
   callback_query: %{
     id: "abc123",                   # you must answer this (see below)
-    message: %{chat: %{id: 123456}},
+    message: %{message_id: 42, chat: %{id: 123456}},  # the one with the button
     data: "/about"                  # the callback_data string you set on the button
   }
 }
