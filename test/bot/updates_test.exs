@@ -33,8 +33,9 @@ defmodule Sexy.Bot.UpdatesTest do
   defp say(said \\ []), do: with_log(fn -> Updates.say_if_behind(said, @after_ms) end)
 
   test "an update is as old as ever when somebody else takes it over", %{now: now} do
-    put({1, dead(), 1, :open, nil, now - 200_000})
-    assert Updates.take?(1)
+    put({1, dead(), 1, :let_go, now - 150_000, now - 200_000})
+    assert Updates.take?(1, 60_000)
+    # Telegram has just brought it, so it isn't one that Telegram may forget.
 
     assert :ets.lookup(Config.get(:updates), 1) ==
              [{1, self(), 1, :open, nil, now - 200_000, :infinity}]

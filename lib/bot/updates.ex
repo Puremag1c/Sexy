@@ -75,10 +75,8 @@ defmodule Sexy.Bot.Updates do
     # it was asked for: they have begun anew. It takes such an offset for no offset.
     last = if given == [] or hd(given) < offset, do: :infinity, else: List.last(given)
     # A number is less than an atom.
-    Enum.each(
-      for({id, _, _, _, _, _, _} <- unfinished(), id <= last, do: id) -- given,
-      &forgotten/1
-    )
+    here = for {id, _, _, _, _, _, _} <- unfinished(), id <= last, do: id
+    Enum.each(here -- given, &forgotten/1)
 
     finished = [{{:"$1", :_, :_, :done, :_, :_, :_}, [{:<, :"$1", offset}], [:"$1"]}]
     for id <- :ets.select(table(), finished) -- given, do: :ets.delete(table(), id)
@@ -112,7 +110,7 @@ defmodule Sexy.Bot.Updates do
 
   Telegram keeps an update of its kind for `kept_for` ms.
   """
-  def take?(id, kept_for \\ @a_day) do
+  def take?(id, kept_for) do
     case :ets.lookup(table(), id) do
       [] ->
         :ets.insert_new(table(), {id, self(), 0, :open, nil, now(), now() + kept_for})
@@ -136,9 +134,10 @@ defmodule Sexy.Bot.Updates do
     false
   end
 
-  # Only if nobody else has taken it since.
-  defp take_over?({id, _holder, starts, state, _at, came, until} = row) do
-    mine = {{id, self(), starts, state, nil, came, until}}
+  # Only if nobody else has taken it since. Telegram has just brought it, so it has it, and
+  # keeps it until it is handled: whatever the bot has gone on without before.
+  defp take_over?({id, _holder, starts, _state, _at, came, until} = row) do
+    mine = {{id, self(), starts, :open, nil, came, until}}
     :ets.select_replace(table(), [{row, [], [mine]}]) == 1
   end
 

@@ -274,7 +274,7 @@ defmodule Sexy.Bot.DeliveryTest do
 
   test "an update that a killed poller has taken and not queued isn't left behind", %{url: url} do
     start_bot(url)
-    {_, ref} = spawn_monitor(fn -> Sexy.Bot.Updates.take?(1) end)
+    {_, ref} = spawn_monitor(fn -> Sexy.Bot.Updates.take?(1, 60_000) end)
     assert_receive {:DOWN, ^ref, _, _, :normal}
     Telegram.put([{1, 1, "a"}])
     assert_receive {:done, 1}, 5_000

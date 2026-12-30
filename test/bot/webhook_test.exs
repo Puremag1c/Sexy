@@ -406,7 +406,7 @@ defmodule Sexy.Bot.WebhookTest do
     test "whose request has ended before it was queued is handled when it comes again",
          %{api: api} do
       start(api)
-      cut_off(fn -> Updates.take?(10) end)
+      cut_off(fn -> Updates.take?(10, 60_000) end)
       assert post(update(10)).status == 200
       assert_received {:started, 10, _}
     end
@@ -416,7 +416,7 @@ defmodule Sexy.Bot.WebhookTest do
       queue = queue(1)
 
       cut_off(fn ->
-        Updates.take?(10)
+        Updates.take?(10, 60_000)
 
         GenServer.cast(
           queue,
@@ -444,7 +444,7 @@ defmodule Sexy.Bot.WebhookTest do
       assert_receive {:hangs, handler}, 1_000
 
       cut_off(fn ->
-        Updates.take?(10)
+        Updates.take?(10, 60_000)
         GenServer.cast(queue, {:dispatch, 10, fn -> Session.handle_message(update(10)) end})
       end)
 
@@ -503,7 +503,7 @@ defmodule Sexy.Bot.WebhookTest do
 
       for _ <- 1..4 do
         spawn_link(fn ->
-          send(test, {:taken, Enum.filter(ids, &Updates.take?/1)})
+          send(test, {:taken, Enum.filter(ids, &Updates.take?(&1, 60_000))})
           # What a dead one has taken could be taken over once more.
           Process.sleep(:infinity)
         end)
@@ -584,7 +584,7 @@ defmodule Sexy.Bot.WebhookTest do
       same = Enum.find(2..400, &(queue(&1) == queue(1)))
       first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
       assert_receive {:hangs, handler}, 1_000
-      assert post(update(2, "hi", same), s).status == 425
+      assert post(update(2, "sleep 300", same), s).status == 425
       assert Task.await(first) == 425
       wait_until(fn -> Updates.holder(2) == :let_go end)
 
@@ -598,8 +598,9 @@ defmodule Sexy.Bot.WebhookTest do
         end)
 
       assert log =~ "update 1 is lost: the process of the handler died"
-      wait_until(fn -> post(update(2, "hi", same), s).status == 200 end)
-      assert_receive {:done, 2}, 1_000
+      # Its queue works again: so Telegram hears that it is done when it is.
+      wait_until(fn -> post(update(2, "sleep 300", same), s).status == 200 end)
+      assert_received {:done, 2}
     end
   end
 
@@ -607,7 +608,7 @@ defmodule Sexy.Bot.WebhookTest do
     start(api)
     s = secret()
     # Left by a request that has ended: it is with Telegram, not with the bot.
-    {_, ref} = spawn_monitor(fn -> Updates.take?(5) end)
+    {_, ref} = spawn_monitor(fn -> Updates.take?(5, 60_000) end)
     assert_receive {:DOWN, ^ref, _, _, :normal}
     assert Sexy.Bot.health().behind_since == nil
 
