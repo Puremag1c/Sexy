@@ -439,7 +439,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `close(session)` | Close the database, stop TDLib and wait until it has left |
 | `close_all(timeout)` | Close all sessions side by side: `%{closed: n, left: [names]}` |
 | `transmit(session, msg)` | Send command to TDLib |
-| `default_config()` | Base TDLib config template |
+| `default_config()` | TDLib's parameters. Set `api_id`, `api_hash` and `database_directory`, the folder of the login |
 
 ### Sexy.Bot.Session callbacks
 
