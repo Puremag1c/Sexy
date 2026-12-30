@@ -510,6 +510,7 @@ end
 
 Telegram gives a bot at most 20 MB. The call may take up to a minute (`timeout:`), and other
 chats of the same queue wait behind the handler: fetch large files in a process of your own.
+Send them from one too: over a slow line an upload takes up to 20 s and 8 more for each MB.
 
 ## Stops, crashes and repeated updates
 
@@ -518,9 +519,11 @@ Telegram keeps an update until your handler has finished with it.
 - **At a stop** the bot takes no new updates and lets the handlers finish, up to 20 s.
   Give the app at least 45 s to stop: `TimeoutStopSec` of systemd, `stop_grace_period`
   of Docker Compose (10 s by default), `terminationGracePeriodSeconds` of Kubernetes (30 s).
-- **After a crash** Telegram sends the unfinished updates again, and with them some that
-  were finished. So a handler that moves money has to recognize a repeat. Let the database
-  decide, with the check and the change in one transaction:
+- **After a crash**, or a stop that ran out of its 20 s, Telegram sends the unfinished updates
+  again, and with them some that were finished. It keeps a message for a day, but the press of
+  a button and a payment that waits for your approval for 150 s only. So a handler that moves
+  money has to recognize a repeat. Let the database decide, with the check and the change in
+  one transaction:
 
   ```elixir
   Repo.transaction(fn ->
@@ -537,12 +540,17 @@ Telegram keeps an update until your handler has finished with it.
 - **A handler that raises** has finished: it is logged, its update is not repeated.
 - **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
   are handled in order, so the user's next press waits for it. Some other chats wait too:
-  all chats share 16 queues, or as many as the server has cores if those are more. And once
-  100 updates are unfinished, all chats wait, because Telegram gives no more at a time. One
-  chat is enough for that, if it writes faster than its handler works.
+  all chats share 16 queues, or as many as the server has cores if those are more.
+- **All chats wait** for the oldest unfinished update once 100 have come, that one and those
+  after it, finished or not: Telegram gives no more at a time. One chat that writes faster than
+  its handler works is enough for that. If a handler has been at work for more than 5 s, the bot
+  goes on without it and the updates of its queue, and the log has an error. They are handled
+  when the handler lets them, and lost if its process dies or the bot stops first: Telegram
+  has forgotten them. The log says that too.
 - **A `receive` in a handler** has to name the message it waits for. The next updates of the
   queue stand in the same mailbox, and one that such a `receive` takes out is not handled
-  before the next start.
+  before the next start. Until then it is the oldest unfinished one, so 99 updates later the bot
+  gets nothing more for any chat.
 - **Up to 16 handlers run at once**, and each may want a database connection. Don't call
   other services inside a transaction: ten handlers that wait there hold ten connections,
   the whole pool of a usual Ecto app.
@@ -567,7 +575,9 @@ end
 ```
 
 A bot can hear Telegram and still not get on, behind a handler that hangs for example.
-`:behind_since` is the time since when it hasn't caught up, a moment ago for a bot at work:
+`:behind_since` is the time since when it hasn't caught up, a moment ago for a bot at work.
+It is `nil` also for a bot that isn't running, so this check goes along with the first one and
+doesn't replace it:
 
 ```elixir
 def bot_keeps_up? do
@@ -576,9 +586,12 @@ def bot_keeps_up? do
 end
 ```
 
-After the same two minutes an error in the log names the update that has waited the longest
-and the lines of your code where its handler stands. Look there before you restart the app:
-that ends a handler that hangs, but a bot with too much to do only has to begin again.
+After the same two minutes an error in the log names the update that has waited the longest, the
+callback and the place in the code where its handler stands, for each queue by itself.
+
+Let this check call somebody, not restart the app. After a restart Telegram brings the same
+update first, so a handler that hangs on it does so again, and those that were finished behind
+it are handled twice. A bot with too much to do only has to begin again.
 
 ### What is in the log
 
@@ -664,13 +677,15 @@ end
   `{:error, :bad_token}` if you give no `:name`: there is nothing to name the bot by. With a
   `:name` the token isn't looked into, and Telegram says whether it is good, as in `connect/1`
   above.
-- **`close/1`** waits for the handlers, up to 20 s, so nothing is lost or repeated.
+- **`close/1`** waits for the handlers, up to 20 s. If they finish in time, nothing is lost or
+  repeated, otherwise it is as [at any stop](#stops-crashes-and-repeated-updates).
 - **A crash** is repaired inside the bot. One that keeps failing stops alone, so that the
   others go on, and isn't started again. The log has an error that names it:
   `the bot 42 has stopped by itself`. If your app is to hear of it,
   `Process.monitor(Sexy.Bot.whereis(name))` in a process of yours tells, and `Sexy.Bot.list()`
   has the names of those that run. If it is Sexy's own registry of the names that fails, the
-  bots are started anew, and what they were handling at that moment is handled again.
+  bots are started anew, and what they were handling at that moment is handled again, as
+  [after a crash](#stops-crashes-and-repeated-updates).
 - **At a stop of the app** the bots under `Sexy.Bots` stop all at once, those in the list one
   after another. Reckon with 45 s for each of the latter.
 - **How many?** Each takes about 20 processes and asks Telegram once a second. 500 on one
@@ -763,8 +778,9 @@ in a `Plug.Router`.
 
 What to know:
 
-- **Nothing gets lost.** Telegram is told that an update has come through after its handler has
-  finished. Until then it brings it again, also after a crash of the server.
+- **An update isn't lost with the server.** Telegram is told that it has come through after its
+  handler has finished. Until then it brings it again, a message for a day, the press of a button
+  for 150 s, also after a crash.
 - **A repeat is possible**, as with polling, so a handler that moves money has to
   [recognize it](#stops-crashes-and-repeated-updates).
 - **A slow handler** may take its time. After 2 seconds Telegram is asked to come again later,
@@ -776,6 +792,9 @@ What to know:
   they have come through: it would bring nothing more to any chat otherwise. The log has an
   error then. They are handled when the handler lets them, and lost if its process dies or
   the bot stops first.
+- **A chat that writes faster than its handler works** shows in `:behind_since` only once more
+  than 80 updates wait with Telegram. It brings the messages of a chat one after another, and
+  the bot counts from when it was brought one.
 - **The order** holds within a kind: the messages of a chat among themselves, and the presses
   of one person. A press and a message may come the other way round, and so may the
   unblocking of the bot and the `/start` after it, mostly after the server was away. Telegram

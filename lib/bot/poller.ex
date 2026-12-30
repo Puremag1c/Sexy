@@ -10,9 +10,10 @@ defmodule Sexy.Bot.Poller do
   ## Delivery semantics
 
   Delivery is **at-least-once**. An update is confirmed to Telegram after its handler
-  has finished, so a restart, a deploy or a crash of the server loses none: Telegram
-  gives the unfinished ones again. A handler that raises has finished too, its update
-  is not repeated.
+  has finished. After a restart, a deploy or a crash of the server Telegram gives the
+  unfinished ones again, as long as it keeps them: a message for a day, the press of a button
+  or a payment that waits for an approval for 150 seconds. A handler that raises has finished
+  too, its update is not repeated.
 
   **Handlers with side effects (payments!) must recognize a repeated update**, by
   `update_id` or by the payment's own id. After a crash, or a stop that ran out of time,
@@ -20,22 +21,22 @@ defmodule Sexy.Bot.Poller do
   unfinished one.
 
   Updates of the **same chat are processed in order** (they land in the same
-  dispatcher partition); different chats run concurrently, as long as fewer than 100
-  updates are unfinished. Telegram gives out no more at a time, from the oldest on, so
-  then all chats wait. As long as the oldest is unfinished, Telegram is asked twice a second.
+  dispatcher partition); different chats run concurrently. Telegram gives out no more than
+  100 updates at a time, counted from the oldest unfinished one. Once so many have come, all
+  chats wait for it. As long as it is unfinished, Telegram is asked twice a second.
 
   If the bot hasn't caught up for two minutes, an error in the log names the update that
-  has waited the longest and the place where its handler stands. `Sexy.Bot.health/0` has
-  the time since when.
+  has waited the longest, the callback and the place where its handler stands, for each
+  partition by itself. `Sexy.Bot.health/0` has the time since when.
 
   A stop of the bot waits up to 20 seconds for the handlers to work off what they have,
   so give the app at least 45 seconds to stop (`TimeoutStopSec` of systemd,
   `stop_grace_period` of Docker Compose, which is 10 by default). What is still
   unfinished then comes again at the next start, and a warning says how much it is.
 
-  If 100 updates are waiting behind a handler that takes more than 5 seconds, the bot goes
-  on without waiting for it and its queue, and logs an error: these updates are lost if the
-  process of that handler dies, or the bot stops, before they are done.
+  If all chats wait for a handler that takes more than 5 seconds, the bot goes on without
+  waiting for it and its queue, and logs an error: these updates are lost if the process of
+  that handler dies, or the bot stops, before they are done. The log says so if they are.
 
   ## Routing rules
 
@@ -86,8 +87,9 @@ defmodule Sexy.Bot.Poller do
   # A handler that takes longer than this is not just slow: Updates.let_go/2.
   @stuck_after 5_000
 
-  # More than the longest wait of Sexy's own calls, a minute for a file and one after a 429:
-  # from then on the log says that the bot is behind.
+  # From then on the log says that the bot is behind. More than the longest wait of Sexy's own
+  # calls, a minute for a file and one after a 429, except for an upload: one of more than
+  # 12 MB may take longer over a slow line, and the log then says where it stands.
   @behind_after 120_000
 
   # Server

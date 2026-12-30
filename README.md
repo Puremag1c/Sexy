@@ -213,12 +213,12 @@ Every chat has one active screen. `Sexy.Bot.send/1` handles the full cycle: dete
 
 Sexy confirms an update to Telegram after your handler has finished. What this means for an app:
 
-- **A deploy loses nothing.** At a stop the bot takes no new updates and lets the handlers finish, up to 20 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
+- **A deploy loses nothing if the handlers finish in time.** At a stop the bot takes no new updates and gives them up to 20 s. What is unfinished then, Telegram brings again: a message for a day, the press of a button for 150 s. Give the app at least 45 s to stop (`TimeoutStopSec` of systemd, `stop_grace_period` of Docker Compose, 10 s by default), and put `Sexy.Bot` after your Repo in the supervision tree.
 - **After a crash some updates come twice.** Telegram can only be told "everything up to here", so it also repeats updates that were finished behind an unfinished one. Whatever moves money has to recognize a repeat: a payment by `telegram_payment_charge_id`, a "confirm" button by the status it changes.
 - **A handler that raises has finished.** It is logged and not repeated.
 - **What people write stays out of the log.** Messages are logged in full at the level `debug` only, above it by chat, type and reason. The message of an exception and crashes of your own processes [stay as they are](guides/bot-quickstart.md#what-is-in-the-log).
-- **Updates of one chat are handled in order.** The chats are spread over at least 16 queues (more on a server with more cores), and a slow handler holds up its whole queue. Once 100 updates are unfinished, all chats wait: Telegram gives no more at a time. Long work belongs in a process of its own.
-- **A bot that is behind says so.** After two minutes an error in the log names the oldest update and the place in your code where its handler stands. `Sexy.Bot.health/0` has the time since when.
+- **Updates of one chat are handled in order.** The chats are spread over at least 16 queues (more on a server with more cores), and a slow handler holds up its whole queue. Telegram gives no more than 100 updates at a time, counted from the oldest unfinished one. Once so many have come, all chats wait for it, and after 5 s the bot [goes on without it](guides/bot-quickstart.md#stops-crashes-and-repeated-updates). Long work belongs in a process of its own.
+- **A bot that is behind says so.** After two minutes an error in the log names the oldest update, the callback and the place in the code where its handler stands. `Sexy.Bot.health/0` has the time since when. With a webhook it knows of what Telegram has brought, not of what waits there for its turn.
 - **One copy of the bot per token.** Stop the old one before you start the new one, or both handle the same updates.
 
 ### Object struct

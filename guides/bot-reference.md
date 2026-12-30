@@ -104,7 +104,7 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 |---|---|
 | `request(method, params)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
 | `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
-| `health()`, of several bots `health(name)` | `%{last_ok_at: at, last_error_at: at, last_error: reason, behind_since: at}`, `nil` for what hasn't happened |
+| `health()`, of several bots `health(name)` | `%{last_ok_at: at, last_error_at: at, last_error: reason, behind_since: at}`, `nil` for what hasn't happened, and all of them for a bot that isn't running |
 | `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
 
 ## What raises

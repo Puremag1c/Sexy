@@ -61,9 +61,10 @@ defmodule Sexy.Bot.Webhook do
   Every 30 seconds the bot asks Telegram how it goes. An address that somebody has changed is
   set again. That, and whatever Telegram has met with at the address, is an error in the log
   and in `Sexy.Bot.health/0`. If Telegram comes without the secret, because somebody has
-  set the same address by hand, the bot sets both again. If Telegram has a hundred updates or
-  more every time, the bot is behind: `:behind_since` in `health/0`, after two minutes an
-  error in the log.
+  set the same address by hand, the bot sets both again. If Telegram has more than 80 updates
+  every time, the bot is behind: `:behind_since` in `health/0`, after two minutes an error in
+  the log. Fewer don't show there. They may be on their way, or wait for their turn in a chat
+  that writes faster than its handler works.
 
   The webhook stays when the bot stops, so Telegram keeps the updates for the next start.
   `Sexy.Bot.close/1` removes it, after its handlers have finished and Telegram knows of it.

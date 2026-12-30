@@ -310,10 +310,10 @@ options that were ignored so far.
   - Stop the old copy of the app before you start the new one. While two copies run on
     one token, as in a rolling update of Kubernetes, both get the updates that are
     still in work, and both handle them.
-  - Long work belongs in a process of its own. When 100 updates stand behind a handler
-    that takes more than 5 s, the bot goes on without waiting for it and its queue. An
-    error in the log says so: these are lost if the process of that handler dies, or the bot
-    stops, before they end.
+  - Long work belongs in a process of its own. When all chats wait for a handler that takes
+    more than 5 s, because 100 updates have come since, the bot goes on without waiting for it
+    and its queue. An error in the log says so: these are lost if the process of that handler
+    dies, or the bot stops, before they end.
 
 ## A crash of a linked process stays away from the handlers
 
