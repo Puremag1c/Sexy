@@ -103,7 +103,7 @@ defmodule Sexy.TDL do
 
   use Supervisor
 
-  alias Sexy.TDL.{Backend, Registry, Riser}
+  alias Sexy.TDL.{Backend, Handler, Registry, Riser}
   alias Sexy.Utils
 
   # ms a TDLib that is behind gets to take a command.
@@ -254,10 +254,7 @@ defmodule Sexy.TDL do
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
   def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
     if Registry.update_if(session_name, {:closing, false}, app_pid: pid) do
-      # It watches the receiver. One that starts only now finds the new one by itself.
-      with handler when is_pid(handler) <- Registry.get(session_name, :handler_pid),
-           do: send(handler, :new_receiver)
-
+      Handler.watch_receiver(session_name)
       :ok
     else
       {:error, :not_found}
@@ -310,8 +307,10 @@ defmodule Sexy.TDL do
   Close all the sessions side by side, within `timeout` milliseconds.
 
   Returns how many are closed and the names of those that didn't make it in time;
-  these go on closing. A TDLib takes about a second, one that hangs 10. For an app that
-  stops its sessions before the rest of its processes:
+  these go on closing. A TDLib takes about a second, one that hangs 10.
+
+  Its place is `c:Application.prep_stop/1`. In the stop itself the receiver of the events goes
+  first, and what TDLib says while it closes is lost.
 
       %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
   """
@@ -347,7 +346,8 @@ defmodule Sexy.TDL do
     - `{:error, :no_backend}`: there is no such session, or it is being closed or started
       again
     - `{:error, :no_port}`: TDLib has just died, the session is being started again
-    - `{:error, :timeout}`: TDLib has not read the commands before this one for 5 seconds
+    - `{:error, :timeout}`: the pipe to TDLib has been full for 5 seconds, because it reads
+      more slowly than the app writes, or hangs
 
   It is the calling process that writes to TDLib, so nothing that happens to the session
   ends it.

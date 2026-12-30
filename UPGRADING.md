@@ -233,6 +233,9 @@ Only if you use `Sexy.TDL`.
   - It sends another config than `open/3` gets, another `database_directory` for example: give
     `open/3` the right one. Otherwise TDLib opens the wrong database, and the account looks
     logged out. `login: :manual` helps here too.
+  - One of your `:children` waits in its `init/1` for the login: **it waits for good now, and no
+    other session opens meanwhile.** TDLib gets its parameters once all the children have
+    started. Wait in `handle_continue/2`, or open the session with `login: :manual`.
   - `open/3` gets something that isn't TDLib's parameters, `%{}` in a test for example: it
     raises `ArgumentError` now. Pass the parameters, or `login: :manual`.
 
@@ -245,20 +248,26 @@ Only if you use `Sexy.TDL`.
   crashed. Some of what TDLib had said until then was lost. `transmit/2` could end the process
   that called it.
 * **Now:** what TDLib has said comes first, then `:port_exited` if the program has died, and in
-  every case `{:system_event, :restarted, nil}` when it runs again. `close/1` passes on what
-  TDLib says until it has closed. `transmit/2` never exits: a command that was not sent is
-  answered with `{:error, :no_backend}`, `{:error, :no_port}` or, if TDLib reads nothing for
-  5 seconds, `{:error, :timeout}`.
-* **Do:** find the places, `grep -rnE ':recv|system_event|port_exited|TDL.transmit' lib`.
+  every case `{:system_event, :restarted, nil}` when it runs again. Only a receiver among the
+  `:children` doesn't get that: it is started again itself. `close/1` passes on what TDLib says
+  until it has closed. `transmit/2` never exits: a command that was not sent is answered with
+  `{:error, :no_backend}`, `{:error, :no_port}` or, if the pipe to TDLib stays full for 5
+  seconds, `{:error, :timeout}`.
+* **Do:** find the places,
+  `grep -rnE ':recv|system_event|port_exited|transmit|tdlib_pid|"@type":"close"' lib test`.
   - Each process that gets the events needs a clause for any `{:system_event, type, details}`.
     With one for `:port_exited` only, as the page of `Sexy.TDL` had it, or with clauses for
     `{:recv, _}` alone, the first restart crashes it.
+  - A receiver that says `:ok = Sexy.TDL.transmit(...)` may crash at a restart and at `close/1`:
+    events go on coming until TDLib has closed, about a second, and `transmit/2` answers
+    `{:error, :no_backend}` by then. Take the answer as it comes.
   - The status may be an atom, `:epipe`: `inspect/1` it, don't count with it.
-  - If the app waits for answers of TDLib, let it stop waiting at `:restarted`: they don't
-    come any more. `%Error{code: 500, message: "Request aborted"}` just before that is TDLib's
-    word for what was open when it closed. In both cases it may have done the work, so look
-    before you send a message a second time. TDLib takes new requests after the next
-    `AuthorizationStateReady`.
+  - If the app waits for answers of TDLib, let it stop waiting at `:restarted`: what the TDLib
+    before was asked gets none any more. `%Error{code: 500, message: "Request aborted"}` just
+    before that is TDLib's word for what was open when it closed. In both cases it may have done
+    the work, so look before you send a message a second time. TDLib takes new requests after the
+    next `AuthorizationStateReady`. And take an answer that comes late: a request may have gone to
+    the new TDLib before your receiver got to read that it runs.
   - A `catch` around `transmit/2` can go. Look at the answer instead.
   - What the app does of its own about a restart can go too: closing and opening the session at
     `:port_exited`, which Sexy starts again anyway, or watching the pid of the program.

@@ -284,9 +284,9 @@ defmodule Sexy.TDLTest do
     assert Task.await(filling) == {:error, :no_backend}
   end
 
-  test "TDLib gets all the time it is promised for leaving" do
-    # As long as it says, the kill, and the second after that.
-    assert TDL.Backend.child_spec([]).shutdown > %TDL.Backend{}.leave_within + 1_000
+  test "nobody ends the wait for the program from outside" do
+    # It ends by itself: after :leave_within the program is killed.
+    assert TDL.Backend.child_spec([]).shutdown == :infinity
   end
 
   # Until something else than :ok is the answer.
@@ -374,6 +374,25 @@ defmodule Sexy.TDLTest do
       :ok = TDL.close("e3")
       send(self(), {:recv, %TDL.Object.TestString{value: "0"}})
       assert until_started() == tl(@numbers) ++ @numbers ++ [:aborted]
+    end
+
+    # An app that stops has often stopped its receiver first.
+    test "until it has closed is lost without a receiver, and the log says so, no alarm" do
+      receiver = spawn(fn -> Process.sleep(:infinity) end)
+      {:ok, _pid} = TDL.open("e13", %{}, app_pid: receiver, login: :manual)
+      wait_until(fn -> match?({:messages, [_ | _]}, Process.info(receiver, :messages)) end)
+
+      log =
+        capture_log(fn ->
+          Process.exit(receiver, :shutdown)
+          handler = Registry.get("e13", :handler_pid)
+          wait_until(fn -> :sys.get_state(handler).receiver == {receiver, :dead} end)
+          assert TDL.close("e13") == :ok
+        end)
+
+      assert [_, line] = String.split(log, "[info] e13: nobody receives")
+      refute line =~ "nobody"
+      refute log =~ "[warning]"
     end
 
     # The Handler may have a lot to do. Whatever it still has when the program dies, or is
@@ -509,6 +528,21 @@ defmodule Sexy.TDLTest do
       refute_received _
     end
 
+    # A receiver among the children names itself in its init/1. News that is still on its way
+    # then would come to it late, ahead of the answer to its first question.
+    test "is with the app, and the news of the restart too, before the children start" do
+      entry = %Registry{name: "s8", app_pid: self(), handler_pid: self(), tdlib_pid: 1}
+      Registry.set("s8", entry)
+
+      start =
+        Task.async(fn -> with {:ok, _} <- TDL.Backend.init({"s8", false}), do: :started end)
+
+      assert_receive {:"$gen_call", from, {:event, {:system_event, :restarted, nil}}}, 2_000
+      assert Task.yield(start, 100) == nil
+      GenServer.reply(from, :ok)
+      assert Task.await(start) == :started
+    end
+
     # Erlang closes the port when a write fails, and no exit status comes any more.
     test "is followed by the news of the death when the pipe broke first" do
       {:ok, _pid} = TDL.open("e5", %{}, app_pid: self(), login: :manual)
@@ -546,25 +580,33 @@ defmodule Sexy.TDLTest do
   describe "the receiver of the events" do
     @echo ~s({"@type":"testString","value":"x"})
 
-    test "has crashed: said once, aloud, and attach/2 names another" do
-      receiver = spawn(fn -> receive do: (:crash -> exit(:boom)) end)
-      {:ok, _pid} = TDL.open("r2", %{}, app_pid: receiver, login: :manual)
-      wait_until(fn -> match?({:messages, [_ | _]}, Process.info(receiver, :messages)) end)
+    # Whether it has crashed or its supervisor has stopped it.
+    test "is dead: said once, aloud, when an event is lost, and attach/2 names another" do
+      for {name, reason} <- [{"r2", :boom}, {"r4", :shutdown}] do
+        receiver = spawn(fn -> receive do: (:end -> exit(reason)) end)
+        {:ok, _pid} = TDL.open(name, %{}, app_pid: receiver, login: :manual)
+        wait_until(fn -> match?({:messages, [_ | _]}, Process.info(receiver, :messages)) end)
 
-      log =
-        capture_log([level: :warning], fn ->
-          send(receiver, :crash)
-          echoes("r2")
-        end)
+        nothing_lost =
+          capture_log(fn ->
+            send(receiver, :end)
+            wait_until(fn -> known_dead?(name, receiver) end)
+          end)
 
-      assert length(String.split(log, "r2: nobody receives")) == 2
-      assert log =~ inspect(receiver)
+        refute nothing_lost =~ "nobody receives"
 
-      assert :ok = TDL.attach("r2")
-      send(Registry.get("r2", :backend_pid), {:port, {:data, {:eol, "[proxychains] DLL init"}}})
-      assert_receive {:proxy_event, "DLL init"}
-      :ok = TDL.transmit("r2", @echo)
-      assert_receive {:recv, %TDL.Object.TestString{value: "x"}}
+        log = capture_log(fn -> echoes(name) end)
+        assert [_, line] = String.split(log, "[warning] #{name}: nobody receives")
+        assert line =~ inspect(receiver)
+        refute line =~ "nobody"
+
+        assert :ok = TDL.attach(name)
+        proxy_line = "[proxychains] DLL init"
+        send(Registry.get(name, :backend_pid), {:port, {:data, {:eol, proxy_line}}})
+        assert_receive {:proxy_event, "DLL init"}
+        :ok = TDL.transmit(name, @echo)
+        assert_receive {:recv, %TDL.Object.TestString{value: "x"}}
+      end
     end
 
     test "is dead before it gets anything: said too" do
@@ -573,6 +615,7 @@ defmodule Sexy.TDLTest do
 
       assert capture_log([level: :warning], fn ->
                {:ok, _pid} = TDL.open("r3", %{}, app_pid: dead, login: :manual)
+               wait_until(fn -> known_dead?("r3", dead) end)
                echoes("r3")
              end) =~ "r3: nobody receives"
 
@@ -583,6 +626,7 @@ defmodule Sexy.TDLTest do
 
       assert capture_log([level: :warning], fn ->
                :ok = TDL.attach("r3", dead)
+               wait_until(fn -> known_dead?("r3", dead) end)
                echoes("r3")
              end) =~ "r3: nobody receives"
     end
@@ -612,23 +656,27 @@ defmodule Sexy.TDLTest do
       assert_received {:recv, %TDL.Object.TestString{value: "x"}}
     end
 
-    # An app that stops, stops its receiver first if that was started last.
-    test "was stopped: no alarm, but the log has it" do
-      for reason <- [:shutdown, {:shutdown, :moved}] do
-        receiver = spawn(fn -> receive do: (:stop -> exit(reason)) end)
-        {:ok, _pid} = TDL.open("r4", %{}, app_pid: receiver, login: :manual)
-        wait_until(fn -> match?({:messages, [_ | _]}, Process.info(receiver, :messages)) end)
+    # As one does that has clauses for {:recv, _} alone.
+    test "dies of the news that the program has died: said once TDLib runs again" do
+      receiver =
+        spawn(fn -> receive do: ({:system_event, :port_exited, _} -> exit(:no_clause)) end)
 
-        log =
-          capture_log([level: :info], fn ->
-            send(receiver, :stop)
-            echoes("r4")
+      {:ok, _pid} = TDL.open("r7", %{}, app_pid: receiver, login: :manual)
+      os_pid = Registry.get("r7", :tdlib_pid)
+
+      log =
+        capture_log(fn ->
+          System.cmd("kill", ["-9", "#{os_pid}"])
+
+          wait_until(fn ->
+            Registry.get("r7", :tdlib_pid) != os_pid and known_dead?("r7", receiver)
           end)
 
-        assert [_, line] = String.split(log, "[info] r4: nobody receives")
-        refute line =~ "nobody"
-        assert :ok = TDL.close("r4")
-      end
+          echoes("r7")
+        end)
+
+      assert [_, line] = String.split(log, "[warning] r7: nobody receives")
+      refute line =~ "nobody"
     end
 
     # A restart stops it, and close/1 does.
@@ -661,6 +709,17 @@ defmodule Sexy.TDLTest do
     end
 
     # Some events, and time for all of them to go through the session.
+    defp known_dead?(name, pid) do
+      match?(%{receiver: {^pid, how}} when how in [:dead, :said], handler_state(name))
+    end
+
+    defp handler_state(name) do
+      :sys.get_state(Registry.get(name, :handler_pid))
+    catch
+      # Between two of them.
+      :exit, _ -> nil
+    end
+
     defp echoes(name) do
       %{backend_pid: backend, handler_pid: handler} = Registry.get(name)
       for _ <- 1..3, do: send(backend, {:port, {:data, {:eol, @echo}}})
@@ -1031,7 +1090,9 @@ defmodule Sexy.TDLTest do
   test "the program's first line reaches the app, after a restart too" do
     assert {:ok, pid} = TDL.open("t14", %{}, app_pid: self(), login: :manual)
     # Listed last started first. A slow start would hide the wrong order.
-    assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] = Supervisor.which_children(pid)
+    assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] =
+             pid |> Supervisor.which_children() |> Enum.take(-2)
+
     assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
 
     System.cmd("kill", ["-9", "#{Registry.get("t14", :tdlib_pid)}"])

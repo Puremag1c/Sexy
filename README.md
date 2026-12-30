@@ -180,7 +180,7 @@ end
 
 def handle_info({:system_event, type, details}, state) do
   # :port_exited — tdlib died, the session is restarting
-  # :restarted — it runs again; requests without an answer by now get none
+  # :restarted — it runs again; what it was asked before gets no answer any more
 end
 ```
 

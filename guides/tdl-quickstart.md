@@ -106,9 +106,11 @@ end
 ```
 
 If the program dies, Sexy starts it again and sends the config again, so an account that is
-logged in goes on. Requests that have no answer when `{:system_event, :restarted, nil}` comes
-get none, though TDLib may have done what they ask. Once `AuthorizationStateReady` has come
-again, look what is done, and send the rest.
+logged in goes on. What the program before was asked gets no answer any more once
+`{:system_event, :restarted, nil}` has come, though TDLib may have done it. When
+`AuthorizationStateReady` has come again, look what is done, and send the rest. After the sixth
+crash within 30 seconds Sexy gives up:
+[a monitor of the session](tdl-reference.md#supervision-model) tells you.
 
 ## 3. Send commands
 
@@ -142,7 +144,11 @@ Sexy.TDL.close("my_account")
 ```
 
 It returns once TDLib has closed its database and exited, in about a second. What TDLib has
-said until then is in the worker's mailbox.
+said until then is in the worker's mailbox. `transmit/2` answers `{:error, :no_backend}` in that
+second, so don't write `:ok = Sexy.TDL.transmit(...)` in the worker.
+
+[When the app stops](tdl-reference.md#when-the-app-stops) the worker is stopped before the
+session. To lose nothing of that last second, close the sessions in `prep_stop/1`.
 
 ## Auto-generated types
 

@@ -25,10 +25,12 @@ defmodule Sexy.TDL.Backend do
   TDLib says each thing once. So whether the session is closed, is started again or its
   program has died: what TDLib has said until then goes to the app first.
   """
-  # Longer than the program gets to leave (:leave_within) and a second for the kill.
-  use GenServer, shutdown: 15_000
+  # The wait has an end of its own: :leave_within, then the kill. A limit of the supervisor's
+  # would include the time for what is still in the queue here. Past it the last lines are lost,
+  # and a program that hangs stays.
+  use GenServer, shutdown: :infinity
 
-  alias Sexy.TDL.Registry
+  alias Sexy.TDL.{Handler, Registry}
 
   require Logger
 
@@ -103,8 +105,11 @@ defmodule Sexy.TDL.Backend do
          pids = [backend_pid: self(), shell_pid: os_pid, tdlib_pid: os_pid],
          true <- Registry.update(name, [port: port] ++ pids) do
       state = %__MODULE__{name: name, handler: entry.handler_pid, port: port}
-      # It has had a program before. The app hears that ahead of all that this one says.
-      if entry.tdlib_pid, do: tell(state, {:system_event, :restarted, nil})
+      # It has had a program before. The app hears that ahead of all that this one says, and
+      # before the children start: a receiver among them has its own init/1 for news.
+      if entry.tdlib_pid,
+        do: :ok = Handler.tell(entry.handler_pid, {:system_event, :restarted, nil})
+
       {:ok, state}
     else
       # Fail fast: the error surfaces synchronously via Sexy.TDL.open/3.

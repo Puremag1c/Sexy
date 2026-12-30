@@ -40,10 +40,14 @@ defmodule Sexy.TDL.Riser do
       [
         {Handler, session_name},
         {Backend, {session_name, proxy}}
-      ] ++ extra_children ++ login(session_name, entry)
+      ] ++ extra_children ++ [started(session_name)] ++ login(session_name, entry)
 
     Supervisor.init(children, strategy: :one_for_all, max_restarts: 5, max_seconds: 30)
   end
+
+  # A step, not a process. The receiver may be one of the children: only now it has to live.
+  defp started(session_name),
+    do: %{id: {__MODULE__, :started}, start: {Handler, :watch_receiver, [session_name]}}
 
   # TDLib does nothing until it has its parameters, so nobody misses anything as long as
   # the children start.

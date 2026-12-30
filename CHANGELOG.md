@@ -14,7 +14,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
 - Parameters that TDLib refuses (a wrong `api_id`, the wrong key of the database) are an error in the log with TDLib's reason.
-- `{:system_event, :restarted, nil}`: a TDLib session has started again, whatever the reason, and requests without an answer by then get none. The app heard of a program that had died by itself, not of the other restarts. **A receiver that takes `:port_exited` only, as the page of `Sexy.TDL` showed it, has to take any type.**
+- `{:system_event, :restarted, nil}`: a TDLib session has started again, whatever the reason. What the TDLib before was asked gets no answer any more. The app heard of a program that had died by itself, not of the other restarts. **A receiver that takes `:port_exited` only, as the page of `Sexy.TDL` showed it, has to take any type.**
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -49,10 +49,10 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
-- What TDLib has said before its session is closed or starts again reaches the app: before `Sexy.TDL.close/1` returns, or before the news of the restart, however much it is. The last of it was dropped, new messages and answers to requests as well.
-- `Sexy.TDL.transmit/2` never ends the process that calls it. That process writes to TDLib itself now, and a command that was not sent is answered with `{:error, :no_backend}`, `{:error, :no_port}` or, if TDLib reads nothing for 5 seconds, `{:error, :timeout}`. A request that found the program dead made the death itself invisible: the app got no `:port_exited`.
-- A TDLib that reads nothing any more is killed after 10 seconds whenever its session stops or starts again. Only a `Sexy.TDL.close/1` that waited for it did that. Otherwise the program stayed, and held the database.
-- The log says once that a crashed receiver of TDLib's events is gone, not for every event, and says nothing of it at `warning` when the app itself stops.
+- What TDLib has said before its session is closed or starts again reaches the app: before `Sexy.TDL.close/1` returns, or before the news of the restart, however much it is. The last of it was dropped, new messages and answers to requests as well. When the whole app stops, its receiver is stopped first: [close the sessions before that](guides/tdl-reference.md#when-the-app-stops).
+- `Sexy.TDL.transmit/2` never ends the process that calls it. That process writes to TDLib itself now, and a command that was not sent is answered with `{:error, :no_backend}`, `{:error, :no_port}` or, if the pipe to TDLib stays full for 5 seconds, `{:error, :timeout}`. A request that found the program dead made the death itself invisible: the app got no `:port_exited`.
+- A TDLib that hangs is killed after 10 seconds however its session ends. One that had stopped reading, its pipe full, was killed by a `Sexy.TDL.close/1` only. After a crash, or at a stop of the app, it stayed and held the database.
+- That nobody receives TDLib's events is a warning in the log once an event is lost that way. It was one whenever the receiver had ended, also at every stop of the app.
 
 ## 0.15.0
 

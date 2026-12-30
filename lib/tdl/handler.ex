@@ -30,10 +30,10 @@ defmodule Sexy.TDL.Handler do
 
   @wait %{"@type" => "authorizationStateWaitTdlibParameters"}
 
-  # again: TDLib has run before in this session
-  # receiver: {pid, monitor} of the process that gets the events
+  # receiver: {pid, monitor} of the process that gets the events. {pid, :dead} if it is, and
+  #   {pid, :said} once the log has it
   # lost: the session is gone, and the log says so already
-  defstruct [:session, :again, :receiver, lost: false]
+  defstruct [:session, :receiver, lost: false]
 
   # The queue off the heap: see Sexy.TDL.Backend.
   def start_link(session_name) do
@@ -46,13 +46,26 @@ defmodule Sexy.TDL.Handler do
 
     # The registry entry can be gone (session closed mid-restart) — stop
     # cleanly instead of crash-looping the whole Riser.
-    if Registry.update(session, handler_pid: self()) do
-      again = Registry.get(session, :tdlib_pid) != nil
-      {:ok, watch_receiver(%__MODULE__{session: session, again: again})}
-    else
-      {:stop, :session_unregistered}
-    end
+    if Registry.update(session, handler_pid: self()),
+      do: {:ok, %__MODULE__{session: session}},
+      else: {:stop, :session_unregistered}
   end
+
+  @doc false
+  # For Sexy.TDL.attach/2, and for the Riser once all the children have started: a receiver
+  # that is dead before that may be one of them, and about to come back.
+  def watch_receiver(session) do
+    with handler when is_pid(handler) <- Registry.get(session, :handler_pid),
+         do: send(handler, :watch_receiver)
+
+    :ignore
+  end
+
+  @doc false
+  # Returns once the receiver of the moment has it.
+  def tell(handler, event), do: GenServer.call(handler, {:event, event}, :infinity)
+
+  def handle_call({:event, event}, _from, state), do: {:reply, :ok, hand_on(event, state)}
 
   # Messages from Backend
   def handle_info({:backend, text}, state),
@@ -60,20 +73,19 @@ defmodule Sexy.TDL.Handler do
 
   def handle_info({:event, event}, state), do: {:noreply, hand_on(event, state)}
 
-  # Sexy.TDL.attach/2 has named another one.
-  def handle_info(:new_receiver, state), do: {:noreply, watch_receiver(state)}
+  # Not with a question before each event: a receiver that is busy takes its time with the
+  # answer.
+  def handle_info(:watch_receiver, state) do
+    with {_former, ref} when is_reference(ref) <- state.receiver,
+         do: Process.demonitor(ref, [:flush])
 
-  def handle_info({:DOWN, ref, _, pid, reason}, %{receiver: {pid, ref}} = state) do
-    if Registry.get(state.session, :app_pid) == pid do
-      Logger.log(
-        if(expected?(reason, state), do: :info, else: :warning),
-        "#{state.session}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
-          "dropped until another process takes over with Sexy.TDL.attach/2"
-      )
-    end
-
-    {:noreply, state}
+    # No receiver: the session was killed.
+    pid = Registry.get(state.session, :app_pid)
+    {:noreply, %{state | receiver: pid && {pid, Process.monitor(pid)}}}
   end
+
+  def handle_info({:DOWN, ref, _, pid, _reason}, %{receiver: {pid, ref}} = state),
+    do: {:noreply, %{state | receiver: {pid, :dead}}}
 
   def handle_info(msg, state) do
     Logger.debug("Sexy.TDL.Handler ignored message: #{inspect(msg)}")
@@ -83,8 +95,9 @@ defmodule Sexy.TDL.Handler do
   # The next Handler begins with the news that the session was started again, and that might
   # overtake the last event from here. Once the receiver is asked whether it lives, it has
   # that: is_process_alive/1.
-  def terminate(_reason, %{receiver: {pid, _ref}}), do: Process.alive?(pid)
-  def terminate(_reason, _state), do: :ok
+  def terminate(_reason, state) do
+    with pid when is_pid(pid) <- Registry.get(state.session, :app_pid), do: Process.alive?(pid)
+  end
 
   # Crash reports print the last message, and this one holds what people write.
   def format_status(status) do
@@ -99,9 +112,9 @@ defmodule Sexy.TDL.Handler do
   defp hand_on(event, %{session: session} = state) do
     case Registry.get(session) do
       # The name may belong to another session by now, if this one was killed.
-      %{handler_pid: me, app_pid: pid} when me == self() ->
+      %{handler_pid: me, app_pid: pid, port: port} when me == self() ->
         send(pid, event)
-        state
+        if state.receiver == {pid, :dead}, do: nobody_receives(pid, port, state), else: state
 
       _ ->
         unless state.lost,
@@ -111,20 +124,16 @@ defmodule Sexy.TDL.Handler do
     end
   end
 
-  # Stopped by its supervisor: the app stops, or the session.
-  defp expected?(:shutdown, _state), do: true
-  defp expected?({:shutdown, _}, _state), do: true
-  # Dead before this process saw it. After a restart that is no news, and one among the
-  # session's children is about to be started again.
-  defp expected?(:noproc, state), do: state.again
-  defp expected?(_reason, _state), do: false
+  # Said when an event is lost, not when the receiver dies. No alarm if the session is about
+  # to stop: an app that stops has often stopped its receiver first.
+  defp nobody_receives(pid, port, state) do
+    Logger.log(
+      if(port, do: :warning, else: :info),
+      "#{state.session}: nobody receives TDLib's events, #{inspect(pid)} is dead. They are " <>
+        "dropped until another process takes over with Sexy.TDL.attach/2"
+    )
 
-  # Not with a question before each event: a receiver that is busy takes its time with the
-  # answer.
-  defp watch_receiver(state) do
-    with {_former, ref} <- state.receiver, do: Process.demonitor(ref, [:flush])
-    pid = Registry.get(state.session, :app_pid)
-    %{state | receiver: {pid, Process.monitor(pid)}}
+    %{state | receiver: {pid, :said}}
   end
 
   # What a line of TDLib's is to the app: one event, or none.
