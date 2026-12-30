@@ -96,8 +96,9 @@ the program has exited and drops the session from the registry: about a second, 
 program that hangs, and then it is killed. Then the files are free, and what TDLib has said
 meanwhile is in the receiver's mailbox, if that is not one of the children. Only the closing
 itself stays inside, so an `AuthorizationStateClosed` you do receive is never the echo of your
-`close/1`. Many sessions close side by side with `Sexy.TDL.close_all/1`, which also names
-those that didn't make it in time:
+`close/1`. A session that is behind, after thousands of requests at once for example, takes
+longer: it first passes on all that TDLib has said. Many sessions close side by side with
+`Sexy.TDL.close_all/1`, which also names those that didn't make it in time:
 
 ```elixir
 %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
@@ -253,11 +254,12 @@ the answer comes as an event. Anything else means that it was not sent:
 
 - `{:error, :no_backend}`: the session isn't running, or is being closed or started again;
 - `{:error, :no_port}`: TDLib has just died, and is started again;
-- `{:error, :timeout}`: the pipe to TDLib has been full for 5 seconds. It reads more slowly
-  than you write, or hangs: `close/1` ends it either way.
+- `{:error, :timeout}`: TDLib hangs. The pipe is full, and it has read nothing for 5 seconds.
+  `close/1` ends it.
 
-A TDLib that hangs goes on taking requests until its pipe is full, hundreds of them. So if you
-wait for an answer, set a time limit of your own.
+If you write faster than TDLib reads, `transmit/2` waits for room. One that hangs goes on
+getting requests until the pipe is full, hundreds of them, so if you wait for an answer, set a
+time limit of your own.
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})

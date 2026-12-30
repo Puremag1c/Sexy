@@ -21,6 +21,8 @@ defmodule Sexy.TDL.Riser do
 
   alias Sexy.TDL.{Backend, Handler, Registry}
 
+  require Logger
+
   # The name makes a session unique: of several starts at once OTP lets one
   # through and answers the others {:error, {:already_started, pid}}.
   def start_link({session_name, _entry, _proxy, _extra_children} = arg) do
@@ -64,8 +66,12 @@ defmodule Sexy.TDL.Riser do
 
     case Sexy.TDL.transmit(session_name, Map.put(parameters, :"@extra", "sexy_login")) do
       # It lives and takes nothing: without this the login would never go on.
-      {:error, :timeout} = error -> error
-      _ -> :ignore
+      {:error, :timeout} = error ->
+        Logger.error("#{session_name}: TDLib has not taken its parameters, it hangs")
+        error
+
+      _ ->
+        :ignore
     end
   end
 end

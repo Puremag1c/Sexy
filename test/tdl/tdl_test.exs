@@ -249,6 +249,19 @@ defmodule Sexy.TDLTest do
     assert log =~ "c6: TDLib (OS pid #{os_pid}) did not close within 100 ms"
   end
 
+  @tag :tmp_dir
+  test "a program that has closed but doesn't exit is killed too", %{tmp_dir: tmp} do
+    program(tmp, String.replace(@stand_in, "exit) exit 0 ;;", "exit) ;;"))
+    {:ok, _pid} = TDL.open("c12", %{}, app_pid: self(), login: :manual)
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 5_000
+    %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get("c12")
+    :sys.replace_state(backend, &%{&1 | leave_within: 300})
+
+    log = capture_log(fn -> assert :ok = TDL.close("c12") end)
+    refute running?(os_pid)
+    assert log =~ "c12: TDLib (OS pid #{os_pid}) did not close within 300 ms"
+  end
+
   # Such a TDLib takes no word of the closing either.
   @tag :tmp_dir
   test "a request that TDLib doesn't take ends with an answer, never with an exit", %{
@@ -265,11 +278,24 @@ defmodule Sexy.TDLTest do
       assert Task.await(second) == {:error, :no_backend}
       # After 5 seconds.
       assert Task.await(first, 10_000) == {:error, :timeout}
-      # Nor would the login come to its end.
-      assert TDL.Riser.send_parameters("q1") == {:error, :timeout}
+      # Nor would the login come to its end, and nothing else says why the session starts anew.
+      login = fn -> assert TDL.Riser.send_parameters("q1") == {:error, :timeout} end
+      assert capture_log(login) =~ "[error] q1: TDLib has not taken its parameters"
       :sys.replace_state(Registry.get("q1", :backend_pid), &%{&1 | leave_within: 100})
       assert TDL.close("q1") == :ok
     end)
+  end
+
+  # With 5 seconds for each of them the last ones would be told that it hangs.
+  @tag :tmp_dir
+  test "a request waits for as long as TDLib goes on reading", %{tmp_dir: tmp} do
+    program(tmp, "while IFS= read -r line; do sleep 0.2; done")
+    {:ok, _} = TDL.open("q4", %{}, app_pid: self(), login: :manual)
+    request = ~s({"@type":"testString","value":"#{String.duplicate("x", 9_000)}"})
+    calls = for _ <- 1..40, do: Task.async(fn -> TDL.transmit("q4", request) end)
+    assert calls |> Task.await_many(30_000) |> Enum.uniq() == [:ok]
+    :sys.replace_state(Registry.get("q4", :backend_pid), &%{&1 | leave_within: 100})
+    capture_log(fn -> assert TDL.close("q4") == :ok end)
   end
 
   @tag :tmp_dir
@@ -282,6 +308,30 @@ defmodule Sexy.TDLTest do
     wait_until(fn -> Process.info(filling.pid, :status) == {:status, :waiting} end)
     assert capture_log([level: :warning], fn -> assert TDL.close("q3") == :ok end) == ""
     assert Task.await(filling) == {:error, :no_backend}
+  end
+
+  # The session may be so far behind that the time is up when it gets to read "closed".
+  @tag :tmp_dir
+  test "a program that has closed in time isn't killed for the session's being behind", %{
+    tmp_dir: tmp
+  } do
+    program(tmp, String.replace(@stand_in, "state Closing ;;", "state Closing ; sleep 0.2 ;;"))
+    {:ok, _pid} = TDL.open("c11", %{}, app_pid: spawn(fn -> :ok end), login: :manual)
+    %{backend_pid: backend, port: port} = Registry.get("c11")
+    wait_until(fn -> Port.info(port, :input) != {:input, 0} end)
+    :sys.replace_state(backend, &%{&1 | leave_within: 500})
+    line = ~s({"@type":"testString","value":"#{String.duplicate("x", 20_000)}"})
+
+    log =
+      capture_log(fn ->
+        closing = Task.async(fn -> TDL.close("c11") end)
+        wait_until(fn -> Registry.get("c11", :port) == nil end)
+        # Work for a second or two, and "closed" behind it.
+        for _ <- 1..10_000, do: send(backend, {port, {:data, {:eol, line}}})
+        assert Task.await(closing, 60_000) == :ok
+      end)
+
+    refute log =~ "did not close"
   end
 
   test "nobody ends the wait for the program from outside" do
@@ -647,13 +697,15 @@ defmodule Sexy.TDLTest do
             Enum.any?(waiting, &match?({:DOWN, _, _, ^former, _}, &1))
           end)
 
+          # This one is the new receiver's already.
+          send(handler, {:backend, @echo})
           :ok = TDL.attach("r6")
           :erlang.resume_process(handler)
           echoes("r6")
         end)
 
       refute log =~ "nobody receives"
-      assert_received {:recv, %TDL.Object.TestString{value: "x"}}
+      for _ <- 1..4, do: assert_received({:recv, %TDL.Object.TestString{value: "x"}})
     end
 
     # As one does that has clauses for {:recv, _} alone.
@@ -1162,6 +1214,14 @@ defmodule Sexy.TDLTest do
              Map.new(1..8, &{&1, Enum.to_list(1..20)})
 
     assert :ok = TDL.close("t10")
+  end
+
+  test "JSON over several lines is one request" do
+    {:ok, _pid} = TDL.open("j1", %{}, app_pid: self(), login: :manual)
+    request = %{"@type" => "testString", "value" => "a\nb"}
+    :ok = TDL.transmit("j1", Jason.encode!(request, pretty: true))
+    assert_receive {:recv, %TDL.Object.TestString{value: "a\nb"}}, 2_000
+    assert TDL.close("j1") == :ok
   end
 
   test "a non-encodable request raises without quoting the value" do

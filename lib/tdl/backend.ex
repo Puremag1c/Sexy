@@ -38,7 +38,7 @@ defmodule Sexy.TDL.Backend do
   #   process outlives its supervisor
   # proxy_log: steps of a proxychains line whose ending hasn't arrived yet
   # status: the program has ended with it, and the port is about to
-  # leave_within: ms the program gets to close its database and exit
+  # leave_within: ms the program gets to close its database, and then to exit
   # leaving: how far it is with that, :closing, :exiting or :killed
   # unsaid: what it is still to be told, once there is room in the pipe
   defstruct [
@@ -164,8 +164,7 @@ defmodule Sexy.TDL.Backend do
   def terminate(_reason, state) do
     if state.port do
       unregister(state.name)
-      Process.send_after(self(), :leave_timeout, state.leave_within)
-      last_line(leave(%{state | leaving: :closing, unsaid: @close}))
+      last_line(leave(state, :closing, @close, state.leave_within))
     end
 
     # The Handler is stopped next, by another process, whose order might overtake the last
@@ -210,9 +209,16 @@ defmodule Sexy.TDL.Backend do
   defp unregister(name),
     do: Registry.update_if(name, {:backend_pid, self()}, backend_pid: nil, port: nil)
 
+  # The next step of the way out, and the ms it may take. This process may be so far behind
+  # that the limit of the step before is in its queue already: that one doesn't count any more.
+  defp leave(state, leaving, unsaid, ms) do
+    Process.send_after(self(), {:too_late, leaving}, ms)
+    leave(%{state | leaving: leaving, unsaid: unsaid})
+  end
+
   # Until the program is gone TDLib goes on as ever, and so does what the app gets: new
   # messages, answers to its last requests.
-  defp leave(%{port: port, unsaid: unsaid} = state) do
+  defp leave(%{port: port, unsaid: unsaid, leaving: leaving} = state) do
     state = if unsaid && write(port, unsaid) != :full, do: %{state | unsaid: nil}, else: state
 
     receive do
@@ -224,15 +230,15 @@ defmodule Sexy.TDL.Backend do
         state = handle_line(line, %{state | buffer: ""})
 
         # TDLib says so twice, by itself and in answer to @close.
-        if state.leaving == :closing and closed?(line),
-          do: leave(%{state | leaving: :exiting, unsaid: "exit\n"}),
+        if leaving == :closing and closed?(line),
+          do: leave(state, :exiting, "exit\n", state.leave_within),
           else: leave(state)
 
       # Behind its last words, also if it was gone before.
       {:EXIT, ^port, _} ->
         state
 
-      :leave_timeout ->
+      {:too_late, ^leaving} ->
         kill(state)
     after
       # Nothing says when a full pipe has room again.
@@ -271,8 +277,7 @@ defmodule Sexy.TDL.Backend do
 
         # The shell has kill built in: no program is needed that a small image may lack.
         System.cmd("/bin/sh", ["-c", "kill -9 #{os_pid}"], stderr_to_stdout: true)
-        Process.send_after(self(), :leave_timeout, 1_000)
-        leave(%{state | leaving: :killed, unsaid: nil})
+        leave(state, :killed, nil, 1_000)
 
       # It has gone this moment, and the news of it is on its way.
       nil ->

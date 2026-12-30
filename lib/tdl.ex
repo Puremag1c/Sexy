@@ -106,7 +106,7 @@ defmodule Sexy.TDL do
   alias Sexy.TDL.{Backend, Handler, Registry, Riser}
   alias Sexy.Utils
 
-  # ms a TDLib that is behind gets to take a command.
+  # ms without a command taken from anybody, and TDLib counts as hanging.
   @take_within 5_000
 
   @doc """
@@ -267,7 +267,8 @@ defmodule Sexy.TDL do
   Returns once TDLib has closed its database and its OS process is gone, so the
   database directory may be moved, and opened again, right away. That takes about a
   second. A TDLib that hasn't left after 10 seconds is killed, with a warning in the
-  log.
+  log. A session that is behind, after thousands of requests at once for example, takes
+  longer: it first passes on all that TDLib has said.
 
   What TDLib says until then, new messages and the answers to your last requests, is in
   the mailbox of the receiver when `close/1` returns. An answer with the code 500, `Request
@@ -307,7 +308,7 @@ defmodule Sexy.TDL do
   Close all the sessions side by side, within `timeout` milliseconds.
 
   Returns how many are closed and the names of those that didn't make it in time;
-  these go on closing. A TDLib takes about a second, one that hangs 10.
+  these go on closing. How long one takes: see `close/1`.
 
   Its place is `c:Application.prep_stop/1`. In the stop itself the receiver of the events goes
   first, and what TDLib says while it closes is lost.
@@ -346,8 +347,8 @@ defmodule Sexy.TDL do
     - `{:error, :no_backend}`: there is no such session, or it is being closed or started
       again
     - `{:error, :no_port}`: TDLib has just died, the session is being started again
-    - `{:error, :timeout}`: the pipe to TDLib has been full for 5 seconds, because it reads
-      more slowly than the app writes, or hangs
+    - `{:error, :timeout}`: TDLib hangs. The pipe is full, and it has read nothing for 5
+      seconds. As long as it reads, the call waits for room
 
   It is the calling process that writes to TDLib, so nothing that happens to the session
   ends it.
@@ -363,13 +364,15 @@ defmodule Sexy.TDL do
   def transmit(session_name, json) when is_binary(json) do
     case Registry.get(session_name, :port) do
       nil -> {:error, :no_backend}
-      port -> write(session_name, port, json <> "\n", now() + @take_within)
+      # TDLib takes line by line. Within a string JSON has no line break, only between words.
+      port -> write(session_name, port, String.replace(json, "\n", " ") <> "\n", nil)
     end
   end
 
   # By the calling process itself. A command that waits in the queue of another one is lost
   # with it, or ends the caller, and a crash report shows it with the passwords in it.
-  defp write(session_name, port, line, deadline) do
+  # patience: what the port had taken when the wait began, and when to look at that again
+  defp write(session_name, port, line, patience) do
     case Backend.write(port, line) do
       true ->
         :ok
@@ -379,16 +382,22 @@ defmodule Sexy.TDL do
 
       # Nothing says when there is room again, so look.
       :full ->
+        {taken, time} = patience || {Port.info(port, :output), now() + @take_within}
+
         cond do
           Registry.get(session_name, :port) != port ->
             {:error, :no_backend}
 
-          now() > deadline ->
+          now() < time ->
+            Process.sleep(5)
+            write(session_name, port, line, {taken, time})
+
+          # Not one command has got in since, of anybody's.
+          Port.info(port, :output) == taken ->
             {:error, :timeout}
 
           true ->
-            Process.sleep(5)
-            write(session_name, port, line, deadline)
+            write(session_name, port, line, nil)
         end
     end
   end

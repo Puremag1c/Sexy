@@ -251,7 +251,7 @@ Only if you use `Sexy.TDL`.
   every case `{:system_event, :restarted, nil}` when it runs again. Only a receiver among the
   `:children` doesn't get that: it is started again itself. `close/1` passes on what TDLib says
   until it has closed. `transmit/2` never exits: a command that was not sent is answered with
-  `{:error, :no_backend}`, `{:error, :no_port}` or, if the pipe to TDLib stays full for 5
+  `{:error, :no_backend}`, `{:error, :no_port}` or, if TDLib hangs and has read nothing for 5
   seconds, `{:error, :timeout}`.
 * **Do:** find the places,
   `grep -rnE ':recv|system_event|port_exited|transmit|tdlib_pid|"@type":"close"' lib test`.
