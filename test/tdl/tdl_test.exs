@@ -87,7 +87,7 @@ defmodule Sexy.TDLTest do
     test "the app gets no event of the closing it asked for" do
       assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self(), login: :manual)
       assert_receive {:recv, %TDL.Object.TestString{}}, 10_000
-      assert :ok = TDL.close("c2")
+      assert capture_log([level: :info], fn -> assert :ok = TDL.close("c2") end) == ""
       refute_receive _, 50
     end
 
@@ -102,7 +102,7 @@ defmodule Sexy.TDLTest do
     test "a session that is being closed takes no new receiver" do
       assert {:ok, _pid} = TDL.open("c8", %{}, app_pid: self(), login: :manual)
       closing = Task.async(fn -> TDL.close("c8") end)
-      wait_until(fn -> Registry.get("c8", :backend_pid) == nil end)
+      wait_until(fn -> Registry.get("c8", :closing) end)
 
       assert {:error, {:already_started, _}} =
                TDL.open("c8", %{}, app_pid: self(), login: :manual)
@@ -157,6 +157,21 @@ defmodule Sexy.TDLTest do
         for _ <- 1..2, do: Task.async(fn -> {TDL.close("c4"), running?(os_pid)} end)
 
       assert Task.await_many(closings) == [{:ok, false}, {:ok, false}]
+    end
+
+    # As close_all/1 does with one that takes too long. Of a session that is marked as closing
+    # and runs on nobody could become the receiver.
+    test "a caller of close/1 that is killed leaves no session that runs on" do
+      {:ok, pid} = TDL.open("c13", %{}, app_pid: self(), login: :manual)
+      ref = Process.monitor(pid)
+      registry = Process.whereis(Registry)
+      # So far it gets, and no further.
+      :sys.suspend(registry)
+      caller = spawn(fn -> TDL.close("c13") end)
+      wait_until(fn -> Process.info(registry, :message_queue_len) != {:message_queue_len, 0} end)
+      Process.exit(caller, :kill)
+      :sys.resume(registry)
+      assert_receive {:DOWN, ^ref, :process, ^pid, {:shutdown, :closed}}, 10_000
     end
 
     # The registry learns by itself that a session is gone, but a moment later.
@@ -262,6 +277,15 @@ defmodule Sexy.TDLTest do
     log = capture_log(fn -> assert :ok = TDL.close("c12") end)
     refute running?(os_pid)
     assert log =~ "c12: TDLib (OS pid #{os_pid}) did not close within 300 ms"
+  end
+
+  # The session is gone either way, so close/1 has no answer for it.
+  @tag :tmp_dir
+  test "a program that dies before it has closed its database is said", %{tmp_dir: tmp} do
+    program(tmp, String.replace(@stand_in, "answer ok ; state Closing ;;", "exit 5 ;;"))
+    {:ok, _pid} = TDL.open("c14", %{}, app_pid: self(), login: :manual)
+    log = capture_log(fn -> assert :ok = TDL.close("c14") end)
+    assert log =~ "[warning] c14: TDLib ended with status 5 before it had closed its database"
   end
 
   # Such a TDLib takes no word of the closing either.

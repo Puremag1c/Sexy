@@ -234,8 +234,18 @@ defmodule Sexy.TDL.Backend do
           do: leave(state, :exiting, "exit\n", state.leave_within),
           else: leave(state)
 
+      {^port, {:exit_status, status}} ->
+        leave(%{state | status: status})
+
       # Behind its last words, also if it was gone before.
-      {:EXIT, ^port, _} ->
+      {:EXIT, ^port, reason} ->
+        if leaving == :closing do
+          Logger.warning(
+            "#{state.name}: TDLib ended with status #{inspect(state.status || reason)} " <>
+              "before it had closed its database"
+          )
+        end
+
         state
 
       {:too_late, ^leaving} ->

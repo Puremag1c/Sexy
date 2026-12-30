@@ -281,12 +281,17 @@ defmodule Sexy.TDL do
   def close(session_name) do
     case Registry.get(session_name, :supervisor_pid) do
       pid when is_pid(pid) ->
+        ref = Process.monitor(pid)
+        order_to_stop(pid)
+
         # From here on nobody starts its program again, see Sexy.TDL.Backend.init/1, or
-        # becomes its receiver.
+        # becomes its receiver. Not before the order: a session that is marked and runs on,
+        # because the caller was killed in between, is good for nobody.
         Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
-        result = stop_session(pid)
+        reason = receive(do: ({:DOWN, ^ref, _, _, reason} -> reason))
         Registry.drop_dead(session_name)
-        result
+        # Should it have died of something else before it got to the order: gone all the same.
+        if reason == :noproc, do: {:error, :not_found}, else: :ok
 
       _ ->
         {:error, :not_found}
@@ -295,12 +300,11 @@ defmodule Sexy.TDL do
 
   # Not DynamicSupervisor.terminate_child/2: the AccountVisor would wait for one
   # session at a time and open no other meanwhile. A Riser is :temporary, nothing
-  # brings it back.
-  defp stop_session(pid) do
-    Supervisor.stop(pid, {:shutdown, :closed})
+  # brings it back. Not Supervisor.stop/2: that is this and the wait in one.
+  defp order_to_stop(pid) do
+    :sys.terminate(pid, {:shutdown, :closed}, 0)
   catch
-    :exit, {:noproc, _} -> {:error, :not_found}
-    # It died of something else before we got to it. Gone all the same.
+    # It has the order, and no answer in 0 ms.
     :exit, _ -> :ok
   end
 
