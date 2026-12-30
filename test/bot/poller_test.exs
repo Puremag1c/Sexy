@@ -34,6 +34,12 @@ defmodule Sexy.Bot.PollerTest do
       do: %{photo: _} = struct!(Sexy.Utils.Object, text: message.text)
 
     defp crash("raise", _message), do: raise("disk is full")
+    defp crash("decode", message), do: {:ok, _} = Jason.decode(message.text)
+    defp crash("menu", message), do: Map.fetch!(%{"Buy" => 1}, message.text)
+    defp crash("words", message), do: message.text |> String.split() |> Enum.fetch!(7)
+    # Elixir words these two itself, with the value in the message.
+    defp crash("dot", message), do: message.text.first_name()
+    defp crash("join", message), do: "Hello " <> message.from
 
     defp crash("match", message) do
       %{photo: photo} = message
@@ -407,7 +413,12 @@ defmodule Sexy.Bot.PollerTest do
           throw: "(throw)",
           exit: "(exit)",
           call: "NobodyHome",
-          raise: "disk is full"
+          raise: "disk is full",
+          decode: "%Jason.DecodeError{",
+          menu: ~s(key "[hidden]" not found in),
+          words: "out of bounds error",
+          dot: "named :first_name on",
+          join: "expected a binary but got: %{"
         ] do
       test "a crash of a handler (#{how}) is logged without what was written",
            %{bypass: bypass} do
@@ -420,16 +431,18 @@ defmodule Sexy.Bot.PollerTest do
         log = capture_log([level: :info], crash.(80))
         assert log =~ "update 80"
         assert log =~ unquote(reason)
-        # The other two are the last call of the handler, which leaves no trace of it.
-        if unquote(how) not in [:args, :call], do: assert(log =~ "test/bot/poller_test.exs:")
+        # The others are the last call of the handler, which leaves no trace of it.
+        if unquote(how) not in [:args, :call, :menu, :words, :dot],
+          do: assert(log =~ "test/bot/poller_test.exs:")
+
         for content <- ["Olena", "passport"], do: refute(log =~ content)
 
         # What is not text stays: it tells which update it was, and how it looked.
-        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call],
+        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call, :join],
           do: assert(log =~ "first_name:" and log =~ "4242")
 
         log = capture_log(crash.(81))
-        if unquote(how) != :raise, do: assert(log =~ "my passport")
+        if unquote(how) != :raise, do: assert(log =~ "passport" or log =~ "Olena")
         # The queue goes on.
         assert Updates.offset() == 82
       end
@@ -456,18 +469,80 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       for {call, i} <- Enum.with_index(calls, 90) do
-        {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
-        Updates.take?(i, 60_000)
-
-        log =
-          capture_log([level: :info], fn ->
-            GenServer.cast(d, {:dispatch, i, call})
-            GenServer.call(d, :finish)
-          end)
-
+        log = log_of(i, call)
         assert log =~ "the handler of update #{i} crashed", "call #{i} did not crash"
         for content <- ["passport", "<<", "112, 97, 115"], do: refute(log =~ content)
       end
+    end
+
+    # Of an exception that is the reason itself Elixir shows the message. Of one in a value it
+    # shows all fields, and `data` of this one is the text that is no JSON.
+    test "an exception in a value that Elixir quotes is hidden like the rest of it" do
+      {:error, error} = Jason.decode("my passport")
+      stacktrace = [{Mod, :fun, [error], []}]
+      forged = %{__struct__: Mod, __exception__: true, name: "my passport"}
+
+      again = fn fun ->
+        fn ->
+          try do
+            fun.()
+          rescue
+            error -> reraise(error, __STACKTRACE__)
+          end
+        end
+      end
+
+      crashes = [
+        fn -> String.upcase(error) end,
+        fn -> throw({:error, error}) end,
+        fn -> throw(forged) end,
+        fn -> exit(error) end,
+        fn -> exit({:shutdown, {error, stacktrace}}) end,
+        fn -> exit({{:badmatch, {:exit, {error, stacktrace}}}, stacktrace}) end,
+        fn -> exit({{:case_clause, forged}, {Mod, :fun, [error]}}) end,
+        # Neither a call nor a stacktrace, they only have the shape of one.
+        fn -> exit({:not_saved, {"my passport", 5, []}}) end,
+        fn -> exit({error, [{1, 2, 3, 4}]}) end,
+        fn -> :erlang.error({:badarg, error}) end,
+        # A handler that cleans up and raises once more: Elixir has made exceptions of them.
+        again.(fn -> {:ok, _} = Jason.decode("my passport") end),
+        again.(fn -> Map.fetch!(%{"Buy" => 1}, "my passport") end),
+        again.(fn -> :erlang.error({:not_saved, "my passport"}) end)
+      ]
+
+      for {crash, i} <- Enum.with_index(crashes, 110) do
+        log = log_of(i, crash)
+        assert log =~ "update #{i} crashed", "call #{i} did not crash"
+        refute log =~ "passport"
+      end
+    end
+
+    test "the message of an exception that is the reason stays, also in that of a call" do
+      disk = {%RuntimeError{message: "disk is full"}, [{Mod, :fun, ["my passport"], []}]}
+
+      reasons = [
+        disk,
+        {disk, {GenServer, :call, [Mod, "my passport"]}},
+        {:shutdown, {:failed_to_start_child, "my passport", disk}},
+        {:shutdown, {:failed_to_start_child, "my passport", {:EXIT, disk}}}
+      ]
+
+      for {reason, i} <- Enum.with_index(reasons, 120) do
+        log = log_of(i, fn -> exit(reason) end)
+        assert log =~ "** (RuntimeError) disk is full"
+        refute log =~ "passport"
+      end
+    end
+
+    # What the log has above debug of an update whose handler is this function.
+    defp log_of(id, handler) do
+      {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
+      Updates.take?(id, 60_000)
+
+      capture_log([level: :info], fn ->
+        GenServer.cast(d, {:dispatch, id, handler})
+        GenServer.call(d, :finish)
+      end)
     end
 
     test "nor does the crash of a process linked to a handler show it" do
@@ -477,14 +552,16 @@ defmodule Sexy.Bot.PollerTest do
         for reason <- [
               {:function_clause, stacktrace},
               {{:badmatch, %{text: "my passport"}}, stacktrace},
+              {{:badmatch, Jason.decode("my passport")}, stacktrace},
               {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
+              {%RuntimeError{message: "disk is full"}, stacktrace},
               :linked_crash
             ],
             do: spawn_link(fn -> exit(reason) end)
 
-        # Until the handler has heard of all four.
+        # Until the handler has heard of all six.
         heard = fn -> elem(Process.info(self(), :message_queue_len), 1) end
-        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 4 end)
+        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 6 end)
       end
 
       {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
@@ -498,6 +575,7 @@ defmodule Sexy.Bot.PollerTest do
       assert log =~ "no function clause matching in Mod.fun/1"
       assert log =~ "no match of right hand side value"
       assert log =~ "key :photo not found"
+      assert log =~ "disk is full"
       assert log =~ ":linked_crash"
       refute log =~ "passport"
       assert capture_log(handle) =~ "my passport"

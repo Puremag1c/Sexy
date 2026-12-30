@@ -54,6 +54,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
+- In the log of a crash the strings are hidden in all that Elixir quotes: also in an exception that is part of a value, `{:error, %Jason.DecodeError{}}` for example, in a key that was not found, and in the messages that Elixir words itself. [What stays](guides/bot-quickstart.md#what-is-in-the-log) is in the guide.
 - The example that `mix sexy.tdl.setup` prints keeps the login in the folder you have named, also in one like `~/tdlib`. It kept it under `/tmp`, whatever the answer was.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A press on a button of a notification is answered, and does nothing else, if it comes without its message, which a bot can choose since Bot API 10.5. The handler crashed, and the button went on spinning.

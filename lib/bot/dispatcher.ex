@@ -129,14 +129,14 @@ defmodule Sexy.Bot.Dispatcher do
 
   defp log_exit(who, reason, level) do
     died = "#{Config.tag("Sexy.Bot")} | " <> who
-    plain = without_text(reason)
+    plain = plain(:exit, reason)
     Logger.log(level, died <> Exception.format_exit(plain))
     if plain != reason, do: Logger.debug(fn -> died <> Exception.format_exit(reason) end)
   end
 
   defp log_crash(id, kind, reason, stacktrace) do
-    reason = Exception.normalize(kind, reason, stacktrace)
-    plain = Exception.format(kind, without_text(reason), without_text(stacktrace))
+    # Hidden before Elixir words it: it puts values into the messages of its own errors.
+    plain = Exception.format(kind, plain(kind, reason), without_text(stacktrace))
     Logger.error("#{Config.tag("Sexy.Bot")} | the handler of update #{id} crashed: #{plain}")
 
     Logger.debug(fn ->
@@ -147,15 +147,44 @@ defmodule Sexy.Bot.Dispatcher do
 
   # Elixir quotes the values it stumbled over, and here these are what people have written
   # to the bot. Every string in them is hidden, names of fields, numbers and atoms stay:
-  # %{chat: %{id: 5, first_name: "[hidden]"}}. The message of an exception stays as well.
-  @quoted [:term, :value, :args, :original, :changeset]
+  # %{chat: %{id: 5, first_name: "[hidden]"}}.
+  #
+  # The message of an exception stays as well, and so do the fields that it may be made of. But
+  # only of the one that is the reason itself. In a value, {:error, exception} for example, it
+  # is a value too: Elixir doesn't show its message there, but all its fields.
+  defp plain(:error, reason), do: plain_error(reason)
+  defp plain(:exit, reason), do: plain_exit(reason)
+  defp plain(:throw, value), do: without_text(value)
+
+  # What these fields have is quoted in the message.
+  @quoted [:term, :key, :value, :args, :enumerable, :original, :changeset]
 
   # Its message is the exception: it quotes the text that an app could not encode.
-  defp without_text(%Jason.EncodeError{message: message} = error),
+  defp plain_error(%Jason.EncodeError{message: message} = error),
     do: %{error | message: String.replace(message, ~r/ in .*/s, " in a text")}
 
-  defp without_text(error) when is_exception(error),
+  defp plain_error(error) when is_exception(error),
     do: :maps.map(fn k, v -> if k in @quoted, do: without_text(v), else: v end, error)
+
+  # One of Erlang's own, {:badmatch, value} for example.
+  defp plain_error(reason), do: without_text(reason)
+
+  # The reason stands where Exception.format_exit/1 looks for it.
+  defp plain_exit({error, [{module, function, _, _} | _] = stacktrace})
+       when is_atom(module) and is_atom(function),
+       do: {plain_error(error), without_text(stacktrace)}
+
+  defp plain_exit({:shutdown, {:failed_to_start_child, child, {:EXIT, reason}}}),
+    do: {:shutdown, {:failed_to_start_child, without_text(child), {:EXIT, plain_exit(reason)}}}
+
+  defp plain_exit({:shutdown, {:failed_to_start_child, child, reason}}),
+    do: {:shutdown, {:failed_to_start_child, without_text(child), plain_exit(reason)}}
+
+  defp plain_exit({reason, {module, function, args}})
+       when is_atom(module) and is_atom(function) and is_list(args),
+       do: {plain_exit(reason), {module, function, without_text(args)}}
+
+  defp plain_exit(reason), do: without_text(reason)
 
   defp without_text(map) when is_map(map), do: :maps.map(fn _key, v -> without_text(v) end, map)
 

@@ -604,9 +604,11 @@ the strings in it are hidden:
 ** (MatchError) no match of right hand side value: %{chat: %{id: 5, first_name: "[hidden]"}}
 ```
 
-Three things stay as they are, so look at them if your bot gets passwords or names:
+Four things stay as they are, so look at them if your bot gets passwords or names:
 
-- the message of an exception, whoever raises it: `raise "no user #{name}"` for example;
+- the message of an exception, whoever raises it: `raise "no user #{name}"` for example, or
+  `Date.from_iso8601!(text)`, whose message quotes the text;
+- a text that is the key of a map, or that you have made a charlist of;
 - the crash of a process of your own, a `Task` or a GenServer: Elixir logs it, not Sexy, and
   quotes the values;
 - Telegram's own reason, which may quote a button's broken link.
