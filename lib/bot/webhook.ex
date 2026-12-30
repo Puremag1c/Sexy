@@ -150,6 +150,7 @@ defmodule Sexy.Bot.Webhook do
 
       # Not handled yet, and Telegram is to forget it all the same: Updates.let_go_many/2.
       :let_go ->
+        Updates.forgotten(id)
         true
 
       # Only the request that has put it into the queue waits for it. One that finds it at

@@ -216,6 +216,8 @@ defmodule Sexy.Bot.Api do
           "#{Config.tag("Sexy.Bot.Api")} | the last updates could not be confirmed, Telegram will give them " <>
             "again: #{inspect(other)}"
         )
+
+        :error
     end
   end
 

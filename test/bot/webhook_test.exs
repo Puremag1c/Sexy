@@ -49,6 +49,7 @@ defmodule Sexy.Bot.WebhookTest do
     defp answer(s, token, "getWebhookInfo", _) do
       case s.hooks[token] do
         :no_answer -> {{502, %{ok: false, error_code: 502, description: "Bad Gateway"}}, s}
+        look when is_function(look) -> {{200, %{ok: true, result: look.()}}, s}
         hook -> {{200, %{ok: true, result: hook || %{url: ""}}}, s}
       end
     end
@@ -568,6 +569,33 @@ defmodule Sexy.Bot.WebhookTest do
       send(handler, :go)
       for id <- 2..4, do: assert_receive({:started, ^id, _}, 1_000)
     end
+
+    # Telegram has updates for the bot all the time, so asking what it has doesn't tell.
+    test "loses what has been let go when its process dies, and the log says so", %{api: api} do
+      start(api)
+      s = secret()
+      :sys.replace_state(keeper(), &%{&1 | stuck_after: 300, let_go_from: 2, finish_within: 100})
+      send(keeper(), :stuck)
+      same = Enum.find(2..400, &(queue(&1) == queue(1)))
+      first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+      assert post(update(2, "hi", same), s).status == 425
+      assert Task.await(first) == 425
+      wait_until(fn -> Updates.holder(2) == :let_go end)
+
+      # The second is with Telegram yet, and comes again.
+      assert post(update(1, "hang", 1), s).status == 200
+
+      log =
+        capture_log(fn ->
+          Process.exit(handler, :kill)
+          wait_until(fn -> Updates.holder(1) == nil end)
+        end)
+
+      assert log =~ "update 1 is lost: the process of the handler died before it was done"
+      wait_until(fn -> post(update(2, "hi", same), s).status == 200 end)
+      assert_receive {:done, 2}, 1_000
+    end
   end
 
   test "a bot that is behind says so, once", %{api: api} do
@@ -590,8 +618,9 @@ defmodule Sexy.Bot.WebhookTest do
       end)
 
     assert %DateTime{} = Sexy.Bot.health().behind_since
-    assert [_, said] = String.split(log, "has been behind")
-    assert said =~ "The oldest is update 1. Its handler has been at work"
+    assert [_, said] = String.split(log, "update 1 came ")
+    assert said =~ "ago and isn't finished. Its handler has been at work"
+    assert said =~ "in Sexy.Bot.WebhookTest.Session.handle_message/1 and stands at"
     log = capture_log(fn -> stop_supervised!(Sexy.Bot) end)
     assert log =~ "2 updates are unfinished. Telegram brings them again at the next start"
   end
@@ -944,10 +973,20 @@ defmodule Sexy.Bot.WebhookTest do
       assert {Updates.holder(7), Updates.holder(8)} == {dead, self()}
 
       Telegram.hook("1:x", %{url: @url, pending_update_count: 0})
-      assert capture_log(fn -> check() end) =~ "update 7 is lost"
+      check()
+      look = fn -> send(keeper(), :stuck) && :sys.get_state(keeper()) end
+      assert capture_log(look) =~ "update 7 is lost"
       # Its handler comes yet.
       assert {Updates.holder(7), Updates.holder(8)} == {nil, :let_go}
-      refute capture_log(fn -> check() end) =~ "lost"
+
+      # One that comes while Telegram answers is not among those it speaks of.
+      Telegram.hook("1:x", fn ->
+        :ets.insert(table, {9, self(), 0, :open, nil, now})
+        %{url: @url, pending_update_count: 0}
+      end)
+
+      check()
+      assert Updates.holder(9) == Process.whereis(Telegram)
     end
 
     test "takes its own 425 for no error", %{api: api} do

@@ -117,7 +117,7 @@ defmodule Sexy.Bot.Config do
   @impl true
   def terminate(_reason, state) do
     # Here and not in the Poller, which may have crashed: this is the last to stop.
-    Updates.rewind(state.updates, state.offset_ref)
+    Updates.ended(state.updates, state.offset_ref)
     if current() == nil, do: for(key <- @keys, do: :persistent_term.erase({Sexy.Bot, key}))
   end
 

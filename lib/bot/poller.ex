@@ -114,7 +114,7 @@ defmodule Sexy.Bot.Poller do
        finish_within: @finish_within,
        stuck_after: @stuck_after,
        behind_after: @behind_after,
-       said: 0
+       said: []
      }}
   end
 
@@ -144,9 +144,11 @@ defmodule Sexy.Bot.Poller do
       when reason in [:normal, :shutdown] or elem(reason, 0) == :shutdown do
     await_handlers(state.finish_within)
     Updates.close()
-    Updates.say_what_is_left()
     offset = Updates.offset()
-    if offset not in [0, state.asked], do: Api.confirm_updates(offset)
+
+    # No more than the update `offset` is in Telegram's answer.
+    if offset not in [0, state.asked] and Api.confirm_updates(offset) == :ok,
+      do: Updates.confirmed(offset, [offset])
   end
 
   # A crash. The next poller goes on where this one was.
@@ -161,6 +163,7 @@ defmodule Sexy.Bot.Poller do
   @doc false
   # Also for a bot with a webhook, which has no Poller.
   def await_handlers(within) do
+    Updates.say_whom_a_stop_waits_for(within)
     deadline = now() + within
     for pid <- dispatchers(), do: await_finish(pid, deadline)
     :ok
@@ -353,7 +356,7 @@ defmodule Sexy.Bot.Poller do
       chat_id = query.message.chat.id
       Api.clear_away(chat_id, String.to_integer(mid))
       Api.answer_callback(query.id, "", false)
-      session().handle_transit(chat_id, cmd, Utils.split_query(List.first(params)))
+      call(:handle_transit, [chat_id, cmd, Utils.split_query(List.first(params))])
     else
       _ -> Api.answer_callback(query.id, "", false)
     end
@@ -363,14 +366,20 @@ defmodule Sexy.Bot.Poller do
   # (Code.ensure_loaded!), so function_exported? checks here are reliable.
   defp session, do: Config.get(:session)
 
-  def apply_command(u), do: session().handle_command(u)
-  def apply_message(u), do: session().handle_message(u)
-  def apply_query(u), do: session().handle_query(u)
-  def apply_chat_member(u), do: session().handle_chat_member(u)
+  # The Dispatcher runs this. If it hangs, the log names the callback: Updates.say_if_behind/2.
+  defp call(callback, args) do
+    Process.put({Sexy.Bot, :callback}, {session(), callback, length(args)})
+    apply(session(), callback, args)
+  end
+
+  def apply_command(u), do: call(:handle_command, [u])
+  def apply_message(u), do: call(:handle_message, [u])
+  def apply_query(u), do: call(:handle_query, [u])
+  def apply_chat_member(u), do: call(:handle_chat_member, [u])
 
   def apply_poll(u) do
     if function_exported?(session(), :handle_poll, 1) do
-      session().handle_poll(u)
+      call(:handle_poll, [u])
     else
       Logger.info("Received poll update, no handle_poll defined")
     end
@@ -378,7 +387,7 @@ defmodule Sexy.Bot.Poller do
 
   def apply_pre_checkout(u) do
     if function_exported?(session(), :handle_pre_checkout, 1) do
-      session().handle_pre_checkout(u)
+      call(:handle_pre_checkout, [u])
     else
       approve(u.pre_checkout_query.id)
     end
@@ -397,7 +406,7 @@ defmodule Sexy.Bot.Poller do
 
   def apply_successful_payment(u) do
     if function_exported?(session(), :handle_successful_payment, 1) do
-      session().handle_successful_payment(u)
+      call(:handle_successful_payment, [u])
     else
       charge_id = u.message.successful_payment[:telegram_payment_charge_id]
 

@@ -11,7 +11,10 @@ defmodule Sexy.Bot.SeveralBotsTest do
     use Agent
 
     def start_link(test),
-      do: Agent.start_link(fn -> %{test: test, pending: %{}, offsets: %{}} end, name: __MODULE__)
+      do:
+        Agent.start_link(fn -> %{test: test, pending: %{}, offsets: %{}, asked: %{}} end,
+          name: __MODULE__
+        )
 
     def put(bot, updates) do
       new = for {id, chat, text} <- updates, do: update(id, chat, text)
@@ -46,12 +49,17 @@ defmodule Sexy.Bot.SeveralBotsTest do
       updates =
         Agent.get_and_update(__MODULE__, fn s ->
           kept = Enum.filter(s.pending[bot] || [], &(&1.update_id >= offset))
+          # As in delivery_test.exs: one only if the same is asked again within 0.5 s.
+          now = System.monotonic_time(:millisecond)
+          {last, at} = s.asked[bot] || {nil, 0}
+          limit = if offset == last and now < at + 500, do: 1, else: asked["limit"] || 100
+          s = put_in(s.asked[bot], {kept != [] && offset, now})
           s = put_in(s.pending[bot], kept)
-          {kept, update_in(s.offsets[bot], &[offset | &1 || []])}
+          {Enum.take(kept, limit), update_in(s.offsets[bot], &[offset | &1 || []])}
         end)
 
       if updates == [], do: Process.sleep(20)
-      {200, %{ok: true, result: Enum.take(updates, asked["limit"] || 100)}}
+      {200, %{ok: true, result: updates}}
     end
 
     defp answer(bot, method, body) do
@@ -534,6 +542,10 @@ defmodule Sexy.Bot.SeveralBotsTest do
       start_supervised!({Sexy.Bot, bot(url, 1, name: :shop)}, restart: :permanent)
       Telegram.put(1, [{9, 7, "sleep 300"}])
       assert_receive {:started, :shop, 9}, 2_000
+      # The bot has gone on without this one, and Telegram has forgotten it.
+      [{_, %{updates: updates}}] = Registry.lookup(Sexy.Bot.Registry, {:shop, :config})
+      now = System.monotonic_time(:millisecond)
+      :ets.insert(updates, {8, self(), 1, :forgotten, now, now})
       old = Sexy.Bot.whereis(:shop)
       ref = Process.monitor(old)
 
@@ -549,6 +561,10 @@ defmodule Sexy.Bot.SeveralBotsTest do
 
       assert Sexy.Bot.whereis(:shop) != old
       assert log =~ "[error] Sexy.Bot :shop | the registry of the names has failed"
+
+      assert log =~
+               "[error] Sexy.Bot :shop | update 8 is lost: the bot stopped before it was done"
+
       refute log =~ "unexpected message"
       refute log =~ "secret"
     end

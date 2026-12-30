@@ -54,6 +54,7 @@ defmodule Sexy.Bot.Dispatcher do
       kind, reason -> log_crash(id, kind, reason, __STACKTRACE__)
     end
 
+    Process.delete({Sexy.Bot, :callback})
     # A crash counts too: the same update would crash the same way again.
     Updates.done(id)
   end

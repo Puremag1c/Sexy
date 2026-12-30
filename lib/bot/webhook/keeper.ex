@@ -60,7 +60,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
        stuck_after: @stuck_after,
        let_go_from: @let_go_from,
        behind_after: @behind_after,
-       said: 0
+       said: []
      }}
   end
 
@@ -77,7 +77,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
     case Api.request("getWebhookInfo", %{}) do
       %{ok: true, result: %{url: ^url} = info} ->
         waiting = Map.get(info, :pending_update_count, 0)
-        if waiting == 0, do: Updates.forgotten(unfinished)
+        if waiting == 0, do: Enum.each(unfinished, &Updates.forgotten/1)
         Updates.kept_back(waiting > @on_their_way)
         {:noreply, state |> report(info) |> next(:check, @check_every)}
 
@@ -196,7 +196,6 @@ defmodule Sexy.Bot.Webhook.Keeper do
     Poller.await_handlers(state.finish_within)
     # No handler is started from here on: there is no time left for it.
     Updates.close()
-    Updates.say_what_is_left()
     await_told(System.monotonic_time(:millisecond) + @told_within)
     if Updates.leaving?(), do: remove_webhook()
   end

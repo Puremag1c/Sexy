@@ -113,7 +113,8 @@ defmodule Sexy.Bot.PollerTest do
 
   # One poll, as the loop does it. Returns the offset Telegram was asked with.
   defp poll do
-    {:noreply, %{asked: asked}} = Poller.handle_cast(:update, %{asked: nil, stuck_after: 5_000})
+    state = %{asked: nil, again_from: nil, stuck_after: 5_000}
+    {:noreply, %{asked: asked}} = Poller.handle_cast(:update, state)
     asked
   end
 
