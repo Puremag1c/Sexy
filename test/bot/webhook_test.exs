@@ -779,6 +779,42 @@ defmodule Sexy.Bot.WebhookTest do
     refute_received {:started, 1, _}
   end
 
+  # One that outlives its bot for a moment would shut the next one, which has its name.
+  test "the keeper has the table of its bot, whatever the name leads to", %{api: api} do
+    start(api)
+    next = Updates.new()
+    :persistent_term.put({Sexy.Bot, :updates}, next)
+    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :updates}) end)
+    check()
+    ref = Process.monitor(keeper())
+    stop_supervised!(Sexy.Bot)
+    assert_receive {:DOWN, ^ref, _, _, :shutdown}
+    assert :ets.tab2list(next) == []
+  end
+
+  test "nor does the end of Config: it is handled once, though Telegram repeats it", %{api: api} do
+    for {opts, id} <- [{[], 1}, {[name: :shop], 2}] do
+      name = opts[:name]
+      start(api, opts)
+      s = secret()
+      first = Task.async(fn -> post(update(id, "hang"), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+
+      config = fn -> GenServer.whereis(Config.process(name, Config)) end
+      old = config.()
+      Process.exit(old, :kill)
+      wait_until(fn -> config.() not in [nil, old] end)
+
+      assert post(update(id, "hang"), s).status == 425
+      send(handler, :go)
+      assert Task.await(first) == 200
+      assert post(update(id, "hang"), s).status == 200
+      assert_received {:started, ^id, ^name}
+      refute_received {:started, _, _}
+      :ok = stop_supervised(if name, do: {Sexy.Bot, name}, else: Sexy.Bot)
+    end
+  end
+
   test "one address serves many bots, the secret says whose it is", %{api: api} do
     for {name, token} <- [a: "1:x", b: "2:x"], do: start(api, name: name, token: token)
     assert secret("1:x") != secret("2:x")

@@ -33,7 +33,7 @@ defmodule Sexy.Bot.Updates do
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
   #
-  # Besides, {:seen, next}: all below `next` have come and have their rows (seen/1),
+  # Besides, {:seen, next}: all below `next` have come, and the unfinished have rows (seen/1),
   # {:closing, poller} from the stop of a Poller to the start of the next,
   # {:refusing, true} while a webhook lets nothing new in, {:last_ok, at} and
   # {:last_error, at, reason}: how the last polls went, and {:kept_back, at}: since when
@@ -45,7 +45,12 @@ defmodule Sexy.Bot.Updates do
   def new, do: :ets.new(__MODULE__, [:public, :ordered_set])
 
   @doc "The offset to ask Telegram with."
-  def offset, do: oldest_open(table()) || next(table(), offset_ref())
+  def offset, do: up_to(table(), offset_ref())
+
+  # The oldest that holds it back, and never more than what has come to this bot: an update that
+  # the Poller of the last bot has put into a queue of this one may stand far ahead.
+  defp up_to(table, offset_ref),
+    do: min(oldest_open(table) || :infinity, next(table, offset_ref))
 
   # Behind all that have come. Without any, where the last bot of this number has left off.
   defp next(table, offset_ref) do
@@ -579,10 +584,10 @@ defmodule Sexy.Bot.Updates do
     # Telegram may have been told to forget everything below, and only its answer got lost:
     # there stand those that the bot has gone on without. With a webhook nobody asks, and the
     # offset is 0.
-    asked = min(oldest_open(table) || :infinity, next)
+    asked = up_to(table, offset_ref)
 
     {gone, here} = Enum.split_with(unfinished(table), &gone?/1)
-    :atomics.put(offset_ref, 1, if(here == [], do: next, else: elem(hd(here), 0)))
+    :atomics.put(offset_ref, 1, if(here == [], do: next, else: min(elem(hd(here), 0), next)))
     {perhaps, again} = Enum.split_with(here, &(elem(&1, 0) < asked))
 
     say_what_comes_again(length(again), :ets.select_count(table, untold()))

@@ -423,11 +423,11 @@ defmodule Sexy.HTTPTest do
           _again -> Process.sleep(:infinity)
         end)
 
-      {ms, result} = elapsed_ms(fn -> post_tls(port, 600) end)
+      {ms, result} = elapsed_ms(fn -> post_tls(port, 1_600) end)
 
       assert_received {:hello, 2}
       assert inspect(result) =~ "timeout"
-      assert ms < 900
+      assert ms < 1_900
     end
 
     # Opening may take 8 of the 15 seconds that a message has.

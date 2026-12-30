@@ -126,6 +126,7 @@ defmodule Sexy.Bot.DispatcherTest do
 
     refute Updates.done?(1)
     # Telegram brings it again.
+    Updates.seen(1)
     assert Updates.offset() == 1
   end
 
@@ -204,6 +205,7 @@ defmodule Sexy.Bot.DispatcherTest do
 
     refute_received :started
     refute Updates.done?(1)
+    Updates.seen(1)
     assert Updates.offset() == 1
   end
 

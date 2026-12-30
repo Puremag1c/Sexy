@@ -299,7 +299,9 @@ defmodule Sexy.Bot do
   defp parts(opts) do
     name = opts[:name]
     # Kept by this process, so all of it is there for as long as the bot runs.
-    config = {Config, name: name, supervisor: self(), kept: Config.keep(opts)}
+    kept = Config.keep(opts)
+    config = {Config, name: name, supervisor: self(), kept: kept}
+    part = [bot: name, kept: kept]
 
     [
       # The bot ends with this one, when it says that the registry of the names has
@@ -307,12 +309,12 @@ defmodule Sexy.Bot do
       Supervisor.child_spec(config, restart: :transient, significant: true),
       {Task.Supervisor, name: Config.process(name, Sexy.Bot.TaskSupervisor)},
       {PartitionSupervisor,
-       child_spec: {Sexy.Bot.Dispatcher, bot: name},
+       child_spec: {Sexy.Bot.Dispatcher, part},
        name: Config.process(name, Sexy.Bot.Dispatchers),
        partitions: max(System.schedulers_online(), @min_queues)},
       if(opts[:webhook],
-        do: {Sexy.Bot.Webhook.Keeper, bot: name},
-        else: {Sexy.Bot.Poller, bot: name}
+        do: {Sexy.Bot.Webhook.Keeper, part},
+        else: {Sexy.Bot.Poller, part}
       )
     ]
   end

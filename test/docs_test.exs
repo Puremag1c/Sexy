@@ -114,7 +114,6 @@ defmodule Sexy.DocsTest do
 
   test "the test of the quick start works as it is written" do
     start_supervised!(quick_start_bot())
-    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :offset_ref}) end)
 
     [setup, test] =
       Regex.run(
@@ -154,7 +153,6 @@ defmodule Sexy.DocsTest do
 
     refute checker.bot_ok?()
 
-    on_exit(fn -> :persistent_term.erase({Sexy.Bot, :offset_ref}) end)
     start_supervised!({Sexy.Bot.Config, token: "x", session: nil})
     refute checker.bot_ok?()
     Sexy.Bot.Updates.failed(:timeout)

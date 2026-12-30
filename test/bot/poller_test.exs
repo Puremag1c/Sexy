@@ -109,7 +109,7 @@ defmodule Sexy.Bot.PollerTest do
     )
 
     on_exit(fn ->
-      for k <- [:api_url, :session, :offset_ref], do: :persistent_term.erase({Sexy.Bot, k})
+      for k <- [:api_url, :session], do: :persistent_term.erase({Sexy.Bot, k})
       Registry.delete_meta(Sexy.Bot.Registry, {:offset, Sexy.Bot.Config.id("x")})
       :persistent_term.erase({TestSession, :test_pid})
     end)
@@ -170,7 +170,7 @@ defmodule Sexy.Bot.PollerTest do
 
   describe "offset handling" do
     setup do
-      :atomics.put(:persistent_term.get({Sexy.Bot, :offset_ref}), 1, 500)
+      :atomics.put(Sexy.Bot.Config.get(:offset_ref), 1, 500)
     end
 
     test "empty poll keeps the current offset", %{bypass: bypass} do
@@ -242,6 +242,7 @@ defmodule Sexy.Bot.PollerTest do
     for {id, state} <- [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}],
         do: :ets.insert(rows, {id, self(), 1, state, 0, 0, :infinity})
 
+    Updates.seen(4)
     Bypass.down(bypass)
     stop.()
     assert states.() == [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}]

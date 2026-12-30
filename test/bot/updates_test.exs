@@ -101,6 +101,7 @@ defmodule Sexy.Bot.UpdatesTest do
     put({1, dead(), 1, :open, nil, c.now, c.now - 1})
     put({2, c.other, 1, :open, c.now, c.now, c.now - 1})
     put({3, dead(), 1, :open, nil, c.now, c.now + 60_000})
+    Updates.seen(3)
     assert {[], log} = say()
 
     assert log =~
@@ -151,6 +152,15 @@ defmodule Sexy.Bot.UpdatesTest do
                  "stopped. Telegram brings it again at the next start if it still has it"
 
       assert :atomics.get(c.ref, 1) == 2
+    end
+
+    # The Poller of a bot that was killed may still put one into a queue of the next bot.
+    test "one ahead of all that has come moves nothing: those before it are to come yet", c do
+      put({50, c.queue, 1, :open, c.now, c.now})
+      Updates.seen(41)
+      assert Updates.offset() == 42
+      assert c.ended.(c.ref) =~ "1 update is unfinished"
+      assert :atomics.get(c.ref, 1) == 42
     end
 
     test "with a webhook Telegram still has what it hasn't come with again", c do

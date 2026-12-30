@@ -101,15 +101,13 @@ defmodule Sexy.Bot.Poller do
 
   # Server
 
-  # The option :bot is the name of the bot, if it has one.
-  def start_link(opts) do
-    bot = opts[:bot]
-    GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
-  end
+  # The options are those of Config.part_of/1.
+  def start_link(opts),
+    do: GenServer.start_link(__MODULE__, opts, name: Config.process(opts[:bot], __MODULE__))
 
   # asked: the last offset Telegram has been given, everything below is confirmed.
-  def init(bot) do
-    Config.work_for(bot)
+  def init(opts) do
+    Config.part_of(opts)
     Logger.info(Config.tag("Started poller"))
     # terminate/2 has to run when the bot is stopped.
     Process.flag(:trap_exit, true)
