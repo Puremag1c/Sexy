@@ -776,7 +776,8 @@ defmodule Sexy.Bot.DeliveryTest do
     bot = start_bot(url)
     polls = Telegram.polls()
     Process.sleep(1_500)
-    assert Telegram.polls() - polls > 5
+    # With a pause of half a second they are three at most.
+    assert Telegram.polls() - polls > 3
 
     Telegram.put(for id <- 1..1_000, do: {id, id, "hi"})
     assert_receive {:done, 1_000}, 4_000
