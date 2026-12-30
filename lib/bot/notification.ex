@@ -28,13 +28,19 @@ defmodule Sexy.Bot.Notification do
         navigate: {"View Order", "/order id=42"}
       )
 
-  With a function the button has `callback_data` of your own, made from the id of the
-  notification. Its press comes to `handle_query/1` as that of any button: the notification
+  With a function the button has `callback_data` of your own. It gets the id of the
+  notification. The press comes to `handle_query/1` as that of any button: the notification
   stays until your handler deletes it, and `handle_transit/3` isn't called.
 
       Sexy.Bot.notify(chat_id, %{text: "Alert"},
-        navigate: {"Details", fn mid -> "/show mid=\#{mid}" end}
+        navigate: {"Details", fn _mid -> "/alert id=7" end}
       )
+
+  To delete it there, take the id of the pressed message, not one from the data, which a
+  client can change:
+
+      %{chat: chat, message_id: mid} = update.callback_query.message
+      Sexy.Bot.delete_message(chat.id, mid)
 
   ## Options
 
@@ -57,7 +63,7 @@ defmodule Sexy.Bot.Notification do
 
   Options:
     - `navigate: {"Button Text", "/command query"}` — transit button (auto-wraps to /_transit)
-    - `navigate: {"Button Text", fn mid -> "..." end}` — custom callback with mid injection
+    - `navigate: {"Button Text", fn mid -> "..." end}` — `callback_data` of your own
     - `replace: false` (default) — overlay mode, dismissable
     - `replace: true` — replaces current screen, no dismiss
     - `extra_buttons: [[%{text: ..., ...}]]` — extra button rows appended after navigate/dismiss
