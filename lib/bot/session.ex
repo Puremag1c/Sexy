@@ -70,7 +70,8 @@ defmodule Sexy.Bot.Session do
   ## Dispatch callbacks
 
   The `Sexy.Bot.Poller` routes every Telegram update to one of these callbacks.
-  Each callback receives the full Telegram update map with atom keys.
+  Each callback receives the full Telegram update map with atom keys. What
+  `Sexy.Bot.Webhook` says of new fields holds for a bot with a webhook.
 
   Each call has a process of its own, which ends with it, see `Sexy.Bot.Dispatcher`. Keep what
   the next one is to know with your app, not in the process.

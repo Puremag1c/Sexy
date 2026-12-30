@@ -62,7 +62,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
   end
 
   # At every start, whatever Telegram has: it doesn't show the secret, and a new token has
-  # another. It takes the same address and secret for no change.
+  # another, as has a new key of the app. It takes the same address and secret for no change.
   @impl true
   def handle_info(:register, state), do: {:noreply, register(state)}
 
