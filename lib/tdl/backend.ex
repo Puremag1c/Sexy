@@ -42,6 +42,8 @@ defmodule Sexy.TDL.Backend do
   # leave_within: ms the program gets to close its database, and then to exit
   # leaving: how far it is with that, :closing, :exiting or :killed
   # unsaid: what it is still to be told, once there is room in the pipe
+  # words: what the program has said before TDLib's first answer, nil after that. If it ends so,
+  #   they are the reason why it can't start: a library that is missing, for example
   defstruct [
     :name,
     :handler,
@@ -51,6 +53,7 @@ defmodule Sexy.TDL.Backend do
     :unsaid,
     buffer: "",
     proxy_log: "",
+    words: "",
     leave_within: 10_000
   ]
 
@@ -200,6 +203,7 @@ defmodule Sexy.TDL.Backend do
     Logger.warning("#{state.name}: port exited with status #{inspect(status)}")
     unregister(state.name)
     state = last_line(state)
+    if state.words not in [nil, ""], do: not_started(state.name, state.words)
     tell(state, {:system_event, :port_exited, status})
     # Stop so the Riser's :one_for_all restarts the Backend/Handler pair with
     # a fresh port — that supervision exists exactly for this failure.
@@ -307,14 +311,16 @@ defmodule Sexy.TDL.Backend do
     try do
       cond do
         proxy == false ->
-          opened(Port.open({:spawn_executable, binary}, @port_opts ++ [args: [@log_level]]))
+          port = Port.open({:spawn_executable, binary}, @port_opts ++ [args: [@log_level]])
+          opened(port, name)
 
         is_binary(proxy) and File.exists?(proxy) ->
           # exec: the shell replaces itself with proxychains4, so the port's
           # os_pid is the real process (no orphaned shell left on teardown).
           # The paths are its arguments, not a part of what it runs: they may hold anything.
           args = ["-c", ~s(exec proxychains4 -f "$1" "$2" #{@log_level}), "sh", proxy, binary]
-          opened(Port.open({:spawn_executable, "/bin/sh"}, @port_opts_proxy ++ [args: args]))
+          port = Port.open({:spawn_executable, "/bin/sh"}, @port_opts_proxy ++ [args: args])
+          opened(port, name)
 
         is_binary(proxy) ->
           Logger.error("#{name}: proxy.conf not found: #{proxy}")
@@ -330,13 +336,28 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  defp opened(port) do
+  defp opened(port, name) do
     case Port.info(port, :os_pid) do
-      {:os_pid, os_pid} -> {:ok, port, os_pid}
+      {:os_pid, os_pid} ->
+        {:ok, port, os_pid}
+
       # It has ended before we could look.
-      nil -> {:error, :exited}
+      nil ->
+        not_started(name, all_said(port))
+        {:error, :exited}
     end
   end
+
+  defp all_said(port) do
+    receive do
+      {^port, {:data, {_ending, text}}} -> text <> "\n" <> all_said(port)
+    after
+      0 -> ""
+    end
+  end
+
+  defp not_started(name, words),
+    do: Logger.error("#{name}: TDLib didn't start: #{words |> strip_ansi() |> String.trim()}")
 
   # The port's single pipe has two writers, TDLib's answers and the proxychains
   # log, and a third one, TDLib's log, if the app sends it here (logStreamDefault).
@@ -359,6 +380,7 @@ defmodule Sexy.TDL.Backend do
 
     cond do
       json != "" ->
+        state = %{state | words: nil}
         handle_answer(json, rest, state)
         # The newline came with the answer: a proxychains line is still open.
         if record == "", do: state, else: handle_line(record, state)
@@ -377,9 +399,15 @@ defmodule Sexy.TDL.Backend do
 
       true ->
         handle_tdlib_line(rest, state)
-        state
+        %{state | words: with_words(state.words, rest)}
     end
   end
+
+  # The first of them, the loader may have a line for each library.
+  defp with_words(words, text) when is_binary(words) and byte_size(words) < 1_000,
+    do: words <> text <> "\n"
+
+  defp with_words(words, _text), do: words
 
   defp handle_answer(json, "", state), do: json |> strip_ansi() |> handle_tdlib_line(state)
 

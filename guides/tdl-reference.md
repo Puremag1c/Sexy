@@ -105,8 +105,10 @@ longer: it first passes on all that TDLib has said. Many sessions close side by 
 ```
 
 **A session that keeps failing dies for good** with the sixth crash within 30 seconds, and
-its children with it, the receiver of the events too if it is one of them. To hear of that,
-monitor the session's pid from a process outside:
+its children with it, the receiver of the events too if it is one of them. The log has an error
+that names it, `my_account: the session has stopped by itself`, and if the program can't start,
+another one with what it has said: a library that the system lacks, for example. For your app to
+hear of it, monitor the session's pid from a process outside:
 
 ```elixir
 {:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
