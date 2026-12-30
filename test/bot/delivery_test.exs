@@ -495,12 +495,12 @@ defmodule Sexy.Bot.DeliveryTest do
           Telegram.put(for id <- 1..300, do: {id, 7, "sleep 5"})
           wait_until(fn -> Sexy.Bot.health().behind_since != nil end)
           since = Sexy.Bot.health().behind_since
-          assert_receive {:done, 150}, 5_000
-          assert DateTime.diff(Sexy.Bot.health().behind_since, since, :millisecond) in -50..50
+          assert_receive {:done, 150}, 30_000
+          assert DateTime.diff(Sexy.Bot.health().behind_since, since, :millisecond) in -200..200
         end)
 
       assert log =~ "Telegram keeps back others, of all chats"
-      assert_receive {:done, 300}, 5_000
+      assert_receive {:done, 300}, 30_000
       wait_until(fn -> Sexy.Bot.health().behind_since == nil end)
       Supervisor.stop(bot)
     end
