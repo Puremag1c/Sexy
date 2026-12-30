@@ -42,6 +42,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 ### Fixed
 
 - Other chats are served while the handler of one is at work, also if it takes long or hangs. The bot waits half a second before it asks Telegram for the same update again: asked for it sooner, Telegram gives out nothing else.
+- The bot goes on when Telegram has thrown away an update that it still waits for, such as the press of a button after 150 seconds. What is lost with the process of a handler is an error in the log now.
 - The bot's token was in the log when a supervisor reported a crash of the bot or of one of its parts, and in the error for a misspelled option.
 - A bot that was started with another token in the same VM went on from the place of the first one, and confirmed updates that nobody had seen. Each bot has its own place now.
 - On OTP 29 one to three of a hundred calls that opened a new connection failed with `HTTP error: {:failed_connect, ... :closed}`, uploads above all: Telegram now and then closes a connection whose first TLS message comes in two packets, and OTP 29's is that long. Sexy offers the same key exchanges in another order, which makes the message short. The post-quantum one is still used. A connection that is closed all the same, or not opened in time, is tried once more before the request has left, within the time of the call.

@@ -24,6 +24,14 @@ defmodule Sexy.Bot.DeliveryTest do
     end
 
     def forget, do: Agent.update(__MODULE__, &%{&1 | pending: []})
+
+    # A press of a button after 150 seconds.
+    def expire(id),
+      do:
+        Agent.update(__MODULE__, fn s ->
+          update_in(s.pending, &Enum.reject(&1, fn u -> u.update_id == id end))
+        end)
+
     def pending, do: Agent.get(__MODULE__, fn s -> Enum.map(s.pending, & &1.update_id) end)
     def polls, do: Agent.get(__MODULE__, & &1.polls)
 
@@ -432,13 +440,49 @@ defmodule Sexy.Bot.DeliveryTest do
 
     log =
       capture_log(fn ->
-        Telegram.put([{1, stuck, "hang"} | for(id <- 2..350, do: {id, other, "hi"})])
-        assert_receive {:done, 350}, 5_000
+        Telegram.put([{1, stuck, "hang"}, {2, stuck, "hi"}])
+        Telegram.put(for id <- 3..350, do: {id, other, "hi"})
+        assert_receive {:done, 350}, 10_000
       end)
 
     assert log =~ "update 1 "
-    assert length(done()) == 348
+    assert length(done()) == 347
+
+    # Telegram has been told to forget these two, so they go with their queue.
+    log =
+      capture_log(fn ->
+        Process.exit(partition(stuck), :kill)
+        wait_until(fn -> Sexy.Bot.Updates.holder(1) == nil end)
+      end)
+
+    assert log =~ "2 updates are lost, the first is update 1"
+    assert Sexy.Bot.health().behind_since == nil
     kill(bot)
+  end
+
+  # It waited for that one for good, and stood still once a hundred others were done.
+  test "an update that Telegram has forgotten holds nobody up", %{url: url} do
+    bot = start_bot(url)
+    {chat, _same, other} = chats()
+    Telegram.put([{1, chat, "gate"}, {2, chat, "hi"}, {3, chat, "hi"}])
+    wait_until(fn -> Sexy.Bot.Updates.holder(3) == partition(chat) end)
+    Telegram.expire(2)
+    # Its handler comes yet, as long as its queue lives.
+    wait_until(fn -> Sexy.Bot.Updates.holder(2) == :let_go end)
+    assert Sexy.Bot.Updates.holder(3) == partition(chat)
+
+    log =
+      capture_log(fn ->
+        Process.exit(partition(chat), :kill)
+        open_gate()
+        Telegram.put(for id <- 4..250, do: {id, other, "hi"})
+        assert_receive {:done, 250}, 10_000
+        wait_until(fn -> Telegram.pending() == [] end)
+      end)
+
+    assert log =~ "update 2 is lost"
+    assert Enum.sort(done()) == [1 | Enum.to_list(3..249)]
+    Supervisor.stop(bot)
   end
 
   describe "a bot that is behind" do

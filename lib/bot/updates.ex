@@ -61,22 +61,64 @@ defmodule Sexy.Bot.Updates do
   end
 
   @doc """
-  Forget the finished updates below `offset`: Telegram has been asked with it, and
-  has answered with the updates `given`.
+  Telegram has been asked with `offset` and has answered with the updates `given`: forget
+  the finished ones below `offset`, and see which others it has forgotten itself.
   """
   def confirmed(offset, given) do
-    # Lower ids than asked for: they have begun anew. Telegram takes such an offset for
-    # none at all, so those given are not confirmed, and it has forgotten all the old
-    # ones, a handler that still hangs on one included.
-    if Enum.any?(given, &(&1 < offset)) do
-      open = [{{:"$1", :_, :_, :open, :_, :_}, [], [:"$1"]}]
-      for id <- :ets.select(table(), open) -- given, do: let_go(id)
-    end
+    # It gives them one after another, so what is missing before the last one it doesn't have
+    # any more. What comes behind that one is open, however few they are: it may have more.
+    # It has none at all if it gives none, and none of the old ones if it gives lower ids than
+    # it was asked for: they have begun anew. It takes such an offset for no offset.
+    last = if given == [] or hd(given) < offset, do: :infinity, else: List.last(given)
+    forgotten(unfinished(last) -- given)
 
     finished = [{{:"$1", :_, :_, :done, :_, :_}, [{:<, :"$1", offset}], [:"$1"]}]
     for id <- :ets.select(table(), finished) -- given, do: :ets.delete(table(), id)
     :ok
   end
+
+  @doc "The updates that aren't finished, up to the id `last`."
+  def unfinished(last \\ :infinity) do
+    # A number is less than an atom.
+    rows = [
+      {{:"$1", :_, :_, :"$2", :_, :_}, [{:"/=", :"$2", :done}, {:"=<", :"$1", last}], [:"$1"]}
+    ]
+
+    :ets.select(table(), rows)
+  end
+
+  @doc """
+  Telegram doesn't have these updates any more, and they aren't finished: a press of a button
+  that it has kept for 150 seconds, or one that the bot has gone on without.
+
+  Nothing is to be held back for them. Those in the queue of a living process are handled yet,
+  the others are lost: nobody brings them again.
+  """
+  def forgotten(ids) do
+    {lost, here} = Enum.split_with(ids, &orphan?/1)
+    Enum.each(here, &let_go/1)
+
+    if lost != [] do
+      Logger.error("#{Config.tag("Sexy.Bot")} | " <> lost(lost))
+      Enum.each(lost, &:ets.delete(table(), &1))
+    end
+  end
+
+  # Looked at once more after that: its last act may have been to finish the update.
+  defp orphan?(id) do
+    holder = :ets.lookup_element(table(), id, 2)
+    is_pid(holder) and not Process.alive?(holder) and not done?(id)
+  end
+
+  defp lost([id]),
+    do:
+      "update #{id} is lost: the process of its handler has died, and Telegram doesn't have it " <>
+        "any more"
+
+  defp lost([id | _] = ids),
+    do:
+      "#{length(ids)} updates are lost, the first is update #{id}: the process of their handlers " <>
+        "has died, and Telegram doesn't have them any more"
 
   @doc """
   Is this update to be handled? Not if it already was, or is being. It is the calling
@@ -284,7 +326,7 @@ defmodule Sexy.Bot.Updates do
 
         Logger.error(
           "#{Config.tag("Sexy.Bot")} | the bot has been behind for #{seconds(now() - since)}: " <>
-            "#{unfinished(length(here))}#{others}. The oldest is update #{elem(hd(here), 0)}. " <>
+            "#{how_many(length(here))}#{others}. The oldest is update #{elem(hd(here), 0)}. " <>
             what_keeps(hd(here))
         )
 
@@ -342,21 +384,21 @@ defmodule Sexy.Bot.Updates do
 
     if open != [] do
       Logger.warning(
-        "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(open))}. " <>
+        "#{Config.tag("Sexy.Bot")} | at the stop #{how_many(length(open))}. " <>
           "Telegram brings #{them(open)} again at the next start"
       )
     end
 
     if let_go != [] do
       Logger.error(
-        "#{Config.tag("Sexy.Bot")} | at the stop #{unfinished(length(let_go))} that the bot " <>
+        "#{Config.tag("Sexy.Bot")} | at the stop #{how_many(length(let_go))} that the bot " <>
           "had gone on without. Lost: Telegram has forgotten #{them(let_go)}"
       )
     end
   end
 
-  defp unfinished(1), do: "1 update is unfinished"
-  defp unfinished(n), do: "#{n} updates are unfinished"
+  defp how_many(1), do: "1 update is unfinished"
+  defp how_many(n), do: "#{n} updates are unfinished"
 
   defp them([_]), do: "it"
   defp them(_), do: "them"

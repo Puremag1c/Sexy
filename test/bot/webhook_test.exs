@@ -46,8 +46,12 @@ defmodule Sexy.Bot.WebhookTest do
     defp answer(s, token, "deleteWebhook", _),
       do: {{200, %{ok: true, result: true}}, put_in(s.hooks[token], nil)}
 
-    defp answer(s, token, "getWebhookInfo", _),
-      do: {{200, %{ok: true, result: s.hooks[token] || %{url: ""}}}, s}
+    defp answer(s, token, "getWebhookInfo", _) do
+      case s.hooks[token] do
+        :no_answer -> {{502, %{ok: false, error_code: 502, description: "Bad Gateway"}}, s}
+        hook -> {{200, %{ok: true, result: hook || %{url: ""}}}, s}
+      end
+    end
 
     defp answer(s, token, "getUpdates", _) do
       if s.hooks[token],
@@ -899,23 +903,51 @@ defmodule Sexy.Bot.WebhookTest do
       assert DateTime.after?(Sexy.Bot.health().last_ok_at, checked)
     end
 
-    # 80 are on their way at most, so some of a hundred wait, and those of any chat with them.
+    # 80 are on their way at most. Of more some wait, those of any chat among them.
     test "sees that Telegram keeps updates back", %{api: api} do
       start(api)
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 99})
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 80})
       check()
       assert Sexy.Bot.health().behind_since == nil
 
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 100})
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 81})
       check()
       since = Sexy.Bot.health().behind_since
       Process.sleep(100)
       check()
       assert DateTime.diff(Sexy.Bot.health().behind_since, since, :millisecond) in -20..20
 
-      Telegram.hook("1:x", %{url: @url})
-      check()
-      assert Sexy.Bot.health().behind_since == nil
+      # Well again, not known, somebody else's address.
+      for info <- [%{url: @url}, :no_answer, %{url: "https://other", pending_update_count: 81}] do
+        Telegram.hook("1:x", %{url: @url, pending_update_count: 81})
+        check()
+        assert Sexy.Bot.health().behind_since
+        Telegram.hook("1:x", info)
+        capture_log(fn -> check() end)
+        assert Sexy.Bot.health().behind_since == nil
+      end
+    end
+
+    # A press of a button after 150 seconds, for example.
+    test "sees that Telegram has forgotten updates", %{api: api} do
+      start(api)
+      {dead, ref} = spawn_monitor(fn -> :ok end)
+      assert_receive {:DOWN, ^ref, _, _, _}
+      now = System.monotonic_time(:millisecond)
+      table = Sexy.Bot.Config.get(:updates)
+
+      for {id, holder} <- [{7, dead}, {8, self()}],
+          do: :ets.insert(table, {id, holder, 0, :open, nil, now})
+
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 1})
+      refute capture_log(fn -> check() end) =~ "lost"
+      assert {Updates.holder(7), Updates.holder(8)} == {dead, self()}
+
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 0})
+      assert capture_log(fn -> check() end) =~ "update 7 is lost"
+      # Its handler comes yet.
+      assert {Updates.holder(7), Updates.holder(8)} == {nil, :let_go}
+      refute capture_log(fn -> check() end) =~ "lost"
     end
 
     test "takes its own 425 for no error", %{api: api} do
