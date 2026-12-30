@@ -65,6 +65,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.TDL.close/1` called by one of the session's own `:children` waited for itself, in an `init/1` for good. No other session opened then, and the app didn't stop. It answers at once now, and the session closes.
 - That nobody receives TDLib's events is a warning in the log once an event is lost that way. It was one whenever the receiver had ended, also at every stop of the app.
 - An update that a poller had taken and not yet handed on when it was killed is handled by the next one. It was taken for one that is being handled, for good.
+- Which updates are unfinished is known for as long as the bot runs, whichever of its processes ends, and the next bot in the same VM begins with the oldest of them, however the last one has ended.
 
 ## 0.15.0
 

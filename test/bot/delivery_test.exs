@@ -6,6 +6,8 @@ defmodule Sexy.Bot.DeliveryTest do
 
   import ExUnit.CaptureLog
 
+  alias Sexy.Bot.{Config, Updates}
+
   @moduletag :capture_log
 
   defmodule Telegram do
@@ -125,7 +127,7 @@ defmodule Sexy.Bot.DeliveryTest do
     start_supervised!(Telegram)
     :persistent_term.put(Session, self())
 
-    Bypass.stub(bypass, "POST", "/getUpdates", fn conn ->
+    Bypass.stub(bypass, "POST", "/botx/getUpdates", fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       %{"offset" => offset} = asked = Jason.decode!(body)
       result = Telegram.get(offset, asked["limit"] || 100)
@@ -153,23 +155,14 @@ defmodule Sexy.Bot.DeliveryTest do
     # Whatever the bot keeps there, not a list of it: a key that was added later stayed
     # behind after kill/1, and the next test found a bot that wasn't running.
     for {{Sexy.Bot, _} = key, _} <- :persistent_term.get(), do: :persistent_term.erase(key)
-    Registry.delete_meta(Sexy.Bot.Registry, {:offset, Sexy.Bot.Config.id("x")})
+    Registry.delete_meta(Sexy.Bot.Registry, {:offset, Config.id("x")})
   end
 
-  # Sexy.Bot's own children; the address is ours from the moment Config has set it.
   defp start_bot(url) do
-    {:ok, {flags, [config | rest]}} = Sexy.Bot.init(token: "x", session: Session)
-    address = %{id: :address, start: {__MODULE__, :point_to, [url]}}
-    flags = Map.to_list(Map.take(flags, [:strategy, :auto_shutdown]))
-    {:ok, bot} = Supervisor.start_link([config, address | rest], flags)
+    {:ok, bot} = Sexy.Bot.start_link(token: "x", session: Session, api_url: url)
     Process.unlink(bot)
     on_exit(fn -> if Process.alive?(bot), do: kill(bot) end)
     bot
-  end
-
-  def point_to(url) do
-    :persistent_term.put({Sexy.Bot, :api_url}, url)
-    :ignore
   end
 
   # kill -9 of the VM, as far as the bot can tell.
@@ -203,6 +196,13 @@ defmodule Sexy.Bot.DeliveryTest do
 
   defp partition(chat),
     do: GenServer.whereis({:via, PartitionSupervisor, {Sexy.Bot.Dispatchers, chat}})
+
+  # `how` ends the part of the bot with this name. Returns once another runs in its place.
+  defp restart(name, how) do
+    pid = Process.whereis(name)
+    how.(pid)
+    wait_until(fn -> Process.whereis(name) not in [nil, pid] end)
+  end
 
   defp wait_until(fun, tries \\ 250) do
     cond do
@@ -295,9 +295,83 @@ defmodule Sexy.Bot.DeliveryTest do
     Supervisor.stop(bot)
   end
 
+  # Which updates are unfinished has to outlive every process of the bot by itself. Else the next
+  # poll tells Telegram to forget what waits in the queues, and it is gone with them.
+  test "what waits in a queue is not forgotten with another process of the bot", %{url: url} do
+    bot = start_bot(url)
+    {chat, same, _other} = chats()
+    Telegram.put([{1, chat, "gate"}, {2, same, "hi"}])
+    assert_receive {:started, 1}, 2_000
+    wait_until(fn -> Updates.holder(2) == partition(chat) end)
+
+    for part <- [Config, Sexy.Bot.TaskSupervisor, Sexy.Bot.Poller] do
+      restart(part, &Process.exit(&1, :kill))
+      polls = Telegram.polls()
+      wait_until(fn -> Telegram.polls() > polls + 1 end)
+      assert {part, Telegram.pending()} == {part, [1, 2]}
+    end
+
+    # So they come again if their queue is next.
+    Process.exit(partition(chat), :kill)
+    open_gate()
+    assert_receive {:done, 2}, 5_000
+    assert_receive {:done, 1}
+    Supervisor.stop(bot)
+    assert {done(), Telegram.pending()} == {[], []}
+  end
+
+  # Nobody of the first bot is left to say where the second has to begin.
+  test "the next bot in this VM has all that is unfinished, whoever was killed", %{url: url} do
+    for {victims, id} <- [{[Sexy.Bot], 1}, {[Config, Sexy.Bot], 3}] do
+      bot = start_bot(url)
+      {chat, same, _other} = chats()
+      Telegram.put([{id, chat, "gate"}, {id + 1, same, "hi"}])
+      assert_receive {:started, ^id}, 2_000
+      polls = Telegram.polls()
+      wait_until(fn -> Telegram.polls() > polls + 1 end)
+
+      parts = [bot | tree(bot)]
+      # Else it would start the first victim again before it is the next.
+      :sys.suspend(bot)
+
+      log =
+        capture_log(fn ->
+          for name <- victims, do: Process.exit(Process.whereis(name), :kill)
+          wait_until(fn -> not Enum.any?(parts, &Process.alive?/1) end)
+        end)
+
+      # The process that says so is there yet, unless it is a victim itself.
+      assert log =~ "2 updates are unfinished. Telegram brings them again" ==
+               (victims == [Sexy.Bot])
+
+      bot = start_bot(url)
+      open_gate()
+      assert_receive {:done, next} when next == id + 1, 5_000
+      Supervisor.stop(bot)
+      assert {done(), Telegram.pending()} == {[id], []}
+      :persistent_term.erase({Session, :gate})
+    end
+  end
+
+  test "Config that fails by itself is no stop of the bot", %{url: url} do
+    bot = start_bot(url)
+    Telegram.put([{1, 7, "gate"}])
+    assert_receive {:started, 1}, 2_000
+
+    # No such request: raises in Config, which runs terminate/2.
+    log = capture_log(fn -> restart(Config, &catch_exit(GenServer.call(&1, :no_such_call))) end)
+    assert log =~ "no_such_call"
+    refute log =~ "at the stop"
+
+    open_gate()
+    assert_receive {:done, 1}, 2_000
+    Supervisor.stop(bot)
+    assert Telegram.pending() == []
+  end
+
   test "an update that a killed poller has taken and not queued isn't left behind", %{url: url} do
     start_bot(url)
-    {_, ref} = spawn_monitor(fn -> Sexy.Bot.Updates.take?(1, 60_000) end)
+    {_, ref} = spawn_monitor(fn -> Updates.take?(1, 60_000) end)
     assert_receive {:DOWN, ^ref, _, _, :normal}
     Telegram.put([{1, 1, "a"}])
     assert_receive {:done, 1}, 5_000
@@ -309,7 +383,7 @@ defmodule Sexy.Bot.DeliveryTest do
   # an update that nobody has.
   test "the offset moves behind a batch when all of it has rows, not before", %{url: url} do
     start_bot(url)
-    calls = [{Sexy.Bot.Updates, :take?, 2}, {Sexy.Bot.Updates, :seen, 1}]
+    calls = [{Updates, :take?, 2}, {Updates, :seen, 1}]
     for call <- calls, do: :erlang.trace_pattern(call, true, [])
     :erlang.trace(Process.whereis(Sexy.Bot.Poller), true, [:call])
     Telegram.put(for id <- 1..3, do: {id, id, "a"})
@@ -381,11 +455,11 @@ defmodule Sexy.Bot.DeliveryTest do
     {stuck, same, _other} = chats()
     Telegram.put([{1, stuck, "hang"}, {2, same, "hi"}])
     assert_receive {:hangs, first}, 2_000
-    wait_until(fn -> Sexy.Bot.Updates.holder(2) == partition(same) end)
+    wait_until(fn -> Updates.holder(2) == partition(same) end)
 
     log =
       capture_log(fn ->
-        wait_until(fn -> Sexy.Bot.Updates.let_go(2, 0) > 0 end)
+        wait_until(fn -> Updates.let_go(2, 0) > 0 end)
         wait_until(fn -> Telegram.pending() == [] end)
         Process.exit(first, :kill)
         assert_receive {:hangs, second}, 2_000
@@ -530,7 +604,7 @@ defmodule Sexy.Bot.DeliveryTest do
     log =
       capture_log(fn ->
         Process.exit(partition(stuck), :kill)
-        wait_until(fn -> Sexy.Bot.Updates.holder(1) == nil end)
+        wait_until(fn -> Updates.holder(1) == nil end)
       end)
 
     assert log =~ "2 updates are lost, the first is update 1: the process that had them died"
@@ -543,11 +617,11 @@ defmodule Sexy.Bot.DeliveryTest do
     bot = start_bot(url)
     {chat, _same, other} = chats()
     Telegram.put([{1, chat, "gate"}, {2, chat, "hi"}, {3, chat, "hi"}])
-    wait_until(fn -> Sexy.Bot.Updates.holder(3) == partition(chat) end)
+    wait_until(fn -> Updates.holder(3) == partition(chat) end)
     Telegram.expire(2)
     # Its handler comes yet, as long as its queue lives.
-    wait_until(fn -> Sexy.Bot.Updates.holder(2) == :let_go end)
-    assert Sexy.Bot.Updates.holder(3) == partition(chat)
+    wait_until(fn -> Updates.holder(2) == :let_go end)
+    assert Updates.holder(3) == partition(chat)
 
     log =
       capture_log(fn ->
@@ -641,7 +715,7 @@ defmodule Sexy.Bot.DeliveryTest do
     bot = start_bot(url)
     :sys.suspend(Sexy.Bot.Poller)
     Sexy.Bot.Poller.hand_out(%{update_id: 1, message: %{text: "hi", chat: %{id: 7}}})
-    wait_until(fn -> Sexy.Bot.Updates.done?(1) end)
+    wait_until(fn -> Updates.done?(1) end)
     :sys.resume(Sexy.Bot.Poller)
     refute stop.(bot) =~ "unfinished"
 
@@ -686,7 +760,7 @@ defmodule Sexy.Bot.DeliveryTest do
     {chat, _same, other} = chats()
     Telegram.put([{1, chat, "sleep 1500"} | for(id <- 2..31, do: {id, other, "hi"})])
     assert_receive {:done, 31}, 2_000
-    wait_until(fn -> Sexy.Bot.Updates.done?(31) end)
+    wait_until(fn -> Updates.done?(31) end)
     log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
     assert log =~ "stopping, 1 update is unfinished"
 
@@ -710,11 +784,11 @@ defmodule Sexy.Bot.DeliveryTest do
       {chat, same, _other} = chats()
       Telegram.put([{first, chat, "sleep 1500"}, {first + 1, same, "hi"}])
       assert_receive {:started, ^first}, 2_000
-      wait_until(fn -> Sexy.Bot.Updates.holder(first + 1) == partition(same) end)
+      wait_until(fn -> Updates.holder(first + 1) == partition(same) end)
       bot
     end
 
-    let_go = fn last -> wait_until(fn -> Sexy.Bot.Updates.let_go(last, 0) > 0 end) end
+    let_go = fn last -> wait_until(fn -> Updates.let_go(last, 0) > 0 end) end
 
     bot = go_on_without.(1)
     let_go.(2)

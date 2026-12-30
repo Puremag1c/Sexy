@@ -22,6 +22,11 @@ defmodule Sexy.Bot.ConfigTest do
     # a stopped bot must not keep sending with the stale token/session
     assert :persistent_term.get({Sexy.Bot, :api_url}, :gone) == :gone
     assert :persistent_term.get({Sexy.Bot, :session}, :gone) == :gone
+
+    # The bot ends with this process too, unless it has failed.
+    {:ok, config} = Config.start_link(token: "abc", session: MyApp.FakeSession)
+    GenServer.stop(config)
+    assert :persistent_term.get({Sexy.Bot, :api_url}, :gone) == :gone
   end
 
   test "api_url: another Bot API server for the calls and for the files" do

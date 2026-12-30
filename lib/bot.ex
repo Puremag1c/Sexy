@@ -120,7 +120,7 @@ defmodule Sexy.Bot do
   # many can be at work. With one queue a slow handler holds up every chat.
   @min_queues 16
 
-  alias Sexy.Bot.{Config, Notification, Sender}
+  alias Sexy.Bot.{Config, Notification, Sender, Updates}
   alias Sexy.Utils.Object
 
   @typedoc """
@@ -296,9 +296,10 @@ defmodule Sexy.Bot do
     # the bot is found by it. With another key Config, started again alone, would make another.
     key = if opts[:webhook], do: Config.webhook_key!()
 
+    # The table of the updates is made here, so it is this process's and lives as long as the bot.
     config =
       {Config,
-       [supervisor: self(), webhook_key: Config.conceal(key)] ++
+       [supervisor: self(), updates: Updates.new(), webhook_key: Config.conceal(key)] ++
          Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
 
     children = [
@@ -424,7 +425,7 @@ defmodule Sexy.Bot do
 
   # A webhook goes with its bot: Sexy.Bot.Webhook.Keeper removes it when all is done.
   defp leave(name) do
-    Config.work_for(name, &Sexy.Bot.Updates.leave/0)
+    Config.work_for(name, &Updates.leave/0)
   rescue
     # Gone since we looked: Supervisor.stop/2 says so.
     ArgumentError -> :ok
@@ -589,7 +590,7 @@ defmodule Sexy.Bot do
           last_error: term(),
           behind_since: DateTime.t() | nil
         }
-  defdelegate health(), to: Sexy.Bot.Updates
+  defdelegate health(), to: Updates
 
   @doc "The same as `health/0`, for the bot of this name."
   @spec health(name()) :: %{
@@ -598,7 +599,7 @@ defmodule Sexy.Bot do
           last_error: term(),
           behind_since: DateTime.t() | nil
         }
-  def health(name), do: Config.work_for(name, &Sexy.Bot.Updates.health/0)
+  def health(name), do: Config.work_for(name, &Updates.health/0)
 
   # ── Telegram API ──────────────────────────────────────────────
 

@@ -58,6 +58,29 @@ defmodule Sexy.Bot.UpdatesTest do
     assert holders.() == [:let_go, :let_go, :let_go, :let_go]
   end
 
+  # With the rows goes what is only true as long as they are there: that all is known up to here.
+  test "without its rows the bot begins where Telegram was asked last" do
+    fresh = fn -> :ets.delete_all_objects(Config.get(:updates)) && Updates.offset() end
+
+    batch = fn offset, ids ->
+      Updates.confirmed(offset, ids)
+      for id <- ids, do: Updates.take?(id, 60_000) && Updates.done(id)
+      Updates.seen(List.last(ids))
+      Updates.offset()
+    end
+
+    assert batch.(0, [5, 6]) == 7
+    assert fresh.() == 0
+    assert batch.(5, [5, 6]) == 7
+    assert batch.(7, [9]) == 10
+    assert fresh.() == 7
+    # The ids have begun anew, from a lower one.
+    assert batch.(10, [3, 4]) == 5
+    assert fresh.() == 3
+    Updates.confirmed(3, [])
+    assert Updates.offset() == 3
+  end
+
   test "lost is what Telegram has forgotten and no living process has", c do
     put({1, dead(), 1, :done, c.now, c.now})
     put({2, dead(), 1, :let_go, c.now, c.now})
@@ -116,7 +139,7 @@ defmodule Sexy.Bot.UpdatesTest do
       put({6, c.queue, 1, :done, c.now, c.now, c.now - 1})
       put({7, c.queue, 0, :let_go, nil, c.now})
       # As the poller has done it. So Telegram has been asked with 4 at most.
-      :atomics.put(c.ref, 1, 8)
+      Updates.seen(7)
       log = c.ended.(c.ref)
 
       assert log =~
@@ -145,6 +168,13 @@ defmodule Sexy.Bot.UpdatesTest do
       put({2, c.queue, 0, :open, nil, c.now, c.now - 1})
       assert c.ended.(c.ref) =~ "2 updates are lost, the first is update 1: the bot stopped"
       assert :atomics.get(c.ref, 1) == 0
+    end
+
+    test "the next bot begins behind the last one if all is finished", c do
+      put({7, c.queue, 1, :done, c.now, c.now})
+      Updates.seen(7)
+      assert c.ended.(c.ref) =~ "1 update is finished"
+      assert :atomics.get(c.ref, 1) == 8
     end
 
     test "the log says that finished ones may come again", c do

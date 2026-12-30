@@ -5,6 +5,8 @@ defmodule Sexy.Bot.SeveralBotsTest do
 
   import ExUnit.CaptureLog
 
+  alias Sexy.Bot.Config
+
   @moduletag :capture_log
 
   defmodule Telegram do
@@ -80,6 +82,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
     end
 
     defp act("sleep " <> ms, _), do: ms |> String.to_integer() |> Process.sleep()
+    defp act("wait", _), do: say({:waits, self()}) && receive(do: (:go -> :ok))
     defp act("tell admin", chat), do: Sexy.Bot.with_bot(:admin, fn -> hello(chat) end)
     defp act("raise", _), do: raise("boom")
 
@@ -223,6 +226,23 @@ defmodule Sexy.Bot.SeveralBotsTest do
       Telegram.put(2, [{11, 7, "hi"}])
       assert_receive {:done, :admin, 11}, 2_000
       assert Sexy.Bot.whereis(:admin) == admin
+    end
+
+    test "what waits with one of them is not forgotten with another of its processes" do
+      Telegram.put(1, [{10, 7, "wait"}, {11, 7, "hi"}])
+      assert_receive {:waits, _handler}, 2_000
+
+      Process.exit(GenServer.whereis(Config.process(:shop, Config)), :kill)
+      polls = length(Telegram.offsets(1))
+      wait_until(fn -> length(Telegram.offsets(1)) > polls + 1 end)
+      assert Telegram.pending(1) == [10, 11]
+
+      # So they come again if their queue is next.
+      queues = Config.process(:shop, Sexy.Bot.Dispatchers)
+      Process.exit(GenServer.whereis({:via, PartitionSupervisor, {queues, 7}}), :kill)
+      assert_receive {:waits, handler}, 2_000
+      send(handler, :go)
+      assert_receive {:done, :shop, 11}, 2_000
     end
 
     test "the log and the health say which bot" do
@@ -734,7 +754,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
     bot = Sexy.Bot.whereis(name)
 
     wait_until(fn ->
-      for {pid, _} <- Registry.lookup(Sexy.Bot.Registry, {name, Sexy.Bot.Config}),
+      for {pid, _} <- Registry.lookup(Sexy.Bot.Registry, {name, Config}),
           do: Process.exit(pid, :kill)
 
       Sexy.Bot.whereis(name) != bot

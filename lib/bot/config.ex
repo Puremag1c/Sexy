@@ -22,8 +22,17 @@ defmodule Sexy.Bot.Config do
   @bot {Sexy.Bot, :name}
   @keys [:api_url, :file_url, :session, :offset_ref, :updates, :webhook]
 
-  def start_link(opts),
-    do: GenServer.start_link(__MODULE__, opts, name: process(opts[:name], __MODULE__))
+  def start_link(opts) do
+    started = GenServer.start_link(__MODULE__, opts, name: process(opts[:name], __MODULE__))
+
+    # The bot's supervisor runs this, and the table of the updates is its own. If it is killed,
+    # the table goes to this process, which has the last word: terminate/2.
+    with {:ok, pid} <- started,
+         table when table != nil <- opts[:updates],
+         do: :ets.setopts(table, {:heir, pid, nil})
+
+    started
+  end
 
   @impl true
   def init(opts) do
@@ -54,7 +63,8 @@ defmodule Sexy.Bot.Config do
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
-      updates: Updates.new(opts[:name]),
+      # One that is started by itself has a table of its own.
+      updates: opts[:updates] || Updates.new(),
       webhook: webhook(opts[:webhook], token, reveal(opts[:webhook_key]))
     }
 
@@ -114,12 +124,17 @@ defmodule Sexy.Bot.Config do
     :exit, _ -> nil
   end
 
+  # The bot stops, or its supervisor was killed.
   @impl true
-  def terminate(_reason, state) do
+  def terminate(reason, state)
+      when reason in [:normal, :shutdown, :killed] or elem(reason, 0) == :shutdown do
     # Here and not in the Poller, which may have crashed: this is the last to stop.
     Updates.ended(state.updates, state.offset_ref)
     if current() == nil, do: for(key <- @keys, do: :persistent_term.erase({Sexy.Bot, key}))
   end
+
+  # This process alone has failed. The bot goes on, and the next Config finds all as it is.
+  def terminate(_reason, _state), do: :ok
 
   defp put(values) do
     case current() do
@@ -189,9 +204,10 @@ defmodule Sexy.Bot.Config do
   defp offset_ref(_id, url) when is_binary(url), do: :atomics.new(1, signed: true)
   defp offset_ref(id, _none), do: offset_ref(id)
 
-  # Outlives the bot, for one that is stopped and started in the same VM. By the number of
-  # the bot: under the same name another one would go on from the place of the first, and
-  # confirm updates that nobody has seen.
+  # Outlives the bot, for one that ends and is started again in the same VM. So it has nothing
+  # that is true only together with the table: Updates.confirmed/2. By the number of the bot:
+  # under the same name another one would go on from the place of the first, and confirm
+  # updates that nobody has seen.
   defp offset_ref(id) do
     case Registry.meta(@registry, {:offset, id}) do
       {:ok, ref} ->
