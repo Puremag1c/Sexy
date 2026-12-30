@@ -28,15 +28,17 @@ defmodule Sexy.Bot.Webhook do
   Every bot gives Telegram a secret of its own, made from the key of your app and its token,
   and Telegram sends it with each update, in the header `X-Telegram-Bot-Api-Secret-Token`. By
   it an update is known to come from Telegram, and for which bot. A request with none, or with
-  that of a bot that isn't running, is answered 401 and not read. Telegram repeats it every 5
+  that of a bot that isn't running, is answered 401 and not handled. Telegram repeats it every 5
   seconds for as long as it keeps the update, so a bot that is started later misses nothing.
   `Sexy.Bot.close/1` takes the webhook of its bot along.
 
   Keep that header out of your logs. If the key has become known, set another one: the bots
   tell Telegram their new secrets when they start.
 
-  The keys of an update are atoms, as with polling. Only a field that is newer than this version
-  of Sexy, and that your code doesn't have either, has a string for its key.
+  The keys of an update are atoms, as with polling. A request makes no new ones, so a field that
+  is newer than this version of Sexy has a string for its key unless your code names it. Name it
+  in the module of the session: that one is loaded before the bot starts, the others not until
+  they are called, except in a release.
 
   ## Delivery
 

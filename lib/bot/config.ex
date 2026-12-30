@@ -55,7 +55,7 @@ defmodule Sexy.Bot.Config do
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
       updates: Updates.new(opts[:name]),
-      webhook: webhook(opts[:webhook], token)
+      webhook: webhook(opts[:webhook], token, reveal(opts[:webhook_key]))
     }
 
     put(values)
@@ -132,12 +132,12 @@ defmodule Sexy.Bot.Config do
   # has: the token alone may be known to others, as to the customer whose bot it is. It is the
   # same at every start, so nobody has to keep it, and Telegram's requests from before are
   # still good.
-  defp webhook(url, token) when is_binary(url) do
-    secret = :crypto.mac(:hmac, :sha256, webhook_key!(), "Sexy.Bot.Webhook" <> token)
+  defp webhook(url, token, key) when is_binary(url) do
+    secret = :crypto.mac(:hmac, :sha256, key, "Sexy.Bot.Webhook" <> token)
     {url, Base.url_encode64(secret, padding: false)}
   end
 
-  defp webhook(_none, _token), do: nil
+  defp webhook(_none, _token, _key), do: nil
 
   @doc "The key of the app for the secrets of its webhooks. Raises without one, or with a weak one."
   def webhook_key! do
@@ -149,8 +149,9 @@ defmodule Sexy.Bot.Config do
       # Not the value: it may be a real one, cut short.
       raise ArgumentError,
             "Sexy.Bot | a bot with a webhook needs a key of your app, by which Telegram's requests are " <>
-              "told from forged ones: config :sexy, webhook_secret: System.get_env(\"WEBHOOK_SECRET\"), " <>
-              "at least 32 characters. Make one with `mix phx.gen.secret` or `openssl rand -hex 32`. " <>
+              "told from forged ones, at least 32 characters. In config/runtime.exs: " <>
+              "config :sexy, webhook_secret: System.get_env(\"WEBHOOK_SECRET\"). " <>
+              "Make one with `mix phx.gen.secret` or `openssl rand -hex 32`. " <>
               if(key in [nil, ""],
                 do: "There is none",
                 else: "The one that is set is no such key"

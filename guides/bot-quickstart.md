@@ -767,6 +767,9 @@ What to know:
   of one person. A press and a message may come the other way round, and so may the
   unblocking of the bot and the `/start` after it, mostly after the server was away. Telegram
   brings each kind by itself. If your bot depends on their order, poll.
+- **A field that is newer than your version of Sexy** has a string for its key unless your code
+  names it, `update.message[:new_field]`: a request makes no atoms. Name it in the module of the
+  session, which is loaded before the bot starts. With polling every key is an atom.
 - **The site before the bots** in the list, as above. A stop goes the other way round: the bots
   finish while the site still answers. Otherwise some finished updates come again after a deploy.
 - **One server.** Two copies of the app behind one address don't know what the other has handled.

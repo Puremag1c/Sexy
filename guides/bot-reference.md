@@ -131,8 +131,8 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 
 ## What the callbacks get
 
-Every callback of `Sexy.Bot.Session` for an update gets the whole update, atoms for keys. What
-it returns is ignored.
+Every callback of `Sexy.Bot.Session` for an update gets the whole update, atoms for keys (for
+fields newer than Sexy see [Webhook](bot-quickstart.md#webhook)). What it returns is ignored.
 
 | Update | Callback | Without it |
 |---|---|---|

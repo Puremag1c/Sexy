@@ -5,11 +5,13 @@ defmodule Sexy.Bot.Webhook.Fields do
   # An atom stays until the VM ends, and the VM ends with a million of them, so no request
   # makes one, whoever it is from. A name that is no atom yet stays a string.
   #
-  # Those below are there whatever modules are loaded: all fields that an Update leads to, by
-  # the tables of https://core.telegram.org/bots/api, Bot API 10.5 (2026-12-30). A newer one
-  # is an atom if the code of the app has it.
-  @names Map.new(
-           ~w(
+  # The names below are there whatever modules are loaded. Any other one is an atom only if a
+  # module that is loaded has it: in a release that is all code of the app, in development what
+  # has been called before.
+  #
+  # All fields that an Update leads to, by the tables of https://core.telegram.org/bots/api, Bot
+  # API 10.5 (2026-12-30). What a later version has more: mix run scripts/webhook_fields.exs
+  @page ~w(
     actor_chat add_date added_by_chat added_by_user added_to_attachment_menu addition_date
     additional_chat_count address align allow_bot_chats allow_channel_chats allow_group_chats
     allow_user_chats allows_multiple_answers allows_revoting alternative_text amount anchor_name
@@ -107,11 +109,27 @@ defmodule Sexy.Bot.Webhook.Fields do
     web_app_data web_app_name widget widget_id widget_query width width_percentage winner_count
     winners winners_selection_date write_access_allowed x_percentage x_shift y_percentage
     y_shift zoom
-           )a,
-           &{Atom.to_string(&1), &1}
-         )
+  )a
 
-  def to_atoms(map) when is_map(map), do: Map.new(map, fn {k, v} -> {key(k), to_atoms(v)} end)
+  # What Telegram's server goes on writing though the page has it no longer (Client.cpp of
+  # tdlib/telegram-bot-api).
+  @server ~w(
+    all_members_are_administrators can_manage_voice_chats can_send_media_messages
+    correct_option_id custom_event custom_query forward_date forward_from forward_from_chat
+    forward_from_message_id forward_sender_name forward_signature is_copy is_looped
+    last_resale_star_count left_chat_participant need_autoplay new_chat_participant
+    option_entities receiver_chat thumb user_ids user_shared voice_chat_ended
+    voice_chat_participants_invited voice_chat_scheduled voice_chat_started
+  )a
+
+  @names Map.new(@page ++ @server, &{Atom.to_string(&1), &1})
+
+  def names, do: Map.keys(@names)
+
+  # Not a struct: a parser of the app's may have made a Decimal of a number.
+  def to_atoms(map) when is_non_struct_map(map),
+    do: Map.new(map, fn {k, v} -> {key(k), to_atoms(v)} end)
+
   def to_atoms(list) when is_list(list), do: Enum.map(list, &to_atoms/1)
   def to_atoms(value), do: value
 
