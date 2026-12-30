@@ -3,36 +3,52 @@ defmodule Sexy.Bot.ConfigTest do
 
   alias Sexy.Bot.Config
 
-  @keys [:api_url, :file_url, :session, :offset_ref]
-
-  setup do
-    on_exit(fn -> for k <- @keys, do: :persistent_term.erase({Sexy.Bot, k}) end)
-    :ok
-  end
-
-  test "writes api_url/session/offset_ref on start, erases api_url/session on stop" do
+  test "what belongs to the bot is there from its start, and gone when it stops" do
     start_supervised!({Config, token: "abc", session: MyApp.FakeSession})
-
-    assert :persistent_term.get({Sexy.Bot, :api_url}) == "https://api.telegram.org/botabc"
-    assert :persistent_term.get({Sexy.Bot, :session}) == MyApp.FakeSession
-    assert :atomics.get(:persistent_term.get({Sexy.Bot, :offset_ref}), 1) == 0
-
-    stop_supervised!(Config)
+    assert Config.get(:api_url) == "https://api.telegram.org/botabc"
+    assert Config.get(:session) == MyApp.FakeSession
+    assert :atomics.get(Config.get(:offset_ref), 1) == 0
 
     # a stopped bot must not keep sending with the stale token/session
-    assert :persistent_term.get({Sexy.Bot, :api_url}, :gone) == :gone
-    assert :persistent_term.get({Sexy.Bot, :session}, :gone) == :gone
+    stop_supervised!(Config)
+    for key <- [:api_url, :session], do: assert_raise(ArgumentError, fn -> Config.get(key) end)
+  end
+
+  test "a bot with a name that has stopped has no token any more, at once" do
+    {:ok, config} = Config.start_link(name: :shop, token: "1:a", session: M)
+    api_url = fn -> Config.work_for(:shop, fn -> Config.get(:api_url) end) end
+    assert api_url.() == "https://api.telegram.org/bot1:a"
+
+    # The registry of the names hears of it a moment later than this process.
+    [{_, part, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    :sys.suspend(part)
+    GenServer.stop(config)
+    assert_raise ArgumentError, api_url
+    :sys.resume(part)
+  end
+
+  test "nor has a bot that was killed, with a name or without" do
+    Process.flag(:trap_exit, true)
+
+    for name <- [nil, :shop] do
+      {:ok, config} = Config.start_link(name: name, token: "1:a", session: M)
+      api_url = fn -> Config.work_for(name, fn -> Config.get(:api_url) end) end
+      assert api_url.() == "https://api.telegram.org/bot1:a"
+
+      Process.exit(config, :kill)
+      assert_receive {:EXIT, ^config, :killed}
+      assert_raise ArgumentError, api_url
+    end
   end
 
   test "api_url: another Bot API server for the calls and for the files" do
     start_supervised!({Config, token: "1:a", session: M})
-    assert :persistent_term.get({Sexy.Bot, :file_url}) == "https://api.telegram.org/file/bot1:a"
+    assert Config.get(:file_url) == "https://api.telegram.org/file/bot1:a"
     stop_supervised!(Config)
-    assert :persistent_term.get({Sexy.Bot, :file_url}, :gone) == :gone
 
     start_supervised!({Config, token: "1:a", session: M, api_url: "http://localhost:8081/tg/"})
-    assert :persistent_term.get({Sexy.Bot, :api_url}) == "http://localhost:8081/tg/bot1:a"
-    assert :persistent_term.get({Sexy.Bot, :file_url}) == "http://localhost:8081/tg/file/bot1:a"
+    assert Config.get(:api_url) == "http://localhost:8081/tg/bot1:a"
+    assert Config.get(:file_url) == "http://localhost:8081/tg/file/bot1:a"
   end
 
   test "an api_url that is no address stops the start, and the token isn't shown" do
@@ -57,13 +73,13 @@ defmodule Sexy.Bot.ConfigTest do
 
   test "offset_ref survives a bot restart (reused, not recreated)" do
     start_supervised!({Config, token: "a", session: M})
-    ref = :persistent_term.get({Sexy.Bot, :offset_ref})
+    ref = Config.get(:offset_ref)
     :atomics.put(ref, 1, 42)
     stop_supervised!(Config)
 
     start_supervised!({Config, token: "a", session: M})
     # same ref, offset preserved across the restart
-    assert :persistent_term.get({Sexy.Bot, :offset_ref}) == ref
+    assert Config.get(:offset_ref) == ref
     assert :atomics.get(ref, 1) == 42
     stop_supervised!(Config)
 

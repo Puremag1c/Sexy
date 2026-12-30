@@ -36,22 +36,22 @@ defmodule Sexy.Bot.Dispatcher do
   # So long a queue waits before it looks for a process again.
   @look_again 1_000
 
-  # The option :bot is the name of the bot, if it has one.
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts[:bot])
+  # The options are those of Config.part_of/1.
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 
   # The state is the supervisor of the handler. Each queue has its own, linked to it, so that
   # the handler ends with its queue, however that ends: the next queue would handle the same
   # chat beside it. Under Sexy.Bot.TaskSupervisor it would go on.
   @impl true
-  def init(bot) do
-    Config.work_for(bot)
+  def init(opts) do
+    Config.part_of(opts)
     {:ok, handlers} = Task.Supervisor.start_link()
     {:ok, handlers}
   end
 
   @impl true
   def handle_cast({:dispatch, id, fun}, handlers) do
-    if Updates.start?(id), do: handle(id, fun, handlers)
+    if Config.runs?() and Updates.start?(id), do: handle(id, fun, handlers)
     {:noreply, handlers}
   end
 
@@ -85,8 +85,9 @@ defmodule Sexy.Bot.Dispatcher do
     error -> {:error, error}
   end
 
-  # A crash counts too: the same update would crash the same way again.
-  defp ended({:ok, _}, id, _fun, _handlers), do: Updates.done(id)
+  # A crash counts too: the same update would crash the same way again. Not if the bot has ended,
+  # as that may have been the reason: the next bot gets the update once more.
+  defp ended({:ok, _}, id, _fun, _handlers), do: if(Config.runs?(), do: Updates.done(id))
 
   defp ended({:exit, reason}, id, fun, handlers) do
     lost = "update #{id} has lost one of its two tries, the process of its handler died: "

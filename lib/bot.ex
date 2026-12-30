@@ -120,7 +120,7 @@ defmodule Sexy.Bot do
   # many can be at work. With one queue a slow handler holds up every chat.
   @min_queues 16
 
-  alias Sexy.Bot.{Config, Notification, Sender}
+  alias Sexy.Bot.{Config, Notification, Sender, Updates}
   alias Sexy.Utils.Object
 
   @typedoc """
@@ -290,36 +290,33 @@ defmodule Sexy.Bot do
 
   @impl true
   def init(opts) do
+    # The bot without a name is alone by its process' name.
+    if opts[:name] == nil or match?({:ok, _}, Config.claim(opts[:token])),
+      do: Supervisor.init(parts(opts), strategy: :one_for_one, auto_shutdown: :any_significant),
+      else: :ignore
+  end
+
+  defp parts(opts) do
     name = opts[:name]
+    # Kept by this process, so all of it is there for as long as the bot runs.
+    kept = Config.keep(opts)
+    config = {Config, name: name, supervisor: self(), kept: kept}
+    part = [bot: name, kept: kept]
 
-    # Read once for as long as the bot runs: Telegram has the secret that this key makes, and
-    # the bot is found by it. With another key Config, started again alone, would make another.
-    key = if opts[:webhook], do: Config.webhook_key!()
-
-    config =
-      {Config,
-       [supervisor: self(), webhook_key: Config.conceal(key)] ++
-         Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
-
-    children = [
+    [
       # The bot ends with this one, when it says that the registry of the names has
       # forgotten the bot. If it fails, it is started again like the others.
       Supervisor.child_spec(config, restart: :transient, significant: true),
       {Task.Supervisor, name: Config.process(name, Sexy.Bot.TaskSupervisor)},
       {PartitionSupervisor,
-       child_spec: {Sexy.Bot.Dispatcher, bot: name},
+       child_spec: {Sexy.Bot.Dispatcher, part},
        name: Config.process(name, Sexy.Bot.Dispatchers),
        partitions: max(System.schedulers_online(), @min_queues)},
       if(opts[:webhook],
-        do: {Sexy.Bot.Webhook.Keeper, bot: name},
-        else: {Sexy.Bot.Poller, bot: name}
+        do: {Sexy.Bot.Webhook.Keeper, part},
+        else: {Sexy.Bot.Poller, part}
       )
     ]
-
-    # The bot without a name is alone by its process' name.
-    if name == nil or match?({:ok, _}, Config.claim(opts[:token])),
-      do: Supervisor.init(children, strategy: :one_for_one, auto_shutdown: :any_significant),
-      else: :ignore
   end
 
   # ── Several bots ──────────────────────────────────────────────
@@ -424,7 +421,7 @@ defmodule Sexy.Bot do
 
   # A webhook goes with its bot: Sexy.Bot.Webhook.Keeper removes it when all is done.
   defp leave(name) do
-    Config.work_for(name, &Sexy.Bot.Updates.leave/0)
+    Config.work_for(name, &Updates.leave/0)
   rescue
     # Gone since we looked: Supervisor.stop/2 says so.
     ArgumentError -> :ok
@@ -589,7 +586,7 @@ defmodule Sexy.Bot do
           last_error: term(),
           behind_since: DateTime.t() | nil
         }
-  defdelegate health(), to: Sexy.Bot.Updates
+  defdelegate health(), to: Updates
 
   @doc "The same as `health/0`, for the bot of this name."
   @spec health(name()) :: %{
@@ -598,7 +595,7 @@ defmodule Sexy.Bot do
           last_error: term(),
           behind_since: DateTime.t() | nil
         }
-  def health(name), do: Config.work_for(name, &Sexy.Bot.Updates.health/0)
+  def health(name), do: Config.work_for(name, &Updates.health/0)
 
   # ── Telegram API ──────────────────────────────────────────────
 

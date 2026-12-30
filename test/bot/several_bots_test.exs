@@ -5,6 +5,8 @@ defmodule Sexy.Bot.SeveralBotsTest do
 
   import ExUnit.CaptureLog
 
+  alias Sexy.Bot.Config
+
   @moduletag :capture_log
 
   defmodule Telegram do
@@ -12,9 +14,13 @@ defmodule Sexy.Bot.SeveralBotsTest do
 
     def start_link(test),
       do:
-        Agent.start_link(fn -> %{test: test, pending: %{}, offsets: %{}, asked: %{}} end,
+        Agent.start_link(
+          fn -> %{test: test, pending: %{}, offsets: %{}, asked: %{}, poll_for: 20} end,
           name: __MODULE__
         )
+
+    # So long it waits for something new, ms.
+    def poll_for(ms), do: Agent.update(__MODULE__, &%{&1 | poll_for: ms})
 
     def put(bot, updates) do
       new = for {id, chat, text} <- updates, do: update(id, chat, text)
@@ -58,7 +64,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
           {Enum.take(kept, limit), update_in(s.offsets[bot], &[offset | &1 || []])}
         end)
 
-      if updates == [], do: Process.sleep(20)
+      if updates == [], do: Process.sleep(Agent.get(__MODULE__, & &1.poll_for))
       {200, %{ok: true, result: updates}}
     end
 
@@ -80,6 +86,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
     end
 
     defp act("sleep " <> ms, _), do: ms |> String.to_integer() |> Process.sleep()
+    defp act("wait", _), do: say({:waits, self()}) && receive(do: (:go -> :ok))
     defp act("tell admin", chat), do: Sexy.Bot.with_bot(:admin, fn -> hello(chat) end)
     defp act("raise", _), do: raise("boom")
 
@@ -225,6 +232,58 @@ defmodule Sexy.Bot.SeveralBotsTest do
       assert Sexy.Bot.whereis(:admin) == admin
     end
 
+    test "what waits with one of them is not forgotten with another of its processes" do
+      Telegram.put(1, [{10, 7, "wait"}, {11, 7, "hi"}])
+      assert_receive {:waits, _handler}, 2_000
+
+      Process.exit(GenServer.whereis(Config.process(:shop, Config)), :kill)
+      polls = length(Telegram.offsets(1))
+      wait_until(fn -> length(Telegram.offsets(1)) > polls + 1 end)
+      assert Telegram.pending(1) == [10, 11]
+
+      # So they come again if their queue is next.
+      queues = Config.process(:shop, Sexy.Bot.Dispatchers)
+      Process.exit(GenServer.whereis({:via, PartitionSupervisor, {queues, 7}}), :kill)
+      assert_receive {:waits, handler}, 2_000
+      send(handler, :go)
+      assert_receive {:done, :shop, 11}, 2_000
+    end
+
+    test "what is at work with one of them is handled once, though Config ends" do
+      handled_once(:shop, 1)
+    end
+
+    test "while one of its processes is started again a bot is there for all others" do
+      bot = Sexy.Bot.whereis(:shop)
+      config = GenServer.whereis(Config.process(:shop, Config))
+      ref = Process.monitor(config)
+
+      log =
+        capture_log(fn ->
+          # It takes as long as this test likes.
+          :ok = :sys.suspend(bot)
+          Process.exit(config, :kill)
+          assert_receive {:DOWN, ^ref, _, _, _}
+
+          Telegram.put(1, [{10, 7, "hi"}])
+          assert_receive {:sent_by, 1, "sendMessage", %{"chat_id" => 7}}, 2_000
+          assert_receive {:done, :shop, 10}, 2_000
+          wait_until(fn -> Telegram.pending(1) == [] end)
+
+          :ok = :sys.resume(bot)
+
+          wait_until(fn ->
+            GenServer.whereis(Config.process(:shop, Config)) not in [nil, config]
+          end)
+
+          Telegram.put(1, [{11, 7, "hi"}])
+          assert_receive {:done, :shop, 11}, 2_000
+        end)
+
+      assert Sexy.Bot.whereis(:shop) == bot
+      refute log =~ "[error]"
+    end
+
     test "the log and the health say which bot" do
       Telegram.put(1, [{10, 7, "raise"}])
 
@@ -269,6 +328,11 @@ defmodule Sexy.Bot.SeveralBotsTest do
       Telegram.put(2, [{10, 7, "tell admin"}])
       assert_receive {:sent_by, 1, "sendMessage", _}, 2_000
       assert_receive {:done, {"shop", 42}, 10}
+    end
+
+    test "what is at work with one of them is handled once, though Config ends", %{url: url} do
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      handled_once(1, 1)
     end
 
     test "one bot runs once, whatever its name, and a name belongs to one bot", %{url: url} do
@@ -625,6 +689,25 @@ defmodule Sexy.Bot.SeveralBotsTest do
       assert_receive {:done, 1, 10}, 5_000
     end
 
+    # Nobody finds the last one any more. It still waits for Telegram's answer, and ends then.
+    test "one that the app opens again at once isn't deaf when the last one ends", %{url: url} do
+      start_supervised!(Sexy.Bots)
+      {:ok, 1} = Sexy.Bot.open(bot(url, 1))
+      ref = Process.monitor(Sexy.Bot.whereis(1))
+      Telegram.poll_for(1_000)
+      polls = length(Telegram.offsets(1))
+      wait_until(fn -> length(Telegram.offsets(1)) > polls + 1 end)
+
+      Telegram.poll_for(20)
+      crash_registry()
+      wait_until(fn -> Sexy.Bot.whereis(1) || match?({:ok, 1}, Sexy.Bot.open(bot(url, 1))) end)
+      refute_received {:DOWN, ^ref, _, _, _}
+      assert_receive {:DOWN, ^ref, _, _, _}, 5_000
+
+      Telegram.put(1, [{10, 7, "hi"}])
+      assert_receive {:done, 1, 10}, 2_000
+    end
+
     # The bot takes its name first, and all the rest a moment later.
     test "in the middle of open/1", %{url: url} do
       start_supervised!(Sexy.Bots)
@@ -706,6 +789,25 @@ defmodule Sexy.Bot.SeveralBotsTest do
     end
   end
 
+  # Telegram brings an update until it is told to forget it. Only the table of the bot says that
+  # it is at work already.
+  defp handled_once(name, number) do
+    Telegram.put(number, [{10, 7, "wait"}, {11, 7, "hi"}])
+    assert_receive {:waits, handler}, 2_000
+
+    config = fn -> GenServer.whereis(Config.process(name, Config)) end
+    old = config.()
+    Process.exit(old, :kill)
+    wait_until(fn -> config.() not in [nil, old] end)
+    polls = length(Telegram.offsets(number))
+    wait_until(fn -> length(Telegram.offsets(number)) > polls + 1 end)
+
+    send(handler, :go)
+    wait_until(fn -> Telegram.pending(number) == [] end)
+    for id <- [10, 11], do: assert_received({:started, ^name, ^id})
+    refute_received {:started, _, _}
+  end
+
   # Its only part holds all the names, and takes them along.
   defp crash_registry do
     [{_, part, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
@@ -728,13 +830,12 @@ defmodule Sexy.Bot.SeveralBotsTest do
     :ok
   end
 
-  # Until its supervisor gives up. Other parts fail along with this one, so there is no telling
-  # after how many times that is.
+  # Until its supervisor gives up.
   defp break(name) do
     bot = Sexy.Bot.whereis(name)
 
     wait_until(fn ->
-      for {pid, _} <- Registry.lookup(Sexy.Bot.Registry, {name, Sexy.Bot.Config}),
+      for {pid, _} <- Registry.lookup(Sexy.Bot.Registry, {name, Config}),
           do: Process.exit(pid, :kill)
 
       Sexy.Bot.whereis(name) != bot

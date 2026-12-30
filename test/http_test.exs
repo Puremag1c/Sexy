@@ -423,11 +423,11 @@ defmodule Sexy.HTTPTest do
           _again -> Process.sleep(:infinity)
         end)
 
-      {ms, result} = elapsed_ms(fn -> post_tls(port, 600) end)
+      {ms, result} = elapsed_ms(fn -> post_tls(port, 1_600) end)
 
       assert_received {:hello, 2}
       assert inspect(result) =~ "timeout"
-      assert ms < 900
+      assert ms < 1_900
     end
 
     # Opening may take 8 of the 15 seconds that a message has.
@@ -474,9 +474,15 @@ defmodule Sexy.HTTPTest do
     send(test, {:hello, conn})
     send(test, {:hello_size, size})
 
-    # On its own: a silent one must not hold up the next.
-    pid = spawn_link(fn -> with(:close <- then.(conn), do: :gen_tcp.close(socket)) end)
+    # On its own: a silent one must not hold up the next. It waits until the socket is its own,
+    # as one that is closed by then can't be handed over.
+    pid =
+      spawn_link(fn ->
+        receive(do: (:yours -> with(:close <- then.(conn), do: :gen_tcp.close(socket))))
+      end)
+
     :ok = :gen_tcp.controlling_process(socket, pid)
+    send(pid, :yours)
     hello_loop(listen, test, then, conn + 1)
   end
 

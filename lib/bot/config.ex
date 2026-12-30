@@ -7,9 +7,11 @@ defmodule Sexy.Bot.Config do
   # Sexy.Bot.Registry, and goes with the bot. The bot without a name, the only one of its
   # app, has it in :persistent_term, and its processes are named by their modules.
   #
-  # Being the supervisor's first child, this process guarantees that all of it exists before
-  # the Poller starts and is gone when the bot has stopped: a stopped bot must not keep
-  # sending with a stale token.
+  # The bot's supervisor puts it there, keep/1. So it is there before the first of these
+  # processes starts and for as long as the bot runs, whichever of them ends. Once the
+  # supervisor has ended, in whatever way, it is good for nothing: a stopped bot must not keep
+  # sending with a stale token. This process is the first child and the last to stop: it says
+  # what becomes of the updates.
   #
   use GenServer
 
@@ -20,19 +22,29 @@ defmodule Sexy.Bot.Config do
   @telegram "https://api.telegram.org"
   @registry Sexy.Bot.Registry
   @bot {Sexy.Bot, :name}
-  @keys [:api_url, :file_url, :session, :offset_ref, :updates, :webhook]
+  @kept {Sexy.Bot, :kept}
 
-  def start_link(opts),
-    do: GenServer.start_link(__MODULE__, opts, name: process(opts[:name], __MODULE__))
+  def start_link(opts) do
+    started = GenServer.start_link(__MODULE__, opts, name: process(opts[:name], __MODULE__))
+
+    # The bot's supervisor runs this, and the table of the updates is its own. If it is killed,
+    # the table goes to the process that was started here, which has the last word: terminate/2.
+    with {:ok, pid} <- started,
+         %{updates: table} <- opts[:kept],
+         do: :ets.setopts(table, {:heir, pid, nil})
+
+    started
+  end
 
   @impl true
   def init(opts) do
     Process.flag(:trap_exit, true)
     work_for(opts[:name])
 
+    # One that is started by itself keeps everything itself.
     if forgotten?(opts[:name], opts[:supervisor]),
       do: {:stop, {:shutdown, :forgotten}},
-      else: begin(opts)
+      else: {:ok, opts[:kept] || keep(opts)}
   end
 
   # The supervisor has taken the name of the bot a moment ago. If the registry has failed
@@ -42,7 +54,11 @@ defmodule Sexy.Bot.Config do
   defp forgotten?(name, supervisor),
     do: name != nil and supervisor != nil and whereis(name) != supervisor
 
-  defp begin(opts) do
+  @doc """
+  Makes what belongs to the bot and puts it where `get/1` finds it, for as long as the calling
+  process lives. Returns what the parts of the bot are to have without looking for it.
+  """
+  def keep(opts) do
     token = opts |> Keyword.fetch!(:token) |> reveal()
     server = opts |> Keyword.get(:api_url, @telegram) |> String.trim_trailing("/")
 
@@ -54,17 +70,18 @@ defmodule Sexy.Bot.Config do
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
-      updates: Updates.new(opts[:name]),
-      webhook: webhook(opts[:webhook], token, reveal(opts[:webhook_key]))
+      webhook: webhook(opts[:webhook], token)
     }
 
-    put(values)
-
-    # What this process needs at its end, so that it needn't be found by then.
-    {:ok, %{updates: values.updates, offset_ref: values.offset_ref}}
+    # Those that the parts of the bot have already, if a release is upgraded while it runs: the
+    # supervisor is asked for its children once more then.
+    kept = Process.get(@kept) || %{updates: Updates.new(), offset_ref: values.offset_ref}
+    Process.put(@kept, kept)
+    put(opts[:name], Map.merge(values, kept))
+    kept
   end
 
-  # This process is linked to nothing but its supervisor and, through its entries, to the
+  # This process is linked to nothing but its supervisor and, through its own name, to the
   # part of the registry that holds the names. That one has failed.
   #
   # Only a process itself can put its name there again, so the bot ends as a whole: this
@@ -114,30 +131,31 @@ defmodule Sexy.Bot.Config do
     :exit, _ -> nil
   end
 
+  # The bot stops, or its supervisor was killed.
   @impl true
-  def terminate(_reason, state) do
+  def terminate(reason, state)
+      when reason in [:normal, :shutdown, :killed] or elem(reason, 0) == :shutdown do
     # Here and not in the Poller, which may have crashed: this is the last to stop.
     Updates.ended(state.updates, state.offset_ref)
-    if current() == nil, do: for(key <- @keys, do: :persistent_term.erase({Sexy.Bot, key}))
   end
 
-  defp put(values) do
-    case current() do
-      nil -> for {key, value} <- values, do: :persistent_term.put({Sexy.Bot, key}, value)
-      name -> {:ok, _} = Registry.register(@registry, {name, :config}, values)
-    end
-  end
+  # This process alone has failed. As a rule the bot goes on, and the next Config finds all as
+  # it is.
+  def terminate(_reason, _state), do: :ok
+
+  defp put(nil, values), do: :persistent_term.put({Sexy.Bot, :config}, [{self(), values}])
+  defp put(name, values), do: {:ok, _} = Registry.register(@registry, {name, :config}, values)
 
   # Whoever has the secret can speak for Telegram. So it is made with a key that only the app
   # has: the token alone may be known to others, as to the customer whose bot it is. It is the
   # same at every start, so nobody has to keep it, and Telegram's requests from before are
   # still good.
-  defp webhook(url, token, key) when is_binary(url) do
-    secret = :crypto.mac(:hmac, :sha256, key, "Sexy.Bot.Webhook" <> token)
+  defp webhook(url, token) when is_binary(url) do
+    secret = :crypto.mac(:hmac, :sha256, webhook_key!(), "Sexy.Bot.Webhook" <> token)
     {url, Base.url_encode64(secret, padding: false)}
   end
 
-  defp webhook(_none, _token, _key), do: nil
+  defp webhook(_none, _token), do: nil
 
   @doc "The key of the app for the secrets of its webhooks. Raises without one, or with a weak one."
   def webhook_key! do
@@ -189,9 +207,10 @@ defmodule Sexy.Bot.Config do
   defp offset_ref(_id, url) when is_binary(url), do: :atomics.new(1, signed: true)
   defp offset_ref(id, _none), do: offset_ref(id)
 
-  # Outlives the bot, for one that is stopped and started in the same VM. By the number of
-  # the bot: under the same name another one would go on from the place of the first, and
-  # confirm updates that nobody has seen.
+  # Outlives the bot, for one that ends and is started again in the same VM. So it has nothing
+  # that is true only together with the table: Updates.confirmed/2. By the number of the bot:
+  # under the same name another one would go on from the place of the first, and confirm
+  # updates that nobody has seen.
   defp offset_ref(id) do
     case Registry.meta(@registry, {:offset, id}) do
       {:ok, ref} ->
@@ -209,6 +228,18 @@ defmodule Sexy.Bot.Config do
 
   def work_for(name), do: Process.put(@bot, name)
 
+  @doc """
+  This process is a part of the bot, and has the table of its updates from the bot's supervisor.
+
+  Not by the name: a part may outlive its bot for a moment, and by then the name may be that of
+  the next bot. What it did in the table of that one would count there: updates that nobody has
+  handled would be confirmed, or none would be handled any more.
+  """
+  def part_of(opts) do
+    Process.put(@kept, opts[:kept] || %{})
+    work_for(opts[:bot])
+  end
+
   def work_for(name, fun) do
     previous = work_for(name)
 
@@ -219,27 +250,39 @@ defmodule Sexy.Bot.Config do
     end
   end
 
+  @doc """
+  Does the bot of this part still run? A part may outlive it for a moment: the bot was killed, or
+  the registry has forgotten it. Its handlers then find neither its session nor its address, or
+  those of the next bot.
+  """
+  def runs?, do: find(current(), :updates) == {:ok, get(:updates)}
+
   @doc "What belongs to the bot this process works for. Raises if it isn't running."
   def get(key) do
-    case find(current(), key) do
+    with :error <- Map.fetch(Process.get(@kept, %{}), key),
+         :error <- find(current(), key) do
+      raise ArgumentError, not_running(current())
+    else
       {:ok, value} -> value
-      :error -> raise ArgumentError, not_running(current())
     end
   end
 
+  # The test of an app may have put a value there itself: UPGRADING.md.
   defp find(nil, key) do
-    case :persistent_term.get({Sexy.Bot, key}, @registry) do
-      @registry -> :error
+    case :persistent_term.get({Sexy.Bot, key}, nil) do
+      nil -> find_in(:persistent_term.get({Sexy.Bot, :config}, []), key)
       value -> {:ok, value}
     end
   end
 
-  defp find(name, key) do
-    case Registry.lookup(@registry, {name, :config}) do
-      [{_pid, values}] -> Map.fetch(values, key)
-      [] -> :error
-    end
-  end
+  defp find(name, key), do: find_in(Registry.lookup(@registry, {name, :config}), key)
+
+  # Good for as long as the process lives that has put it there. The registry learns a moment
+  # later than everybody else that it has ended, and :persistent_term never does.
+  defp find_in([{pid, values}], key),
+    do: if(Process.alive?(pid), do: Map.fetch(values, key), else: :error)
+
+  defp find_in([], _key), do: :error
 
   def not_running(name) do
     case {name, names()} do
@@ -251,7 +294,7 @@ defmodule Sexy.Bot.Config do
           "... end). A Task is outside too. Running: #{inspect(names, limit: 10)}"
 
       {name, names} ->
-        # Its parts are gone for a moment when one of them has crashed.
+        # It has its name first, and all the rest a moment later.
         if name in names,
           do: "Sexy.Bot | the bot #{inspect(name)} is being started",
           else: unknown(name, names)

@@ -31,14 +31,12 @@ defmodule Sexy.Bot.Webhook.Keeper do
   # As for the Poller.
   @behind_after 120_000
 
-  def start_link(opts) do
-    bot = opts[:bot]
-    GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
-  end
+  def start_link(opts),
+    do: GenServer.start_link(__MODULE__, opts, name: Config.process(opts[:bot], __MODULE__))
 
   @impl true
-  def init(bot) do
-    Config.work_for(bot)
+  def init(opts) do
+    Config.part_of(opts)
     Process.flag(:trap_exit, true)
     Updates.reopen()
     Config.answer_to_secret()

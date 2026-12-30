@@ -7,8 +7,8 @@ defmodule Sexy.Bot.Updates do
   # and Telegram repeats what stands behind it with every poll; this table tells the
   # repeated ones from the new.
   #
-  # The table belongs to Sexy.Bot.Config, each bot has one: a crash of the Poller or of a Dispatcher
-  # must not make it forget an update that is being handled.
+  # Each bot has a table, and it belongs to the bot's supervisor: whichever process of the bot
+  # ends, no update that is being handled is forgotten.
 
   alias Sexy.Bot.Config
 
@@ -33,7 +33,8 @@ defmodule Sexy.Bot.Updates do
   # A row, not "every id below the offset is an old one": after a week without
   # updates Telegram goes on from a random id, a lower one too.
   #
-  # Besides, {:closing, poller} from the stop of a Poller to the start of the next,
+  # Besides, {:seen, next}: all below `next` have come, and the unfinished have rows (seen/1),
+  # {:closing, poller} from the stop of a Poller to the start of the next,
   # {:refusing, true} while a webhook lets nothing new in, {:last_ok, at} and
   # {:last_error, at, reason}: how the last polls went, and {:kept_back, at}: since when
   # Telegram has had more than it gives at a time, whenever it was asked.
@@ -41,21 +42,34 @@ defmodule Sexy.Bot.Updates do
   # With a webhook (Sexy.Bot.Webhook) there is no offset: Telegram forgets an update when it
   # is answered. Many requests come at once there, so taking an update is atomic.
 
-  def new(bot) do
-    named = if bot == nil, do: [:named_table], else: []
-    :ets.new(__MODULE__, [:public, :ordered_set | named])
-  end
+  def new, do: :ets.new(__MODULE__, [:public, :ordered_set])
 
   @doc "The offset to ask Telegram with."
-  def offset, do: oldest_open(table()) || :atomics.get(offset_ref(), 1)
+  def offset, do: up_to(table(), offset_ref())
+
+  # The oldest that holds it back, and never more than what has come to this bot: an update that
+  # the Poller of the last bot has put into a queue of this one may stand far ahead.
+  defp up_to(table, offset_ref),
+    do: min(oldest_open(table) || :infinity, next(table, offset_ref))
+
+  # Behind all that have come. Without any, where the last bot of this number has left off.
+  defp next(table, offset_ref) do
+    case :ets.lookup(table, :seen) do
+      [{_, next}] -> next
+      [] -> :atomics.get(offset_ref, 1)
+    end
+  end
 
   @doc """
   All updates up to `last` have their rows: what is finished among them may be confirmed.
 
   Not before they have, or Telegram would forget one that nobody has. A Poller that ends
   before it gets here is no harm: Telegram brings them again, and they are known then.
+
+  It stands beside them, as it is true only as long as they are there. A bot that knew it
+  without the rows would confirm what nobody has handled.
   """
-  def seen(last), do: :atomics.put(offset_ref(), 1, last + 1)
+  def seen(last), do: :ets.insert(table(), {:seen, last + 1})
 
   defp oldest_open(table) do
     case :ets.select(table, [{{:"$1", :_, :_, :open, :_, :_, :_}, [], [:"$1"]}], 1) do
@@ -69,6 +83,10 @@ defmodule Sexy.Bot.Updates do
   the finished ones below `offset`, and see which others it has forgotten itself.
   """
   def confirmed(offset, given) do
+    # All that is open it still has, from here on. So the next bot can begin here, should this
+    # one and its table end without a word.
+    :atomics.put(offset_ref(), 1, min(offset, List.first(given, offset)))
+
     # It gives them one after another, so what is missing before the last one it doesn't have
     # any more. What comes behind that one is open, however few they are: it may have more.
     # It has none at all if it gives none, and none of the old ones if it gives lower ids than
@@ -558,18 +576,18 @@ defmodule Sexy.Bot.Updates do
   log says what has become of it, and the next bot in this VM is to begin with the oldest that
   Telegram still has.
 
-  Sexy.Bot.Config hands in what is its own. Looked up, it wouldn't be found by a bot that
-  the registry of the names has forgotten, and the next one would begin behind the
-  unfinished ones: Telegram would never give them again.
+  Sexy.Bot.Config hands in what it has kept: a bot that the registry of the names has
+  forgotten wouldn't find it any more.
   """
   def ended(table, offset_ref) do
+    next = next(table, offset_ref)
     # Telegram may have been told to forget everything below, and only its answer got lost:
     # there stand those that the bot has gone on without. With a webhook nobody asks, and the
     # offset is 0.
-    asked = min(oldest_open(table) || :infinity, :atomics.get(offset_ref, 1))
+    asked = up_to(table, offset_ref)
 
     {gone, here} = Enum.split_with(unfinished(table), &gone?/1)
-    with [oldest | _] <- here, do: :atomics.put(offset_ref, 1, elem(oldest, 0))
+    :atomics.put(offset_ref, 1, if(here == [], do: next, else: min(elem(hd(here), 0), next)))
     {perhaps, again} = Enum.split_with(here, &(elem(&1, 0) < asked))
 
     say_what_comes_again(length(again), :ets.select_count(table, untold()))
