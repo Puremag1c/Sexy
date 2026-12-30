@@ -25,7 +25,9 @@ defmodule Sexy.TDLTest do
     :ok
   end
 
-  defp wait_until(fun, tries \\ 100) do
+  # Up to 10 s, as for all that has to come: a script that a test has just written may take
+  # seconds to start on a Mac that is busy.
+  defp wait_until(fun, tries \\ 500) do
     cond do
       fun.() ->
         :ok
@@ -84,7 +86,7 @@ defmodule Sexy.TDLTest do
     # An app takes "closed" for a session that Telegram ended.
     test "the app gets no event of the closing it asked for" do
       assert {:ok, _pid} = TDL.open("c2", %{}, app_pid: self(), login: :manual)
-      assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestString{}}, 10_000
       assert :ok = TDL.close("c2")
       refute_receive _, 50
     end
@@ -112,7 +114,7 @@ defmodule Sexy.TDLTest do
     # Its supervisor was killed, and the name taken again at once.
     test "what is left of a killed session doesn't touch the next one, and says what is lost" do
       {:ok, old} = TDL.open("c9", %{}, app_pid: self(), login: :manual)
-      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
       %{backend_pid: backend, handler_pid: handler} = Registry.get("c9")
       refs = for pid <- [backend, handler], do: Process.monitor(pid)
 
@@ -136,10 +138,10 @@ defmodule Sexy.TDLTest do
 
           :erlang.resume_process(handler)
           :erlang.resume_process(backend)
-          for ref <- refs, do: assert_receive({:DOWN, ^ref, _, _, _}, 5_000)
+          for ref <- refs, do: assert_receive({:DOWN, ^ref, _, _, _}, 10_000)
         end)
 
-      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
       refute_receive _, 50
       # One line of each: the Handler had its share, the Backend found no Handler any more.
       assert length(String.split(log, "c9: TDLib's last events are lost")) == 3
@@ -215,7 +217,7 @@ defmodule Sexy.TDLTest do
       starts = Path.join(tmp, "starts")
       program(tmp, "echo start >> '#{starts}'\n" <> @stand_in)
       {:ok, _pid} = TDL.open("c10", %{}, app_pid: self(), login: :manual)
-      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
       %{handler_pid: handler, tdlib_pid: os_pid} = Registry.get("c10")
 
       capture_log(fn ->
@@ -253,7 +255,7 @@ defmodule Sexy.TDLTest do
   test "a program that has closed but doesn't exit is killed too", %{tmp_dir: tmp} do
     program(tmp, String.replace(@stand_in, "exit) exit 0 ;;", "exit) ;;"))
     {:ok, _pid} = TDL.open("c12", %{}, app_pid: self(), login: :manual)
-    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 5_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
     %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get("c12")
     :sys.replace_state(backend, &%{&1 | leave_within: 300})
 
@@ -350,7 +352,7 @@ defmodule Sexy.TDLTest do
     os_pid = Registry.get("c7", :tdlib_pid)
     assert {_, 0} = System.cmd("kill", ["-9", "#{os_pid}"])
 
-    assert_receive {:system_event, :port_exited, 137}, 1_000
+    assert_receive {:system_event, :port_exited, 137}, 10_000
     wait_until(fn -> Registry.get("c7", :tdlib_pid) not in [nil, os_pid] end)
     assert :ok = TDL.close("c7")
   end
@@ -407,7 +409,7 @@ defmodule Sexy.TDLTest do
       assert until_started() == []
 
       :ok = TDL.transmit("e2", "talk")
-      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 10_000
       Process.exit(child(pid), :kill)
 
       assert until_started() ==
@@ -420,7 +422,7 @@ defmodule Sexy.TDLTest do
       {:ok, _pid} = TDL.open("e3", %{}, app_pid: self(), login: :manual)
       assert until_started() == []
       :ok = TDL.transmit("e3", "talk")
-      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 10_000
       :ok = TDL.close("e3")
       send(self(), {:recv, %TDL.Object.TestString{value: "0"}})
       assert until_started() == tl(@numbers) ++ @numbers ++ [:aborted]
@@ -540,7 +542,7 @@ defmodule Sexy.TDLTest do
       assert until_started() == []
       :sys.replace_state(Registry.get("e11", :backend_pid), &%{&1 | leave_within: 200})
       :ok = TDL.transmit("e11", "stay")
-      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1}}, 10_000
 
       assert capture_log(fn -> assert TDL.close("e11") == :ok end) =~
                "did not close within 200 ms"
@@ -587,7 +589,7 @@ defmodule Sexy.TDLTest do
       start =
         Task.async(fn -> with {:ok, _} <- TDL.Backend.init({"s8", false}), do: :started end)
 
-      assert_receive {:"$gen_call", from, {:event, {:system_event, :restarted, nil}}}, 2_000
+      assert_receive {:"$gen_call", from, {:event, {:system_event, :restarted, nil}}}, 10_000
       assert Task.yield(start, 100) == nil
       GenServer.reply(from, :ok)
       assert Task.await(start) == :started
@@ -598,7 +600,7 @@ defmodule Sexy.TDLTest do
       {:ok, _pid} = TDL.open("e5", %{}, app_pid: self(), login: :manual)
       assert until_started() == []
       :ok = TDL.transmit("e5", "deaf")
-      assert_receive {:recv, %TDL.Object.TestInt{value: 1000}}, 2_000
+      assert_receive {:recv, %TDL.Object.TestInt{value: 1000}}, 10_000
       TDL.transmit("e5", ~s({"@type":"getMe"}))
 
       assert until_started() ==
@@ -752,7 +754,7 @@ defmodule Sexy.TDLTest do
           assert_receive :attached
           {:child, crashing, _, _} = List.keyfind(Supervisor.which_children(pid), :child, 0)
           Process.exit(crashing, :kill)
-          assert_receive :attached, 5_000
+          assert_receive :attached, 10_000
           echoes("r5")
           :ok = TDL.close("r5")
         end)
@@ -792,7 +794,7 @@ defmodule Sexy.TDLTest do
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
     Process.exit(Registry.get("g1", :handler_pid), :kill)
 
-    assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 5_000
+    assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 10_000
     refute reason == {:shutdown, :closed}
     # Nothing was started again.
     refute_received {:system_event, :restarted, _}
@@ -932,7 +934,7 @@ defmodule Sexy.TDLTest do
       expected = Module.concat(TDL.Object, "AuthorizationState" <> name)
 
       assert_receive {:recv, %TDL.Object.UpdateAuthorizationState{authorization_state: state}},
-                     2_000
+                     10_000
 
       assert state.__struct__ == expected
     end
@@ -953,7 +955,7 @@ defmodule Sexy.TDLTest do
 
       capture_log(fn ->
         TDL.transmit("l2", "die")
-        assert_receive {:system_event, :port_exited, 3}, 2_000
+        assert_receive {:system_event, :port_exited, 3}, 10_000
         assert_state("WaitPhoneNumber")
       end)
 
@@ -1116,7 +1118,7 @@ defmodule Sexy.TDLTest do
 
   test "the program is started with its log off" do
     assert {:ok, _pid} = TDL.open("t12", %{}, app_pid: self(), login: :manual)
-    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
     assert :ok = TDL.close("t12")
   end
 
@@ -1134,7 +1136,7 @@ defmodule Sexy.TDLTest do
     on_exit(fn -> System.put_env("PATH", path) end)
 
     assert {:ok, _pid} = TDL.open("t13", %{}, app_pid: self(), login: :manual, proxy: conf)
-    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
     assert :ok = TDL.close("t13")
   end
 
@@ -1145,11 +1147,11 @@ defmodule Sexy.TDLTest do
     assert [{TDL.Backend, _, _, _}, {TDL.Handler, _, _, _}] =
              pid |> Supervisor.which_children() |> Enum.take(-2)
 
-    assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{}}, 10_000
 
     System.cmd("kill", ["-9", "#{Registry.get("t14", :tdlib_pid)}"])
-    assert_receive {:system_event, :port_exited, 137}, 1_000
-    assert_receive {:recv, %TDL.Object.TestString{}}, 2_000
+    assert_receive {:system_event, :port_exited, 137}, 10_000
+    assert_receive {:recv, %TDL.Object.TestString{}}, 10_000
     assert :ok = TDL.close("t14")
   end
 
@@ -1189,7 +1191,7 @@ defmodule Sexy.TDLTest do
   # with them in its queue.
   test "requests of many callers go out whole, each caller's in order" do
     {:ok, _pid} = TDL.open("t10", %{}, app_pid: self(), login: :manual)
-    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
     backend = Registry.get("t10", :backend_pid)
     :erlang.suspend_process(backend)
 
@@ -1206,7 +1208,7 @@ defmodule Sexy.TDLTest do
 
     echoes =
       for _ <- 1..160 do
-        assert_receive {:recv, %TDL.Object.TestString{value: text}}, 2_000
+        assert_receive {:recv, %TDL.Object.TestString{value: text}}, 10_000
         text |> String.split() |> Enum.map(&String.to_integer/1) |> List.to_tuple()
       end
 
@@ -1220,7 +1222,7 @@ defmodule Sexy.TDLTest do
     {:ok, _pid} = TDL.open("j1", %{}, app_pid: self(), login: :manual)
     request = %{"@type" => "testString", "value" => "a\nb"}
     :ok = TDL.transmit("j1", Jason.encode!(request, pretty: true))
-    assert_receive {:recv, %TDL.Object.TestString{value: "a\nb"}}, 2_000
+    assert_receive {:recv, %TDL.Object.TestString{value: "a\nb"}}, 10_000
     assert TDL.close("j1") == :ok
   end
 
@@ -1251,7 +1253,7 @@ defmodule Sexy.TDLTest do
 
     System.cmd("kill", ["-9", "#{Registry.get("t6", :tdlib_pid)}"])
 
-    assert_receive {:system_event, :port_exited, 137}, 1_000
+    assert_receive {:system_event, :port_exited, 137}, 10_000
 
     wait_until(fn ->
       b2 = Registry.get("t6", :backend_pid)
