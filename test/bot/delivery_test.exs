@@ -128,11 +128,14 @@ defmodule Sexy.Bot.DeliveryTest do
 
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.resp(200, Jason.encode!(%{ok: true, result: result}))
+      |> Plug.Conn.resp(
+        :persistent_term.get({Session, :answer}, 200),
+        Jason.encode!(%{ok: true, result: result})
+      )
     end)
 
     on_exit(fn ->
-      :persistent_term.erase({Session, :gate})
+      for key <- [:gate, :answer], do: :persistent_term.erase({Session, key})
       forget_everything()
     end)
 
@@ -658,18 +661,33 @@ defmodule Sexy.Bot.DeliveryTest do
     assert log =~ "2 updates are lost, the first is update 1: the bot stopped, and Telegram"
     refute log =~ "brings"
 
-    # The network has gone since.
+    # The network has gone since, and nobody knows whether Telegram has got the last request.
+    perhaps =
+      "2 updates may be lost, the first is update 3: the bot has gone on without them and " <>
+        "stopped. Telegram brings them again at the next start if it still has them"
+
     bot = go_on_without.(3)
     Bypass.down(bypass)
     let_go.(4)
     log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
     assert log =~ "could not be confirmed"
-    assert log =~ "2 updates are unfinished. Telegram brings them again at the next start"
-    refute log =~ "lost"
+    assert log =~ perhaps
+    # It hasn't.
     Bypass.up(bypass)
     bot = start_bot(url)
     assert_receive {:done, 4}, 5_000
+
+    # It has, and only its answer is lost on the way.
+    wait_until(fn -> Telegram.pending() == [] end)
     Supervisor.stop(bot)
+    bot = go_on_without.(5)
+    :persistent_term.put({Session, :answer}, 502)
+    let_go.(6)
+    log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
+    assert log =~ "could not be confirmed"
+    assert Telegram.pending() == []
+    assert log =~ String.replace(perhaps, "update 3", "update 5")
+    refute log =~ "at the stop"
   end
 
   # Written while the other is at work, not together with it: Telegram, asked for the same

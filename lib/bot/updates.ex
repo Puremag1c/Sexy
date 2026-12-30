@@ -350,8 +350,7 @@ defmodule Sexy.Bot.Updates do
   defp say_lost(nil, _rows), do: :ok
 
   defp say_lost(why, rows) do
-    ids = for row <- rows, do: elem(row, 0)
-    Logger.error("#{Config.tag("Sexy.Bot")} | " <> lost(ids, why))
+    say_what_is_lost(rows, why)
 
     # Should Telegram bring one again all the same, because it hasn't got our answer, or should
     # its handler come after all, it is handled. So the row goes, unless somebody has it by now.
@@ -371,10 +370,16 @@ defmodule Sexy.Bot.Updates do
     end
   end
 
-  defp lost([id | _] = ids, why) do
+  defp lost(ids, :perhaps) do
+    it = them(length(ids))
+
+    lost_are(ids, "may be") <>
+      "the bot has gone on without #{it} and stopped. Telegram brings #{it} again at the next " <>
+      "start if it still has #{it}"
+  end
+
+  defp lost(ids, why) do
     n = length(ids)
-    first = if n > 1, do: ", the first is update #{id}", else: ""
-    what = if n > 1, do: "#{n} updates", else: "update #{id}"
 
     reason =
       case why do
@@ -383,8 +388,13 @@ defmodule Sexy.Bot.Updates do
         :stopped -> "the bot stopped"
       end
 
-    "#{what} #{are(n)} lost#{first}: #{reason}, and Telegram doesn't have #{them(n)} any more"
+    lost_are(ids, are(n)) <> "#{reason}, and Telegram doesn't have #{them(n)} any more"
   end
+
+  defp lost_are([id], are), do: "update #{id} #{are} lost: "
+
+  defp lost_are([id | _] = ids, are),
+    do: "#{length(ids)} updates #{are} lost, the first is update #{id}: "
 
   # Two things can be wrong with a queue, and neither may hide the other: its oldest update has
   # waited for too long, and its handler has been at work for too long.
@@ -571,15 +581,25 @@ defmodule Sexy.Bot.Updates do
   unfinished ones: Telegram would never give them again.
   """
   def ended(table, offset_ref) do
-    {gone, again} = Enum.split_with(unfinished(table), &gone?/1)
-    with [oldest | _] <- again, do: :atomics.put(offset_ref, 1, elem(oldest, 0))
+    # Telegram may have been told to forget everything below, and only its answer got lost:
+    # there stand those that the bot has gone on without. With a webhook nobody asks, and the
+    # offset is 0.
+    asked = min(oldest_open(table) || :infinity, :atomics.get(offset_ref, 1))
+
+    {gone, here} = Enum.split_with(unfinished(table), &gone?/1)
+    with [oldest | _] <- here, do: :atomics.put(offset_ref, 1, elem(oldest, 0))
+    {perhaps, again} = Enum.split_with(here, &(elem(&1, 0) < asked))
 
     say_what_comes_again(length(again), :ets.select_count(table, untold()))
+    say_what_is_lost(gone, :stopped)
+    say_what_is_lost(perhaps, :perhaps)
+  end
 
-    if gone != [] do
-      ids = for row <- gone, do: elem(row, 0)
-      Logger.error("#{Config.tag("Sexy.Bot")} | " <> lost(ids, :stopped))
-    end
+  defp say_what_is_lost([], _why), do: :ok
+
+  defp say_what_is_lost(rows, why) do
+    ids = for row <- rows, do: elem(row, 0)
+    Logger.error("#{Config.tag("Sexy.Bot")} | " <> lost(ids, why))
   end
 
   defp say_what_comes_again(0, 0), do: :ok

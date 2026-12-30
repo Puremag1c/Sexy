@@ -111,12 +111,27 @@ defmodule Sexy.Bot.UpdatesTest do
       # Telegram has heard of the fifth and has thrown away the sixth.
       put({5, :told, 1, :done, c.now, c.now})
       put({6, c.queue, 1, :done, c.now, c.now, c.now - 1})
+      put({7, c.queue, 0, :let_go, nil, c.now})
+      # As the poller has done it. So Telegram has been asked with 4 at most.
+      :atomics.put(c.ref, 1, 8)
+      log = c.ended.(c.ref)
 
-      assert c.ended.(c.ref) =~
+      assert log =~
                "at the stop 2 updates are unfinished. Telegram brings them again at the next " <>
                  "start, and 1 that is finished. It keeps the press of a button for 150 s only"
 
+      assert log =~
+               "[error] Sexy.Bot | update 2 may be lost: the bot has gone on without it and " <>
+                 "stopped. Telegram brings it again at the next start if it still has it"
+
       assert :atomics.get(c.ref, 1) == 2
+    end
+
+    test "with a webhook Telegram still has what it hasn't come with again", c do
+      put({2, c.queue, 0, :let_go, nil, c.now})
+      log = c.ended.(c.ref)
+      assert log =~ "at the stop 1 update is unfinished. Telegram brings it again at the next"
+      refute log =~ "lost"
     end
 
     test "the log says what is lost", c do
