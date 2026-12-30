@@ -6,24 +6,39 @@ defmodule Sexy.Bot.Webhook do
   Say once where it is, and every bot uses it:
 
       # config/runtime.exs
-      config :sexy, webhook: System.get_env("WEBHOOK_URL")
+      config :sexy,
+        webhook: System.get_env("WEBHOOK_URL"),
+        webhook_secret: System.get_env("WEBHOOK_SECRET")
 
       # router.ex, outside of the scopes that go through :browser
       forward "/telegram", Sexy.Bot.Webhook
 
   With `WEBHOOK_URL=https://example.com/telegram` the bots tell Telegram this address when
-  they start. Without the variable they poll. The callbacks are the same either way. A bot
+  they start. Without `WEBHOOK_URL` they poll. The callbacks are the same either way. A bot
   that is to differ has a `:webhook` of its own, see `Sexy.Bot.start_link/1`.
+
+  `WEBHOOK_SECRET` is a key of your app, at least 32 characters that nobody can guess, the same
+  at every start and on every server. `mix phx.gen.secret` makes one, or
+  `openssl rand -hex 32`. A bot with a webhook doesn't start without it.
 
   Needs `:plug`, which Phoenix brings along.
 
   ## Whose update is it
 
-  Every bot gives Telegram a secret of its own, made from its token, and Telegram sends it
-  with each update. It tells the bots apart. A request with none, or with that of a bot that
-  isn't running, is answered 401 and not read. Telegram repeats it every 5 seconds for as
-  long as it keeps the update, so a bot that is started later misses nothing.
+  Every bot gives Telegram a secret of its own, made from the key of your app and its token,
+  and Telegram sends it with each update, in the header `X-Telegram-Bot-Api-Secret-Token`. By
+  it an update is known to come from Telegram, and for which bot. A request with none, or with
+  that of a bot that isn't running, is answered 401 and not handled. Telegram repeats it every 5
+  seconds for as long as it keeps the update, so a bot that is started later misses nothing.
   `Sexy.Bot.close/1` takes the webhook of its bot along.
+
+  Keep that header out of your logs. If the key has become known, set another one: the bots
+  tell Telegram their new secrets when they start.
+
+  The keys of an update are atoms, as with polling. A request makes no new ones, so a field that
+  is newer than this version of Sexy has a string for its key unless your code names it. Name it
+  in the module of the session: that one is loaded before the bot starts, the others not until
+  they are called, except in a release.
 
   ## Delivery
 
@@ -77,6 +92,7 @@ defmodule Sexy.Bot.Webhook do
 
   alias Plug.Conn
   alias Sexy.Bot.{Config, Poller, Updates}
+  alias Sexy.Bot.Webhook.Fields
 
   # A quiet bot has a single connection from Telegram: one slow handler must not keep it
   # from the other chats.
@@ -119,12 +135,12 @@ defmodule Sexy.Bot.Webhook do
 
   # In Phoenix Plug.Parsers has read it already, unless it doesn't know JSON.
   defp read(%{body_params: %{"update_id" => id} = update} = conn) when is_integer(id),
-    do: {:ok, Sexy.Utils.strip(update), conn}
+    do: {:ok, Fields.to_atoms(update), conn}
 
   defp read(conn) do
     with {:ok, body, conn} <- Conn.read_body(conn, length: @max_body),
          {:ok, %{"update_id" => id} = update} when is_integer(id) <- Jason.decode(body) do
-      {:ok, Sexy.Utils.strip(update), conn}
+      {:ok, Fields.to_atoms(update), conn}
     else
       {:more, _body, _conn} -> {:refused, 413}
       _ -> {:refused, 400}

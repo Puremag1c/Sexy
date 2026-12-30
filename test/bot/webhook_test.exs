@@ -9,9 +9,11 @@ defmodule Sexy.Bot.WebhookTest do
   import Plug.Test, only: [conn: 3]
 
   alias Sexy.Bot.{Config, Poller, Updates, Webhook}
+  alias Sexy.Bot.Webhook.Fields
 
   @moduletag :capture_log
   @url "https://example.com/telegram"
+  @key "a key of the app, 32 characters.."
 
   # Telegram's side: which webhook each token has.
   defmodule Telegram do
@@ -140,7 +142,12 @@ defmodule Sexy.Bot.WebhookTest do
       resp(conn, status, Jason.encode!(answer))
     end)
 
-    on_exit(fn -> Application.delete_env(:sexy, :webhook) end)
+    Application.put_env(:sexy, :webhook_secret, @key)
+
+    on_exit(fn ->
+      for key <- [:webhook, :webhook_secret], do: Application.delete_env(:sexy, key)
+    end)
+
     %{api: "http://localhost:#{bypass.port}"}
   end
 
@@ -172,6 +179,17 @@ defmodule Sexy.Bot.WebhookTest do
     do: List.last(for {^token, p} <- Telegram.calls("setWebhook"), do: p["secret_token"])
 
   defp post(update, secret \\ secret()), do: post_raw(Jason.encode!(update), secret)
+
+  # As Phoenix does it: the body is read before the webhook gets the request.
+  defp post_parsed(update, parsers \\ [:json]) do
+    opts = Plug.Parsers.init(parsers: parsers, pass: ["*/*"], json_decoder: Jason)
+
+    conn(:post, "/", Jason.encode!(update))
+    |> put_req_header("content-type", "application/json")
+    |> put_req_header("x-telegram-bot-api-secret-token", secret())
+    |> Plug.Parsers.call(opts)
+    |> Webhook.call([])
+  end
 
   defp post_raw(body, secret) do
     conn(:post, "/", body)
@@ -241,6 +259,72 @@ defmodule Sexy.Bot.WebhookTest do
       assert_raise ArgumentError, ~r/webhook/, fn -> Sexy.Bot.start_link(opts) end
     end
 
+    test "needs a key of the app, wherever the address stands", %{api: api} do
+      opts = [token: "1:x", session: Session, api_url: api]
+      start_supervised!(Sexy.Bots)
+
+      too_short = String.slice(@key, 0, 31)
+
+      for bad <- [nil, "", String.duplicate(" ", 40), too_short, ~c"#{@key}", 5],
+          set <- [:option, :config] do
+        Application.put_env(:sexy, :webhook_secret, bad)
+        if set == :config, do: Application.put_env(:sexy, :webhook, @url)
+        opts = if set == :option, do: [webhook: @url] ++ opts, else: opts
+
+        for start <- [&Sexy.Bot.start_link/1, &Sexy.Bot.open/1] do
+          error =
+            assert_raise ArgumentError, ~r/runtime.exs: .*webhook_secret: .*openssl/, fn ->
+              start.(opts)
+            end
+
+          shown = if is_binary(bad), do: String.trim(bad), else: inspect(bad)
+          refute shown != "" and error.message =~ shown
+        end
+
+        Application.delete_env(:sexy, :webhook)
+      end
+
+      stop_supervised!(Sexy.Bots)
+      # As long as it has to be, or random bytes. A bot that polls needs none.
+      Application.put_env(:sexy, :webhook_secret, too_short <> ".")
+      start(api)
+      stop_supervised!(Sexy.Bot)
+      Application.put_env(:sexy, :webhook_secret, :crypto.strong_rand_bytes(48))
+      start(api)
+      stop_supervised!(Sexy.Bot)
+      Application.delete_env(:sexy, :webhook_secret)
+      start_supervised!({Sexy.Bot, opts})
+      wait_until(fn -> Telegram.calls("getUpdates") != [] end)
+    end
+
+    test "the secret is the same each time, and another with another key or token", %{api: api} do
+      {secrets, log} =
+        with_log([level: :debug], fn ->
+          for {token, key} <- [{"1:x", @key}, {"1:x", @key}, {"1:x", @key <> "."}, {"1:y", @key}] do
+            Application.put_env(:sexy, :webhook_secret, key)
+            start(api, token: token)
+            stop_supervised!(Sexy.Bot)
+            secret(token)
+          end
+        end)
+
+      assert [same, same, other_key, other_token] = secrets
+      assert length(Enum.uniq([same, other_key, other_token])) == 3
+      for hidden <- [@key, same], do: refute(log =~ hidden)
+    end
+
+    # The key is there to be changed, and Config may crash a year after that.
+    test "keeps its secret for as long as it runs, with another key in the configuration too",
+         %{api: api} do
+      start(api)
+      Application.put_env(:sexy, :webhook_secret, "another" <> @key)
+      config = Process.whereis(Config)
+      Process.exit(config, :kill)
+      wait_until(fn -> Process.whereis(Config) not in [nil, config] and Config.get(:webhook) end)
+      assert Config.get(:webhook) == {@url, secret()}
+      assert post(update(10)).status == 200
+    end
+
     test "goes on trying while Telegram refuses, the site may start later", %{api: api} do
       Telegram.fail(1)
 
@@ -278,18 +362,8 @@ defmodule Sexy.Bot.WebhookTest do
     test "comes through after Plug.Parsers too, as in Phoenix", %{api: api} do
       start(api)
 
-      conn =
-        conn(:post, "/", Jason.encode!(update(10)))
-        |> put_req_header("content-type", "application/json")
-        |> put_req_header("x-telegram-bot-api-secret-token", secret())
-
       for {parsers, id} <- [{[:urlencoded, :json], 10}, {[:urlencoded], 11}] do
-        opts = Plug.Parsers.init(parsers: parsers, pass: ["*/*"], json_decoder: Jason)
-
-        conn =
-          conn(:post, "/", Jason.encode!(update(id))) |> Map.put(:req_headers, conn.req_headers)
-
-        assert conn |> Plug.Parsers.call(opts) |> Webhook.call([]) |> Map.get(:status) == 200
+        assert post_parsed(update(id), parsers).status == 200
         assert_received {:done, ^id}
       end
     end
@@ -300,8 +374,61 @@ defmodule Sexy.Bot.WebhookTest do
       for secret <- [nil, "", "wrong", "1:x", secret() <> "x"],
           do: assert(post_raw("no json", secret).status == 401)
 
+      # Whoever adds a second one doesn't know which of them counts.
+      twice = List.duplicate({"x-telegram-bot-api-secret-token", secret()}, 2)
+      assert Webhook.call(%{conn(:post, "/", "no json") | req_headers: twice}, []).status == 401
+
       assert conn(:get, "/", "") |> Webhook.call([]) |> Map.get(:status) == 405
       refute_received {:started, _, _}
+    end
+
+    test "has the keys that a polled one has" do
+      markup = %{"inline_keyboard" => [[%{"text" => "Go", "callback_data" => "/go"}]]}
+
+      message = %{
+        "chat" => %{"id" => 5},
+        "entities" => [%{"offset" => 0}],
+        "reply_markup" => markup
+      }
+
+      update = %{"update_id" => 1, "message" => message, "photo" => [1, nil, true, 1.5]}
+      assert Fields.to_atoms(update) == Sexy.Utils.strip(update)
+    end
+
+    # The list itself is asked too: a VM that has just compiled it has the atoms anyway. The
+    # last name isn't on Telegram's page, but Telegram sends it.
+    test "has atoms for all that Telegram sends, whatever code is loaded" do
+      for name <- ~w(guest_bot_caller_user suggested_post_approval_failed forward_from_chat) do
+        assert name in Fields.names()
+        assert [key] = Map.keys(Fields.to_atoms(%{name => 1}))
+        assert is_atom(key), "#{name} has stayed a string"
+      end
+
+      # Newer than the list, but the app has it in its code.
+      refute "a_field_of_tomorrow" in Fields.names()
+      assert Fields.to_atoms(%{"a_field_of_tomorrow" => 1}) == %{a_field_of_tomorrow: 1}
+    end
+
+    # As with `json_decoder: {Jason, :decode!, [[floats: :decimals]]}` of Plug.Parsers.
+    test "may have structs for values, if the parser of the app makes some" do
+      update = %{"location" => %{"latitude" => ~D[2026-12-30]}}
+      assert Fields.to_atoms(update) == %{location: %{latitude: ~D[2026-12-30]}}
+    end
+
+    # An atom is there for good, and the VM ends when there are too many.
+    test "makes no atom of a name that nobody knows, and is handled", %{api: api} do
+      start(api)
+      [a, b, c] = for _ <- 1..3, do: "n" <> Base.encode16(:crypto.strong_rand_bytes(8))
+      too_long = String.duplicate("n", 300)
+      unknown = %{a => [%{b => 1, "text" => "x"}], c => nil, too_long => 2}
+      assert post(Map.merge(update(10), unknown)).status == 200
+      assert post_parsed(Map.merge(update(11), unknown)).status == 200
+      for id <- [10, 11], do: assert_received({:done, ^id})
+
+      for name <- [a, b, c],
+          do: assert_raise(ArgumentError, fn -> String.to_existing_atom(name) end)
+
+      assert Fields.to_atoms(unknown) == %{a => [%{b => 1, text: "x"}], c => nil, too_long => 2}
     end
 
     test "that is none gets no place in a queue", %{api: api} do
