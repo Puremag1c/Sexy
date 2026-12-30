@@ -269,14 +269,7 @@ defmodule Sexy.Bot.Updates do
   def say_if_behind(said, after_ms) do
     {here, kept_back} = behind = behind()
     since = behind_since(behind)
-    late? = &(&1 != nil and now() - &1 > after_ms)
-
-    how_bad =
-      cond do
-        late?.(kept_back) -> 2
-        late?.(since) -> 1
-        true -> 0
-      end
+    how_bad = how_bad(kept_back, since, now() - after_ms)
 
     cond do
       how_bad == 0 ->
@@ -298,6 +291,11 @@ defmodule Sexy.Bot.Updates do
         how_bad
     end
   end
+
+  # 2 if all chats have waited since before `limit`, 1 if one update here has.
+  defp how_bad(kept_back, _, limit) when is_integer(kept_back) and kept_back < limit, do: 2
+  defp how_bad(_, since, limit) when is_integer(since) and since < limit, do: 1
+  defp how_bad(_, _, _), do: 0
 
   # Where in the code a handler stands, and nothing of what it works with.
   defp what_keeps({id, queue, _starts, _state, nil, _came}) do
