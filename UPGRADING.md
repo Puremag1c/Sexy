@@ -366,6 +366,15 @@ In a container `/tmp` goes with the container: stop it, don't remove it, and cop
 volume with `docker cp`. A systemd service with `PrivateTmp` loses it when it stops: end the
 session with `Sexy.TDL.close/1` in a remote shell and copy the folder first.
 
+## The application `:sexy` has to run
+
+* **Before:** it had no processes of its own, and nobody noticed when it wasn't started.
+* **Now:** it keeps the names of the bots. Without it a bot doesn't start: `Sexy.Bot | the
+  application :sexy isn't started`.
+* **Do:** nothing as a rule, Mix and a release start it before your app. If yours has
+  `runtime: false` for Sexy, a list of `:applications` of its own, or runs with `--no-start`, call
+  `Application.ensure_all_started(:sexy)` before the bot starts.
+
 ## Tests that write the address of Telegram into `:persistent_term`
 
 * **Before:** the only way to a stand-in was `:persistent_term.put({Sexy.Bot, :api_url}, ...)`.

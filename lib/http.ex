@@ -291,6 +291,9 @@ defmodule Sexy.HTTP do
     with :ok <- ensure_started(profile),
          {:ok, {{_version, status, _reason}, _headers, body}} <- reconnect(call, timeout) do
       {:ok, status, body}
+    else
+      # An exception in the process of the connection comes with all that process held.
+      {:error, reason} -> {:error, redact(reason)}
     end
   end
 

@@ -453,7 +453,7 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `handle_command(update)` | yes | `/command` messages |
 | `handle_query(update)` | yes | Button callbacks |
 | `handle_message(update)` | yes | Text messages |
-| `handle_chat_member(update)` | yes | Join/leave events |
+| `handle_chat_member(update)` | yes | The bot itself was blocked, unblocked, added to a group or removed from it |
 | `handle_poll(update)` | no | Poll responses |
 | `handle_transit(chat_id, cmd, query)` | no | Transit button clicks |
 | `handle_pre_checkout(update)` | no | Payment pre-checkout (auto-approved if missing) |
@@ -501,4 +501,6 @@ Sexy.Utils.Object           Message struct + type detection
 
 ## License
 
-MIT
+MIT. The structs in `lib/tdl/object.ex` and `lib/tdl/method.ex` and their descriptions are made from
+the schema of [TDLib](https://github.com/tdlib/td), which is under the Boost Software License 1.0:
+`priv/tdlib/LICENSE_1_0.txt`.

@@ -11,6 +11,34 @@ defmodule Sexy.DocsTest do
     end
   end
 
+  # What a page shows is promised until 2.0.
+  test "the pages show no function without a text, and none of the processes behind the calls" do
+    {:ok, modules} = :application.get_key(:sexy, :modules)
+    {:ok, generated} = Regex.compile("^Sexy\\.TDL\\.(Object|Method)\\.")
+
+    shown =
+      for module <- modules,
+          not Regex.match?(generated, inspect(module)),
+          {:docs_v1, _, _, _, page, _, docs} <- [Code.fetch_docs(module)],
+          page != :hidden,
+          {{:function, name, arity}, _, _, text, _} <- docs,
+          text != :hidden,
+          do: {module, "#{name}/#{arity}", text}
+
+    # The calls of Sexy.Bot, which has the texts.
+    assert for({module, name, :none} <- shown, module != Sexy.Bot.Api, do: {module, name}) == []
+
+    inside = [
+      Sexy.Bot.Dispatcher,
+      Sexy.Bot.Poller,
+      Sexy.TDL.Backend,
+      Sexy.TDL.Handler,
+      Sexy.TDL.Riser
+    ]
+
+    assert for({module, name, _text} <- shown, module in inside, do: {module, name}) == []
+  end
+
   test "the pages say that this version is not on Hex, as long as it isn't" do
     dev? = Mix.Project.config()[:version] =~ "-dev"
     [changes | _] = Regex.run(~r/^## .*$/m, File.read!("CHANGELOG.md"))

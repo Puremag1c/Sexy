@@ -22,6 +22,7 @@ defmodule Sexy.TDL.Handler do
   """
   # Stopped after the Backend, so its queue has an end by then, and the order to stop stands
   # behind it. However long that takes: what TDLib has said it doesn't say again.
+  @doc false
   use GenServer, shutdown: :infinity
 
   alias Sexy.TDL.Registry
@@ -36,10 +37,12 @@ defmodule Sexy.TDL.Handler do
   defstruct [:session, :receiver, lost: false]
 
   # The queue off the heap: see Sexy.TDL.Backend.
+  @doc false
   def start_link(session_name) do
     GenServer.start_link(__MODULE__, session_name, spawn_opt: [message_queue_data: :off_heap])
   end
 
+  @doc false
   def init(session) do
     # The order to stop is to wait in the queue like a message.
     Process.flag(:trap_exit, true)
@@ -95,6 +98,7 @@ defmodule Sexy.TDL.Handler do
   end
 
   # Crash reports print the last message, and this one holds what people write.
+  @doc false
   def format_status(status) do
     Map.new(status, fn
       {:message, {:backend, text}} when is_binary(text) -> {:message, {:backend, byte_size(text)}}

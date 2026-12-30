@@ -23,6 +23,7 @@ defmodule Sexy.Bots do
   """
   use Supervisor
 
+  @doc "Your supervisor calls this: put `Sexy.Bots` into its children."
   def start_link(_opts) do
     if Process.whereis(Sexy.Bot) do
       raise ArgumentError,

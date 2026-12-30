@@ -11,7 +11,8 @@ defmodule Sexy.TDL.Registry do
   ## Stored fields
 
     * `:name` — session identifier
-    * `:config` — TDLib configuration (`SetTdlibParameters` struct)
+    * `:config` — TDLib configuration (`SetTdlibParameters` struct). `inspect/1` leaves it out:
+      the keys of the account are in it
     * `:login` — who sends it to TDLib: `:auto` (Sexy) or `:manual` (the app)
     * `:supervisor_pid` — Riser supervisor pid
     * `:backend_pid` — Backend GenServer pid
@@ -33,10 +34,13 @@ defmodule Sexy.TDL.Registry do
   Reading works without `Sexy.TDL` running too, on a machine that holds no
   sessions for example: there are none, so the answer is `nil` or `[]`.
   """
+  @doc false
   use GenServer
 
   require Logger
 
+  # An exit has the arguments of the call in it, and this is one of them.
+  @derive {Inspect, except: [:config]}
   defstruct [
     :name,
     :config,
@@ -55,10 +59,12 @@ defmodule Sexy.TDL.Registry do
 
   @name __MODULE__
 
+  @doc false
   def start_link(_) do
     GenServer.start_link(__MODULE__, :ok, name: @name)
   end
 
+  @doc false
   def init(:ok) do
     table = :ets.new(@name, [:named_table, :set, :public, read_concurrency: true])
     {:ok, %{table: table, monitors: %{}}}
@@ -66,11 +72,13 @@ defmodule Sexy.TDL.Registry do
 
   # Public API
 
+  @doc false
   @spec set(String.t(), t()) :: true
   def set(session_name, %__MODULE__{} = struct) do
     GenServer.call(@name, {:set, session_name, struct})
   end
 
+  @doc "What is known of a session, `nil` if there is none of this name."
   @spec get(String.t()) :: t() | nil
   def get(session_name) do
     case :ets.lookup(@name, session_name) do
@@ -82,6 +90,7 @@ defmodule Sexy.TDL.Registry do
     ArgumentError -> nil
   end
 
+  @doc "One field of it, `:supervisor_pid` for example."
   @spec get(String.t(), atom()) :: term() | nil
   def get(session_name, field) do
     case get(session_name) do
@@ -90,6 +99,7 @@ defmodule Sexy.TDL.Registry do
     end
   end
 
+  @doc false
   @spec update(String.t(), keyword() | map()) :: true | false
   def update(session_name, change) do
     # Checked in the caller: struct/2 in the server would silently drop a
@@ -104,6 +114,7 @@ defmodule Sexy.TDL.Registry do
   def update_if(session_name, {field, value}, change),
     do: call_if_there({:update_if, session_name, field, value, change}, false)
 
+  @doc false
   @spec drop(String.t()) :: true
   def drop(session_name) do
     GenServer.call(@name, {:drop, session_name})
@@ -123,6 +134,7 @@ defmodule Sexy.TDL.Registry do
     :exit, {reason, _} when reason in [:noproc, :normal, :shutdown, :killed] -> otherwise
   end
 
+  @doc "All the sessions, as `[{name, what is known of it}]`."
   @spec list() :: [{String.t(), t()}]
   def list do
     :ets.tab2list(@name)

@@ -988,6 +988,26 @@ defmodule Sexy.TDLTest do
     assert Registry.get("t7") == nil
   end
 
+  # It goes to the log of the app, whatever form the parameters have.
+  test "open without a running Sexy.TDL doesn't show the keys of the account" do
+    stop_supervised!(Sexy.TDL)
+
+    keys = %{
+      api_hash: "SECRET",
+      database_encryption_key: "SECRET",
+      database_directory: "/var/lib/account"
+    }
+
+    for config <- [
+          Map.merge(TDL.default_config(), keys),
+          Map.put(keys, :"@type", "setTdlibParameters")
+        ] do
+      reason = catch_exit(TDL.open("t20", config, app_pid: self()))
+      assert Exception.format_exit(reason) =~ "no process"
+      refute Exception.format_exit(reason) =~ "SECRET"
+    end
+  end
+
   test "open with proxy: true is rejected — the option is a path now" do
     assert {:error,
             {:shutdown,
@@ -1331,7 +1351,11 @@ defmodule Sexy.TDLTest do
 
   @tag :tmp_dir
   test "the program is started with its log off under proxychains too", %{tmp_dir: tmp} do
-    conf = Path.join(tmp, "proxy.conf")
+    # Neither path is for a shell to read.
+    folder = Path.join(tmp, ~S(it's "one" of $HOME; `false`))
+    File.mkdir!(folder)
+    program(folder, @stand_in)
+    conf = Path.join(folder, "proxy.conf")
     File.write!(conf, "")
     proxychains = Path.join(tmp, "proxychains4")
     File.write!(proxychains, ~S(#!/bin/sh
