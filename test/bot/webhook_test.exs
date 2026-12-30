@@ -8,7 +8,7 @@ defmodule Sexy.Bot.WebhookTest do
   import Plug.Conn
   import Plug.Test, only: [conn: 3]
 
-  alias Sexy.Bot.{Config, Updates, Webhook}
+  alias Sexy.Bot.{Config, Poller, Updates, Webhook}
 
   @moduletag :capture_log
   @url "https://example.com/telegram"
@@ -395,6 +395,118 @@ defmodule Sexy.Bot.WebhookTest do
         assert_received {:started, ^id, _}
         refute_received {:started, ^id, _}
       end
+    end
+
+    # A web server ends the process of a request when the client hangs up, wherever it stands.
+    test "whose request has ended before it was queued is handled when it comes again",
+         %{api: api} do
+      start(api)
+      cut_off(fn -> Updates.take?(10) end)
+      assert post(update(10)).status == 200
+      assert_received {:started, 10, _}
+    end
+
+    test "whose request has ended right after that is at work, like any other", %{api: api} do
+      start(api)
+      queue = queue(1)
+
+      cut_off(fn ->
+        Updates.take?(10)
+
+        GenServer.cast(
+          queue,
+          {:dispatch, 10, fn -> Session.handle_message(update(10, "hang")) end}
+        )
+      end)
+
+      assert_receive {:hangs, handler}, 1_000
+      assert post(update(10, "hang")).status == 425
+      # The keeper sees what a handler that hangs holds up by the queue it is in.
+      assert Updates.holder(10) == queue
+      wait_until(fn -> Updates.let_go_many(1, 1) == 1 end)
+      send(handler, :go)
+      assert_receive {:done, 10}, 1_000
+      assert post(update(10, "hang")).status == 200
+      assert_received {:started, 10, _}
+      refute_received {:started, 10, _}
+    end
+
+    test "that is queued twice, as its first request has ended, is handled once", %{api: api} do
+      start(api)
+      s = secret()
+      queue = queue(1)
+      first = Task.async(fn -> post(update(9, "hang"), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+
+      cut_off(fn ->
+        Updates.take?(10)
+        GenServer.cast(queue, {:dispatch, 10, fn -> Session.handle_message(update(10)) end})
+      end)
+
+      again = Task.async(fn -> post(update(10), s).status end)
+      wait_until(fn -> Updates.holder(10) == queue end)
+      send(handler, :go)
+      assert Task.await_many([first, again]) == [200, 200]
+      GenServer.call(queue, :finish)
+      assert_received {:started, 10, _}
+      refute_received {:started, 10, _}
+    end
+
+    # A request may be ended after each of its steps. With the last two the other way round no
+    # test would fail by itself, only now and then an update would be stuck for good.
+    test "stands in the queue before it is the queue's", %{api: api} do
+      start(api)
+      request = spawn(fn -> receive do: (:go -> Poller.hand_out(update(10))) end)
+      calls = [{Updates, :take?, 1}, {Updates, :hand_over, 2}]
+      for call <- calls, do: :erlang.trace_pattern(call, true, [])
+      :erlang.trace(request, true, [:call, :send])
+      send(request, :go)
+      assert steps(request) == [:take?, :queued, :hand_over]
+      for call <- calls, do: :erlang.trace_pattern(call, false, [])
+    end
+
+    defp steps(request) do
+      receive do
+        {:trace, ^request, :call, {Updates, name, _}} -> [name | steps(request)]
+        {:trace, ^request, :send, {_, {:dispatch, _, _}}, _} -> [:queued | steps(request)]
+        {:trace, ^request, :send, _, _} -> steps(request)
+      after
+        500 -> []
+      end
+    end
+
+    test "is handed over by nobody but its holder", %{api: api} do
+      start(api)
+      row = {10, spawn(fn -> :ok end), 1, :open, nil}
+      :ets.insert(Config.get(:updates), row)
+      Updates.hand_over(10, self())
+      assert :ets.lookup(Config.get(:updates), 10) == [row]
+    end
+
+    test "is taken over from a dead process by one, however many ask at once", %{api: api} do
+      start(api)
+      {dead, ref} = spawn_monitor(fn -> :ok end)
+      assert_receive {:DOWN, ^ref, _, _, _}
+      ids = Enum.to_list(1..3_000)
+      :ets.insert(Config.get(:updates), for(id <- ids, do: {id, dead, 1, :open, nil}))
+      test = self()
+
+      for _ <- 1..4 do
+        spawn_link(fn ->
+          send(test, {:taken, Enum.filter(ids, &Updates.take?/1)})
+          # What a dead one has taken could be taken over once more.
+          Process.sleep(:infinity)
+        end)
+      end
+
+      taken = for _ <- 1..4, do: assert_receive({:taken, _}, 5_000) |> elem(1)
+      assert taken |> Enum.concat() |> Enum.sort() == ids
+    end
+
+    # Runs a part of what a request does, in a process that is gone afterwards.
+    defp cut_off(fun) do
+      {_, ref} = spawn_monitor(fun)
+      assert_receive {:DOWN, ^ref, _, _, :normal}
     end
 
     test "of another chat doesn't wait for a slow one", %{api: api} do
