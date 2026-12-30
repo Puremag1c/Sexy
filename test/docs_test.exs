@@ -19,6 +19,28 @@ defmodule Sexy.DocsTest do
     assert changes =~ "not released yet" == dev?
   end
 
+  # The guides, the front page and the setup task had it under /tmp, one after another.
+  test "every example of a TDLib session names a folder for the login, none under /tmp" do
+    code = Path.wildcard("lib/**/*.ex") -- ["lib/tdl/method.ex", "lib/tdl/object.ex"]
+
+    pages =
+      for file <- ["README.md" | Path.wildcard("guides/*.md")] ++ code,
+          do: {file, File.read!(file)}
+
+    for {file, text} <- pages,
+        do: refute(text =~ ~r/(database_directory|tdlib_data_root):\s*"\/tmp/, file)
+
+    # Whatever its form: the folder stands within the lines that follow.
+    examples =
+      for {file, text} <- pages, example <- tl(String.split(text, "default_config()")) do
+        assert example |> String.split("\n") |> Enum.take(8) |> Enum.join() =~
+                 "database_directory",
+               file
+      end
+
+    assert length(examples) >= 6
+  end
+
   test "the reference tells what raises" do
     :persistent_term.put({Sexy.Bot, :api_url}, "http://localhost:1")
     on_exit(fn -> :persistent_term.erase({Sexy.Bot, :api_url}) end)

@@ -26,7 +26,9 @@ TDLib the config passed to `open/3`. Then TDLib asks for the phone number, the c
 if the account has one, the password. An account that is logged in already gets
 `AuthorizationStateReady` at once.
 
-Keep `database_directory` out of `/tmp`: the account's login lives there.
+Each account needs a `database_directory` of its own, `open/3` raises without one. The
+account's login lives there: take a folder that stays, not one under `/tmp`, and in a container
+one on a volume. Name it by its whole path, TDLib doesn't know `~`.
 
 ```elixir
 defmodule MyApp.TDLWorker do

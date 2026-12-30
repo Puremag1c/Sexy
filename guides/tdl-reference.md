@@ -13,8 +13,8 @@ config :sexy,
   tdlib_binary: "/usr/local/bin/tdlib_json_cli"  # omit to auto-download a prebuilt binary
 ```
 
-(`mix sexy.tdl.setup` also writes `:tdlib_data_root`. Sexy doesn't read it: it is a place
-for your app to keep the root of the folders below.)
+(`mix sexy.tdl.setup` also writes `:tdlib_data_root`, the root of the folders below. Sexy
+doesn't read it: it is for your app, and the example that the task prints uses it.)
 
 Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
 `priv/tdlib/manifest.json` at startup into the user cache (sha256-verified;
@@ -29,7 +29,7 @@ Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 
 | Field | Purpose |
 |---|---|
-| `database_directory` | TDLib database for this account |
+| `database_directory` | TDLib database for this account, its login with it. Has to be set: the whole path of a folder that stays, not one under `/tmp` |
 | `files_directory` | downloaded media for this account |
 | `api_id` / `api_hash` | credentials from [my.telegram.org](https://my.telegram.org) |
 | `database_encryption_key` | encrypts the database; a database made without a key doesn't open with one |
