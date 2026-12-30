@@ -70,12 +70,15 @@ defmodule Sexy.Bot.Config do
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
-      updates: Updates.new(),
       webhook: webhook(opts[:webhook], token)
     }
 
-    put(opts[:name], values)
-    Map.take(values, [:updates, :offset_ref])
+    # Those that the parts of the bot have already, if a release is upgraded while it runs: the
+    # supervisor is asked for its children once more then.
+    kept = Process.get(@kept) || %{updates: Updates.new(), offset_ref: values.offset_ref}
+    Process.put(@kept, kept)
+    put(opts[:name], Map.merge(values, kept))
+    kept
   end
 
   # This process is linked to nothing but its supervisor and, through its own name, to the

@@ -309,8 +309,10 @@ defmodule Sexy.Bot.DeliveryTest do
       assert {part, Telegram.pending()} == {part, [1, 2]}
     end
 
-    # So they come again if their queue is next.
+    # So they come again if their queue is next. The handler ends a moment after it.
+    handlers = supervisors()
     Process.exit(partition(chat), :kill)
+    wait_until(fn -> not Enum.all?(handlers, &Process.alive?/1) end)
     open_gate()
     assert_receive {:done, 2}, 5_000
     assert_receive {:done, 1}
@@ -405,6 +407,25 @@ defmodule Sexy.Bot.DeliveryTest do
     # Its bot has ended, as far as these can see.
     refute_receive {:started, _}, 100
     assert :ets.tab2list(next) == []
+  end
+
+  # OTP asks a supervisor for its children once more then.
+  test "a release that is upgraded while it runs keeps its bot at work", %{url: url} do
+    bot = start_bot(url)
+    {chat, same, _other} = chats()
+    Telegram.put([{1, chat, "gate"}])
+    assert_receive {:started, 1}, 2_000
+
+    :sys.suspend(bot)
+    :ok = :sys.change_code(bot, Sexy.Bot, nil, [])
+    :sys.resume(bot)
+    restart(Config, &Process.exit(&1, :kill))
+
+    Telegram.put([{2, same, "hi"}])
+    open_gate()
+    for id <- [1, 2], do: assert_receive({:done, ^id}, 2_000)
+    wait_until(fn -> Telegram.pending() == [] end)
+    refute_received {:started, 1}
   end
 
   test "Config that fails by itself is no stop of the bot", %{url: url} do
