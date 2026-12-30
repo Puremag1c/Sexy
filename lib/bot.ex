@@ -31,7 +31,8 @@ defmodule Sexy.Bot do
   ## Webhook
 
   The bots poll, unless `config :sexy, webhook: "https://example.com/telegram"` says where
-  Telegram is to bring the updates. See `Sexy.Bot.Webhook`.
+  Telegram is to bring the updates. That needs a key of your app too, `webhook_secret:`. See
+  `Sexy.Bot.Webhook`.
 
   ## Core workflow
 
@@ -273,6 +274,8 @@ defmodule Sexy.Bot do
     unless Code.ensure_loaded?(Plug.Conn) do
       raise ArgumentError, "Sexy.Bot | a webhook needs :plug among the dependencies of your app"
     end
+
+    Config.webhook_key!()
   end
 
   defp server?(url) when is_binary(url) do
@@ -289,8 +292,14 @@ defmodule Sexy.Bot do
   def init(opts) do
     name = opts[:name]
 
+    # Read once for as long as the bot runs: Telegram has the secret that this key makes, and
+    # the bot is found by it. With another key Config, started again alone, would make another.
+    key = if opts[:webhook], do: Config.webhook_key!()
+
     config =
-      {Config, [supervisor: self()] ++ Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
+      {Config,
+       [supervisor: self(), webhook_key: Config.conceal(key)] ++
+         Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
 
     children = [
       # The bot ends with this one, when it says that the registry of the names has
