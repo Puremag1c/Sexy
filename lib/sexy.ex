@@ -27,7 +27,12 @@ defmodule Sexy do
       ]
 
       # Then open a session:
-      config = %{Sexy.TDL.default_config() | api_id: "12345", api_hash: "abc123"}
+      config = %{Sexy.TDL.default_config() |
+        api_id: "12345",
+        api_hash: "abc123",
+        database_directory: "/var/lib/my_app/tdlib/my_account"
+      }
+
       Sexy.TDL.open("my_account", config, app_pid: self())
 
   See `Sexy.TDL` for the full API.

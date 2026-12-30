@@ -5,7 +5,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   Guides through configuration:
   1. Path to tdlib_json_cli binary (optional — by default Sexy downloads a
      prebuilt binary for your platform at startup, see `Sexy.TDL.Binary`)
-  2. Data root directory for session storage
+  2. Data root directory for session storage. The example that is printed at the end
+     keeps each session in a folder of its own under it
 
   `Sexy.TDL.Object`/`Sexy.TDL.Method` types are bundled with the library —
   no generation step is needed. To regenerate them for a newer TDLib, run
@@ -38,11 +39,20 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
           # ...
         ]
 
-    Then open sessions with:
+    Then open a session. Its login lives in its folder, so keep that. The folder is one of
+    this computer: for a server set :tdlib_data_root in config/runtime.exs, for a container
+    to a place on a volume.
 
-        config = Sexy.TDL.default_config()
-        config = %{config | api_id: "YOUR_ID", api_hash: "YOUR_HASH"}
-        Sexy.TDL.open("session_name", config, app_pid: self())
+        session = "my_account"
+        root = Application.fetch_env!(:sexy, :tdlib_data_root)
+
+        config = %{Sexy.TDL.default_config() |
+          api_id: "YOUR_ID",
+          api_hash: "YOUR_HASH",
+          database_directory: Path.join([root, session, "db"])
+        }
+
+        Sexy.TDL.open(session, config, app_pid: self())
     """)
   end
 
@@ -61,11 +71,13 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if input == "" do
       nil
     else
-      unless File.exists?(input) do
-        Mix.shell().info("Warning: #{input} not found. Make sure it exists at runtime.")
+      path = Path.expand(input)
+
+      unless File.exists?(path) do
+        Mix.shell().info("Warning: #{path} not found. Make sure it exists at runtime.")
       end
 
-      input
+      path
     end
   end
 
@@ -73,7 +85,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     # Not /tmp: systems clean it up, and the accounts' logins live here.
     default = :filename.basedir(:user_data, "sexy") |> to_string() |> Path.join("tdlib")
     input = prompt("Data root directory for sessions [#{default}]:")
-    if input == "", do: default, else: input
+    # TDLib takes "~" for a name, and begins a relative path where the app was started.
+    if input == "", do: default, else: Path.expand(input)
   end
 
   defp write_config(binary, data_root) do
@@ -92,16 +105,20 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
       content = File.read!(config_path)
 
       if String.contains?(content, "tdlib_data_root:") do
-        Mix.shell().info("\nConfig already contains :tdlib_data_root. Skipping config write.")
-        Mix.shell().info("Verify your config/config.exs has:")
+        Mix.shell().info("""
+
+        #{config_path} has a :tdlib_data_root already, and it stays: the example below takes
+        the folder from there. If it isn't the one you have just named, change it to this:
+        """)
+
         Mix.shell().info(snippet)
       else
         File.write!(config_path, content <> snippet)
         Mix.shell().info("\nAppended TDL config to #{config_path}")
       end
     else
-      Mix.shell().info("\nNo #{config_path} found. Add this to your config manually:")
-      Mix.shell().info(snippet)
+      Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
+      Mix.shell().info("import Config" <> "\n" <> snippet)
     end
   end
 end
