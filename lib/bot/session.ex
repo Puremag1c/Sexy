@@ -142,6 +142,10 @@ defmodule Sexy.Bot.Session do
   Sexy automatically deletes the notification message and answers the callback —
   your implementation only needs to render the target screen.
 
+  In a group every member can press the button, and nothing here says who did. If Telegram
+  doesn't show the message, a deleted one for example, Sexy can't compare the press with its
+  buttons either. So check `command` and `query` like the data of any other button.
+
   ## Parameters
 
     * `chat_id` — Telegram chat id
