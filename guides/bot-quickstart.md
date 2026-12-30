@@ -537,6 +537,11 @@ the press of a button and a payment that waits for your approval for 150 seconds
   ```
 
 - **A handler that raises** has finished: it is logged, its update is not repeated.
+- **A handler has a process of its own**, which ends with it. If it is killed, by a limit of
+  memory for example, it is started once more, and not a third time, while the other chats go
+  on. What it leaves in its process is gone with it: set the locale of Gettext and the metadata
+  of the Logger in each, and make an ETS table or a job of `:timer.apply_interval/4` where your
+  app starts.
 - **Long work** (a report, a mailing) belongs in a process of its own. Updates of one chat
   are handled in order, so the user's next press waits for it. Some other chats wait too:
   all chats share 16 queues, or as many as the server has cores if those are more.
@@ -544,12 +549,8 @@ the press of a button and a payment that waits for your approval for 150 seconds
   one and those after it, finished or not: Telegram gives no more at a time. One chat that writes
   faster than its handler works is enough for that. If a handler has been at work for more than
   5 s then, the bot goes on without it and the updates of its queue, and the log has an error.
-  They are handled when the handler lets them, and lost if its process dies or the bot stops
-  first: Telegram has forgotten them. The log says that too.
-- **A `receive` in a handler** has to name the message it waits for. The next updates of the
-  queue stand in the same mailbox, and one that such a `receive` takes out is not handled
-  before the next start. A bot that polls gets nothing more for any chat 99 updates later, for as
-  long as Telegram keeps that one.
+  They are handled when the handler lets them, and lost if the bot stops first: Telegram has
+  forgotten them. The log says that too.
 - **Up to 16 handlers run at once**, and each may want a database connection. Don't call
   other services inside a transaction: ten handlers that wait there hold ten connections,
   the whole pool of a usual Ecto app.
@@ -687,7 +688,7 @@ end
   [after a crash](#stops-crashes-and-repeated-updates).
 - **At a stop of the app** the bots under `Sexy.Bots` stop all at once, those in the list one
   after another. Reckon with 45 s for each of the latter.
-- **How many?** Each takes about 20 processes and asks Telegram once a second. 500 on one
+- **How many?** Each takes about 40 processes and asks Telegram once a second. 500 on one
   laptop, against a stand-in for Telegram, got their updates without a delay.
 
 ### One module for many bots
@@ -796,8 +797,7 @@ What to know:
 - **A handler that hangs** holds up the chats of its queue, as with polling. Once 40 updates
   wait behind handlers that have been at work for more than 5 seconds, Telegram is told that
   they have come through: it would bring nothing more to any chat otherwise. The log has an
-  error then. They are handled when the handler lets them, and lost if its process dies or
-  the bot stops first.
+  error then. They are handled when the handler lets them, and lost if the bot stops first.
 - **A chat that writes faster than its handler works** doesn't show in
   [`:behind_since`](#is-the-bot-alive). Telegram brings the messages of a chat one after another,
   and the bot counts from when it was brought one.

@@ -470,6 +470,8 @@ defmodule Sexy.Bot.WebhookTest do
       assert conn.status == 425
       assert us < 300_000
       assert_receive {:done, 10}, 1_000
+      # The queue says so once the process of the handler has ended.
+      wait_until(fn -> Updates.done?(10) end)
       assert post(update(10, "sleep 2500")).status == 200
       assert_received {:started, 10, _}
       refute_received {:started, 10, _}
@@ -497,13 +499,7 @@ defmodule Sexy.Bot.WebhookTest do
 
       log =
         capture_log(fn ->
-          # As Telegram does it: again until it is a 200. One that comes while the killed
-          # queue is being started again gets a 425 without a try.
-          # Under load that takes longer than many requests one after another, and with no
-          # answer but 425 there is no place of the first other one: nil, which is >= 2.
-          answers = Stream.repeatedly(fn -> post(update(10, "die")).status end)
-          tries = answers |> Stream.take(10_000) |> Enum.find_index(&(&1 != 425))
-          assert is_integer(tries) and tries >= 2
+          assert post(update(10, "die")).status == 200
           assert post(update(10, "die")).status == 200
         end)
 
@@ -558,6 +554,7 @@ defmodule Sexy.Bot.WebhookTest do
       wait_until(fn -> Updates.let_go_many(1, 1) == 1 end)
       send(handler, :go)
       assert_receive {:done, 10}, 1_000
+      wait_until(fn -> Updates.done?(10) end)
       assert post(update(10, "hang")).status == 200
       assert_received {:started, 10, _}
       refute_received {:started, 10, _}
@@ -690,7 +687,7 @@ defmodule Sexy.Bot.WebhookTest do
         end)
 
       assert log =~ "update 1 is held up by a handler that takes more than 300 ms"
-      assert log =~ "the bot goes on without 4 updates, lost if the process of that handler dies"
+      assert log =~ "the bot goes on without 4 updates, lost if the bot stops first"
 
       for {id, chat} <- [{2, a}, {3, b}, {4, c}],
           do: assert(post(update(id, "hi", chat), s).status == 200)
@@ -703,14 +700,15 @@ defmodule Sexy.Bot.WebhookTest do
     end
 
     # Telegram has updates for the bot all the time, so asking what it has doesn't tell.
-    test "loses what has been let go when its process dies, and the log says so", %{api: api} do
+    # The death of the handler alone costs nothing: dispatcher_test.exs, delivery_test.exs.
+    test "loses what has been let go when its queue is killed, and the log says so", %{api: api} do
       start(api)
       s = secret()
       :sys.replace_state(keeper(), &%{&1 | stuck_after: 300, let_go_from: 2, finish_within: 100})
       send(keeper(), :stuck)
       same = Enum.find(2..400, &(queue(&1) == queue(1)))
       first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
-      assert_receive {:hangs, handler}, 1_000
+      assert_receive {:hangs, _handler}, 1_000
       assert post(update(2, "sleep 300", same), s).status == 425
       assert Task.await(first) == 425
       wait_until(fn -> Updates.holder(2) == :let_go end)
@@ -720,11 +718,11 @@ defmodule Sexy.Bot.WebhookTest do
 
       log =
         capture_log(fn ->
-          Process.exit(handler, :kill)
+          Process.exit(queue(1), :kill)
           wait_until(fn -> Updates.holder(1) == nil end)
         end)
 
-      assert log =~ "update 1 is lost: the process of the handler died"
+      assert log =~ "update 1 is lost: the process that had it died"
       # Its queue works again: so Telegram hears that it is done when it is.
       wait_until(fn -> post(update(2, "sleep 300", same), s).status == 200 end)
       assert_received {:done, 2}
@@ -1071,7 +1069,7 @@ defmodule Sexy.Bot.WebhookTest do
       s = secret()
       same = Enum.find(2..400, &(queue(&1) == queue(1)))
       first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
-      assert_receive {:hangs, handler}, 1_000
+      assert_receive {:hangs, _handler}, 1_000
       press = %{id: "7", data: "/buy", from: %{id: same}, message: %{chat: %{id: same}}}
       assert post(%{update_id: 2, callback_query: press}, s).status == 425
       assert Task.await(first) == 425
@@ -1080,11 +1078,11 @@ defmodule Sexy.Bot.WebhookTest do
       [{2, _, _, :open, nil, came, until}] = :ets.lookup(table, 2)
       assert until - came == 152_000
       :ets.update_element(table, 2, {7, System.monotonic_time(:millisecond) - 1})
-      Process.exit(handler, :kill)
+      Process.exit(queue(1), :kill)
       Telegram.hook("1:x", %{url: @url, pending_update_count: 50})
       check()
       look = fn -> send(keeper(), :stuck) && :sys.get_state(keeper()) end
-      assert capture_log(look) =~ "update 2 is lost: the process of the handler died"
+      assert capture_log(look) =~ "update 2 is lost: the process that had it died"
 
       # The message is with Telegram for a day.
       assert is_pid(Updates.holder(1))

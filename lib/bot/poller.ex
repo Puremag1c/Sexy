@@ -13,7 +13,8 @@ defmodule Sexy.Bot.Poller do
   has finished. After a restart, a deploy or a crash of the server Telegram gives the
   unfinished ones again, as long as it keeps them: a message for a day, the press of a button
   or a payment that waits for an approval for 150 seconds. A handler that raises has finished
-  too, its update is not repeated.
+  too, its update is not repeated. One whose process is killed, by a limit of memory for
+  example, is started once more.
 
   **Handlers with side effects (payments!) must recognize a repeated update**, by
   `update_id` or by the payment's own id. After a crash, or a stop that ran out of time,
@@ -35,8 +36,8 @@ defmodule Sexy.Bot.Poller do
   unfinished then comes again at the next start, and a warning says how much it is.
 
   If all chats wait for a handler that takes more than 5 seconds, the bot goes on without
-  waiting for it and its queue, and logs an error: these updates are lost if the process of
-  that handler dies, or the bot stops, before they are done. The log says so if they are.
+  waiting for it and its queue, and logs an error: these updates are lost if the bot stops
+  before they are done. The log says so if they are.
 
   ## Routing rules
 

@@ -5,7 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
+| **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. Each handler has a process of its own. A `/_delete` or `/_transit` button deletes its own message only. `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). Look for [what handlers leave behind](#each-handler-has-a-process-of-its-own). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
 | **0.13.2** | TDLib's log is off, and its errors no longer come as `%Error{}` without an `@extra` | TDLib only: if you matched on them, use the answers to your requests |
@@ -56,6 +56,8 @@ The same by call, for those that take or answer something else than they did:
 What you give to a call of the bot stays as it is, except a button written by hand that deletes
 [another message](#the-button-of-a-notification-deletes-its-own-message-only). What you read from its
 answer has to change.
+A handler that leaves something in its process for the next one has to
+[keep it elsewhere](#each-handler-has-a-process-of-its-own).
 With TDLib, look at [the login](#sexy-sends-tdlib-its-parameters),
 [its folder](#a-tdlib-session-needs-a-folder) and
 [the restarts](#the-app-hears-of-every-restart-of-tdlib).
@@ -221,6 +223,35 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
   Sexy.Bot.request(Jason.encode!(%{pre_checkout_query_id: id, ok: false, error_message: text}), "answerPreCheckoutQuery")
   Sexy.Bot.answer_pre_checkout(id, error: text)
   ```
+
+## Each handler has a process of its own
+
+* **Before:** the handlers of several chats ran one after another in the same process. What one
+  left there, the next one found, of whatever chat.
+* **Now:** each has its own, which ends with it. If it is killed, by a limit of memory for
+  example, it is started once more, and the other chats go on.
+* **Do:** look for what your handlers leave in their process:
+
+  ```sh
+  grep -rnE 'Process\.put|put_locale|Logger\.metadata|put_dynamic_repo' lib
+  grep -rnE ':ets\.new|Registry\.register|start_link|spawn_link|:timer\.apply_(interval|repeatedly)' lib
+  grep -rnE 'File\.open|Port\.open|\.connect\(|:dets\.open|random_file' lib
+  ```
+
+  - `Process.put/2`, the locale of Gettext, the metadata of the Logger, the dynamic repo of Ecto:
+    set them in every handler that needs them. So far they were those of the chat before.
+  - An ETS table goes with the process that has made it, and so does an entry in a `Registry`.
+    Make the table where your app starts, and enter a process that lives on.
+  - A job of `:timer.apply_interval/4` stops with the handler that has started it, and no log says
+    so. Start it from a process that lives on.
+  - A GenServer that a handler starts with `start_link` stops with the handler if it traps exits,
+    and a supervisor always does. Others go on, now also after the bot has stopped. Start them
+    under a supervisor of your app.
+  - A file, a port or a socket is closed with the handler that has opened it, and a temporary file
+    of `Plug.Upload` is deleted, also while a `Task` still works with it. Let the `Task` open it.
+  - A bare `spawn_link` that calls `exit/1` after its handler has ended isn't in the log any more,
+    nor is a linked process that is killed then. One that raises is, and so is a `Task` or a
+    GenServer that fails.
 
 ## Specs
 

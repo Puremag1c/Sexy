@@ -12,9 +12,17 @@ defmodule Sexy.Bot.UpdatesTest do
   setup do
     start_supervised!({Config, token: "TESTTOKEN", session: nil})
     [queue, other] = for id <- 1..2, do: start_supervised!({Sexy.Bot.Dispatcher, []}, id: id)
-    # What stands in it stays there.
-    :erlang.suspend_process(queue)
+    for queue <- [queue, other], do: hang(queue)
     %{queue: queue, other: other, now: System.monotonic_time(:millisecond)}
+  end
+
+  # Each has a handler at work for good. The rows of the updates are the test's.
+  defp hang(queue) do
+    test = self()
+    handler = fn -> send(test, :hangs) && Process.sleep(:infinity) end
+    GenServer.cast(queue, {:dispatch, 0, handler})
+    assert_receive :hangs
+    :ets.delete(Config.get(:updates), 0)
   end
 
   # Telegram keeps an update for good here, if nothing else is said.
@@ -22,7 +30,6 @@ defmodule Sexy.Bot.UpdatesTest do
     do: row |> Tuple.insert_at(6, :infinity) |> put()
 
   defp put(row), do: :ets.insert(Config.get(:updates), row)
-  defp stands_in(queue, id), do: GenServer.cast(queue, {:dispatch, id, fn -> :ok end})
 
   defp dead do
     {pid, ref} = spawn_monitor(fn -> :ok end)
@@ -31,10 +38,6 @@ defmodule Sexy.Bot.UpdatesTest do
   end
 
   defp say(said \\ []), do: with_log(fn -> Updates.say_if_behind(said, @after_ms) end)
-
-  # That one stands in no queue is certain at the second look. The first comes long before
-  # anything is late.
-  defp say_twice, do: say(Updates.say_if_behind([], 1_000_000_000))
 
   test "an update is as old as ever when somebody else takes it over", %{now: now} do
     put({1, dead(), 1, :let_go, now - 150_000, now - 200_000})
@@ -65,7 +68,7 @@ defmodule Sexy.Bot.UpdatesTest do
 
     for id <- 1..4, do: Updates.forgotten(id)
     assert {[], log} = say()
-    assert log =~ "2 updates are lost, the first is update 2: the process of the handler died"
+    assert log =~ "2 updates are lost, the first is update 2: the process that had them died"
     assert Enum.map(1..4, &Updates.holder/1) == [:done, nil, nil, :let_go]
     assert say() == {[], ""}
   end
@@ -78,7 +81,7 @@ defmodule Sexy.Bot.UpdatesTest do
     assert {[], log} = say()
 
     assert log =~
-             "update 1 is lost: the process of the handler died, and Telegram doesn't have it"
+             "update 1 is lost: the process that had it died, and Telegram doesn't have it any"
 
     # The handler of the second is at work yet, and the third comes again.
     assert {Updates.holder(1), Updates.holder(2)} == {nil, :let_go}
@@ -164,7 +167,6 @@ defmodule Sexy.Bot.UpdatesTest do
   test "names the update whose handler the oldest waits for", %{queue: queue, now: now} do
     # The first was brought again and stands behind the second.
     put({1, queue, 0, :open, nil, now - 200_000})
-    stands_in(queue, 1)
     put({2, queue, 1, :open, now - 130_000, now - 190_000})
     assert {_, log} = say()
 
@@ -197,30 +199,8 @@ defmodule Sexy.Bot.UpdatesTest do
     assert say(said) == {said, ""}
   end
 
-  # A press that Sexy handles itself, for example.
-  test "the callback is that of the handler at work, not of the one before", %{other: queue} do
-    test = self()
-    mine = fn -> Process.put({Sexy.Bot, :callback}, {MyBot, :handle_message, 1}) end
-
-    hang = fn ->
-      send(test, :hangs)
-      receive(do: (:go -> :ok))
-    end
-
-    for {id, handler} <- [{1, mine}, {2, hang}],
-        do: GenServer.cast(queue, {:dispatch, id, handler})
-
-    assert_receive :hangs
-    long_ago = System.monotonic_time(:millisecond) - 121_000
-    :ets.update_element(Config.get(:updates), 2, [{5, long_ago}])
-    assert {_, log} = say()
-    assert log =~ "Its handler has been at work for 121 s and stands at"
-    send(queue, :go)
-  end
-
   test "a queue right at the limit is said once, until it has half caught up", c do
     waits = fn ms -> put({1, c.queue, 0, :open, nil, c.now - ms}) end
-    stands_in(c.queue, 1)
     waits.(119_000)
     assert say() == {[], ""}
     waits.(121_000)
@@ -236,39 +216,14 @@ defmodule Sexy.Bot.UpdatesTest do
     assert say(said) == {[], ""}
   end
 
-  test "one that a handler has taken out of its queue comes back, unless Telegram has forgotten it",
-       %{queue: queue, now: now} do
-    # Not the fault of the handler that is at work now.
-    put({1, queue, 0, :open, nil, now - 121_000})
-    put({2, queue, 1, :open, now - 1_000, now - 1_000})
-    assert {_, log} = say_twice()
-
-    assert log =~
-             "update 1 came 121 s ago and isn't finished, with 1 more behind it. It stands in"
-
-    assert log =~ "no queue any more: a `receive` in another handler has taken it out. Telegram"
-    assert log =~ "brings it again at the next start"
-    refute log =~ "update 2"
-
-    put({1, queue, 0, :forgotten, nil, now - 121_000})
-    assert {said, log} = say_twice()
-    assert log =~ "update 1 is lost: a `receive` in another handler has taken it out of the queue"
-    assert Updates.holder(1) == nil
-    assert say(said) == {[], ""}
-  end
-
-  test "one on its way from its queue to its handler isn't taken for lost", c do
-    for id <- 1..3, do: put({id, c.queue, 0, :forgotten, nil, c.now})
-    stands_in(c.queue, 3)
-    assert {said, ""} = say()
+  # The request that has brought it was cut off once it stood in the queue, and Telegram has
+  # thrown it away since.
+  test "one that was taken for lost is handled, should its handler come after all", c do
+    put({1, dead(), 0, :open, nil, c.now, c.now - 1})
+    assert {[], log} = say()
+    assert log =~ "update 1 is lost"
     assert Updates.start?(1)
-    assert {_, log} = say(said)
-    assert log =~ "update 2 is lost"
-    refute log =~ "update 1 is lost"
-
-    # Should its handler come after all, it is handled.
-    assert Updates.start?(2)
-    assert [{2, me, 1, :open, at, _, _}] = :ets.lookup(Config.get(:updates), 2)
+    assert [{1, me, 1, :open, at, _, _}] = :ets.lookup(Config.get(:updates), 1)
     assert me == self() and is_integer(at)
   end
 
@@ -277,59 +232,24 @@ defmodule Sexy.Bot.UpdatesTest do
   end
 
   test "one whose handler comes just when it is said to be lost stays here", c do
-    put({1, c.queue, 0, :forgotten, nil, c.now})
-    {said, ""} = say()
+    put({1, dead(), 0, :forgotten, nil, c.now})
     # A handler of the log runs in the process that logs, between the look and its end.
     :ok = :logger.add_handler(:just_then, JustThen, %{})
     on_exit(fn -> :logger.remove_handler(:just_then) end)
 
-    assert {_, log} = say(said)
+    assert {[], log} = say()
     assert log =~ "update 1 is lost"
     assert [{1, me, 1, :forgotten, _, _, _}] = :ets.lookup(Config.get(:updates), 1)
     assert me == self()
   end
 
-  # As many as wait there after hours. Reading what stands in the queue for each of them took
-  # half a minute, and the bot asks Telegram for nothing meanwhile.
+  # As many as wait there after hours, and the bot asks Telegram for nothing meanwhile.
   test "a look is quick, however many wait behind a handler that hangs", c do
-    put({0, c.queue, 1, :forgotten, c.now, c.now})
-    text = String.to_charlist(String.duplicate("a", 200))
-
-    for id <- 1..5_000 do
-      put({id, c.queue, 0, :forgotten, nil, c.now})
-      GenServer.cast(c.queue, {:dispatch, id, fn -> text end})
-    end
-
-    assert {ms, {[], ""}} = :timer.tc(&say/0, :millisecond)
+    put({0, c.queue, 1, :forgotten, c.now - 130_000, c.now - 130_000})
+    for id <- 1..5_000, do: put({id, c.queue, 0, :forgotten, nil, c.now})
+    assert {ms, {[_ | _], log}} = :timer.tc(&say/0, :millisecond)
+    assert log =~ "update 0 came 130 s ago and isn't finished, with 5000 more behind it"
     assert ms < 1_000
-  end
-
-  test "one that was taken out doesn't hide a handler that hangs, nor the other way round", c do
-    put({1, c.queue, 0, :open, nil, c.now - 125_000})
-    assert {said, log} = say_twice()
-    assert log =~ "update 1 came"
-    put({2, c.queue, 1, :open, c.now - 121_000, c.now - 121_000})
-    put({3, c.queue, 0, :open, nil, c.now})
-    stands_in(c.queue, 3)
-    assert {said, log} = say(said)
-    assert log =~ "update 2 came 121 s ago and isn't finished, with 1 more behind it. Its handler"
-    refute log =~ "update 1 "
-    assert say(said) == {said, ""}
-
-    # Not said before, they are two lines too.
-    assert {_, log} = say_twice()
-    assert log =~ "update 1 came"
-    assert log =~ "update 2 came"
-
-    put({4, c.other, 1, :open, c.now - 130_000, c.now - 130_000})
-    put({5, c.other, 0, :open, nil, c.now - 125_000})
-    assert {said, log} = say(said)
-    assert log =~ "update 4 came"
-    refute log =~ "update 5"
-    put({4, c.other, 1, :done, c.now, c.now - 130_000})
-    assert {said, log} = say(said)
-    assert log =~ "update 5 came 125 s ago and isn't finished. It stands in no queue any more"
-    assert say(said) == {said, ""}
   end
 
   test "all chats wait once Telegram has kept some back for that long, not before", c do

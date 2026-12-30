@@ -73,6 +73,9 @@ defmodule Sexy.Bot.Session do
   Each callback receives the full Telegram update map with atom keys. What
   `Sexy.Bot.Webhook` says of new fields holds for a bot with a webhook.
 
+  Each call has a process of its own, which ends with it, see `Sexy.Bot.Dispatcher`. Keep what
+  the next one is to know with your app, not in the process.
+
   ## Optional callbacks
 
     * `handle_poll/1` — for poll and poll answer updates (logged if not implemented)
