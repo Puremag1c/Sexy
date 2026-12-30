@@ -16,6 +16,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")` refuses a payment with words for the buyer. An `:error` that is `nil` or empty raises, so that it never approves.
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
 - Parameters that TDLib refuses (a wrong `api_id`, the wrong key of the database) are an error in the log with TDLib's reason.
+- `{:system_event, :restarted, nil}`: a TDLib session has started again, whatever the reason. What the TDLib before was asked gets no answer any more. The app heard of a program that had died by itself, not of the other restarts. **A receiver that takes `:port_exited` only, as the page of `Sexy.TDL` showed it, has to take any type.**
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -56,6 +57,12 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A press on a button of a notification is answered, and does nothing else, if it comes without its message, which a bot can choose since Bot API 10.5. The handler crashed, and the button went on spinning.
 - A payment without `handle_successful_payment/1` is a warning with the id of the payment and of the payer. It was a line at `info` without them.
+- What TDLib has said before its session is closed or starts again reaches the app: before `Sexy.TDL.close/1` returns, or before the news of the restart, however much it is. The last of it was dropped, new messages and answers to requests as well. When the whole app stops, its receiver is stopped first: [close the sessions before that](guides/tdl-reference.md#when-the-app-stops).
+- `Sexy.TDL.transmit/2` never ends the process that calls it. That process writes to TDLib itself now, and a command that was not sent is answered with `{:error, :no_backend}`, `{:error, :no_port}` or, if TDLib hangs and has read nothing for 5 seconds, `{:error, :timeout}`. A request that found the program dead made the death itself invisible: the app got no `:port_exited`.
+- JSON over several lines, given to `Sexy.TDL.transmit/2` as a string, is one request. TDLib took each line for one.
+- A TDLib that hangs is killed after 10 seconds however its session ends. One that had stopped reading, its pipe full, was killed by a `Sexy.TDL.close/1` only. After a crash, or at a stop of the app, it stayed and held the database. One that dies before it has closed its database is a warning in the log: nothing said so.
+- `Sexy.TDL.close/1` called by one of the session's own `:children` waited for itself, in an `init/1` for good. No other session opened then, and the app didn't stop. It answers at once now, and the session closes.
+- That nobody receives TDLib's events is a warning in the log once an event is lost that way. It was one whenever the receiver had ended, also at every stop of the app.
 - An update that a poller had taken and not yet handed on when it was killed is handled by the next one. It was taken for one that is being handled, for good.
 
 ## 0.15.0

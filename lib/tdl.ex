@@ -29,19 +29,24 @@ defmodule Sexy.TDL do
 
   ## Receiving events
 
-  All TDLib events are sent as messages to the `app_pid` process:
+  All that TDLib says is sent as messages to the `app_pid` process, and so is the news of a
+  TDLib that has died:
 
-      def handle_info({:recv, %Sexy.TDL.Object.UpdateNewMessage{} = msg}, state) do
-        # Handle new message
+      def handle_info({:recv, %Sexy.TDL.Object.UpdateNewMessage{message: msg}}, state) do
+        IO.puts("New message in chat \#{msg.chat_id}")
         {:noreply, state}
       end
 
       def handle_info({:recv, _other}, state), do: {:noreply, state}
 
-      def handle_info({:system_event, :port_exited, status}, state) do
-        Logger.error("TDLib port exited: \#{status}")
+      # :port_exited, the program has died. :restarted, it runs again
+      def handle_info({:system_event, type, details}, state) do
+        IO.puts("TDLib: \#{type} \#{inspect(details)}")
         {:noreply, state}
       end
+
+      # The log of the proxy, if there is one
+      def handle_info({:proxy_event, _text}, state), do: {:noreply, state}
 
   ## Sending commands
 
@@ -103,6 +108,9 @@ defmodule Sexy.TDL do
   alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
+  # ms without a command taken from anybody, and TDLib counts as hanging.
+  @take_within 5_000
+
   @doc """
   Default TDLib parameters, for `open/3`.
 
@@ -137,8 +145,8 @@ defmodule Sexy.TDL do
 
   This starts TDLib and sends it `config`, its parameters: `default_config/0` with yours in
   it. An account that is logged in goes on from there, a new one is asked for its phone
-  number, see the TDLib Quick Start guide. If TDLib dies and is started again, it gets
-  `config` again.
+  number, see the TDLib Quick Start guide. If TDLib dies, it is started again and gets
+  `config` again. The app hears of that as `{:system_event, :restarted, nil}`.
 
   If TDLib refuses the parameters (a wrong `api_id`, the wrong key of the database), the
   reason is logged as an error, and the app gets `AuthorizationStateWaitTdlibParameters`:
@@ -287,6 +295,7 @@ defmodule Sexy.TDL do
   """
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
   def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
+    # All in one step: a caller that is killed here leaves the former receiver or this one.
     if Registry.update_if(session_name, {:closing, false}, app_pid: pid),
       do: :ok,
       else: {:error, :not_found}
@@ -298,35 +307,76 @@ defmodule Sexy.TDL do
   Returns once TDLib has closed its database and its OS process is gone, so the
   database directory may be moved, and opened again, right away. That takes about a
   second. A TDLib that hasn't left after 10 seconds is killed, with a warning in the
-  log.
+  log. A session that is behind, after thousands of requests at once for example, takes
+  longer: it first passes on all that TDLib has said.
 
-  TDLib's own "closed" update is not passed on for a session closed this way.
+  What TDLib says until then, new messages and the answers to your last requests, is in
+  the mailbox of the receiver when `close/1` returns. An answer with the code 500, `Request
+  aborted`, is no refusal: TDLib gives it to whatever is still open when it closes. A
+  receiver among the `:children` is stopped before that and gets none of it. The closing
+  itself is no event: the updates "closing" and "closed" are not passed on for a session
+  closed this way.
+
+  A process of the session itself, a worker among the `:children` for example, gets its `:ok`
+  at once, also in its `init/1`: the session waits for it, so it can't wait for the session,
+  and is stopped next. Leave what has to come after the end to a process without a link:
+
+      Task.start(fn ->
+        Sexy.TDL.close(name)
+        # TDLib is gone here
+      end)
   """
   @spec close(String.t()) :: :ok | {:error, :not_found}
   def close(session_name) do
-    case Registry.get(session_name, :supervisor_pid) do
-      pid when is_pid(pid) ->
-        Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
-        %{backend_pid: backend, tdlib_pid: os_pid} = Registry.get(session_name) || %Registry{}
-        ref = is_pid(backend) && Process.monitor(backend)
-        result = stop_session(pid)
-        if ref, do: Backend.gone(ref, session_name, os_pid)
-        Registry.drop_dead(session_name)
-        result
+    pid = Registry.get(session_name, :supervisor_pid)
 
-      _ ->
+    cond do
+      pid == nil ->
         {:error, :not_found}
+
+      stops_with?(pid) ->
+        # Not by this process: where a child's start function calls this, it is the
+        # supervisor, and that can't ask itself.
+        spawn(fn -> stop(session_name, pid) end)
+        :ok
+
+      true ->
+        stop_and_wait(session_name, pid)
     end
+  end
+
+  # A supervisor waits for its children, when they start and when they stop. So whoever was
+  # started from within the session, and is linked there, would wait for itself.
+  defp stops_with?(pid) do
+    [parent: parent, links: links] = Process.info(self(), [:parent, :links])
+    pid == self() or (parent in links and pid in Process.get(:"$ancestors", []))
+  end
+
+  defp stop_and_wait(session_name, pid) do
+    ref = Process.monitor(pid)
+    stop(session_name, pid)
+    reason = receive(do: ({:DOWN, ^ref, _, _, reason} -> reason))
+    Registry.drop_dead(session_name)
+    # Should it have died of something else before it got to the order: gone all the same.
+    if reason == :noproc, do: {:error, :not_found}, else: :ok
+  end
+
+  defp stop(session_name, pid) do
+    order_to_stop(pid)
+
+    # From here on nobody starts its program again, see Sexy.TDL.Backend.init/1, or
+    # becomes its receiver. Not before the order: a session that is marked and runs on,
+    # because the caller was killed in between, is good for nobody.
+    Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
   end
 
   # Not DynamicSupervisor.terminate_child/2: the AccountVisor would wait for one
   # session at a time and open no other meanwhile. A Riser is :temporary, nothing
-  # brings it back.
-  defp stop_session(pid) do
-    Supervisor.stop(pid, {:shutdown, :closed})
+  # brings it back. Not Supervisor.stop/2: that is this and the wait in one.
+  defp order_to_stop(pid) do
+    :sys.terminate(pid, {:shutdown, :closed}, 0)
   catch
-    :exit, {:noproc, _} -> {:error, :not_found}
-    # It died of something else before we got to it. Gone all the same.
+    # It has the order, and no answer in 0 ms.
     :exit, _ -> :ok
   end
 
@@ -334,8 +384,10 @@ defmodule Sexy.TDL do
   Close all the sessions side by side, within `timeout` milliseconds.
 
   Returns how many are closed and the names of those that didn't make it in time;
-  these go on closing. For an app that stops its sessions before the rest of its
-  processes:
+  these go on closing. How long one takes: see `close/1`.
+
+  Its place is `c:Application.prep_stop/1`. In the stop itself the receiver of the events goes
+  first, and what TDLib says while it closes is lost.
 
       %{closed: 75, left: []} = Sexy.TDL.close_all(15_000)
   """
@@ -362,14 +414,26 @@ defmodule Sexy.TDL do
   @doc """
   Send a TDLib command over the session. Accepts maps or pre-encoded JSON strings.
 
-  Returns `:ok` when the command was written to the tdlib port,
-  `{:error, :no_backend}` when the session has no live backend, or
-  `{:error, :no_port}` when the port just died (the session is restarting).
+  Returns `:ok` when the command is on its way to TDLib, whose answer comes as an event. One
+  that is still on its way when TDLib dies or is closed gets none, see `:restarted` in the
+  TDLib Reference guide.
+
+  Otherwise the command was not sent:
+
+    - `{:error, :no_backend}`: there is no such session, or it is being closed or started
+      again
+    - `{:error, :no_port}`: TDLib has just died, the session is being started again
+    - `{:error, :timeout}`: TDLib hangs. The pipe is full, and it has read nothing for 5
+      seconds. As long as it reads, the call waits for room
+
+  It is the calling process that writes to TDLib, so nothing that happens to the session
+  ends it.
 
   TDLib's parameters without a `database_directory` raise `ArgumentError`, see
   `default_config/0`.
   """
-  @spec transmit(String.t(), map() | String.t()) :: :ok | {:error, :no_backend | :no_port}
+  @spec transmit(String.t(), map() | String.t()) ::
+          :ok | {:error, :no_backend | :no_port | :timeout}
   def transmit(session_name, msg) when is_map(msg) do
     stripped = Utils.strip(msg)
 
@@ -379,28 +443,47 @@ defmodule Sexy.TDL do
   def transmit(session_name, json) when is_binary(json) do
     check_parameters(session_name, json)
 
-    case Registry.get(session_name, :backend_pid) do
-      pid when is_pid(pid) ->
-        try do
-          GenServer.call(pid, {:transmit, json})
-        catch
-          # The registry entry can briefly hold a dead pid during a restart —
-          # same condition as a missing pid, same answer.
-          :exit, {:noproc, _} ->
-            {:error, :no_backend}
-
-          # Timeout (tdlib stopped reading) or backend death mid-call: the exit
-          # reason carries the request — plain-text passwords included — into
-          # the caller's crash report. Same exit, payload replaced.
-          :exit, {reason, {GenServer, :call, [server, request, timeout]}} ->
-            redacted = {reason, {GenServer, :call, [server, Backend.redact(request), timeout]}}
-            :erlang.raise(:exit, redacted, __STACKTRACE__)
-        end
-
-      _ ->
-        {:error, :no_backend}
+    case Registry.get(session_name, :port) do
+      nil -> {:error, :no_backend}
+      # TDLib takes line by line. Within a string JSON has no line break, only between words.
+      port -> write(session_name, port, String.replace(json, "\n", " ") <> "\n", nil)
     end
   end
+
+  # By the calling process itself. A command that waits in the queue of another one is lost
+  # with it, or ends the caller, and a crash report shows it with the passwords in it.
+  # patience: what the port had taken when the wait began, and when to look at that again
+  defp write(session_name, port, line, patience) do
+    case Backend.write(port, line) do
+      true ->
+        :ok
+
+      false ->
+        {:error, :no_port}
+
+      # Nothing says when there is room again, so look.
+      :full ->
+        {taken, time} = patience || {Port.info(port, :output), now() + @take_within}
+
+        cond do
+          Registry.get(session_name, :port) != port ->
+            {:error, :no_backend}
+
+          now() < time ->
+            Process.sleep(5)
+            write(session_name, port, line, {taken, time})
+
+          # Not one command has got in since, of anybody's.
+          Port.info(port, :output) == taken ->
+            {:error, :timeout}
+
+          true ->
+            write(session_name, port, line, nil)
+        end
+    end
+  end
+
+  defp now, do: System.monotonic_time(:millisecond)
 
   # Supervisor
 
