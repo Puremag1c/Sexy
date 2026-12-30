@@ -239,8 +239,9 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 
 ## Webhook
 
-* **Now:** Telegram can bring the updates to your site: `config :sexy, webhook: url` and
-  `forward "/telegram", Sexy.Bot.Webhook`. See [Webhook](guides/bot-quickstart.md#webhook).
+* **Now:** Telegram can bring the updates to your site: `config :sexy, webhook: url,
+  webhook_secret: key` and `forward "/telegram", Sexy.Bot.Webhook`. See
+  [Webhook](guides/bot-quickstart.md#webhook).
 * **Do:** nothing, the bots poll as before.
 
 ## Sexy sends TDLib its parameters

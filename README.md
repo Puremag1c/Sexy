@@ -69,7 +69,9 @@ The bots poll. To have Telegram bring the updates to your site instead, give the
 
 ```elixir
 # config/runtime.exs
-config :sexy, webhook: System.get_env("WEBHOOK_URL")
+config :sexy,
+  webhook: System.get_env("WEBHOOK_URL"),
+  webhook_secret: System.get_env("WEBHOOK_SECRET")
 
 # router.ex, outside of the scopes with pipe_through :browser
 forward "/telegram", Sexy.Bot.Webhook
