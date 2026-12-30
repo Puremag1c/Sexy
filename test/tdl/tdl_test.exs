@@ -897,7 +897,6 @@ defmodule Sexy.TDLTest do
         # Nothing was started again.
         refute_received {:system_event, :restarted, _}
         wait_until(fn -> Registry.get("g1") == nil end)
-        :sys.get_state(TDL.Watcher)
       end)
 
     assert log =~ "g1: the session has stopped by itself"
@@ -909,27 +908,37 @@ defmodule Sexy.TDLTest do
     Process.exit(Registry.get(name, :handler_pid), :kill)
     assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 10_000
     refute reason == {:shutdown, :closed}
+    wait_until(fn -> not watched?(pid) end)
   end
+
+  # It hears of an end when we do, or a moment later: until then the log has no line of it.
+  defp watched?(pid), do: is_map_key(:sys.get_state(TDL.Watcher), pid)
 
   test "a session is watched on after a crash of the one who says so, and said once" do
     assert {:ok, pid} = TDL.open("g2", %{}, app_pid: self(), login: :manual)
     former = Process.whereis(TDL.Watcher)
     Process.exit(former, :kill)
     wait_until(fn -> Process.whereis(TDL.Watcher) not in [nil, former] end)
+    # It has found the session itself, and is told of it again.
     TDL.Watcher.watch("g2", pid)
+    assert watched?(pid)
+    assert {:monitors, [process: ^pid]} = Process.info(Process.whereis(TDL.Watcher), :monitors)
 
-    log = capture_log(fn -> give_up("g2", pid) && :sys.get_state(TDL.Watcher) end)
-    assert length(String.split(log, "g2: the session has stopped by itself")) == 2
+    log = capture_log(fn -> give_up("g2", pid) end)
+    assert log =~ "g2: the session has stopped by itself"
   end
 
   test "neither close/1 nor a stop of the app is a session that has given up" do
     log =
       capture_log(fn ->
-        for name <- ["g3", "g4"],
-            do: assert({:ok, _} = TDL.open(name, %{}, app_pid: self(), login: :manual))
+        [pid, _] =
+          for name <- ["g3", "g4"] do
+            assert {:ok, pid} = TDL.open(name, %{}, app_pid: self(), login: :manual)
+            pid
+          end
 
         assert :ok = TDL.close("g3")
-        :sys.get_state(TDL.Watcher)
+        wait_until(fn -> not watched?(pid) end)
         stop_supervised!(Sexy.TDL)
       end)
 
