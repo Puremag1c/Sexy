@@ -10,7 +10,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
 
   require Logger
 
-  # Twice in the minute after which the guide's health check takes the bot for deaf.
+  # Twice in the minute after which Sexy.Bot.healthy?/0 takes the bot for deaf.
   @check_every 30_000
   @backoff 5_000
   @finish_within 20_000
@@ -77,8 +77,8 @@ defmodule Sexy.Bot.Webhook.Keeper do
         failed("Telegram has another webhook for this bot: #{other}. Setting #{url} again")
         {:noreply, register(state)}
 
-      %{description: description} ->
-        failed(description)
+      refusal ->
+        refused(refusal)
         {:noreply, next(state, :check, @check_every)}
     end
   end
@@ -116,8 +116,8 @@ defmodule Sexy.Bot.Webhook.Keeper do
         Updates.answered()
         next(state, :check, if(state.seen, do: @check_every, else: 0))
 
-      %{description: description} ->
-        failed(description)
+      refusal ->
+        refused(refusal)
         next(state, :register, @backoff)
     end
   end
@@ -165,9 +165,15 @@ defmodule Sexy.Bot.Webhook.Keeper do
     %{state | broken: nil}
   end
 
-  defp failed(reason) do
+  # A token that is revoked or wrong looks as it does to a bot that polls.
+  defp refused(%{error_code: code, description: description}) when code in [401, 404],
+    do: failed({:http_status, code}, description)
+
+  defp refused(%{description: description}), do: failed(description)
+
+  defp failed(reason, said \\ nil) do
     Updates.failed(reason)
-    Logger.error("#{Config.tag("Sexy.Bot.Webhook")} | #{reason}")
+    Logger.error("#{Config.tag("Sexy.Bot.Webhook")} | #{said || reason}")
   end
 
   defp next(state, what, delay) do

@@ -644,6 +644,23 @@ defmodule Sexy.HTTPTest do
     end
   end
 
+  # Opening one takes longer than most calls. httpc keeps `max_sessions` of them, those that have
+  # answered, and closes each above that after its call.
+  test "connections are kept for the next calls, also if there are many at once" do
+    port = scripted_peer(fn _conn, _nth -> Process.sleep(100) && @ok_response end)
+    HTTP.start_profile()
+    call = fn _ -> Task.async(fn -> HTTP.post(url(port), "text/plain", "{}", 5_000) end) end
+
+    for at_once <- [20, 24, 24],
+        answer <- 1..at_once |> Enum.map(call) |> Task.await_many(),
+        do: assert({:ok, 200, "ok"} = answer)
+
+    connections = for _ <- 1..68, do: assert_received({:request, _, _}) |> elem(1)
+    assert connections |> Enum.uniq() |> length() <= 24
+  end
+
+  defp url(port), do: "http://127.0.0.1:#{port}/x"
+
   describe "profile managers" do
     setup do
       bypass = Bypass.open()
@@ -668,7 +685,7 @@ defmodule Sexy.HTTPTest do
           assert {:ok, 200, "ok"} = HTTP.post(url, "application/json", "{}", 5_000)
 
           assert {:ok, options} = :httpc.get_options(keys, :sexy)
-          assert options[:max_sessions] == 16
+          assert options[:max_sessions] == 256
           assert options[:max_keep_alive_length] == 0
           assert options[:keep_alive_timeout] == 20_000
           # Without nodelay every send waits an extra round trip: httpc writes

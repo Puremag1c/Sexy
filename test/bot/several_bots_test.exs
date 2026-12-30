@@ -517,7 +517,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
     end
 
     test "open/1 without a token is an error, not a raise: it is a row of a customer", %{url: url} do
-      for empty <- [nil, ""], name <- [[], [name: :shop]] do
+      for empty <- [nil, "", " \n"], name <- [[], [name: :shop]] do
         assert Sexy.Bot.open(bot(url, 1, [token: empty] ++ name)) == {:error, :no_token}
       end
 
@@ -534,9 +534,18 @@ defmodule Sexy.Bot.SeveralBotsTest do
       end
     end
 
+    test "a token is taken without what was copied along with it", %{url: url} do
+      assert Sexy.Bot.open(bot(url, 1, token: " 1:secret\r\n")) == {:ok, 1}
+      assert %{ok: true} = Sexy.Bot.with_bot(1, fn -> Sexy.Bot.send_message(5, "hi") end)
+      assert_received {:sent_by, 1, "sendMessage", %{"chat_id" => 5}}
+
+      # So it is the same bot, and not a second one that polls with the same token.
+      assert {:error, {:already_started, _}} = Sexy.Bot.open(bot(url, 1, name: :again))
+    end
+
     test "open/1 without a name is an error for a token that has no number to name it by" do
       # What a customer has typed: a row of your data, like an empty one.
-      for token <- ["no-number", "1secret", "12 34:secret", " 1:secret", ":secret"] do
+      for token <- ["no-number", "1secret", "12 34:secret", ":secret"] do
         assert Sexy.Bot.open(bot("http://localhost:9", 1, token: token)) == {:error, :bad_token}
       end
 

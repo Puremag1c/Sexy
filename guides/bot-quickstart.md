@@ -101,8 +101,12 @@ tells you what happened:
 | `pre_checkout_query` | Payment pre-checkout | `handle_pre_checkout/1` * |
 | `poll`, `poll_answer` | Votes in a poll | `handle_poll/1` * |
 | `my_chat_member` | User blocked/unblocked the bot, or it was added to or removed from a group | `handle_chat_member/1` |
+| any other: `edited_message`, `channel_post`, `inline_query`, `chat_join_request`... | See [Telegram's list](https://core.telegram.org/bots/api#update) | `handle_update/1` * |
 
 \* Optional. For payments see [Accepting Payments](#accepting-payments-telegram-stars) below.
+
+In a group with several bots a command may be for another one, `/start@other_bot`. If your bot sees
+it, it is a regular message.
 
 Here is what a command update looks like (simplified):
 
@@ -457,7 +461,7 @@ Sexy.Bot.notify(chat_id, %{text: "Payment received!"}, replace: true)
 
 #### Navigate
 
-Adds a button that deletes the notification and calls `Session.handle_transit/3`:
+Adds a button that calls `Session.handle_transit/3` and then deletes the notification:
 
 ```elixir
 Sexy.Bot.notify(chat_id, %{text: "New order #42!"},
@@ -574,31 +578,12 @@ the press of a button and a payment that waits for your approval for 150 seconds
 
 A second copy of the bot on the same token, a forgotten webhook or a revoked token make
 the bot deaf, and so does a [webhook](#webhook) that Telegram can't reach, while its process
-lives and `get_me/0` may still answer. `Sexy.Bot.health/0`
-knows when Telegram last answered and what went wrong last. A check for the health page of
-your app:
+lives and `get_me/0` may still answer. And a bot can hear Telegram and still not get on, behind a
+handler that hangs for example.
 
-```elixir
-def bot_ok? do
-  %{last_ok_at: ok, last_error_at: failed, last_error: error} = Sexy.Bot.health()
-  recent? = fn at -> at != nil and DateTime.diff(DateTime.utc_now(), at) < 60 end
-
-  # Two copies on one token take turns, so a 409 counts even if the last poll went well.
-  recent?.(ok) and not (error == {:http_status, 409} and recent?.(failed))
-end
-```
-
-A bot can hear Telegram and still not get on, behind a handler that hangs for example.
-`:behind_since` is the time since when it hasn't caught up, a moment ago for a bot at work.
-It is `nil` also for a bot that isn't running, so this check goes along with the first one and
-doesn't replace it:
-
-```elixir
-def bot_keeps_up? do
-  since = Sexy.Bot.health().behind_since
-  since == nil or DateTime.diff(DateTime.utc_now(), since) < 120
-end
-```
+`Sexy.Bot.healthy?()` is `false` for all of these, for the health page of your app. It takes a
+minute until a bot counts for deaf, and two until it counts for behind. `Sexy.Bot.health()` has the
+reason: when Telegram last answered, what went wrong last, and since when the bot hasn't caught up.
 
 After the same two minutes an error in the log names the update that has waited the longest, the
 callback and the place in the code where its handler stands, for each queue by itself.
@@ -700,7 +685,10 @@ end
   `:name` the token isn't looked into, and Telegram says whether it is good, as in `connect/1`
   above.
 - **`close/1`** waits for the handlers, up to 20 s. If they finish in time, nothing is lost or
-  repeated, otherwise it is as [at any stop](#stops-crashes-and-repeated-updates).
+  repeated, otherwise it is as [at any stop](#stops-crashes-and-repeated-updates). A handler may
+  close its own bot. If it asks another process to, a GenServer for example, and waits for the
+  answer, that one has to close the bot in a process of its own,
+  `spawn(fn -> Sexy.Bot.close(name) end)`: otherwise each waits for the other.
 - **A crash** is repaired inside the bot. One that keeps failing stops alone, so that the
   others go on, and isn't started again. The log has an error that names it:
   `the bot 42 has stopped by itself`. If your app is to hear of it,
@@ -761,8 +749,16 @@ Without a name such a call raises `ArgumentError` and lists the bots that run. S
 `with_bot/2` for a bot that doesn't. The log names the bot in every line:
 `Sexy.Bot.Poller :admin | getUpdates failed: ...`.
 
-`Sexy.Bot.health(name)` is the [health](#is-the-bot-alive) of one bot, `Sexy.Bot.list()` has the
-names of all.
+`Sexy.Bot.healthy?(name)` and `Sexy.Bot.health(name)` are the [health](#is-the-bot-alive) of one
+bot, `Sexy.Bot.list()` has the names of all. So these are the bots whose token is no good any more,
+because a customer has revoked it for example:
+
+```elixir
+for name <- Sexy.Bot.list(),
+    not Sexy.Bot.healthy?(name),
+    Sexy.Bot.health(name).last_error in [{:http_status, 401}, {:http_status, 404}],
+    do: name
+```
 
 ## Webhook
 
@@ -827,14 +823,14 @@ What to know:
   of one person. A press and a message may come the other way round, and so may the
   unblocking of the bot and the `/start` after it, mostly after the server was away. Telegram
   brings each kind by itself. If your bot depends on their order, poll.
-- **A field that is newer than your version of Sexy** has a string for its key unless your code
-  names it, `update.message[:new_field]`: a request makes no atoms. Name it in the module of the
-  session, which is loaded before the bot starts. With polling every key is an atom.
+- **A field that is newer than your version of Sexy** has a string for its key unless the code of
+  your app names it, `update.message[:new_field]`: a request makes no atoms. With polling every key
+  is an atom.
 - **The site before the bots** in the list, as above. A stop goes the other way round: the bots
   finish while the site still answers. Otherwise some finished updates come again after a deploy.
 - **One server.** Two copies of the app behind one address don't know what the other has handled.
 - **If the address doesn't work**, the log says what Telegram has met with there, and
-  [`bot_ok?`](#is-the-bot-alive) turns false within a minute. Every 30 seconds the bot looks
+  [`Sexy.Bot.healthy?()`](#is-the-bot-alive) turns false within a minute. Every 30 seconds the bot looks
   after that, and sets the address again if somebody has changed it.
 - **`Sexy.Bot.close/1`** takes the webhook of its bot along, so Telegram keeps what comes until
   the next `open/1`. At a stop of the app the webhook stays.

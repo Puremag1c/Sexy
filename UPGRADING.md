@@ -35,6 +35,8 @@ The same by call, for those that take or answer something else than they did:
 | `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
 | `file:` without `upload_type:` | the text went alone | the file goes out as a document | 1.0.0 |
 | `notify` with buttons in the message, `kb:` | those of the notification took their place | they stay, the others stand below | 1.0.0 |
+| The button of `notify` with `navigate:` | deleted the notification, then called `handle_transit` | calls `handle_transit`, then deletes the notification | 1.0.0 |
+| `/start@other_bot` in a group | `handle_command` | `handle_message` | 1.0.0 |
 | `file: "/a/path"` | documented, sent the path as content | content; a path is `{:path, path}` | 0.12.0 |
 | `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 1.0.0 |
 | `edit_text(map)`, `answer_callback(map)` | a map only | a map, or JSON | 1.0.0 |

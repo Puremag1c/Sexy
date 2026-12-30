@@ -6,8 +6,8 @@ defmodule Sexy.Bot.Webhook.Fields do
   # makes one, whoever it is from. A name that is no atom yet stays a string.
   #
   # The names below are there whatever modules are loaded. Any other one is an atom only if a
-  # module that is loaded has it: in a release that is all code of the app, in development what
-  # has been called before.
+  # module that is loaded has it: in a release that is all code, in development that of the app
+  # whose session it is (Sexy.Bot.start_link/1), and what has been called before.
   #
   # All fields that an Update leads to, by the tables of https://core.telegram.org/bots/api, Bot
   # API 10.5 (2026-12-30). What a later version has more: mix run scripts/webhook_fields.exs

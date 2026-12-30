@@ -43,21 +43,26 @@ defmodule Sexy.Bot.Poller do
 
   | Update type | Condition | Session callback |
   |---|---|---|
-  | `message` | text starts with `/` | `handle_command/1` |
+  | `message` | text starts with `/`, unless it is for another bot | `handle_command/1` |
   | `message` | otherwise | `handle_message/1` |
   | `callback_query` | data starts with `/_delete` | built-in: deletes the message |
-  | `callback_query` | data starts with `/_transit` | built-in: deletes + `handle_transit/3` |
+  | `callback_query` | data starts with `/_transit` | built-in: `handle_transit/3`, then deletes the message |
   | `callback_query` | otherwise | `handle_query/1` |
   | `message` | has `successful_payment` | `handle_successful_payment/1` |
   | `pre_checkout_query` | — | `handle_pre_checkout/1` |
   | `poll` / `poll_answer` | — | `handle_poll/1` |
   | `my_chat_member` | — | `handle_chat_member/1` |
+  | any other: `edited_message`, `channel_post`, `inline_query`... | — | `handle_update/1` |
+
+  In a group people have other bots too. `/start@other_bot` is for that one, so here it is a
+  message like any other. What this bot is called, it asks Telegram when such a command comes.
 
   ## Built-in routes
 
     * `/_delete mid=<id>` — deletes the message with the button, answers the callback
-    * `/_transit mid=<id>-cmd=<command>-...` — deletes the message with the button, answers
-      the callback, then calls `Session.handle_transit(chat_id, command, query_params)`
+    * `/_transit mid=<id>-cmd=<command>-...` — answers the callback, calls
+      `Session.handle_transit(chat_id, command, query_params)`, and deletes the message with
+      the button once that has returned. If it crashes, the message stays for another try
 
   `Sexy.Bot.notify/3` makes these buttons. The id is that of their own message. With the id
   of another one nothing is deleted, the log has a warning, and a transit goes on. The same
@@ -304,21 +309,30 @@ defmodule Sexy.Bot.Poller do
     (seconds + 2) * 1000
   end
 
-  # Partition key: chat id where the update has one (per-chat ordering),
-  # user id for payments, update_id otherwise (spreads chat-less updates).
-  defp chat_key(%{message: %{chat: %{id: id}}}), do: id
-  defp chat_key(%{callback_query: %{message: %{chat: %{id: id}}}}), do: id
-  defp chat_key(%{my_chat_member: %{chat: %{id: id}}}), do: id
-  defp chat_key(%{pre_checkout_query: %{from: %{id: id}}}), do: id
-  defp chat_key(%{update_id: id}), do: id
+  # What belongs together stands in one queue: by the chat, else by the person, whose chat with
+  # the bot has the same id, else by the poll. Of whatever kind the update is.
+  defp chat_key(%{update_id: id} = update) do
+    case update |> Map.delete(:update_id) |> Map.values() do
+      [content] -> whose(content) || id
+      _ -> id
+    end
+  end
+
+  defp whose(%{chat: %{id: id}}), do: id
+  defp whose(%{message: %{chat: %{id: id}}}), do: id
+  defp whose(%{from: %{id: id}}), do: id
+  defp whose(%{user: %{id: id}}), do: id
+  defp whose(%{id: id}), do: id
+  defp whose(_), do: nil
 
   defp match_update(%{message: %{successful_payment: _}} = u),
     do: apply_successful_payment(u)
 
   defp match_update(%{message: message} = u) do
-    if Map.has_key?(message, :text) and String.first(message.text) == "/",
-      do: apply_command(u),
-      else: apply_message(u)
+    if Map.has_key?(message, :text) and String.first(message.text) == "/" and
+         not for_another_bot?(message),
+       do: apply_command(u),
+       else: apply_message(u)
   end
 
   defp match_update(%{callback_query: query} = u) do
@@ -343,12 +357,19 @@ defmodule Sexy.Bot.Poller do
   defp match_update(%{my_chat_member: _chat_member} = u),
     do: apply_chat_member(u)
 
+  defp match_update(u) do
+    if function_exported?(session(), :handle_update, 1),
+      do: call(:handle_update, [u]),
+      else: log_unknown(u)
+  end
+
   # What people write is not for the log of a server.
-  defp match_update(%{update_id: id} = u) do
+  defp log_unknown(%{update_id: id} = u) do
     kind = u |> Map.delete(:update_id) |> Map.keys() |> Enum.join(", ")
 
     Logger.warning(
-      "#{Config.tag("Sexy.Bot")} | Unknown update #{id}: there is no callback for #{kind}"
+      "#{Config.tag("Sexy.Bot")} | Unknown update #{id}: there is no callback for #{kind}. " <>
+        "handle_update/1 would get it"
     )
 
     Logger.debug(fn ->
@@ -356,11 +377,33 @@ defmodule Sexy.Bot.Poller do
     end)
   end
 
-  defp handle_builtin_delete(query) do
-    case Utils.get_query(Map.get(query, :data, "")) do
-      %{mid: mid} -> delete_pressed(query, mid)
-      _ -> :ok
+  # "/start@other_bot". Where nobody else is, all commands are this bot's.
+  defp for_another_bot?(%{chat: %{type: type}, text: text}) when type != "private" do
+    case Regex.run(~r/\A\/\w+@(\w+)/, text) do
+      [_, name] -> not my_name?(String.downcase(name))
+      nil -> false
     end
+  end
+
+  defp for_another_bot?(_message), do: false
+
+  # A name that isn't the one we know may be a new one of ours. As long as Telegram hasn't said
+  # what we are called, the command is taken for ours.
+  defp my_name?(name) do
+    with false <- Updates.my_name() == name,
+         %{ok: true, result: %{username: mine}} <- Api.get_me() do
+      Updates.my_name(String.downcase(mine))
+      Updates.my_name() == name
+    else
+      true -> true
+      _no_answer -> Updates.my_name() == nil
+    end
+  end
+
+  defp handle_builtin_delete(query) do
+    with %{mid: mid} <- Utils.get_query(Map.get(query, :data, "")),
+         {:delete, chat_id} <- look_at_press(query, mid),
+         do: Api.clear_away(chat_id, mid)
 
     Api.answer_callback(query.id, "", false)
   end
@@ -370,15 +413,31 @@ defmodule Sexy.Bot.Poller do
     # first two, whatever comes after them.
     route = ~r/^\/?_transit mid=(\d+)-cmd=(.*?)(?:-(?=[A-Za-z_][A-Za-z0-9_]*=)(.*))?$/s
 
-    # Check the optional callback BEFORE any side effect: forged /_transit data
-    # must not delete a message when there is no handler to continue the flow.
     with [_, mid, cmd | params] <- Regex.run(route, Map.get(query, :data, "")),
-         true <- function_exported?(session(), :handle_transit, 3),
-         {:ok, chat_id} <- delete_pressed(query, String.to_integer(mid)) do
+         mid = String.to_integer(mid),
+         {what, chat_id} <- look_at_press(query, mid) do
       Api.answer_callback(query.id, "", false)
-      call(:handle_transit, [chat_id, cmd, Utils.split_query(List.first(params))])
+
+      if apply_transit([chat_id, cmd, Utils.split_query(List.first(params))]) and what == :delete,
+        do: Api.clear_away(chat_id, mid)
     else
       _ -> Api.answer_callback(query.id, "", false)
+    end
+  end
+
+  # True once it has run: only then there is something else to look at than the message.
+  defp apply_transit([chat_id, _cmd, _query] = args) do
+    if function_exported?(session(), :handle_transit, 3) do
+      call(:handle_transit, args)
+      true
+    else
+      log_press(
+        :warning,
+        "a button made with navigate: was pressed in chat #{chat_id}, and " <>
+          "#{inspect(session())} has no handle_transit/3 to take it"
+      )
+
+      false
     end
   end
 
@@ -386,8 +445,8 @@ defmodule Sexy.Bot.Poller do
   # and which buttons it has, that comes from Telegram. So data are the bot's own only if they
   # are on one of these buttons, and a button deletes no message but the one it is on.
   #
-  # {:ok, chat_id} if the press is good for more than an answer.
-  defp delete_pressed(%{message: %{message_id: id, chat: %{id: chat_id}} = message} = query, mid) do
+  # {:delete, chat_id}, or {:keep, chat_id} if the press is good, and its message has to stay.
+  defp look_at_press(%{message: %{message_id: id, chat: %{id: chat_id}} = message} = query, mid) do
     pressed = "message #{id} in chat #{chat_id}"
 
     cond do
@@ -400,7 +459,7 @@ defmodule Sexy.Bot.Poller do
             "already, or could not be fetched"
         )
 
-        {:ok, chat_id}
+        {:keep, chat_id}
 
       query.data not in button_data(message) ->
         log_press(:info, "a press on #{pressed} did nothing: no button there has such data")
@@ -415,7 +474,7 @@ defmodule Sexy.Bot.Poller do
             "Telegram's method for that is deleteBusinessMessages"
         )
 
-        {:ok, chat_id}
+        {:keep, chat_id}
 
       mid != id ->
         log_press(
@@ -424,16 +483,15 @@ defmodule Sexy.Bot.Poller do
             "A button deletes only the message it is on, so nothing was deleted"
         )
 
-        {:ok, chat_id}
+        {:keep, chat_id}
 
       true ->
-        Api.clear_away(chat_id, id)
-        {:ok, chat_id}
+        {:delete, chat_id}
     end
   end
 
   # See `callback_query_mode` of the Bot API. There is no chat to do anything in.
-  defp delete_pressed(_query, _mid) do
+  defp look_at_press(_query, _mid) do
     log_press(
       :info,
       "a press on a built-in button came without its message or message_id and did nothing"
@@ -467,8 +525,17 @@ defmodule Sexy.Bot.Poller do
   def apply_command(u), do: call(:handle_command, [u])
   @doc false
   def apply_message(u), do: call(:handle_message, [u])
+
   @doc false
-  def apply_query(u), do: call(:handle_query, [u])
+  # Telegram shows a clock on the button until the press is answered.
+  def apply_query(u) do
+    call(:handle_query, [u])
+  catch
+    kind, reason ->
+      Api.answer_callback(u.callback_query.id, "", false)
+      :erlang.raise(kind, reason, __STACKTRACE__)
+  end
+
   @doc false
   def apply_chat_member(u), do: call(:handle_chat_member, [u])
 

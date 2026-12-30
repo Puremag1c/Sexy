@@ -51,6 +51,7 @@ defmodule Sexy.Bot.PollerTest do
     end
 
     @impl true
+    def handle_query(%{callback_query: %{data: "/boom"}}), do: raise("boom")
     def handle_query(u), do: notify(:handle_query, u)
     @impl true
     def handle_message(%{message: %{text: "slow"}} = u) do
@@ -70,7 +71,13 @@ defmodule Sexy.Bot.PollerTest do
     @impl true
     def handle_poll(u), do: notify(:handle_poll, u)
     @impl true
-    def handle_transit(chat_id, cmd, query), do: notify(:handle_transit, {chat_id, cmd, query})
+    def handle_transit(_chat_id, "boom", _query), do: raise("boom")
+
+    def handle_transit(chat_id, cmd, query) do
+      if cmd == "slow", do: Process.sleep(80)
+      notify(:handle_transit, {chat_id, cmd, query})
+    end
+
     @impl true
     def handle_pre_checkout(u), do: notify(:handle_pre_checkout, u)
     @impl true
@@ -107,6 +114,33 @@ defmodule Sexy.Bot.PollerTest do
     def handle_message(u), do: notify(:handle_message, u)
     @impl true
     def handle_chat_member(u), do: notify(:handle_chat_member, u)
+  end
+
+  # With the callback for all other kinds of updates. An even one takes longer.
+  defmodule CuriousSession do
+    @behaviour Sexy.Bot.Session
+
+    defp notify(event, %{update_id: id} = u) do
+      if rem(id, 2) == 0, do: Process.sleep(80)
+      send(:persistent_term.get({TestSession, :test_pid}), {:called, event, u})
+    end
+
+    @impl true
+    def handle_update(u), do: notify(:handle_update, u)
+    @impl true
+    def handle_poll(u), do: notify(:handle_poll, u)
+    @impl true
+    def handle_query(u), do: notify(:handle_query, u)
+    @impl true
+    defdelegate get_message_id(chat_id), to: MinimalSession
+    @impl true
+    defdelegate on_message_sent(chat_id, message_id, type, data), to: MinimalSession
+    @impl true
+    defdelegate handle_command(u), to: MinimalSession
+    @impl true
+    defdelegate handle_message(u), to: MinimalSession
+    @impl true
+    defdelegate handle_chat_member(u), to: MinimalSession
   end
 
   setup do
@@ -325,6 +359,40 @@ defmodule Sexy.Bot.PollerTest do
       assert Sexy.Bot.health().behind_since == nil
     end
 
+    test "healthy?/0 is all of it in one word" do
+      refute Sexy.Bot.healthy?()
+      Updates.failed(:timeout)
+      refute Sexy.Bot.healthy?()
+      Updates.answered()
+      assert Sexy.Bot.healthy?()
+
+      table = Sexy.Bot.Config.get(:updates)
+      now = System.monotonic_time(:millisecond)
+
+      # An update whose handler hangs.
+      for {ago, healthy?} <- [{119, true}, {121, false}] do
+        :ets.insert(table, {1, self(), 1, :open, now, now - ago * 1000, :infinity})
+        assert Sexy.Bot.healthy?() == healthy?
+      end
+
+      Updates.done(1)
+      assert Sexy.Bot.healthy?()
+
+      # Two copies on one token take turns.
+      Updates.failed({:http_status, 409})
+      Updates.answered()
+      refute Sexy.Bot.healthy?()
+
+      long_ago = DateTime.add(DateTime.utc_now(), -61)
+      :ets.insert(table, {:last_error, long_ago, {:http_status, 409}})
+      assert Sexy.Bot.healthy?()
+      :ets.insert(table, {:last_ok, long_ago})
+      refute Sexy.Bot.healthy?()
+
+      stop_supervised!(Sexy.Bot.Config)
+      refute Sexy.Bot.healthy?()
+    end
+
     test "of a bot that isn't running" do
       stop_supervised!(Sexy.Bot.Config)
 
@@ -376,6 +444,44 @@ defmodule Sexy.Bot.PollerTest do
       assert_receive {:called, :handle_message, %{update_id: first}}, 1_000
       assert_receive {:called, :handle_message, %{update_id: second}}, 1_000
       assert {first, second} == {50, 51}
+    end
+
+    # Each in a queue of its own, the quick one would be done first.
+    for {what, one, other} <- [
+          {"answers of one person to polls", %{poll_answer: %{poll_id: "a", user: %{id: 9}}},
+           %{poll_answer: %{poll_id: "b", user: %{id: 9}}}},
+          {"counts of one poll", %{poll: %{id: "p1", n: 1}}, %{poll: %{id: "p1", n: 2}}},
+          {"presses of one person without a chat",
+           %{callback_query: %{id: "1", data: "/a", from: %{id: 9}}},
+           %{callback_query: %{id: "2", data: "/b", from: %{id: 9}}}},
+          {"edits and posts of one chat", %{edited_message: %{chat: %{id: -9}, from: %{id: 1}}},
+           %{channel_post: %{chat: %{id: -9}}}},
+          {"searches of one person", %{inline_query: %{id: "1", from: %{id: 9}}},
+           %{inline_query: %{id: "2", from: %{id: 9}}}}
+        ] do
+      test "#{what} are handled in order", %{bypass: bypass} do
+        :persistent_term.put({Sexy.Bot, :session}, CuriousSession)
+        updates = [unquote(Macro.escape(one)), unquote(Macro.escape(other))]
+        ids = for {u, id} <- Enum.with_index(updates, 90), do: Map.put(u, :update_id, id)
+        handle_all(bypass, ids)
+        assert_received {:called, _, %{update_id: first}}
+        assert first == 90
+        assert_received {:called, _, %{update_id: 91}}
+      end
+    end
+
+    test "kinds without a callback of their own go to handle_update/1", %{bypass: bypass} do
+      :persistent_term.put({Sexy.Bot, :session}, CuriousSession)
+
+      updates = [
+        %{update_id: 81, edited_message: %{chat: %{id: 9}, text: "better so"}},
+        %{update_id: 83, chat_join_request: %{chat: %{id: -9}, from: %{id: 9}}},
+        %{update_id: 85, shipping_query: %{id: "s", from: %{id: 9}}}
+      ]
+
+      log = capture_log([level: :info], fn -> handle_all(bypass, updates) end)
+      for u <- updates, do: assert_received({:called, :handle_update, ^u})
+      refute log =~ "there is no callback"
     end
 
     test "a crashing handler doesn't stop the partition queue", %{bypass: bypass} do
@@ -558,6 +664,56 @@ defmodule Sexy.Bot.PollerTest do
     end
   end
 
+  # Where people have more than one bot.
+  describe "a command in a group" do
+    setup %{bypass: bypass} do
+      {:ok, telegram} = Agent.start_link(fn -> %{name: "My_Bot", asked: 0} end)
+
+      Bypass.stub(bypass, "GET", "/getMe", fn conn ->
+        case Agent.get_and_update(telegram, &{&1.name, %{&1 | asked: &1.asked + 1}}) do
+          nil -> Plug.Conn.resp(conn, 502, "Bad Gateway")
+          name -> Plug.Conn.resp(conn, 200, Jason.encode!(%{ok: true, result: %{username: name}}))
+        end
+      end)
+
+      %{telegram: telegram}
+    end
+
+    defp says(id, text, type \\ "supergroup"),
+      do: %{update_id: id, message: %{text: text, chat: %{id: -5, type: type}}}
+
+    test "with the name of another bot is a message like any other", %{bypass: bypass} do
+      handle_all(bypass, [
+        says(1, "/start@other_bot"),
+        says(2, "/start@my_bot"),
+        says(3, "/start@My_Bot id=1"),
+        says(4, "/start"),
+        says(5, "/help@other_bot please"),
+        # Nobody else is there.
+        says(6, "/start@other_bot", "private")
+      ])
+
+      for id <- [1, 5], do: assert_received({:called, :handle_message, %{update_id: ^id}})
+      for id <- [2, 3, 4, 6], do: assert_received({:called, :handle_command, %{update_id: ^id}})
+    end
+
+    test "is looked at once more before it is left to another bot", c do
+      handle_all(c.bypass, [says(1, "/start@my_bot"), says(2, "/start@my_bot")])
+      assert Agent.get(c.telegram, & &1.asked) == 1
+      # The bot has been given a new name.
+      Agent.update(c.telegram, &%{&1 | name: "tea_bot"})
+      handle_all(c.bypass, [says(3, "/start@tea_bot"), says(4, "/start@my_bot")])
+      for id <- 1..3, do: assert_received({:called, :handle_command, %{update_id: ^id}})
+      assert_received {:called, :handle_message, %{update_id: 4}}
+    end
+
+    test "is this bot's while Telegram doesn't say what it is called", c do
+      Agent.update(c.telegram, &%{&1 | name: nil})
+      handle_all(c.bypass, [says(1, "/start@other_bot")])
+      assert_received {:called, :handle_command, %{update_id: 1}}
+    end
+  end
+
   # ── Fallbacks for absent optional callbacks ─────────────────
 
   describe "session without optional callbacks" do
@@ -643,12 +799,43 @@ defmodule Sexy.Bot.PollerTest do
       refute_received {:called, :handle_transit, _}
     end
 
-    test "/_transit without handle_transit/3 only answers", %{bypass: bypass} do
+    test "/_transit without handle_transit/3 only answers, and the log says why",
+         %{bypass: bypass} do
       :persistent_term.put({Sexy.Bot, :session}, MinimalSession)
-      handle_all(bypass, [press(45, "/_transit mid=77-cmd=order-id=42")])
+      press = press(45, "/_transit mid=77-cmd=order-id=42")
+      log = capture_log([level: :warning], fn -> handle_all(bypass, [press]) end)
 
       assert_received {:api, :answer, %{"callback_query_id" => "q45"}}
       refute_received {:api, :delete, _}
+      assert log =~ "MinimalSession"
+      assert log =~ "handle_transit/3"
+    end
+
+    # Until there is something else to look at.
+    test "/_transit deletes the message once the handler has finished", %{bypass: bypass} do
+      handle_all(bypass, [press(46, "/_transit mid=77-cmd=slow")])
+      assert_received first
+      assert_received second
+      assert_received third
+      assert {:api, :answer, %{"callback_query_id" => "q46"}} = first
+      assert {:called, :handle_transit, {5, "slow", %{}}} = second
+      assert {:api, :delete, %{"message_id" => 77}} = third
+    end
+
+    @tag :capture_log
+    test "and leaves it if the handler crashes: the button is there for another try",
+         %{bypass: bypass} do
+      handle_all(bypass, [press(47, "/_transit mid=77-cmd=boom")])
+      assert_received {:api, :answer, %{"callback_query_id" => "q47"}}
+      refute_received {:api, :delete, _}
+    end
+
+    # Telegram shows a clock on the button until then.
+    test "a press whose handler crashes is answered", %{bypass: bypass} do
+      log = capture_log(fn -> handle_all(bypass, [press(48, "/boom")]) end)
+      assert_received {:api, :answer, %{"callback_query_id" => "q48"}}
+      assert log =~ "the handler of update 48 crashed"
+      assert log =~ "(RuntimeError) boom"
     end
 
     # The data of a press come from the client, the buttons of the message from Telegram.

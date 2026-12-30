@@ -322,7 +322,7 @@ Sexy.Bot.build(%{chat_id: id, text: "Tip of the day"}) |> Sexy.Bot.send(update_m
 |--------|---------|-------------|
 | `replace: false` | `false` | **Overlay** — sends without replacing current screen, adds dismiss button |
 | `replace: true` | — | **Replace** — becomes new active screen (mid updated via Session) |
-| `navigate: {text, path}` | `nil` | Adds a button that deletes the notification and calls `Session.handle_transit/3`. The path may have about 35 bytes |
+| `navigate: {text, path}` | `nil` | Adds a button that calls `Session.handle_transit/3` and then deletes the notification. The path may have about 35 bytes |
 | `navigate: {text, fn}` | `nil` | A button with `callback_data` of your own, `fn mid -> callback_data end`. Its press comes to `handle_query/1`: the notification stays, `handle_transit/3` isn't called. To delete it there, take the id from `callback_query.message`, not from the data |
 | `dismiss_text: "text"` | `"OK"` | Custom dismiss button text |
 | `extra_buttons: [[...]]` | `[]` | Additional button rows appended after navigate/dismiss |
@@ -338,7 +338,7 @@ Sexy.Bot.notify(chat_id, %{text: "Saved!"}, dismiss_text: "Got it")
 # Replace — becomes new active screen
 Sexy.Bot.notify(chat_id, %{text: "Payment received!"}, replace: true)
 
-# Navigate — click deletes notification, calls Session.handle_transit/3
+# Navigate — click calls Session.handle_transit/3, then deletes the notification
 Sexy.Bot.notify(chat_id, %{text: "New order!"},
   navigate: {"View Order", "/order id=123"}
 )
@@ -455,12 +455,13 @@ modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
 | `on_message_sent(chat_id, mid, type, update_data)` | yes | Save new active mid |
 | `handle_command(update)` | yes | `/command` messages |
 | `handle_query(update)` | yes | Button callbacks |
-| `handle_message(update)` | yes | Text messages |
+| `handle_message(update)` | yes | All other messages |
 | `handle_chat_member(update)` | yes | The bot itself was blocked, unblocked, added to a group or removed from it |
 | `handle_poll(update)` | no | Poll responses |
 | `handle_transit(chat_id, cmd, query)` | no | Transit button clicks |
 | `handle_pre_checkout(update)` | no | Payment pre-checkout (auto-approved if missing) |
 | `handle_successful_payment(update)` | no | Successful payment notification |
+| `handle_update(update)` | no | Every other kind: edited messages, posts in channels, inline queries, requests to join |
 
 ---
 
