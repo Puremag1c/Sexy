@@ -203,17 +203,24 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
 
   ```sh
   grep -rnE 'Process\.put|put_locale|Logger\.metadata|put_dynamic_repo' lib
-  grep -rnE ':ets\.new|Registry\.register|start_link' lib
+  grep -rnE ':ets\.new|Registry\.register|start_link|spawn_link|:timer\.apply_(interval|repeatedly)' lib
+  grep -rnE 'File\.open|Port\.open|\.connect\(|:dets\.open|random_file' lib
   ```
 
   - `Process.put/2`, the locale of Gettext, the metadata of the Logger, the dynamic repo of Ecto:
     set them in every handler that needs them. So far they were those of the chat before.
   - An ETS table goes with the process that has made it, and so does an entry in a `Registry`.
     Make the table where your app starts, and enter a process that lives on.
-  - A GenServer that a handler starts with `start_link` stops with the handler if it traps exits.
-    Start it under a supervisor of your app.
-  - A bare `spawn_link` that calls `exit/1` after its handler has ended isn't in the log any more.
-    One that raises is, and so is a `Task` or a GenServer that fails.
+  - A job of `:timer.apply_interval/4` stops with the handler that has started it, and no log says
+    so. Start it from a process that lives on.
+  - A GenServer that a handler starts with `start_link` stops with the handler if it traps exits,
+    and a supervisor always does. Others go on, now also after the bot has stopped. Start them
+    under a supervisor of your app.
+  - A file, a port or a socket is closed with the handler that has opened it, and a temporary file
+    of `Plug.Upload` is deleted, also while a `Task` still works with it. Let the `Task` open it.
+  - A bare `spawn_link` that calls `exit/1` after its handler has ended isn't in the log any more,
+    nor is a linked process that is killed then. One that raises is, and so is a `Task` or a
+    GenServer that fails.
 
 ## Specs
 

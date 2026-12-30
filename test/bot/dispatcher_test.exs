@@ -71,11 +71,27 @@ defmodule Sexy.Bot.DispatcherTest do
     assert Updates.done?(1)
   end
 
+  # A library may send to all `$callers` of a handler, the test adapter of a mailer for example.
+  test "what else is sent to a queue is in the log at `debug` only", %{queue: queue} do
+    send_on = fn ->
+      for pid <- Process.get(:"$callers"), do: send(pid, {:email, "my passport"})
+    end
+
+    handle = fn id ->
+      hand_out(id, queue, send_on)
+      # The first call may stand before the mail.
+      for _ <- 1..2, do: finish(queue)
+    end
+
+    assert capture_log([level: :info], fn -> handle.(1) end) == ""
+    assert capture_log(fn -> handle.(2) end) =~ "my passport"
+  end
+
   test "one whose process is killed is started once more and no third time", %{queue: queue} do
     me = self()
 
     log =
-      capture_log([level: :error], fn ->
+      capture_log(fn ->
         hand_out(1, queue, fn ->
           send(me, :started)
           Process.exit(self(), :kill)
@@ -89,7 +105,9 @@ defmodule Sexy.Bot.DispatcherTest do
     refute_received :started
     assert_received :next
     assert Updates.done?(1)
-    assert log =~ "update 1 has two tries, the process of its handler died: killed"
+    # Once for each, also at `debug`: there is nothing to hide.
+    lost = "update 1 has lost one of its two tries, the process of its handler died: killed"
+    assert length(String.split(log, lost)) == 3
     assert log =~ "update 1 killed the process of its handler twice, it is not tried again"
   end
 

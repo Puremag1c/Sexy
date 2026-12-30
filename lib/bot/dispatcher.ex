@@ -9,7 +9,8 @@ defmodule Sexy.Bot.Dispatcher do
 
   Each callback runs in a process of its own, which ends with it. What it leaves there is gone
   then: `Process.put/2`, a Gettext locale, the metadata of the Logger, an ETS table that it
-  owns. So nothing that a handler does to its process concerns another chat.
+  owns, a job of `:timer.apply_interval/4`. So nothing that a handler does to its process
+  concerns another chat.
 
   A handler that crashes is logged, and the queue moves on. If its process is killed, by a
   limit of memory for example, it is started once more, and not a third time. When a process
@@ -63,8 +64,8 @@ defmodule Sexy.Bot.Dispatcher do
         Updates.done(id)
 
       {:exit, reason} ->
-        died = "update #{id} has two tries, the process of its handler died: "
-        log_exit(died, reason, :error)
+        lost = "update #{id} has lost one of its two tries, the process of its handler died: "
+        log_exit(lost, reason, :error)
         if Updates.start_again?(id), do: handle(id, fun, handlers)
     end
   end
@@ -104,8 +105,9 @@ defmodule Sexy.Bot.Dispatcher do
 
   defp log_exit(who, reason, level) do
     died = "#{Config.tag("Sexy.Bot")} | " <> who
-    Logger.log(level, died <> Exception.format_exit(without_text(reason)))
-    Logger.debug(fn -> died <> Exception.format_exit(reason) end)
+    plain = without_text(reason)
+    Logger.log(level, died <> Exception.format_exit(plain))
+    if plain != reason, do: Logger.debug(fn -> died <> Exception.format_exit(reason) end)
   end
 
   defp log_crash(id, kind, reason, stacktrace) do
@@ -145,4 +147,11 @@ defmodule Sexy.Bot.Dispatcher do
   @impl true
   def handle_call(:finish, _from, handlers), do: {:reply, :ok, handlers}
   def handle_call({:done?, id}, _from, handlers), do: {:reply, Updates.done?(id), handlers}
+
+  # What a library sends to all `$callers` of a handler, for example.
+  @impl true
+  def handle_info(msg, handlers) do
+    Logger.debug("Sexy.Bot.Dispatcher ignored message: #{inspect(msg)}")
+    {:noreply, handlers}
+  end
 end
