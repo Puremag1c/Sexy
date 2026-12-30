@@ -395,7 +395,7 @@ defmodule Sexy.Bot.WebhookTest do
       for id <- 1..30 do
         {dead, ref} = spawn_monitor(fn -> :ok end)
         assert_receive {:DOWN, ^ref, _, _, _}
-        :ets.insert(Config.get(:updates), {id, dead, 1, :open, nil, 0})
+        :ets.insert(Config.get(:updates), {id, dead, 1, :open, nil, 0, :infinity})
         for(_ <- 1..4, do: Task.async(fn -> post(update(id), s).status end)) |> Task.await_many()
         assert_received {:started, ^id, _}
         refute_received {:started, ^id, _}
@@ -462,7 +462,7 @@ defmodule Sexy.Bot.WebhookTest do
     test "stands in the queue before it is the queue's", %{api: api} do
       start(api)
       request = spawn(fn -> receive do: (:go -> Poller.hand_out(update(10))) end)
-      calls = [{Updates, :take?, 1}, {Updates, :hand_over, 2}]
+      calls = [{Updates, :take?, 2}, {Updates, :hand_over, 2}]
       for call <- calls, do: :erlang.trace_pattern(call, true, [])
       :erlang.trace(request, true, [:call, :send])
       send(request, :go)
@@ -482,7 +482,7 @@ defmodule Sexy.Bot.WebhookTest do
 
     test "is handed over by nobody but its holder", %{api: api} do
       start(api)
-      row = {10, spawn(fn -> :ok end), 1, :open, nil, 0}
+      row = {10, spawn(fn -> :ok end), 1, :open, nil, 0, :infinity}
       :ets.insert(Config.get(:updates), row)
       Updates.hand_over(10, self())
       assert :ets.lookup(Config.get(:updates), 10) == [row]
@@ -493,7 +493,12 @@ defmodule Sexy.Bot.WebhookTest do
       {dead, ref} = spawn_monitor(fn -> :ok end)
       assert_receive {:DOWN, ^ref, _, _, _}
       ids = Enum.to_list(1..3_000)
-      :ets.insert(Config.get(:updates), for(id <- ids, do: {id, dead, 1, :open, nil, 0}))
+
+      :ets.insert(
+        Config.get(:updates),
+        for(id <- ids, do: {id, dead, 1, :open, nil, 0, :infinity})
+      )
+
       test = self()
 
       for _ <- 1..4 do
@@ -558,7 +563,7 @@ defmodule Sexy.Bot.WebhookTest do
         end)
 
       assert log =~ "update 1 is held up by a handler that takes more than 300 ms"
-      assert log =~ "Going on without waiting for 4 unfinished"
+      assert log =~ "the bot goes on without 4 updates, lost if the process of that handler dies"
 
       for {id, chat} <- [{2, a}, {3, b}, {4, c}],
           do: assert(post(update(id, "hi", chat), s).status == 200)
@@ -592,7 +597,7 @@ defmodule Sexy.Bot.WebhookTest do
           wait_until(fn -> Updates.holder(1) == nil end)
         end)
 
-      assert log =~ "update 1 is lost: the process of the handler died before it was done"
+      assert log =~ "update 1 is lost: the process of the handler died"
       wait_until(fn -> post(update(2, "hi", same), s).status == 200 end)
       assert_receive {:done, 2}, 1_000
     end
@@ -932,61 +937,30 @@ defmodule Sexy.Bot.WebhookTest do
       assert DateTime.after?(Sexy.Bot.health().last_ok_at, checked)
     end
 
-    # 80 are on their way at most. Of more some wait, those of any chat among them.
-    test "sees that Telegram keeps updates back", %{api: api} do
+    # Telegram keeps the press of a button for 150 s, and doesn't say when it throws it away.
+    test "says that a press is lost, however much else Telegram has", %{api: api} do
       start(api)
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 80})
-      check()
-      assert Sexy.Bot.health().behind_since == nil
+      s = secret()
+      same = Enum.find(2..400, &(queue(&1) == queue(1)))
+      first = Task.async(fn -> post(update(1, "hang", 1), s).status end)
+      assert_receive {:hangs, handler}, 1_000
+      press = %{id: "7", data: "/buy", from: %{id: same}, message: %{chat: %{id: same}}}
+      assert post(%{update_id: 2, callback_query: press}, s).status == 425
+      assert Task.await(first) == 425
 
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 81})
-      check()
-      since = Sexy.Bot.health().behind_since
-      Process.sleep(100)
-      check()
-      assert DateTime.diff(Sexy.Bot.health().behind_since, since, :millisecond) in -20..20
-
-      # Well again, not known, somebody else's address.
-      for info <- [%{url: @url}, :no_answer, %{url: "https://other", pending_update_count: 81}] do
-        Telegram.hook("1:x", %{url: @url, pending_update_count: 81})
-        check()
-        assert Sexy.Bot.health().behind_since
-        Telegram.hook("1:x", info)
-        capture_log(fn -> check() end)
-        assert Sexy.Bot.health().behind_since == nil
-      end
-    end
-
-    # A press of a button after 150 seconds, for example.
-    test "sees that Telegram has forgotten updates", %{api: api} do
-      start(api)
-      {dead, ref} = spawn_monitor(fn -> :ok end)
-      assert_receive {:DOWN, ^ref, _, _, _}
-      now = System.monotonic_time(:millisecond)
-      table = Sexy.Bot.Config.get(:updates)
-
-      for {id, holder} <- [{7, dead}, {8, self()}],
-          do: :ets.insert(table, {id, holder, 0, :open, nil, now})
-
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 1})
-      refute capture_log(fn -> check() end) =~ "lost"
-      assert {Updates.holder(7), Updates.holder(8)} == {dead, self()}
-
-      Telegram.hook("1:x", %{url: @url, pending_update_count: 0})
+      table = Config.get(:updates)
+      [{2, _, _, :open, nil, came, until}] = :ets.lookup(table, 2)
+      assert until - came == 152_000
+      :ets.update_element(table, 2, {7, System.monotonic_time(:millisecond) - 1})
+      Process.exit(handler, :kill)
+      Telegram.hook("1:x", %{url: @url, pending_update_count: 50})
       check()
       look = fn -> send(keeper(), :stuck) && :sys.get_state(keeper()) end
-      assert capture_log(look) =~ "update 7 is lost"
-      # Its handler comes yet.
-      assert {Updates.holder(7), Updates.holder(8)} == {nil, :let_go}
+      assert capture_log(look) =~ "update 2 is lost: the process of the handler died"
 
-      # One that comes while Telegram answers is not among those it speaks of.
-      Telegram.hook("1:x", fn ->
-        :ets.insert(table, {9, self(), 0, :open, nil, now})
-        %{url: @url, pending_update_count: 0}
-      end)
-
-      check()
-      assert Updates.holder(9) == Process.whereis(Telegram)
+      # The message is with Telegram for a day.
+      assert is_pid(Updates.holder(1))
+      assert Updates.holder(2) == nil
     end
 
     test "takes its own 425 for no error", %{api: api} do

@@ -561,7 +561,7 @@ defmodule Sexy.Bot do
       more than it gives at a time. For a bot at work it is a moment ago, so look how long.
       After two minutes the log names the update, the callback and the place where its handler
       stands. With a webhook an update comes when it is its turn in the chat: those that wait
-      with Telegram for that show once they are more than 80
+      with Telegram for that don't show here
 
   | `last_error` | Meaning |
   |---|---|

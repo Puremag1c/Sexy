@@ -180,7 +180,7 @@ defmodule Sexy.Bot.PollerTest do
        %{bypass: bypass} do
     full = for id <- 1..100, do: %{update_id: id, message: %{text: "hi", chat: %{id: id}}}
     at_work_for_long = System.monotonic_time(:millisecond) - 10_000
-    row = {1, self(), 1, :open, at_work_for_long, at_work_for_long}
+    row = {1, self(), 1, :open, at_work_for_long, at_work_for_long, :infinity}
     :ets.insert(Sexy.Bot.Config.get(:updates), row)
 
     handle_all(bypass, full)
@@ -191,15 +191,33 @@ defmodule Sexy.Bot.PollerTest do
     assert log =~ "update 1 is held up by a handler that takes more than 5000 ms"
   end
 
+  test "knows how long Telegram keeps an update of each kind", %{bypass: bypass} do
+    press = %{id: "7", data: "/buy", from: %{id: 7}, message: %{chat: %{id: 7}}}
+    payment = %{id: "8", from: %{id: 8}}
+    message = %{text: "hi", chat: %{id: 9}}
+
+    handle_all(bypass, [
+      %{update_id: 1, message: message},
+      %{update_id: 2, callback_query: press},
+      %{update_id: 3, pre_checkout_query: payment}
+    ])
+
+    # Two seconds more than Telegram's, which counts in whole ones.
+    rows = :ets.tab2list(Sexy.Bot.Config.get(:updates))
+
+    assert for({id, _, _, _, _, came, until} <- rows, do: {id, until - came}) ==
+             [{1, 86_402_000}, {2, 152_000}, {3, 152_000}]
+  end
+
   # The last poll may have been before the bot went on without the first one.
   @tag :capture_log
   test "what a stop lets Telegram forget is gone, once Telegram has heard so", %{bypass: bypass} do
     rows = Sexy.Bot.Config.get(:updates)
-    states = fn -> for {id, _, _, state, _, _} <- :ets.tab2list(rows), do: {id, state} end
+    states = fn -> for {id, _, _, state, _, _, _} <- :ets.tab2list(rows), do: {id, state} end
     stop = fn -> Poller.terminate(:shutdown, %{asked: 1, finish_within: 50}) end
 
     for {id, state} <- [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}],
-        do: :ets.insert(rows, {id, self(), 1, state, 0, 0})
+        do: :ets.insert(rows, {id, self(), 1, state, 0, 0, :infinity})
 
     Bypass.down(bypass)
     stop.()

@@ -221,6 +221,8 @@ defmodule Sexy.Bot.Poller do
         {state, dispatch(updates, state.stuck_after)}
 
       {:error, error} ->
+        # Whether Telegram has more nobody knows now, and what is wrong is said below.
+        Updates.kept_back(false)
         Updates.failed(error)
 
         Logger.log(
@@ -275,7 +277,7 @@ defmodule Sexy.Bot.Poller do
   # False for an update that is already in work, or done. This process may end anywhere on
   # the way, so the three steps stand in this order: Updates.hand_over/2.
   defp hand_out(%{update_id: id} = u, dispatcher) do
-    new? = Updates.take?(id)
+    new? = Updates.take?(id, kept_for(u))
 
     if new? do
       GenServer.cast(dispatcher, {:dispatch, id, fn -> match_update(u) end})
@@ -283,6 +285,20 @@ defmodule Sexy.Bot.Poller do
     end
 
     new?
+  end
+
+  # How long Telegram keeps an update of this kind at most (add_update in its telegram-bot-api),
+  # and two seconds more, as it counts in whole ones.
+  @short [
+    inline_query: 30,
+    callback_query: 150,
+    shipping_query: 150,
+    pre_checkout_query: 150,
+    chosen_inline_result: 600
+  ]
+  defp kept_for(update) do
+    seconds = Enum.find_value(@short, 86_400, fn {kind, s} -> is_map_key(update, kind) and s end)
+    (seconds + 2) * 1000
   end
 
   # Partition key: chat id where the update has one (per-chat ordering),

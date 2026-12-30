@@ -31,9 +31,6 @@ defmodule Sexy.Bot.Webhook.Keeper do
   # As for the Poller.
   @behind_after 120_000
 
-  # So many are on their way to the bot at most. Of more, some wait with Telegram, of any chat.
-  @on_their_way 80
-
   def start_link(opts) do
     bot = opts[:bot]
     GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
@@ -72,24 +69,17 @@ defmodule Sexy.Bot.Webhook.Keeper do
   def handle_info(:check, state) do
     Updates.forget_finished(@remember)
     {url, _secret} = Config.get(:webhook)
-    unfinished = Updates.unfinished()
 
     case Api.request("getWebhookInfo", %{}) do
       %{ok: true, result: %{url: ^url} = info} ->
-        waiting = Map.get(info, :pending_update_count, 0)
-        if waiting == 0, do: Enum.each(unfinished, &Updates.forgotten/1)
-        Updates.kept_back(waiting > @on_their_way)
         {:noreply, state |> report(info) |> next(:check, @check_every)}
 
       %{ok: true, result: info} ->
-        Updates.kept_back(false)
         other = if info[:url] in [nil, ""], do: "none", else: info.url
         failed("Telegram has another webhook for this bot: #{other}. Setting #{url} again")
         {:noreply, register(state)}
 
       %{description: description} ->
-        # Not known now, and a sign that nobody takes away would be a false one.
-        Updates.kept_back(false)
         failed(description)
         {:noreply, next(state, :check, @check_every)}
     end

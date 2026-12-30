@@ -116,7 +116,7 @@ defmodule Sexy.DocsTest do
     now = System.monotonic_time(:millisecond)
 
     for {ago, keeps_up?} <- [{119, true}, {121, false}] do
-      :ets.insert(table, {1, self(), 1, :open, now, now - ago * 1000})
+      :ets.insert(table, {1, self(), 1, :open, now, now - ago * 1000, :infinity})
       assert checker.bot_keeps_up?() == keeps_up?
     end
 

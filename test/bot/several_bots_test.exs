@@ -545,7 +545,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
       # The bot has gone on without this one, and Telegram has forgotten it.
       [{_, %{updates: updates}}] = Registry.lookup(Sexy.Bot.Registry, {:shop, :config})
       now = System.monotonic_time(:millisecond)
-      :ets.insert(updates, {8, self(), 1, :forgotten, now, now})
+      :ets.insert(updates, {8, self(), 1, :forgotten, now, now, :infinity})
       old = Sexy.Bot.whereis(:shop)
       ref = Process.monitor(old)
 
@@ -563,7 +563,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
       assert log =~ "[error] Sexy.Bot :shop | the registry of the names has failed"
 
       assert log =~
-               "[error] Sexy.Bot :shop | update 8 is lost: the bot stopped before it was done"
+               "[error] Sexy.Bot :shop | update 8 is lost: the bot stopped"
 
       refute log =~ "unexpected message"
       refute log =~ "secret"

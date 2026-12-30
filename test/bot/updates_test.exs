@@ -17,6 +17,10 @@ defmodule Sexy.Bot.UpdatesTest do
     %{queue: queue, other: other, now: System.monotonic_time(:millisecond)}
   end
 
+  # Telegram keeps an update for good here, if nothing else is said.
+  defp put({_id, _holder, _starts, _state, _at, _came} = row),
+    do: row |> Tuple.insert_at(6, :infinity) |> put()
+
   defp put(row), do: :ets.insert(Config.get(:updates), row)
   defp stands_in(queue, id), do: GenServer.cast(queue, {:dispatch, id, fn -> :ok end})
 
@@ -31,8 +35,9 @@ defmodule Sexy.Bot.UpdatesTest do
   test "an update is as old as ever when somebody else takes it over", %{now: now} do
     put({1, dead(), 1, :open, nil, now - 200_000})
     assert Updates.take?(1)
-    assert [{1, me, 1, :open, nil, came}] = :ets.lookup(Config.get(:updates), 1)
-    assert {me, came} == {self(), now - 200_000}
+
+    assert :ets.lookup(Config.get(:updates), 1) ==
+             [{1, self(), 1, :open, nil, now - 200_000, :infinity}]
   end
 
   test "Telegram doesn't have what is missing before the last one it gives", c do
@@ -60,36 +65,70 @@ defmodule Sexy.Bot.UpdatesTest do
     assert say() == {[], ""}
   end
 
+  # With a webhook it doesn't say so.
+  test "Telegram has thrown away what it has had for too long", c do
+    put({1, dead(), 1, :open, nil, c.now, c.now - 1})
+    put({2, c.other, 1, :open, c.now, c.now, c.now - 1})
+    put({3, dead(), 1, :open, nil, c.now, c.now + 60_000})
+    assert {[], log} = say()
+
+    assert log =~
+             "update 1 is lost: the process of the handler died, and Telegram doesn't have it"
+
+    # The handler of the second is at work yet, and the third comes again.
+    assert {Updates.holder(1), Updates.holder(2)} == {nil, :let_go}
+    assert Updates.offset() == 3
+    assert say() == {[], ""}
+  end
+
   test "nobody has to tell Telegram that one is done which it has forgotten", c do
     put({1, c.queue, 1, :forgotten, c.now, c.now})
     Updates.done(1)
+    put({2, c.queue, 1, :done, c.now, c.now, c.now - 1})
     refute Updates.untold?()
-    put({2, c.queue, 1, :let_go, c.now, c.now})
-    Updates.done(2)
+    put({3, c.queue, 1, :let_go, c.now, c.now})
+    Updates.done(3)
     assert Updates.untold?()
-    assert Updates.done?(1) and Updates.done?(2)
+    assert Enum.all?(1..3, &Updates.done?/1)
   end
 
-  test "at the end the log says what comes again and what is lost, and the next bot begins there",
-       c do
-    ref = :atomics.new(1, [])
-    ended = fn -> capture_log(fn -> Updates.ended(Config.get(:updates), ref) end) end
-    assert ended.() == ""
+  describe "at the end" do
+    setup do
+      ref = :atomics.new(1, [])
+      %{ref: ref, ended: &capture_log(fn -> Updates.ended(Config.get(:updates), &1) end)}
+    end
 
-    put({1, dead(), 1, :forgotten, c.now, c.now})
-    assert ended.() =~ "update 1 is lost: the bot stopped before it was done"
-    assert :atomics.get(ref, 1) == 0
+    test "the log says what comes again, and the next bot begins there", c do
+      assert c.ended.(c.ref) == ""
+      put({2, c.queue, 0, :let_go, nil, c.now})
+      put({3, c.queue, 1, :done, c.now, c.now})
+      put({4, c.queue, 0, :open, nil, c.now})
+      # Telegram has heard of the fifth and has thrown away the sixth.
+      put({5, :told, 1, :done, c.now, c.now})
+      put({6, c.queue, 1, :done, c.now, c.now, c.now - 1})
 
-    # The fifth is done, and Telegram has heard so.
-    put({2, c.queue, 0, :let_go, nil, c.now})
-    put({3, c.queue, 1, :done, c.now, c.now})
-    put({4, c.queue, 0, :open, nil, c.now})
-    put({5, :told, 1, :done, c.now, c.now})
-    log = ended.()
-    assert log =~ "2 updates are unfinished. Telegram brings them again at the next start, and 1 "
-    assert log =~ "that are finished. It keeps the press of a button for 150 s only"
-    assert log =~ "update 1 is lost"
-    assert :atomics.get(ref, 1) == 2
+      assert c.ended.(c.ref) =~
+               "at the stop 2 updates are unfinished. Telegram brings them again at the next " <>
+                 "start, and 1 that is finished. It keeps the press of a button for 150 s only"
+
+      assert :atomics.get(c.ref, 1) == 2
+    end
+
+    test "the log says what is lost", c do
+      put({1, dead(), 1, :forgotten, c.now, c.now})
+      log = c.ended.(c.ref)
+      assert log =~ "update 1 is lost: the bot stopped, and Telegram doesn't have it any more"
+      refute log =~ "again"
+      put({2, c.queue, 0, :open, nil, c.now, c.now - 1})
+      assert c.ended.(c.ref) =~ "2 updates are lost, the first is update 1: the bot stopped"
+      assert :atomics.get(c.ref, 1) == 0
+    end
+
+    test "the log says that finished ones may come again", c do
+      put({3, c.queue, 1, :done, c.now, c.now})
+      assert c.ended.(c.ref) =~ "yet that 1 update is finished. It may bring it again"
+      assert :atomics.get(c.ref, 1) == 0
+    end
   end
 
   test "one that the bot has gone on without is unfinished too", %{queue: queue, now: now} do
@@ -183,14 +222,41 @@ defmodule Sexy.Bot.UpdatesTest do
     put({1, queue, 0, :open, nil, now - 121_000})
     put({2, queue, 1, :open, now - 1_000, now - 1_000})
     assert {_, log} = say()
-    assert log =~ "stands in no queue any more"
-    assert log =~ "Telegram brings it again at the next start"
+
+    assert log =~
+             "update 1 came 121 s ago and isn't finished, with 1 more behind it. It stands in"
+
+    assert log =~ "no queue any more: a `receive` in another handler has taken it out. Telegram"
+    assert log =~ "brings it again at the next start"
     refute log =~ "update 2"
 
     put({1, queue, 0, :forgotten, nil, now - 121_000})
-    assert {_, log} = say()
-    assert log =~ "It is lost"
-    refute log =~ "brings it again"
+    assert {[], log} = say()
+    assert log =~ "update 1 is lost: a `receive` in another handler has taken it out of the queue"
+    assert Updates.done?(1)
+    assert say() == {[], ""}
+  end
+
+  test "one that was taken out doesn't hide a handler that hangs, nor the other way round", c do
+    put({1, c.queue, 0, :open, nil, c.now - 125_000})
+    assert {said, log} = say()
+    assert log =~ "update 1 came"
+    put({2, c.queue, 1, :open, c.now - 121_000, c.now - 121_000})
+    put({3, c.queue, 0, :open, nil, c.now})
+    assert {said, log} = say(said)
+    assert log =~ "update 2 came 121 s ago and isn't finished, with 1 more behind it. Its handler"
+    refute log =~ "update 1 "
+    assert say(said) == {said, ""}
+
+    put({4, c.other, 1, :open, c.now - 130_000, c.now - 130_000})
+    put({5, c.other, 0, :open, nil, c.now - 125_000})
+    assert {said, log} = say(said)
+    assert log =~ "update 4 came"
+    refute log =~ "update 5"
+    put({4, c.other, 1, :done, c.now, c.now - 130_000})
+    assert {said, log} = say(said)
+    assert log =~ "update 5 came 125 s ago and isn't finished. It stands in no queue any more"
+    assert say(said) == {said, ""}
   end
 
   test "all chats wait once Telegram has kept some back for that long, not before", c do
@@ -209,7 +275,7 @@ defmodule Sexy.Bot.UpdatesTest do
     assert log =~
              "all chats wait: for 130 s Telegram has had more updates than it gives at a time"
 
-    assert log =~ "2 updates are unfinished here, the first is update 2. Its handler has been"
+    assert log =~ "They wait for update 2. Its handler has been at work for"
     refute log =~ "update 1 "
     assert say(said) == {said, ""}
 
@@ -219,12 +285,12 @@ defmodule Sexy.Bot.UpdatesTest do
     assert say([:all]) == {[], ""}
   end
 
-  # With a webhook that brings nothing.
+  # Between two polls, while it catches up.
   test "all chats wait, though nothing is unfinished here", %{now: now} do
     put({:kept_back, now - 130_000})
     assert {[:all], log} = say()
     assert log =~ "all chats wait: for 130 s"
-    assert log =~ "None is unfinished here"
+    refute log =~ "They wait"
     assert Updates.health().behind_since
   end
 end

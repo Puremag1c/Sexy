@@ -286,14 +286,14 @@ defmodule Sexy.Bot.DeliveryTest do
   # an update that nobody has.
   test "the offset moves behind a batch when all of it has rows, not before", %{url: url} do
     start_bot(url)
-    calls = [{Sexy.Bot.Updates, :take?, 1}, {Sexy.Bot.Updates, :seen, 1}]
+    calls = [{Sexy.Bot.Updates, :take?, 2}, {Sexy.Bot.Updates, :seen, 1}]
     for call <- calls, do: :erlang.trace_pattern(call, true, [])
     :erlang.trace(Process.whereis(Sexy.Bot.Poller), true, [:call])
     Telegram.put(for id <- 1..3, do: {id, id, "a"})
 
     steps =
       for _ <- 1..4 do
-        assert_receive {:trace, _, :call, {_, step, [id]}}, 2_000
+        assert_receive {:trace, _, :call, {_, step, [id | _]}}, 2_000
         {step, id}
       end
 
@@ -536,7 +536,7 @@ defmodule Sexy.Bot.DeliveryTest do
         end)
 
       assert [_, said] = String.split(log, "all chats wait")
-      assert said =~ "1 update is unfinished here, the first is update 2. It stands in no queue"
+      assert said =~ "They wait for update 2. It stands in no queue"
       kill(bot)
     end
 
@@ -608,7 +608,7 @@ defmodule Sexy.Bot.DeliveryTest do
     log = stop.(bot)
     # A stop may be cut off before its end.
     assert log =~
-             ~r/stopping, 2 updates are unfinished: up to 0 s for their handlers.*at the stop/s
+             ~r/stopping, 2 updates are unfinished: up to 0 s for the handlers.*at the stop/s
 
     assert log =~
              "2 updates are unfinished. Telegram brings them again at the next start. It keeps"
@@ -655,7 +655,7 @@ defmodule Sexy.Bot.DeliveryTest do
     let_go.(2)
     wait_until(fn -> Telegram.pending() == [] end)
     log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
-    assert log =~ "2 updates are lost, the first is update 1: the bot stopped before it was done"
+    assert log =~ "2 updates are lost, the first is update 1: the bot stopped, and Telegram"
     refute log =~ "brings"
 
     # The network has gone since.
