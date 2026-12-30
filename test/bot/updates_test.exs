@@ -138,6 +138,27 @@ defmodule Sexy.Bot.UpdatesTest do
     assert say(said) == {said, ""}
   end
 
+  # A press that Sexy handles itself, for example.
+  test "the callback is that of the handler at work, not of the one before", %{other: queue} do
+    test = self()
+    mine = fn -> Process.put({Sexy.Bot, :callback}, {MyBot, :handle_message, 1}) end
+
+    hang = fn ->
+      send(test, :hangs)
+      receive(do: (:go -> :ok))
+    end
+
+    for {id, handler} <- [{1, mine}, {2, hang}],
+        do: GenServer.cast(queue, {:dispatch, id, handler})
+
+    assert_receive :hangs
+    long_ago = System.monotonic_time(:millisecond) - 121_000
+    :ets.update_element(Config.get(:updates), 2, [{5, long_ago}])
+    assert {_, log} = say()
+    assert log =~ "Its handler has been at work for 121 s and stands at"
+    send(queue, :go)
+  end
+
   test "a queue right at the limit is said once, until it has half caught up", c do
     waits = fn ms -> put({1, c.queue, 0, :open, nil, c.now - ms}) end
     stands_in(c.queue, 1)
