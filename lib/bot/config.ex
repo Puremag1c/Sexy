@@ -7,9 +7,10 @@ defmodule Sexy.Bot.Config do
   # Sexy.Bot.Registry, and goes with the bot. The bot without a name, the only one of its
   # app, has it in :persistent_term, and its processes are named by their modules.
   #
-  # Being the supervisor's first child, this process guarantees that all of it exists before
-  # the Poller starts and is gone when the bot has stopped: a stopped bot must not keep
-  # sending with a stale token.
+  # The bot's supervisor puts it there, keep/1. So it is there before the first of these
+  # processes starts and for as long as the bot runs, whichever of them ends. This one is the
+  # first child and the last to stop: it says what becomes of the updates, and clears up after
+  # the bot without a name. A stopped bot must not keep sending with a stale token.
   #
   use GenServer
 
@@ -28,7 +29,7 @@ defmodule Sexy.Bot.Config do
     # The bot's supervisor runs this, and the table of the updates is its own. If it is killed,
     # the table goes to this process, which has the last word: terminate/2.
     with {:ok, pid} <- started,
-         table when table != nil <- opts[:updates],
+         %{updates: table} <- opts[:kept],
          do: :ets.setopts(table, {:heir, pid, nil})
 
     started
@@ -39,9 +40,10 @@ defmodule Sexy.Bot.Config do
     Process.flag(:trap_exit, true)
     work_for(opts[:name])
 
+    # One that is started by itself keeps everything itself.
     if forgotten?(opts[:name], opts[:supervisor]),
       do: {:stop, {:shutdown, :forgotten}},
-      else: begin(opts)
+      else: {:ok, opts[:kept] || keep(opts)}
   end
 
   # The supervisor has taken the name of the bot a moment ago. If the registry has failed
@@ -51,7 +53,12 @@ defmodule Sexy.Bot.Config do
   defp forgotten?(name, supervisor),
     do: name != nil and supervisor != nil and whereis(name) != supervisor
 
-  defp begin(opts) do
+  @doc """
+  Makes what belongs to the bot and puts it where `get/1` finds it, for as long as the calling
+  process lives. Returns what has to be known when the bot ends, so that it needn't be found
+  by then.
+  """
+  def keep(opts) do
     token = opts |> Keyword.fetch!(:token) |> reveal()
     server = opts |> Keyword.get(:api_url, @telegram) |> String.trim_trailing("/")
 
@@ -63,18 +70,15 @@ defmodule Sexy.Bot.Config do
       file_url: "#{server}/file/bot#{token}",
       session: Keyword.fetch!(opts, :session),
       offset_ref: offset_ref(id(token), opts[:webhook]),
-      # One that is started by itself has a table of its own.
-      updates: opts[:updates] || Updates.new(),
-      webhook: webhook(opts[:webhook], token, reveal(opts[:webhook_key]))
+      updates: Updates.new(),
+      webhook: webhook(opts[:webhook], token)
     }
 
-    put(values)
-
-    # What this process needs at its end, so that it needn't be found by then.
-    {:ok, %{updates: values.updates, offset_ref: values.offset_ref}}
+    put(opts[:name], values)
+    Map.take(values, [:updates, :offset_ref])
   end
 
-  # This process is linked to nothing but its supervisor and, through its entries, to the
+  # This process is linked to nothing but its supervisor and, through its own name, to the
   # part of the registry that holds the names. That one has failed.
   #
   # Only a process itself can put its name there again, so the bot ends as a whole: this
@@ -136,23 +140,21 @@ defmodule Sexy.Bot.Config do
   # This process alone has failed. The bot goes on, and the next Config finds all as it is.
   def terminate(_reason, _state), do: :ok
 
-  defp put(values) do
-    case current() do
-      nil -> for {key, value} <- values, do: :persistent_term.put({Sexy.Bot, key}, value)
-      name -> {:ok, _} = Registry.register(@registry, {name, :config}, values)
-    end
-  end
+  defp put(nil, values),
+    do: for({key, value} <- values, do: :persistent_term.put({Sexy.Bot, key}, value))
+
+  defp put(name, values), do: {:ok, _} = Registry.register(@registry, {name, :config}, values)
 
   # Whoever has the secret can speak for Telegram. So it is made with a key that only the app
   # has: the token alone may be known to others, as to the customer whose bot it is. It is the
   # same at every start, so nobody has to keep it, and Telegram's requests from before are
   # still good.
-  defp webhook(url, token, key) when is_binary(url) do
-    secret = :crypto.mac(:hmac, :sha256, key, "Sexy.Bot.Webhook" <> token)
+  defp webhook(url, token) when is_binary(url) do
+    secret = :crypto.mac(:hmac, :sha256, webhook_key!(), "Sexy.Bot.Webhook" <> token)
     {url, Base.url_encode64(secret, padding: false)}
   end
 
-  defp webhook(_none, _token, _key), do: nil
+  defp webhook(_none, _token), do: nil
 
   @doc "The key of the app for the secrets of its webhooks. Raises without one, or with a weak one."
   def webhook_key! do
@@ -251,9 +253,12 @@ defmodule Sexy.Bot.Config do
   end
 
   defp find(name, key) do
-    case Registry.lookup(@registry, {name, :config}) do
-      [{_pid, values}] -> Map.fetch(values, key)
-      [] -> :error
+    # The registry learns that a process has ended a moment after everybody else.
+    with [{pid, values}] <- Registry.lookup(@registry, {name, :config}),
+         true <- Process.alive?(pid) do
+      Map.fetch(values, key)
+    else
+      _ -> :error
     end
   end
 
@@ -267,7 +272,7 @@ defmodule Sexy.Bot.Config do
           "... end). A Task is outside too. Running: #{inspect(names, limit: 10)}"
 
       {name, names} ->
-        # Its parts are gone for a moment when one of them has crashed.
+        # It has its name first, and all the rest a moment later.
         if name in names,
           do: "Sexy.Bot | the bot #{inspect(name)} is being started",
           else: unknown(name, names)

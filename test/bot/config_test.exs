@@ -29,6 +29,19 @@ defmodule Sexy.Bot.ConfigTest do
     assert :persistent_term.get({Sexy.Bot, :api_url}, :gone) == :gone
   end
 
+  test "a bot with a name that has stopped has no token any more, at once" do
+    {:ok, config} = Config.start_link(name: :shop, token: "1:a", session: M)
+    api_url = fn -> Config.work_for(:shop, fn -> Config.get(:api_url) end) end
+    assert api_url.() == "https://api.telegram.org/bot1:a"
+
+    # The registry of the names hears of it a moment later than this process.
+    [{_, part, _, _}] = Supervisor.which_children(Sexy.Bot.Registry)
+    :sys.suspend(part)
+    GenServer.stop(config)
+    assert_raise ArgumentError, api_url
+    :sys.resume(part)
+  end
+
   test "api_url: another Bot API server for the calls and for the files" do
     start_supervised!({Config, token: "1:a", session: M})
     assert :persistent_term.get({Sexy.Bot, :file_url}) == "https://api.telegram.org/file/bot1:a"

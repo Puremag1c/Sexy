@@ -290,19 +290,18 @@ defmodule Sexy.Bot do
 
   @impl true
   def init(opts) do
+    # The bot without a name is alone by its process' name.
+    if opts[:name] == nil or match?({:ok, _}, Config.claim(opts[:token])),
+      do: Supervisor.init(parts(opts), strategy: :one_for_one, auto_shutdown: :any_significant),
+      else: :ignore
+  end
+
+  defp parts(opts) do
     name = opts[:name]
+    # Kept by this process, so all of it is there for as long as the bot runs.
+    config = {Config, name: name, supervisor: self(), kept: Config.keep(opts)}
 
-    # Read once for as long as the bot runs: Telegram has the secret that this key makes, and
-    # the bot is found by it. With another key Config, started again alone, would make another.
-    key = if opts[:webhook], do: Config.webhook_key!()
-
-    # The table of the updates is made here, so it is this process's and lives as long as the bot.
-    config =
-      {Config,
-       [supervisor: self(), updates: Updates.new(), webhook_key: Config.conceal(key)] ++
-         Keyword.replace_lazy(opts, :token, &Config.conceal/1)}
-
-    children = [
+    [
       # The bot ends with this one, when it says that the registry of the names has
       # forgotten the bot. If it fails, it is started again like the others.
       Supervisor.child_spec(config, restart: :transient, significant: true),
@@ -316,11 +315,6 @@ defmodule Sexy.Bot do
         else: {Sexy.Bot.Poller, bot: name}
       )
     ]
-
-    # The bot without a name is alone by its process' name.
-    if name == nil or match?({:ok, _}, Config.claim(opts[:token])),
-      do: Supervisor.init(children, strategy: :one_for_one, auto_shutdown: :any_significant),
-      else: :ignore
   end
 
   # ── Several bots ──────────────────────────────────────────────

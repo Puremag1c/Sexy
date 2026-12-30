@@ -245,6 +245,37 @@ defmodule Sexy.Bot.SeveralBotsTest do
       assert_receive {:done, :shop, 11}, 2_000
     end
 
+    test "while one of its processes is started again a bot is there for all others" do
+      bot = Sexy.Bot.whereis(:shop)
+      config = GenServer.whereis(Config.process(:shop, Config))
+      ref = Process.monitor(config)
+
+      log =
+        capture_log(fn ->
+          # It takes as long as this test likes.
+          :ok = :sys.suspend(bot)
+          Process.exit(config, :kill)
+          assert_receive {:DOWN, ^ref, _, _, _}
+
+          Telegram.put(1, [{10, 7, "hi"}])
+          assert_receive {:sent_by, 1, "sendMessage", %{"chat_id" => 7}}, 2_000
+          assert_receive {:done, :shop, 10}, 2_000
+          wait_until(fn -> Telegram.pending(1) == [] end)
+
+          :ok = :sys.resume(bot)
+
+          wait_until(fn ->
+            GenServer.whereis(Config.process(:shop, Config)) not in [nil, config]
+          end)
+
+          Telegram.put(1, [{11, 7, "hi"}])
+          assert_receive {:done, :shop, 11}, 2_000
+        end)
+
+      assert Sexy.Bot.whereis(:shop) == bot
+      refute log =~ "[error]"
+    end
+
     test "the log and the health say which bot" do
       Telegram.put(1, [{10, 7, "raise"}])
 
@@ -748,8 +779,7 @@ defmodule Sexy.Bot.SeveralBotsTest do
     :ok
   end
 
-  # Until its supervisor gives up. Other parts fail along with this one, so there is no telling
-  # after how many times that is.
+  # Until its supervisor gives up.
   defp break(name) do
     bot = Sexy.Bot.whereis(name)
 
