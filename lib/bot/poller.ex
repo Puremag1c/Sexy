@@ -22,7 +22,7 @@ defmodule Sexy.Bot.Poller do
   Updates of the **same chat are processed in order** (they land in the same
   dispatcher partition); different chats run concurrently, as long as fewer than 100
   updates are unfinished. Telegram gives out no more at a time, from the oldest on, so
-  then all chats wait.
+  then all chats wait. As long as the oldest is unfinished, Telegram is asked twice a second.
 
   If the bot hasn't caught up for two minutes, an error in the log names the update that
   has waited the longest and the place where its handler stands. `Sexy.Bot.health/0` has
@@ -71,6 +71,12 @@ defmodule Sexy.Bot.Poller do
   @poll_interval 100
   @backoff 5_000
 
+  # Asked with the same offset again within half a second, Telegram gives one update only, the
+  # one it has just given, whatever else it has (process_get_updates_query in its
+  # telegram-bot-api). The offset stands still while the oldest update is at work, so without
+  # this pause nothing of any other chat would come meanwhile.
+  @same_offset_after 500
+
   # The most Telegram gives out at a time.
   @batch 100
 
@@ -104,6 +110,7 @@ defmodule Sexy.Bot.Poller do
     {:ok,
      %{
        asked: nil,
+       again_from: nil,
        finish_within: @finish_within,
        stuck_after: @stuck_after,
        behind_after: @behind_after,
@@ -115,10 +122,9 @@ defmodule Sexy.Bot.Poller do
   # timeout is cancelled by ANY arriving message, so a single stray message
   # (e.g. a socket message leaked by the HTTP pool) would stop polling forever.
   def handle_info(:poll, state) do
-    {asked, delay} = poll(state)
+    {state, delay} = poll(state)
     Process.send_after(self(), :poll, delay)
-    said = Updates.say_if_behind(state.said, state.behind_after)
-    {:noreply, %{state | asked: asked, said: said}}
+    {:noreply, %{state | said: Updates.say_if_behind(state.said, state.behind_after)}}
   end
 
   def handle_info(msg, state) do
@@ -128,8 +134,8 @@ defmodule Sexy.Bot.Poller do
 
   # One-off extra poll; the send_after loop keeps its own schedule.
   def handle_cast(:update, state) do
-    {asked, _delay} = poll(state)
-    {:noreply, %{state | asked: asked}}
+    {state, _delay} = poll(state)
+    {:noreply, state}
   end
 
   # The Dispatchers are stopped after this process, so they still work: let them
@@ -188,15 +194,26 @@ defmodule Sexy.Bot.Poller do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  # Errors keep the last offset asked and back off instead of hot-looping.
-  defp poll(%{asked: asked, stuck_after: stuck_after}) do
+  # Returns the time until the next poll, too.
+  defp poll(state) do
     offset = Updates.offset()
 
+    if offset == state.asked and now() < state.again_from,
+      do: {state, @poll_interval},
+      else: poll(offset, state)
+  end
+
+  # Errors keep the last offset asked and back off instead of hot-looping.
+  defp poll(offset, state) do
     case Api.get_updates(offset) do
       {:ok, updates} ->
         Updates.answered()
         Updates.confirmed(offset, for(u <- updates, do: u.update_id))
-        {offset, dispatch(updates, stuck_after)}
+        # Counted from the answer: so it is long enough for Telegram, however long each
+        # request was on its way. With nothing to give Telegram has waited itself.
+        pause = if updates == [], do: 0, else: @same_offset_after
+        state = %{state | asked: offset, again_from: now() + pause}
+        {state, dispatch(updates, state.stuck_after)}
 
       {:error, error} ->
         Updates.failed(error)
@@ -206,14 +223,13 @@ defmodule Sexy.Bot.Poller do
           "#{Config.tag("Sexy.Bot.Poller")} | getUpdates failed: #{inspect(error)}"
         )
 
-        {asked, @backoff}
+        {state, @backoff}
     end
   end
 
   # All routing (including reading update contents) runs inside Dispatcher
   # partitions: a poison update can never crash the polling loop itself, and
   # updates of the same chat land in the same partition — processed in order.
-  # Returns the time until the next poll.
   defp dispatch(updates, stuck_after) do
     # A chat keeps its dispatcher for the whole batch, even one that has died meanwhile:
     # its successor would get the later updates first. The next poll hands out all of

@@ -11,7 +11,8 @@ defmodule Sexy.Bot.DeliveryTest do
   defmodule Telegram do
     use Agent
 
-    def start_link(_), do: Agent.start_link(fn -> %{pending: [], polls: 0} end, name: __MODULE__)
+    @new %{pending: [], polls: 0, asked: nil, at: 0}
+    def start_link(_), do: Agent.start_link(fn -> @new end, name: __MODULE__)
 
     # [{id, chat, text}]
     def put(updates) do
@@ -34,7 +35,14 @@ defmodule Sexy.Bot.DeliveryTest do
         pending =
           if future?, do: s.pending, else: Enum.filter(s.pending, &(&1.update_id >= offset))
 
-        {Enum.take(pending, limit), %{s | pending: pending, polls: s.polls + 1}}
+        # process_get_updates_query in Client.cpp of telegram-bot-api
+        now = System.monotonic_time(:millisecond)
+        limit = if offset == s.asked and now < s.at + 500, do: 1, else: limit
+        given = Enum.take(pending, limit)
+        # The long poll is shortened here. The real one has taken a second by then.
+        asked = if given != [], do: offset
+
+        {given, %{s | pending: pending, polls: s.polls + 1, asked: asked, at: now}}
       end)
     end
   end
@@ -565,13 +573,20 @@ defmodule Sexy.Bot.DeliveryTest do
                "forgotten it"
   end
 
+  # Written while the other is at work, not together with it: Telegram, asked for the same
+  # update again and again, gives out nothing else.
   test "a quick chat doesn't wait for a slow one", %{url: url} do
     bot = start_bot(url)
     {slow, _same, other} = chats()
-    Telegram.put([{1, slow, "sleep 1000"}])
+    Telegram.put([{1, slow, "sleep 3000"}])
     assert_receive {:started, 1}, 2_000
-    Telegram.put([{2, other, "hi"}])
-    assert_receive {:done, 2}, 500
+
+    for id <- 2..3 do
+      Process.sleep(300)
+      Telegram.put([{id, other, "hi"}])
+      assert_receive {:done, ^id}, 1_500
+    end
+
     refute_received {:done, 1}
     Supervisor.stop(bot)
     assert_received {:done, 1}
