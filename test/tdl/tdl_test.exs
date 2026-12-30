@@ -759,18 +759,28 @@ defmodule Sexy.TDLTest do
 
     # Its attach/2 had got as far as the registry.
     test "was killed while it took over: said too" do
-      {:ok, _pid} = TDL.open("r7", %{}, app_pid: self(), login: :manual)
+      {:ok, _pid} = TDL.open("r8", %{}, app_pid: self(), login: :manual)
       assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
       {dead, ref} = spawn_monitor(fn -> :ok end)
       assert_receive {:DOWN, ^ref, _, _, _}
 
       log =
         capture_log([level: :warning], fn ->
-          true = Registry.update("r7", app_pid: dead)
-          echoes("r7")
+          true = Registry.update("r8", app_pid: dead)
+          echoes("r8")
         end)
 
-      assert [_, _] = String.split(log, "r7: nobody receives")
+      assert [_, _] = String.split(log, "r8: nobody receives")
+    end
+
+    test "is watched as long as it gets them, not for as long as it lives" do
+      [first, second] = for _ <- 1..2, do: spawn_link(fn -> Process.sleep(:infinity) end)
+      {:ok, _pid} = TDL.open("r9", %{}, app_pid: first, login: :manual)
+      handler = Registry.get("r9", :handler_pid)
+      watched = fn -> echoes("r9", 1) && Process.info(handler, :monitors) end
+      assert watched.() == {:monitors, [process: first]}
+      :ok = TDL.attach("r9", second)
+      assert watched.() == {:monitors, [process: second]}
     end
 
     # As when a supervisor has started it again, and the session is behind.
