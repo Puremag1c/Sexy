@@ -59,6 +59,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - A TDLib that hangs is killed after 10 seconds however its session ends. One that had stopped reading, its pipe full, was killed by a `Sexy.TDL.close/1` only. After a crash, or at a stop of the app, it stayed and held the database. One that dies before it has closed its database is a warning in the log: nothing said so.
 - `Sexy.TDL.close/1` called by one of the session's own `:children` waited for itself, in an `init/1` for good. No other session opened then, and the app didn't stop. It answers at once now, and the session closes.
 - That nobody receives TDLib's events is a warning in the log once an event is lost that way. It was one whenever the receiver had ended, also at every stop of the app.
+- An update that a poller had taken and not yet handed on when it was killed is handled by the next one. It was taken for one that is being handled, for good.
 
 ## 0.15.0
 

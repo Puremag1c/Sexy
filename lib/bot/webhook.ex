@@ -35,7 +35,7 @@ defmodule Sexy.Bot.Webhook do
     * **425** means "not now, come again in a second": the handler takes more than 2 seconds,
       its process was killed, or the bot is stopping. An update that is handled meanwhile
       isn't handled again when it comes back. Only the request that brings an update waits
-      those 2 seconds, one that comes again is answered at once
+      those 2 seconds, one that finds it at work is answered at once
 
   **The order** holds within a kind: the messages of a chat among themselves, and the
   presses of one person. Telegram brings each kind by itself, so a press and a message, or
@@ -45,7 +45,8 @@ defmodule Sexy.Bot.Webhook do
   **A handler that hangs** holds up the chats of its queue. Telegram brings nothing more to
   any chat once 80 of them wait for an answer. So when 40 updates wait behind handlers that
   have been at work for more than 5 seconds, they are answered 200 unhandled, with an error
-  in the log. They are handled when the handler lets them, and lost if the bot stops first.
+  in the log. They are handled when the handler lets them, and lost if its process dies or
+  the bot stops first.
 
   Put the bots **after** your site in the list of the supervisor. Then they stop first and
   can still tell Telegram what is done. The other way round it comes again after a deploy.
@@ -149,8 +150,8 @@ defmodule Sexy.Bot.Webhook do
       :let_go ->
         true
 
-      # Only the request that brings an update waits for it. One that comes again finds a
-      # handler that is known to be slow, and a wait for it would keep the other chats from
+      # Only the request that has put it into the queue waits for it. One that finds it at
+      # work would wait for a handler that is known to be slow, and keep the other chats from
       # the connection.
       queue when new? and is_pid(queue) ->
         GenServer.call(queue, {:done?, id}, @answer_within) and told(id)

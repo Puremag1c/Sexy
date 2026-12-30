@@ -755,7 +755,8 @@ What to know:
 - **A handler that hangs** holds up the chats of its queue, as with polling. Once 40 updates
   wait behind handlers that have been at work for more than 5 seconds, Telegram is told that
   they have come through: it would bring nothing more to any chat otherwise. The log has an
-  error then. They are handled when the handler lets them, and lost if the bot stops first.
+  error then. They are handled when the handler lets them, and lost if its process dies or
+  the bot stops first.
 - **The order** holds within a kind: the messages of a chat among themselves, and the presses
   of one person. A press and a message may come the other way round, and so may the
   unblocking of the bot and the `/start` after it, mostly after the server was away. Telegram

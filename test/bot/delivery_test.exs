@@ -249,6 +249,35 @@ defmodule Sexy.Bot.DeliveryTest do
     Supervisor.stop(bot)
   end
 
+  test "an update that a killed poller has taken and not queued isn't left behind", %{url: url} do
+    start_bot(url)
+    {_, ref} = spawn_monitor(fn -> Sexy.Bot.Updates.take?(1) end)
+    assert_receive {:DOWN, ^ref, _, _, :normal}
+    Telegram.put([{1, 1, "a"}])
+    assert_receive {:done, 1}, 5_000
+    # Nor does it stay with Telegram, which would give it again at the next start.
+    wait_until(fn -> Telegram.pending() == [] end)
+  end
+
+  # The other way round no test would fail by itself: Telegram would only now and then forget
+  # an update that nobody has.
+  test "the offset moves behind a batch when all of it has rows, not before", %{url: url} do
+    start_bot(url)
+    calls = [{Sexy.Bot.Updates, :take?, 1}, {Sexy.Bot.Updates, :seen, 1}]
+    for call <- calls, do: :erlang.trace_pattern(call, true, [])
+    :erlang.trace(Process.whereis(Sexy.Bot.Poller), true, [:call])
+    Telegram.put(for id <- 1..3, do: {id, id, "a"})
+
+    steps =
+      for _ <- 1..4 do
+        assert_receive {:trace, _, :call, {_, step, [id]}}, 2_000
+        {step, id}
+      end
+
+    assert steps == [take?: 1, take?: 2, take?: 3, seen: 3]
+    for call <- calls, do: :erlang.trace_pattern(call, false, [])
+  end
+
   test "a killed partition gets its updates again, in order", %{url: url} do
     bot = start_bot(url)
     Telegram.put(for id <- 1..6, do: {id, 7, "sleep 60"})
