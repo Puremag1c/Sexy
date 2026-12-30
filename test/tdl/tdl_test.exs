@@ -890,15 +890,85 @@ defmodule Sexy.TDLTest do
   # How to learn that a session is gone for good, from outside its tree.
   test "a session that gives up brings down the pid of open/3, not with :closed" do
     assert {:ok, pid} = TDL.open("g1", %{}, app_pid: self(), login: :manual)
+
+    log =
+      capture_log(fn ->
+        give_up("g1", pid)
+        # Nothing was started again.
+        refute_received {:system_event, :restarted, _}
+        wait_until(fn -> Registry.get("g1") == nil end)
+        :sys.get_state(TDL.Watcher)
+      end)
+
+    assert log =~ "g1: the session has stopped by itself"
+  end
+
+  defp give_up(name, pid) do
     ref = Process.monitor(pid)
     Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
-    Process.exit(Registry.get("g1", :handler_pid), :kill)
-
+    Process.exit(Registry.get(name, :handler_pid), :kill)
     assert_receive {:DOWN, ^ref, :process, ^pid, reason}, 10_000
     refute reason == {:shutdown, :closed}
-    # Nothing was started again.
-    refute_received {:system_event, :restarted, _}
-    wait_until(fn -> Registry.get("g1") == nil end)
+  end
+
+  test "a session is watched on after a crash of the one who says so, and said once" do
+    assert {:ok, pid} = TDL.open("g2", %{}, app_pid: self(), login: :manual)
+    former = Process.whereis(TDL.Watcher)
+    Process.exit(former, :kill)
+    wait_until(fn -> Process.whereis(TDL.Watcher) not in [nil, former] end)
+    TDL.Watcher.watch("g2", pid)
+
+    log = capture_log(fn -> give_up("g2", pid) && :sys.get_state(TDL.Watcher) end)
+    assert length(String.split(log, "g2: the session has stopped by itself")) == 2
+  end
+
+  test "neither close/1 nor a stop of the app is a session that has given up" do
+    log =
+      capture_log(fn ->
+        for name <- ["g3", "g4"],
+            do: assert({:ok, _} = TDL.open(name, %{}, app_pid: self(), login: :manual))
+
+        assert :ok = TDL.close("g3")
+        :sys.get_state(TDL.Watcher)
+        stop_supervised!(Sexy.TDL)
+      end)
+
+    refute log =~ "stopped by itself"
+  end
+
+  describe "a program that doesn't start" do
+    @describetag :tmp_dir
+
+    defp log_of_start(opts) do
+      capture_log([level: :error], fn ->
+        # So quickly that open/3 may see it already.
+        with {:ok, pid} <- TDL.open("n1", %{}, [app_pid: self(), login: :manual] ++ opts) do
+          ref = Process.monitor(pid)
+          assert_receive {:DOWN, ^ref, :process, ^pid, _reason}, 10_000
+        end
+      end)
+    end
+
+    test "says why, and that is in the log", %{tmp_dir: tmp} do
+      program(tmp, "echo 'libc++.so.1: cannot open shared object file' >&2; exit 127")
+      assert log_of_start([]) =~ "n1: TDLib didn't start: libc++.so.1: cannot open shared"
+    end
+
+    test "because there is no proxychains4 says so too", %{tmp_dir: tmp} do
+      path = System.get_env("PATH")
+      System.put_env("PATH", tmp)
+      on_exit(fn -> System.put_env("PATH", path) end)
+      conf = Path.join(tmp, "proxy.conf")
+      File.write!(conf, "")
+
+      assert log_of_start(proxy: conf) =~ ~r/n1: TDLib didn't start: .*proxychains4.*not found/
+    end
+
+    # From then on it may be a text of somebody's.
+    test "is one that has said nothing in JSON yet", %{tmp_dir: tmp} do
+      program(tmp, ~s(echo '{"@type":"ok"}'; echo 'my passport'; exit 3))
+      refute log_of_start([]) =~ "passport"
+    end
   end
 
   test "without Sexy.TDL running there are no sessions, and asking is no crash" do
@@ -1523,6 +1593,37 @@ defmodule Sexy.TDLTest do
     assert log =~ "s: invalid JSON from backend"
     refute log =~ "passport"
     assert capture_log(handle) =~ "my passport"
+  end
+
+  test "an object that Sexy doesn't know stays a map, the update around it arrives" do
+    Registry.set("h3", %Registry{app_pid: self(), handler_pid: self()})
+
+    json =
+      ~s({"@type":"updateNewMessage","message":{"@type":"message","id":7,) <>
+        ~s("content":{"@type":"messageNoSuchTypeYet","text":{"@type":"formattedText","text":"hi"}}}})
+
+    log =
+      capture_log(fn ->
+        TDL.Handler.handle_info({:backend, json}, %TDL.Handler{session: "h3"})
+      end)
+
+    assert_received {:recv, %TDL.Object.UpdateNewMessage{message: message}}
+    assert %TDL.Object.Message{id: 7, content: content} = message
+    assert %{"@type" => "messageNoSuchTypeYet", "text" => %{"text" => "hi"}} = content
+    assert log =~ "messageNoSuchTypeYet"
+  end
+
+  test "open/3 raises for a name that the log can't write" do
+    for name <- [nil, {:account, 1}, ["account"], %{id: 1}, ""] do
+      assert_raise ArgumentError, ~r/name of a session/, fn ->
+        TDL.open(name, %{}, app_pid: self(), login: :manual)
+      end
+    end
+
+    for name <- [:account, 42] do
+      assert {:ok, _} = TDL.open(name, %{}, app_pid: self(), login: :manual)
+      assert :ok = TDL.close(name)
+    end
   end
 
   test "unknown @type from tdlib is logged and dropped, not crashed" do

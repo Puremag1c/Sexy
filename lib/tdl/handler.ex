@@ -13,7 +13,8 @@ defmodule Sexy.TDL.Handler do
   ## Event types
 
   The handler forwards deserialized objects to `app_pid` as `{:recv, struct}`
-  (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). System and proxy events
+  (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). An object inside of it whose type this version of
+  Sexy doesn't have stays as TDLib has sent it, a map with strings for keys. System and proxy events
   (`{:system_event, type, details}`, `{:proxy_event, text}`) come from
   `Sexy.TDL.Backend` as they are.
 
@@ -207,51 +208,58 @@ defmodule Sexy.TDL.Handler do
   defp object(json, session), do: event(json, session)
 
   defp event(json, session) do
-    [{:recv, recursive_match(json, "Elixir.Sexy.TDL.Object.")}]
+    [{:recv, recursive_match(json, session)}]
   rescue
     _ ->
-      Logger.warning("#{session}: no matching object for type #{inspect(json["@type"])}")
+      no_object(json, session)
       []
   end
 
-  defp recursive_match(json, prefix) when is_map(json) do
-    struct = match_object(json, prefix)
+  defp no_object(json, session),
+    do: Logger.warning("#{session}: no matching object for type #{inspect(json["@type"])}")
+
+  defp recursive_match(json, session) when is_map(json) do
+    struct = match_object(json)
 
     struct
     |> Map.from_struct()
     |> Enum.reduce(struct, fn
       {key, value}, acc when is_map(value) and not is_struct(value) ->
-        %{acc | key => recurse_if_typed(value, prefix)}
+        %{acc | key => recurse_if_typed(value, session)}
 
       {key, value}, acc when is_list(value) ->
-        %{acc | key => Enum.map(value, &recurse_if_typed(&1, prefix))}
+        %{acc | key => Enum.map(value, &recurse_if_typed(&1, session))}
 
       _, acc ->
         acc
     end)
   end
 
-  defp recurse_if_typed(item, prefix) when is_map(item) do
-    if Map.has_key?(item, "@type"),
-      do: recursive_match(item, prefix),
-      else: item
+  # TDLib may be newer than the structs. Then this one object stays as it came, and what is
+  # around it, a message for example, isn't lost with it.
+  defp recurse_if_typed(%{"@type" => _} = item, session) do
+    recursive_match(item, session)
+  rescue
+    _ ->
+      no_object(item, session)
+      item
   end
 
   # vector<vector<T>> fields (e.g. inline keyboard rows) nest lists in lists
-  defp recurse_if_typed(item, prefix) when is_list(item),
-    do: Enum.map(item, &recurse_if_typed(&1, prefix))
+  defp recurse_if_typed(item, session) when is_list(item),
+    do: Enum.map(item, &recurse_if_typed(&1, session))
 
-  defp recurse_if_typed(item, _prefix), do: item
+  defp recurse_if_typed(item, _session), do: item
 
   # ponytail: titlecase_once moved to Sexy.Utils (shared with generate_types)
 
-  defp match_object(json, prefix) do
+  defp match_object(json) do
     type =
       json
       |> Map.get("@type")
       |> Sexy.Utils.titlecase_once()
 
-    module = String.to_existing_atom(prefix <> type)
+    module = String.to_existing_atom("Elixir.Sexy.TDL.Object." <> type)
     empty = struct(module)
 
     Enum.reduce(Map.to_list(empty), empty, fn {k, _}, acc ->

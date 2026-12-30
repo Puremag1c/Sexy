@@ -73,6 +73,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - Two messages that are sent to a chat at the same time, by a handler and a job for example, leave one screen. Both took the same old one away, and one of the new ones stayed for good.
 - `download/2` with a `:timeout` below 1 raises. It waited without an end.
 - If the buttons of a notification are too long for Telegram, the log says how long they are and how long they may be.
+- A TDLib session that keeps failing and isn't started again is an error in the log that names it. If the program can't start, because the system lacks a library or `proxychains4` for example, the log has its words. They were there at the level `debug` only.
+- An object of TDLib's whose type this version of Sexy doesn't have stays a map, and the update around it arrives. The whole update was dropped, a new message for example.
+- `Sexy.TDL.open/3` raises for a name that can't be written into the log, a tuple for example. The session crashed with its first line there.
 - A press whose handler crashes is answered. Telegram went on showing a clock on the button.
 - A press on a button with `navigate:` is a warning in the log if there is no `handle_transit/3`. Nothing said why it did nothing.
 - Updates without a chat that belong together are handled in order: the answers of one person to polls, the counts of one poll.

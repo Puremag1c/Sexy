@@ -68,11 +68,12 @@ defmodule Sexy.TDL do
       Sexy.TDL (Supervisor)
         ├── Registry (ETS session storage)
         ├── Workers (Elixir Registry for client worker discovery)
-        └── AccountVisor (DynamicSupervisor)
-              └── Riser per session (one_for_all)
-                    ├── Handler (JSON → Elixir structs)
-                    ├── Backend (Port to tdlib_json_cli)
-                    └── ...your extra children
+        ├── AccountVisor (DynamicSupervisor)
+        │     └── Riser per session (one_for_all)
+        │           ├── Handler (JSON → Elixir structs)
+        │           ├── Backend (Port to tdlib_json_cli)
+        │           └── ...your extra children
+        └── Watcher (says in the log that a session has given up)
 
   ## Worker discovery
 
@@ -105,7 +106,7 @@ defmodule Sexy.TDL do
 
   require Logger
 
-  alias Sexy.TDL.{Backend, Registry, Riser}
+  alias Sexy.TDL.{Backend, Registry, Riser, Watcher}
   alias Sexy.Utils
 
   # ms without a command taken from anybody, and TDLib counts as hanging.
@@ -141,7 +142,7 @@ defmodule Sexy.TDL do
   end
 
   @doc """
-  Open a new TDLib session.
+  Open a new TDLib session. Its name is a string of yours, an atom or a number does as well.
 
   This starts TDLib and sends it `config`, its parameters: `default_config/0` with yours in
   it. An account that is logged in goes on from there, a new one is asked for its phone
@@ -175,8 +176,8 @@ defmodule Sexy.TDL do
 
   The returned pid is the session. Monitor it to learn that the session is gone for
   good: a crash or an exit of TDLib is repaired inside, and only a session that keeps
-  failing dies, the `:app_pid` among its `:children` with it. After `close/1` the
-  monitor's reason is `{:shutdown, :closed}`.
+  failing dies, the `:app_pid` among its `:children` with it. The log has an error then
+  that names it. After `close/1` the monitor's reason is `{:shutdown, :closed}`.
   """
   @spec open(
           session_name :: String.t(),
@@ -195,6 +196,13 @@ defmodule Sexy.TDL do
 
     app_pid = Keyword.fetch!(opts, :app_pid)
 
+    # It stands in every line of the log, also in those that are written hours later.
+    if session_name in [nil, ""] or
+         not (is_binary(session_name) or is_atom(session_name) or is_integer(session_name)) do
+      raise ArgumentError,
+            "the name of a session must be a string, got: #{inspect(session_name)}"
+    end
+
     # Process.alive?/1 and the monitors know this node's processes only.
     unless is_pid(app_pid) and node(app_pid) == node() do
       raise ArgumentError, ":app_pid must be a pid of this node, got: #{inspect(app_pid)}"
@@ -208,6 +216,7 @@ defmodule Sexy.TDL do
            {Riser, {session_name, entry, opts[:proxy], opts[:children]}}
          ) do
       {:ok, pid} ->
+        Watcher.watch(session_name, pid)
         {:ok, pid}
 
       {:error, reason} ->
@@ -505,7 +514,9 @@ defmodule Sexy.TDL do
     children = [
       Registry,
       {Elixir.Registry, keys: :unique, name: Sexy.TDL.Workers},
-      {DynamicSupervisor, name: Sexy.TDL.AccountVisor, strategy: :one_for_one}
+      {DynamicSupervisor, name: Sexy.TDL.AccountVisor, strategy: :one_for_one},
+      # After the sessions: at a stop it goes first, and takes none of them for one that failed.
+      Watcher
     ]
 
     # rest_for_one: everything below depends on the Registry's ETS table.
