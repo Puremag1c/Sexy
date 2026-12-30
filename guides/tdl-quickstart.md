@@ -47,17 +47,23 @@ defmodule MyApp.TDLWorker do
     }
 
     case TDL.open(@session, config, app_pid: self()) do
-      {:ok, _pid} ->
-        :ok
-
-      # This worker crashed and is back, its session went on without it: take the
-      # events over and ask where TDLib stands.
-      {:error, {:already_started, _pid}} ->
-        :ok = TDL.attach(@session)
-        TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
+      {:ok, _pid} -> {:ok, nil}
+      {:error, {:already_started, _pid}} -> take_over()
     end
+  end
 
-    {:ok, nil}
+  # This worker crashed and is back, its session went on without it: take the events
+  # over and ask where TDLib stands.
+  defp take_over do
+    case TDL.attach(@session) do
+      :ok ->
+        TDL.transmit(@session, %Method.GetAuthorizationState{"@extra": "auth"})
+        {:ok, nil}
+
+      # Somebody is closing the session at this moment.
+      {:error, :not_found} ->
+        :ignore
+    end
   end
 
   # TDLib authorization flow

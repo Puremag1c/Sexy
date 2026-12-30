@@ -900,8 +900,8 @@ defmodule Sexy.TDLTest do
   describe "login" do
     @describetag :tmp_dir
 
-    # Asks for the parameters like TDLib, keeps what it is sent, dies on "die". Refuses
-    # an api_id of 0.
+    # Asks for the parameters like TDLib and takes them once, keeps what it is sent, answers
+    # "last", dies on "die". Refuses an api_id of 0.
     setup %{tmp_dir: tmp} do
       state = &~s({"@type":"updateAuthorizationState","authorization_state":{"@type":"#{&1}"}})
       sent = Path.join(tmp, "sent")
@@ -913,9 +913,15 @@ defmodule Sexy.TDLTest do
         case "$line" in
           exit) exit 0 ;;
           die) exit 3 ;;
+          last) echo '{"@type":"ok","@extra":"last"}' ;;
           *'"@type":"close"'*) echo '#{@closed}' ;;
           *'"api_id":"0"'*) echo '{"@type":"error","code":400,"message":"Valid api_id must be provided","@extra":"sexy_login"}' ;;
           *'"@type":"setTdlibParameters"'*)
+            if [ "$taken" ]; then
+              echo '{"@type":"error","code":400,"message":"Unexpected setTdlibParameters","@extra":"sexy_login"}'
+              continue
+            fi
+            taken=yes
             echo '{"@type":"ok","@extra":"sexy_login"}'
             echo '#{state.("authorizationStateWaitPhoneNumber")}' ;;
         esac
@@ -1003,6 +1009,30 @@ defmodule Sexy.TDLTest do
       TDL.close("l4")
     end
 
+    # A receiver among the children has asked TDLib where it stands, and has answered.
+    test "parameters that the app was first with are no refusal", %{config: config, sent: sent} do
+      first = fn ->
+        :ok = TDL.transmit("l8", config)
+        :ignore
+      end
+
+      log =
+        capture_log([level: :info], fn ->
+          child = %{id: :first, start: {:erlang, :apply, [first, []]}}
+          {:ok, _pid} = TDL.open("l8", config, app_pid: self(), children: [child])
+          TDL.transmit("l8", "last")
+          assert_receive {:recv, %TDL.Object.Ok{"@extra": "last"}}, 10_000
+        end)
+
+      assert sent.() == 2
+      assert_state("WaitPhoneNumber")
+      # No question for what TDLib has.
+      refute_received {:recv, _}
+      assert log =~ "[info] l8: TDLib had its parameters already"
+      refute log =~ "[error]"
+      TDL.close("l8")
+    end
+
     test "login: :manual leaves it to the app", %{config: config} do
       {:ok, _pid} = TDL.open("l5", config, app_pid: self(), login: :manual)
       assert_state("WaitTdlibParameters")
@@ -1047,7 +1077,7 @@ defmodule Sexy.TDLTest do
   # The guide's own code against a program that logs in like TDLib.
   @tag :tmp_dir
   test "the worker from the quick start logs in, after a crash of its own too", %{tmp_dir: tmp} do
-    sent = Path.join(tmp, "sent")
+    [sent, may_close] = for name <- ~w(sent may_close), do: Path.join(tmp, name)
     state = &~s({"@type":"updateAuthorizationState","authorization_state":{"@type":"#{&1}"}})
 
     program(tmp, """
@@ -1056,7 +1086,9 @@ defmodule Sexy.TDLTest do
       printf '%s\\n' "$line" >> '#{sent}'
       case "$line" in
         exit) exit 0 ;;
-        *'"@type":"close"'*) echo '#{@closed}' ;;
+        *'"@type":"close"'*)
+          until [ -e '#{may_close}' ]; do sleep 0.05; done
+          echo '#{@closed}' ;;
         *'"@type":"setTdlibParameters"'*) echo '#{state.("authorizationStateWaitPhoneNumber")}' ;;
         *'"@extra":"auth"'*) echo '{"@type":"authorizationStateWaitPhoneNumber","@extra":"auth"}' ;;
       esac
@@ -1083,6 +1115,14 @@ defmodule Sexy.TDLTest do
     Process.exit(pid, :kill)
     wait_until(fn -> phones.() == 3 end)
     stop_supervised!(worker)
+
+    # Back in the second in which somebody closes the session: nothing to take over, and
+    # no reason to crash.
+    closing = Task.async(fn -> TDL.close("my_account") end)
+    wait_until(fn -> File.read!(sent) =~ ~s("@type":"close") end)
+    assert worker.init(api_id: "12345", api_hash: "abc") == :ignore
+    File.touch!(may_close)
+    assert Task.await(closing, 10_000) == :ok
   end
 
   test "the receivers in the docs take every event there is" do

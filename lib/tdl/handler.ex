@@ -169,6 +169,13 @@ defmodule Sexy.TDL.Handler do
     []
   end
 
+  # The app was first: a receiver among the children, for example, that has asked TDLib where
+  # it stands. Nobody waits for parameters any more.
+  defp object(%{"@extra" => "sexy_login", "message" => "Unexpected setTdlibParameters"}, session) do
+    Logger.info("#{session}: TDLib had its parameters already, the app has sent them")
+    []
+  end
+
   # The answer to the parameters that Sexy has sent. After a refusal TDLib goes on waiting,
   # but doesn't ask again: now the app is asked in its place.
   defp object(%{"@extra" => "sexy_login"} = json, session) do

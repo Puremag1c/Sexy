@@ -161,10 +161,9 @@ that calls `Sexy.TDL.attach/2` in its `init/1` misses nothing of the login.
   workers' `init/1` runs, the program does too. It has no parameters yet: a worker that waits
   in its `init/1` for the login waits for good, and no other session opens meanwhile. Wait in
   `handle_continue/2`, or open the session with `login: :manual`.
-- **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that makes
-  itself the `app_pid` in its `init/1` can be too late for them, the first
-  `updateAuthorizationState` included. Let it take over before it sends anything, and
-  then ask for the state with `GetAuthorizationState`.
+- **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that takes over in
+  its `init/1` can be too late for them. With `login: :manual` the question for the parameters
+  is one of them, so let the worker ask for the state with `GetAuthorizationState` then.
 - All of them share the `:one_for_all` strategy above.
 
 ## Worker discovery

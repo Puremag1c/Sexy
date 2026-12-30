@@ -226,8 +226,8 @@ Only if you use `Sexy.TDL`.
   app. If TDLib refuses the parameters, the reason is an error in the log, and only then the
   question comes.
 * **Do:** find the place, `grep -rn WaitTdlibParameters lib`.
-  - It does nothing but send the config you gave to `open/3`: delete it, or leave it, it isn't
-    called any more.
+  - It does nothing but send the config you gave to `open/3`: delete it. Left in place it does no
+    harm.
   - It does something else too, like turning on TDLib's log: **that no longer happens, and nothing
     tells you.** Open the session with `login: :manual`, and all is as before.
   - It sends another config than `open/3` gets, another `database_directory` for example: give
