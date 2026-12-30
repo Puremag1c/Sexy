@@ -10,9 +10,10 @@ defmodule Sexy.Bot.Sender do
   2. Builds the request body, merges `Object.params` into it, and calls
      `Sexy.Bot.Api` (`send_message`, `request`, `request_multipart`)
   3. If `update_mid: true` (default):
-     - Once the new message is out, deletes the old one (`Session.get_message_id/1`).
+     - Once the new message is out, asks for the old one (`Session.get_message_id/1`) and
+       saves the new one (`Session.on_message_sent/4`), for one message of a chat at a time.
        If the new one can't be sent, the old screen stays
-     - Saves the new message id via `Session.on_message_sent/4`
+     - Deletes the old message
 
   ## Content type detection
 
@@ -29,7 +30,8 @@ defmodule Sexy.Bot.Sender do
   Send an Object (or list of Objects) to Telegram.
 
   For a list, returns the list of per-item responses (in order), so partial
-  failures are visible to the caller.
+  failures are visible to the caller. A mistake in one of them raises before the first
+  is sent.
 
   A rate-limited request (Telegram 429) is retried once after the
   `retry_after` interval Telegram asks for; the call blocks for that time. The
@@ -48,21 +50,34 @@ defmodule Sexy.Bot.Sender do
     [update_mid: update_mid] = Keyword.validate!(opts, update_mid: true)
 
     case Utils.Object.build(items) do
-      objects when is_list(objects) -> Enum.map(objects, &deliver_one(&1, update_mid))
-      object -> deliver_one(object, update_mid)
+      # All are prepared before the first is sent. What is wrong with one raises there, and
+      # nobody would ever see the answers to those before it.
+      objects when is_list(objects) ->
+        objects |> Enum.map(&prepare/1) |> Enum.map(&deliver_one(&1, update_mid))
+
+      object ->
+        object |> prepare() |> deliver_one(update_mid)
     end
   end
 
-  defp deliver_one(%{chat_id: nil} = item, _update_mid) do
+  # With the call to Telegram, ready to be made.
+  defp prepare(object) do
+    objtype = Utils.Object.detect_object_type(object)
+    {parse, text} = parse_mode(object)
+    {object, objtype, request(objtype, object, parse, text)}
+  end
+
+  defp deliver_one({%{chat_id: nil} = item, _objtype, _request}, _update_mid) do
     Logger.warning("#{Config.tag("Sexy.Bot.Sender")} | chat_id is nil, message not sent")
     log_content(item)
     refuse("chat_id is nil")
   end
 
-  defp deliver_one(object, update_mid) do
-    objtype = Utils.Object.detect_object_type(object)
-    {parse, text} = parse_mode(object)
-    message = send_with_retry(objtype, object, parse, text)
+  defp deliver_one({object, objtype, request}, update_mid) do
+    # Telegram rate limit: wait the advertised retry_after once and retry.
+    # ponytail: single retry, blocking sleep — a queued/throttled sender is the
+    # upgrade path if broadcasts outgrow this.
+    message = Api.with_429_retry(request)
 
     case message do
       %{ok: true} ->
@@ -71,7 +86,7 @@ defmodule Sexy.Bot.Sender do
       error ->
         Logger.error(
           "#{Config.tag("Sexy.Bot.Sender")} | Failed to send message to chat #{object.chat_id} (#{objtype}): " <>
-            "#{error[:description]}"
+            "#{error[:description]}#{advice(error[:description])}"
         )
 
         log_content(object)
@@ -87,17 +102,16 @@ defmodule Sexy.Bot.Sender do
     end)
   end
 
-  # Telegram rate limit: wait the advertised retry_after once and retry.
-  # ponytail: single retry, blocking sleep — a queued/throttled sender is the
-  # upgrade path if broadcasts outgrow this.
-  defp send_with_retry(objtype, object, parse, text) do
-    Api.with_429_retry(fn -> send_by_type(objtype, object, parse, text) end)
-  end
+  # Telegram speaks of a tag, and there is none in the code: a name has brought it.
+  defp advice("Bad Request: can't parse entities" <> _),
+    do: ". What people have written goes into HTML through Sexy.Utils.Bot.escape_html/1"
+
+  defp advice(_description), do: ""
 
   defp parse_mode(%{entity: [], text: text}), do: {"HTML", text}
   defp parse_mode(%{text: text}), do: {"", text}
 
-  defp send_by_type("txt", object, parse, text) do
+  defp request("txt", object, parse, text) do
     %{
       chat_id: object.chat_id,
       text: text,
@@ -106,41 +120,54 @@ defmodule Sexy.Bot.Sender do
       reply_markup: object.kb
     }
     |> with_params(object.params)
-    |> Api.send_message()
+    |> json_request("sendMessage")
   end
 
   # Without the media itself: this goes to the log, and a link may open something.
-  defp send_by_type("unknown", _object, _parse, _text),
-    do: refuse("can't tell what the media is, name its type: media: {:photo, file_id or link}")
+  defp request("unknown", _object, _parse, _text) do
+    fn ->
+      refuse("can't tell what the media is, name its type: media: {:photo, file_id or link}")
+    end
+  end
 
   # Telegram would send it and drop the text without a word.
-  defp send_by_type(objtype, _object, _parse, text)
-       when objtype in ["sticker", "video_note"] and text not in [nil, ""],
-       do: refuse("a #{objtype} has no caption, send the text as a message of its own")
+  defp request(objtype, _object, _parse, text)
+       when objtype in ["sticker", "video_note"] and text not in [nil, ""] do
+    fn -> refuse("a #{objtype} has no caption, send the text as a message of its own") end
+  end
 
-  defp send_by_type(objtype, %{file: nil}, _parse, _text)
+  defp request(objtype, %{file: nil}, _parse, _text)
        when objtype in ["file", "photo_upload", "video_upload", "animation_upload"] do
     raise ArgumentError,
           "Sexy.Bot.Sender | an upload needs file: content or {:path, path}. " <>
             "To send a file Telegram already has: media: {:photo, file_id} without upload_type"
   end
 
-  defp send_by_type(objtype, object, parse, text)
+  defp request(objtype, object, parse, text)
        when objtype in ["file", "photo_upload", "video_upload", "animation_upload"] do
     {method, field} = upload_target(objtype)
 
-    object
-    |> caption_body(parse, text)
-    |> with_params(object.params, [field])
-    |> then(&Api.request_multipart(method, {field, object.file, object.filename}, &1))
+    fields =
+      object
+      |> caption_body(parse, text)
+      |> with_params(object.params, [field])
+      |> Api.form_fields(method)
+
+    fn -> Api.request_multipart(method, {field, object.file, object.filename}, fields) end
   end
 
-  defp send_by_type(objtype, object, parse, text) do
+  defp request(objtype, object, parse, text) do
     object
     |> caption_body(parse, text)
     |> Map.put(objtype, with({_type, media} <- object.media, do: media))
     |> with_params(object.params)
-    |> Api.request("send" <> Macro.camelize(objtype))
+    |> json_request("send" <> Macro.camelize(objtype))
+  end
+
+  # A text that JSON can't hold raises here too.
+  defp json_request(body, method) do
+    json = Utils.to_json!(body, method)
+    fn -> Api.request(method, json) end
   end
 
   defp refuse(why), do: %{ok: false, description: "not sent: " <> why}
@@ -184,19 +211,23 @@ defmodule Sexy.Bot.Sender do
     end
   end
 
-  defp update_screen(objtype, object, message) do
+  defp update_screen(objtype, object, %{result: %{message_id: mid}}) do
+    chat_id = object.chat_id
+    session = Config.get(:session)
     mtype = if objtype == "txt", do: "txt", else: "media"
-    session = session_module()
-    old_mid = session.get_message_id(object.chat_id)
-    if old_mid, do: Api.clear_away(object.chat_id, old_mid)
 
-    session.on_message_sent(
-      object.chat_id,
-      message[:result][:message_id],
-      mtype,
-      object.update_data
-    )
+    old_mid =
+      one_at_a_time(chat_id, fn ->
+        old_mid = session.get_message_id(chat_id)
+        session.on_message_sent(chat_id, mid, mtype, object.update_data)
+        old_mid
+      end)
+
+    if old_mid, do: Api.clear_away(chat_id, old_mid)
   end
 
-  defp session_module, do: Config.get(:session)
+  # Two may send to a chat at the same time, a handler and a job. Both would find the same old
+  # screen, and the one of them that is saved first would never be deleted.
+  defp one_at_a_time(chat_id, fun),
+    do: :global.trans({{Sexy.Bot, Config.current(), chat_id}, self()}, fun, [node()])
 end

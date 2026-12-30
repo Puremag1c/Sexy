@@ -60,9 +60,10 @@ defmodule Sexy.Bot.Session do
 
   ## Persistence callbacks
 
-  Once a new message is sent, Sexy calls `get_message_id/1` to find the old one,
-  deletes it, and calls `on_message_sent/4` to save the new one. Your implementation
-  decides **where** state lives (database, ETS, Agent, etc.).
+  Once a new message is sent, Sexy calls `get_message_id/1` to find the old one and
+  `on_message_sent/4` to save the new one, and deletes the old one. If two are sent to a chat at
+  the same time, by a handler and a job for example, these two calls are made for one message
+  after the other. Your implementation decides **where** state lives (database, ETS, Agent, etc.).
 
   If one module serves several bots, keep the state by `Sexy.Bot.current_bot/0` **and** chat: a
   person has the same chat id with each of them.

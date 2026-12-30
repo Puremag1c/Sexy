@@ -54,8 +54,9 @@ defmodule Sexy.Bot do
 
   1. Detects content type (text, photo, video, voice, document, ...), see `Sexy.Utils.Object`
   2. Calls the appropriate Telegram API method
-  3. Once the new message is out, deletes the previous one (`Session.get_message_id/1`)
-  4. Saves the new message id via `Session.on_message_sent/4`
+  3. Once the new message is out, asks for the previous one (`Session.get_message_id/1`) and
+     saves the new one (`Session.on_message_sent/4`)
+  4. Deletes the previous one
 
   This creates an app-like experience where the UI updates in place.
 
@@ -69,7 +70,7 @@ defmodule Sexy.Bot do
   ## Sending files
 
   To upload a local file or binary, set `upload_type` together with `file` and `filename`.
-  Supported types: `:photo`, `:video`, `:animation`, `:document`.
+  Supported types: `:photo`, `:video`, `:animation`, `:document`. Without one it is a document.
 
       Sexy.Bot.build(%{
         chat_id: chat_id,
@@ -126,8 +127,10 @@ defmodule Sexy.Bot do
   @typedoc """
   Telegram's answer, with atoms for keys at every depth, like an update:
   `%{ok: true, result: ...}`, or `%{ok: false, description: "..."}` when Telegram refuses,
-  doesn't answer or wasn't asked. A refusal by Telegram also has `:error_code`. Calls don't
-  raise for any of these.
+  doesn't answer or wasn't asked. A refusal by Telegram also has `:error_code`. If nobody knows
+  whether Telegram has done what it was asked, after a timeout for example, there is
+  `executed: :unknown`: whoever repeats such a call may do it twice. Calls don't raise for any of
+  these.
   """
   @type tg_response :: %{required(:ok) => boolean(), optional(atom()) => term()}
 
@@ -527,8 +530,8 @@ defmodule Sexy.Bot do
   @doc """
   Send an Object (or list of Objects) to Telegram.
 
-  Handles the full single-message lifecycle: detect type, call API, delete old
-  message, save new message id via Session.
+  Handles the full single-message lifecycle: detect type, call API, save new
+  message id via Session, delete old message.
 
   Returns Telegram's response. What can't be sent at all (no `chat_id`, a link without
   its type) is an error like Telegram's own: `%{ok: false, description: ...}`.
@@ -536,7 +539,8 @@ defmodule Sexy.Bot do
   A plain map with the fields of an Object does as well as `build/1` of it.
 
   For a list, returns the list of per-item Telegram responses
-  (in order), so partial failures are visible.
+  (in order), so partial failures are visible. A mistake in one of them raises before the
+  first is sent.
 
   ## Options
 
@@ -809,10 +813,14 @@ defmodule Sexy.Bot do
       Sexy.Bot.request("sendMessage", %{chat_id: 123, text: "hi"})
 
   The parameters are a map or JSON. The older order works too: `request(json, "sendMessage")`.
+
+  `:timeout` is how long the call may take, in ms, 15 seconds by default. Telegram may hold a
+  message back for 8 seconds and send it then, so with less than 10 some of those that fail
+  arrive all the same.
   """
-  @spec request(method :: String.t(), params()) :: tg_response()
-  @spec request(params(), method :: String.t()) :: tg_response()
-  defdelegate request(method, params), to: Sexy.Bot.Api
+  @spec request(method :: String.t(), params(), timeout: pos_integer()) :: tg_response()
+  @spec request(params(), method :: String.t(), timeout: pos_integer()) :: tg_response()
+  defdelegate request(method, params, opts \\ []), to: Sexy.Bot.Api
 
   @doc """
   Upload a file with any method. The file is `{field, content, filename}`, where the content
@@ -821,13 +829,17 @@ defmodule Sexy.Bot do
   ## Example
 
       Sexy.Bot.request_multipart("sendVoice", {"voice", {:path, "/tmp/a.ogg"}, "a.ogg"}, %{chat_id: 123})
+
+  `:timeout` is how long it may take, in ms, 20 seconds by default. To that comes a second for
+  every 128 KB of the file. For a slower line give more.
   """
   @spec request_multipart(
           method :: String.t(),
           {field :: String.t(), file(), filename :: String.t() | nil},
-          params :: map()
+          params :: map(),
+          timeout: pos_integer()
         ) :: tg_response()
-  defdelegate request_multipart(method, file, params), to: Sexy.Bot.Api
+  defdelegate request_multipart(method, file, params, opts \\ []), to: Sexy.Bot.Api
 
   @doc """
   Get a file that somebody has sent, by its `file_id`: `{:ok, content}`.

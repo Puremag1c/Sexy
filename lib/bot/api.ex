@@ -17,10 +17,11 @@ defmodule Sexy.Bot.Api do
   8 seconds each. That needs OTP 27.2+ (26.2.5.4+, 25.3.2.15+): older `:httpc`
   starts the clock only once the request is sent (see UPGRADING.md).
 
-    * JSON requests: 15 seconds. Telegram answers a call that hit a short flood
+    * JSON requests: 15 seconds, or the `:timeout` of `request/3`. Telegram answers a call that hit a short flood
       limit (a burst of messages to one chat) up to 8 seconds late instead of
       rejecting it; only a longer wait gets a 429
-    * Multipart uploads: 20 seconds + 1 ms per 128 bytes of body (~1 Mbit/s floor)
+    * Multipart uploads: 20 seconds, or the `:timeout` of `request_multipart/4`, + 1 ms per
+      128 bytes of body (~1 Mbit/s floor)
     * Polling (`get_updates`): 10 seconds
     * `get_me/0`: 5 seconds
     * `download/2`: 60 seconds, or its `:timeout`
@@ -29,7 +30,7 @@ defmodule Sexy.Bot.Api do
 
   A call reaches Telegram at most once, except `get_me/0`, `get_updates/1` and
   `download/2`, which change nothing and may be repeated. After a timeout or a dropped
-  connection the result is `%{ok: false, ...}` and nobody knows whether
+  connection the result is `%{ok: false, executed: :unknown, ...}`: nobody knows whether
   Telegram executed the call, so repeating it yourself can duplicate a message.
   Two things are tried once more by themselves, because nothing was executed: a call that
   Telegram rejected with 429 (`with_429_retry/1`), and one that got no connection,
@@ -53,6 +54,8 @@ defmodule Sexy.Bot.Api do
   # an error. Not much above: a caller waits all of it out when the connection
   # drops.
   @json_timeout 15_000
+  # And more for a large file, see Sexy.HTTP.post_multipart/4.
+  @upload_timeout 20_000
 
   # What Telegram asks for in a busy group (20 messages a minute). It may also ask for
   # hours, and other chats wait behind the handler of an update.
@@ -93,11 +96,18 @@ defmodule Sexy.Bot.Api do
 
   defp api_url, do: Config.get(:api_url)
 
-  defp do_request(method, params, opts \\ []) do
+  defp do_request(method, params, timeout \\ @json_timeout) do
     url = api_url() <> "/" <> method
-    timeout = Keyword.get(opts, :timeout, @json_timeout)
-
     HTTP.post(url, "application/json", json(method, params), timeout) |> decode_response()
+  end
+
+  # httpc takes a negative one for no limit, and what raises further down shows the address,
+  # with the token in it.
+  defp timeout!(opts, default) do
+    case Keyword.get(opts, :timeout, default) do
+      ms when is_integer(ms) and ms > 0 -> ms
+      _ -> raise ArgumentError, "Sexy.Bot | :timeout has to be a number of ms, 1 or more"
+    end
   end
 
   defp json(method, params) when is_map(params), do: Utils.to_json!(params, method)
@@ -106,10 +116,8 @@ defmodule Sexy.Bot.Api do
        when is_binary(json) or (is_list(json) and not is_tuple(hd(json))),
        do: json
 
-  defp do_multipart(method, fields, upload, opts \\ []) do
+  defp do_multipart(method, fields, upload, timeout) do
     url = api_url() <> "/" <> method
-    timeout = Keyword.get(opts, :timeout, 20_000)
-
     HTTP.post_multipart(url, fields, upload, timeout) |> decode_response()
   end
 
@@ -120,14 +128,34 @@ defmodule Sexy.Bot.Api do
   defp decode_response({:ok, status, body}) do
     with {:ok, json} <- Jason.decode(body),
          true <- telegrams?(json) do
-      Utils.strip(json)
+      case Utils.strip(json) do
+        %{ok: false, error_code: code} = answer when is_integer(code) and code >= 500 ->
+          unknown(answer)
+
+        answer ->
+          answer
+      end
     else
-      false -> refuse("HTTP #{status}: not an answer of Telegram")
-      {:error, _} -> refuse("HTTP #{status}: non-JSON response")
+      false -> not_telegrams(status, "not an answer of Telegram")
+      {:error, _} -> not_telegrams(status, "non-JSON response")
     end
   end
 
-  defp decode_response({:error, reason}), do: refuse("HTTP error: #{inspect(reason)}")
+  # These two come before anything is sent.
+  defp decode_response({:error, {why, _} = reason}) when why in [:failed_connect, :file],
+    do: refuse("HTTP error: #{inspect(reason)}")
+
+  defp decode_response({:error, reason}),
+    do: unknown(refuse("HTTP error: #{inspect(reason)}"))
+
+  # With 3xx and 4xx whoever stands in between has sent the call back.
+  defp not_telegrams(status, what) do
+    refusal = refuse("HTTP #{status}: " <> what)
+    if status in 300..499, do: refusal, else: unknown(refusal)
+  end
+
+  # Telegram may have done what it was asked, and nobody knows.
+  defp unknown(answer), do: Map.put(answer, :executed, :unknown)
 
   # The description goes into texts everywhere, so it has to be one.
   defp telegrams?(%{"ok" => ok} = answer),
@@ -547,10 +575,10 @@ defmodule Sexy.Bot.Api do
           {:ok, binary()} | {:error, :too_big | tg_response()}
   def download(file_id, opts \\ []) do
     opts = Keyword.validate!(opts, max_bytes: 20 * 1024 * 1024, timeout: 60_000)
-    download(file_id, opts[:max_bytes], opts[:timeout])
+    download(file_id, opts[:max_bytes], timeout!(opts, 60_000))
   end
 
-  defp download(file_id, max_bytes, timeout) when is_integer(max_bytes) and is_integer(timeout) do
+  defp download(file_id, max_bytes, timeout) when is_integer(max_bytes) do
     deadline = System.monotonic_time(:millisecond) + timeout
 
     with {:ok, path, size} <- file_path(file_id, timeout),
@@ -622,16 +650,19 @@ defmodule Sexy.Bot.Api do
   Call any method: `request("getChat", %{chat_id: 123})`.
 
   The parameters are a map or JSON. They may also stand first: `request(json, "getChat")`.
+  With `timeout: ms` it may take longer than 15 seconds, or not as long.
   """
-  @spec request(method :: String.t(), params()) :: tg_response()
-  @spec request(params(), method :: String.t()) :: tg_response()
-  def request(a, b) do
+  @spec request(method :: String.t(), params(), timeout: pos_integer()) :: tg_response()
+  @spec request(params(), method :: String.t(), timeout: pos_integer()) :: tg_response()
+  def request(a, b, opts \\ []) do
+    timeout = opts |> Keyword.validate!([:timeout]) |> timeout!(@json_timeout)
+
     cond do
       method?(a) ->
-        do_request(a, b)
+        do_request(a, b, timeout)
 
       method?(b) ->
-        do_request(b, a)
+        do_request(b, a, timeout)
 
       true ->
         # Without the string that came instead: it may be the message.
@@ -658,20 +689,27 @@ defmodule Sexy.Bot.Api do
   @spec request_multipart(
           method :: String.t(),
           {field :: String.t(), file(), filename :: String.t() | nil},
-          params :: map()
+          params :: map(),
+          timeout: pos_integer()
         ) :: tg_response()
-  def request_multipart(method, {field, file, filename}, fields) do
-    parts = Enum.map(fields, fn {k, v} -> {to_string(k), form_value(method, v)} end)
+  def request_multipart(method, {field, file, filename}, fields, opts \\ []) do
+    timeout = opts |> Keyword.validate!([:timeout]) |> timeout!(@upload_timeout)
+    parts = fields |> form_fields(method) |> Map.to_list()
 
     case check_readable(file) do
       :ok ->
         # to_string: a nil filename (Object default) is sent as filename=""
-        do_multipart(method, parts, {field, to_string(filename), file})
+        do_multipart(method, parts, {field, to_string(filename), file}, timeout)
 
       {:error, reason} ->
         refuse("file not readable: #{elem(file, 1)} (#{inspect(reason)})")
     end
   end
+
+  @doc false
+  # The parameters as texts. What can't be one raises here, before anything is sent.
+  def form_fields(fields, method),
+    do: Map.new(fields, fn {k, v} -> {to_string(k), form_value(method, v)} end)
 
   # Checked before connecting, with a precise reason: once the request is on
   # the wire a failing file can only cut the body short (Sexy.HTTP).

@@ -651,6 +651,95 @@ defmodule Sexy.Bot.SenderTest do
       assert error.ok == false
       assert error.description == "blocked"
     end
+
+    # What was sent before it would have lost its answer.
+    test "a mistake in one of them raises before the first is sent", %{bypass: bypass} do
+      test = self()
+      Bypass.stub(bypass, "POST", "/sendMessage", &Plug.Conn.resp(note(&1, test), 200, ok(1)))
+      half_a_letter = %{inline_keyboard: [[%{text: <<208>>, callback_data: "/a"}]]}
+
+      for wrong <- [
+            %{upload_type: :photo},
+            %{upload_type: "photo", file: "x"},
+            %{params: %{text: "x"}},
+            %{text: <<208>>},
+            %{upload_type: :photo, file: "x", kb: half_a_letter}
+          ] do
+        list = [%{chat_id: 1, text: "a"}, Map.put(wrong, :chat_id, 2)]
+        error = catch_error(Sender.deliver(list, update_mid: false))
+        assert error.__struct__ in [ArgumentError, Jason.EncodeError]
+        refute_received :sent
+      end
+    end
+
+    defp note(conn, test), do: conn |> tap(fn _ -> send(test, :sent) end)
+    defp ok(mid), do: ok_response(mid)
+  end
+
+  # ── A file without its type ─────────────────────────────────
+
+  test "a file without upload_type: goes out as a document", %{bypass: bypass} do
+    Bypass.expect_once(bypass, "POST", "/sendDocument", fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      assert body =~ "a;b;c"
+      assert body =~ ~s(filename="r.csv")
+      assert body =~ "Your report"
+      Plug.Conn.resp(conn, 200, ok_response(1))
+    end)
+
+    report = %{chat_id: 1, text: "Your report", file: "a;b;c", filename: "r.csv"}
+    assert %{ok: true} = Sender.deliver(report, update_mid: false)
+  end
+
+  # ── Text from people ────────────────────────────────────────
+
+  test "a < in the text: the log says what to do", %{bypass: bypass} do
+    Bypass.expect(bypass, "POST", "/sendMessage", fn conn ->
+      why = "Bad Request: can't parse entities: Unsupported start tag \"3\" at byte offset 2"
+      answer = Jason.encode!(%{ok: false, error_code: 400, description: why})
+      Plug.Conn.resp(conn, 400, answer)
+    end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        Sender.deliver(%{chat_id: 1, text: "I <3 you"}, update_mid: false)
+      end)
+
+    assert log =~ "Sexy.Utils.Bot.escape_html/1"
+  end
+
+  # ── Two at once ─────────────────────────────────────────────
+
+  # A handler and a job, for example.
+  test "messages sent to one chat at the same time leave one screen", %{bypass: bypass} do
+    {:ok, chat} = Agent.start_link(fn -> %{next: 101, shown: [100], saved: 100} end)
+
+    Bypass.expect(bypass, "POST", "/sendMessage", fn conn ->
+      mid = Agent.get_and_update(chat, &{&1.next, %{&1 | next: &1.next + 1}})
+      Agent.update(chat, &%{&1 | shown: [mid | &1.shown]})
+      Plug.Conn.resp(conn, 200, ok_response(mid))
+    end)
+
+    Bypass.expect(bypass, "POST", "/deleteMessage", fn conn ->
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+      %{"message_id" => mid} = Jason.decode!(body)
+      Agent.update(chat, &%{&1 | shown: List.delete(&1.shown, mid)})
+      Plug.Conn.resp(conn, 200, ~s({"ok":true,"result":true}))
+    end)
+
+    Sexy.Bot.SessionMock
+    |> stub(:get_message_id, fn 5 ->
+      saved = Agent.get(chat, & &1.saved)
+      Process.sleep(30)
+      saved
+    end)
+    |> stub(:on_message_sent, fn 5, mid, _, _ -> Agent.update(chat, &%{&1 | saved: mid}) end)
+
+    1..3
+    |> Enum.map(fn _ -> Task.async(fn -> Sender.deliver(%{chat_id: 5, text: "hi"}) end) end)
+    |> Task.await_many(10_000)
+
+    assert %{shown: [mid], saved: mid} = Agent.get(chat, & &1)
   end
 
   # ── The old screen ──────────────────────────────────────────

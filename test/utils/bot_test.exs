@@ -193,6 +193,14 @@ defmodule Sexy.Utils.BotTest do
     end
   end
 
+  # ── escape_html/1 ───────────────────────────────────────────
+
+  test "escape_html/1 leaves nothing that Telegram takes for a tag, and escapes once" do
+    assert Bot.escape_html(~s(<b>"Tom" & Jerry)) == "&lt;b&gt;&quot;Tom&quot; &amp; Jerry"
+    assert Bot.escape_html("&lt;") == "&amp;lt;"
+    assert Bot.escape_html("Олена 🌻") == "Олена 🌻"
+  end
+
   # ── paginate/3 ──────────────────────────────────────────────
 
   describe "paginate/3" do

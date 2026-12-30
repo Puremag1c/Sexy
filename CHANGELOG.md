@@ -17,6 +17,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `Sexy.Bot.request_multipart/3`: upload a file with any method. It was in `Sexy.Bot.Api` only.
 - Parameters that TDLib refuses (a wrong `api_id`, the wrong key of the database) are an error in the log with TDLib's reason.
 - `{:system_event, :restarted, nil}`: a TDLib session has started again, whatever the reason. What the TDLib before was asked gets no answer any more. The app heard of a program that had died by itself, not of the other restarts. **A receiver that takes `:port_exited` only, as the page of `Sexy.TDL` showed it, has to take any type.**
+- `Sexy.Utils.Bot.escape_html/1` makes a name, or anything else that people have written, fit for HTML. Telegram refuses a message for a single `<` in it. The log of such a refusal names the function.
+- `executed: :unknown` in an answer: nobody knows whether Telegram has done what it was asked, after a timeout, a lost connection or an error 500. After any other refusal nothing was done, and the call may be repeated.
+- `request/3` and `request_multipart/4` take a `:timeout`.
 - Every function of `Sexy.Bot` has a `@spec`. 31 had none, so their pages did not say what they take and answer. A new guide, [Bot Reference](guides/bot-reference.md), has the rules and all calls on one page. The guides are in the package too, not only on hexdocs.
 - The option `:api_url` of `Sexy.Bot`: another Bot API server, for a stand-in in tests or a server of your own.
 
@@ -38,6 +41,10 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - `get_user_photo/1` logs a warning when Telegram fails. Its `nil` looked like "no photo".
 - `request/2` takes the method first: `request("getChat", %{chat_id: 1})`, with a map or JSON. `request(json, "getChat")` still works.
 - Any call without a running bot raises `ArgumentError` with a text that says so. `delete_message/3` with `after:` exited with `:noproc`.
+- `file:` without `upload_type:` is sent as a document. The file was left out, and the text went alone.
+- `notify/3` leaves the buttons of the message where they are, `kb: %{inline_keyboard: [...]}`, and puts its own below them. It put them in their place.
+- A list for `send/2` is checked as a whole before the first message goes out. A mistake in one of them raised in the middle: some were sent, and nobody got their answers.
+- `on_message_sent/4` is called before the old screen is deleted, not after.
 - An `upload_type:` other than `:photo`, `:video`, `:animation` and `:document` raises `ArgumentError` and names them. It was a `FunctionClauseError` from inside Sexy.
 - The log says how to remove a webhook that keeps a bot from polling, with the call as it is typed for that bot. It only had Telegram's words, "Conflict: can't use getUpdates method while webhook is active".
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
@@ -57,6 +64,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
+- Two messages that are sent to a chat at the same time, by a handler and a job for example, leave one screen. Both took the same old one away, and one of the new ones stayed for good.
+- `download/2` with a `:timeout` below 1 raises. It waited without an end.
+- If the buttons of a notification are too long for Telegram, the log says how long they are and how long they may be.
 - The example that `mix sexy.tdl.setup` prints keeps the login in the folder you have named, also in one like `~/tdlib`. It kept it under `/tmp`, whatever the answer was.
 - An approval of a payment that didn't get through to Telegram is an error in the log. Without `handle_pre_checkout/1` nobody saw it, and the buyer couldn't pay.
 - A press on a button of a notification is answered, and does nothing else, if it comes without its message, which a bot can choose since Bot API 10.5. The handler crashed, and the button went on spinning.

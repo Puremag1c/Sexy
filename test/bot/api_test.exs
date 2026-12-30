@@ -323,6 +323,24 @@ defmodule Sexy.Bot.ApiTest do
       end
     end
 
+    # httpc takes a negative one for no limit at all.
+    test "a time that isn't one raises, here and in the other calls that take it" do
+      for wrong <- [0, -5, 1.5, nil, "5"], call <- calls(timeout: wrong) do
+        error = assert_raise ArgumentError, call
+        assert error.message =~ ":timeout"
+      end
+    end
+
+    defp calls(opts) do
+      file = {"voice", "x", "a.ogg"}
+
+      [
+        fn -> Sexy.Bot.download("x", opts) end,
+        fn -> Sexy.Bot.request("getChat", %{chat_id: 1}, opts) end,
+        fn -> Sexy.Bot.request_multipart("sendVoice", file, %{chat_id: 1}, opts) end
+      ]
+    end
+
     # A Bot API server of one's own with --local puts the file on its disk and gives the
     # path, the token in it. It doesn't serve files.
     @tag :tmp_dir
@@ -567,7 +585,11 @@ defmodule Sexy.Bot.ApiTest do
         Bypass.expect(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 502, foreign))
 
         assert Sexy.Bot.send_message(1, "hi") ==
-                 %{ok: false, description: "HTTP 502: not an answer of Telegram"}
+                 %{
+                   ok: false,
+                   description: "HTTP 502: not an answer of Telegram",
+                   executed: :unknown
+                 }
       end
 
       assert_raise ArgumentError, fn -> String.to_existing_atom("a_key_" <> "of_the_proxy") end
@@ -779,6 +801,52 @@ defmodule Sexy.Bot.ApiTest do
       result = Api.send_message(123, "test")
       assert result.ok == false
       assert result.description =~ "chat not found"
+    end
+  end
+
+  # ── Was it executed? ────────────────────────────────────────
+
+  describe "a call that has failed" do
+    test "says so if nobody knows whether Telegram has executed it", %{bypass: bypass} do
+      Bypass.stub(bypass, "POST", "/sendMessage", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+        case Jason.decode!(body)["text"] do
+          "late" -> Process.sleep(600) && Plug.Conn.resp(conn, 200, ~s({"ok":true}))
+          "proxy" -> Plug.Conn.resp(conn, 502, "<html>Bad Gateway</html>")
+          "telegram" -> Plug.Conn.resp(conn, 500, ~s({"ok":false,"error_code":500}))
+        end
+      end)
+
+      for text <- ["late", "proxy", "telegram"] do
+        answer = Sexy.Bot.request("sendMessage", %{chat_id: 1, text: text}, timeout: 300)
+        assert %{ok: false, executed: :unknown} = answer
+      end
+
+      # The client has hung up on the stand-in, which Bypass takes for a crash of it.
+      Bypass.pass(bypass)
+    end
+
+    test "says nothing of the kind if it was refused or never went out", %{bypass: bypass} do
+      Bypass.stub(bypass, "POST", "/sendMessage", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        status = Jason.decode!(body)["status"]
+        page = "<html>Request Entity Too Large</html>"
+        json = ~s({"ok":false,"error_code":403,"description":"Forbidden: bot was blocked"})
+        Plug.Conn.resp(conn, status, if(status == 413, do: page, else: json))
+      end)
+
+      refused = for s <- [403, 413], do: Sexy.Bot.request("sendMessage", %{status: s})
+      file = {"document", {:path, "/no/such/file"}, "a"}
+      no_file = Sexy.Bot.request_multipart("sendDocument", file, %{chat_id: 1})
+      Bypass.down(bypass)
+      no_connection = Sexy.Bot.request("sendMessage", %{chat_id: 1, text: "hi"})
+      Bypass.up(bypass)
+
+      for answer <- [no_file, no_connection | refused] do
+        assert %{ok: false} = answer
+        refute Map.has_key?(answer, :executed)
+      end
     end
   end
 

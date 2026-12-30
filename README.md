@@ -207,10 +207,10 @@ Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SendMessage{
 ### Single-message pattern (Bot)
 
 ```
-User clicks button  ->  new message sent  ->  old message deleted  ->  state saved
+User clicks button  ->  new message sent  ->  state saved  ->  old message deleted
 ```
 
-Every chat has one active screen. `Sexy.Bot.send/1` handles the full cycle: detect content type, call Telegram API, delete previous message via `Session.get_message_id/1`, save new mid via `Session.on_message_sent/4`.
+Every chat has one active screen. `Sexy.Bot.send/1` handles the full cycle: detect content type, call Telegram API, ask for the previous message via `Session.get_message_id/1`, save the new one via `Session.on_message_sent/4`, delete the previous one.
 
 ### Stops, crashes and repeated updates
 
@@ -239,14 +239,14 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `chat_id` | integer | `nil` | Telegram chat id (**required**) |
-| `text` | string | `""` | Message text or caption (HTML supported) |
+| `text` | string | `""` | Message text or caption, as HTML. What people have written goes through `Sexy.Utils.Bot.escape_html/1` |
 | `media` | `{type, file_id or link}`/string/nil | `nil` | What to send (see table below) |
 | `kb` | map | `%{inline_keyboard: []}` | Telegram reply markup |
 | `entity` | list | `[]` | Telegram entities (bold, links, etc.). When non-empty, `parse_mode` is omitted |
 | `update_data` | map | `%{}` | App-specific data passed to `Session.on_message_sent/4` |
 | `file` | binary/`{:path, path}`/nil | `nil` | File content, or `{:path, path}` to upload a file from disk. A plain string is content, not a path |
 | `filename` | string/nil | `nil` | Filename for multipart uploads |
-| `upload_type` | atom/nil | `nil` | `:photo`, `:video`, `:animation`, `:document` — forces multipart upload |
+| `upload_type` | atom/nil | `nil` | `:photo`, `:video`, `:animation`, `:document` — what `file` is. Without it a document |
 | `params` | map | `%{}` | Extra Bot API parameters merged into the `send*` request (any content type) |
 
 `build/1` raises `KeyError` on a key that is not a field — nothing is dropped silently.
@@ -258,7 +258,7 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 | `upload_type: :photo` | photo upload | `sendPhoto` (multipart) |
 | `upload_type: :video` | video upload | `sendVideo` (multipart) |
 | `upload_type: :animation` | animation upload | `sendAnimation` (multipart) |
-| `upload_type: :document` | document upload | `sendDocument` (multipart) |
+| `upload_type: :document`, or `file` alone | document upload | `sendDocument` (multipart) |
 | `media: nil` | text message | `sendMessage` |
 | `media: "file"` (legacy) | document upload | `sendDocument` (multipart) |
 | `media: {type, file_id or link}` | that type | `sendPhoto`, `sendVoice`, ... |
@@ -269,6 +269,9 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 **Examples:**
 
 ```elixir
+# A name goes into HTML escaped: Telegram refuses the message for a "<" in it
+%{chat_id: id, text: "<b>#{Sexy.Utils.Bot.escape_html(name)}</b>, hello!"}
+
 # Text message with buttons
 %{chat_id: id, text: "Pick:", kb: %{inline_keyboard: [[%{text: "Go", callback_data: "/go"}]]}}
 
@@ -311,7 +314,7 @@ Sexy.Bot.build(%{chat_id: id, text: "Tip of the day"}) |> Sexy.Bot.send(update_m
 
 ### Notifications
 
-`Sexy.Bot.notify(chat_id, message, opts)` sends notification messages separate from the main screen flow.
+`Sexy.Bot.notify(chat_id, message, opts)` sends notification messages separate from the main screen flow. If the message has buttons (`kb:`), they stay, and those of the notification stand below them.
 
 **Options:**
 
@@ -319,7 +322,7 @@ Sexy.Bot.build(%{chat_id: id, text: "Tip of the day"}) |> Sexy.Bot.send(update_m
 |--------|---------|-------------|
 | `replace: false` | `false` | **Overlay** — sends without replacing current screen, adds dismiss button |
 | `replace: true` | — | **Replace** — becomes new active screen (mid updated via Session) |
-| `navigate: {text, path}` | `nil` | Adds a button that deletes the notification and calls `Session.handle_transit/3` |
+| `navigate: {text, path}` | `nil` | Adds a button that deletes the notification and calls `Session.handle_transit/3`. The path may have about 35 bytes |
 | `navigate: {text, fn}` | `nil` | A button with `callback_data` of your own, `fn mid -> callback_data end`. Its press comes to `handle_query/1`: the notification stays, `handle_transit/3` isn't called. To delete it there, take the id from `callback_query.message`, not from the data |
 | `dismiss_text: "text"` | `"OK"` | Custom dismiss button text |
 | `extra_buttons: [[...]]` | `[]` | Additional button rows appended after navigate/dismiss |

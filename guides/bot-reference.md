@@ -35,7 +35,9 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 7. **A refusal is an answer, not an exception:** `%{ok: false, description: "..."}`. So are a
    timeout, a lost connection and a file that can't be read. Only if it was Telegram that
    refused, there is an `:error_code`, so read it as `answer[:error_code]` or in a pattern.
-8. **After a timeout nobody knows** whether the message was sent. Sexy doesn't repeat it.
+8. **`executed: :unknown`** stands in a refusal after which nobody knows whether Telegram has done
+   what it was asked: after a timeout, a lost connection, an error 500. Sexy doesn't repeat such a
+   call, a message might come twice. After any other refusal nothing was done.
 9. **A mistake in the code raises**, see [below](#what-raises).
 
 ## Calls
@@ -102,8 +104,8 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 
 | Call | Gives |
 |---|---|
-| `request(method, params)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
-| `request_multipart(method, {field, file, filename}, params)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
+| `request(method, params, timeout: 15_000)` | Answer. Any method by [Telegram's name](https://core.telegram.org/bots/api#available-methods) |
+| `request_multipart(method, {field, file, filename}, params, timeout: 20_000)` | Answer. Any method that takes a file. `params` is a map, not JSON: they travel as fields of a form |
 | `health()`, of several bots `health(name)` | `%{last_ok_at: at, last_error_at: at, last_error: reason, behind_since: at}`, `nil` for what hasn't happened, and all of them for a bot that isn't running |
 | `get_updates(offset)` | `{:ok, updates}` or `{:error, reason}`. For the poller: don't call it next to a running bot |
 
@@ -112,8 +114,8 @@ What every call of `Sexy.Bot` takes and what it answers. The exact types are in 
 | Exception | When |
 |---|---|
 | `KeyError` | A screen with a field that an Object doesn't have |
-| `ArgumentError` | An option the function doesn't know |
-| `ArgumentError` | A screen with `upload_type:` but no `file:`, with an `upload_type:` other than `:photo`, `:video`, `:animation` and `:document`, or with `params:` that name a field Sexy sets itself |
+| `ArgumentError` | An option the function doesn't know, or a `timeout:` that is no number of milliseconds |
+| `ArgumentError` | A screen, alone or in a list of which none is sent then, with `upload_type:` but no `file:`, with an `upload_type:` other than `:photo`, `:video`, `:animation` and `:document`, or with `params:` that name a field Sexy sets itself |
 | `ArgumentError` | `answer_pre_checkout` with an `error:` that is `nil` or empty: it must not approve |
 | `KeyError` | At the start: `token:` or `session:` is missing |
 | `ArgumentError` | At the start: the token is `nil` or empty (`open` answers `{:error, :no_token}` for it), `session:` is no module that is there, or `api_url:` is no address |

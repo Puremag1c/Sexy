@@ -33,6 +33,8 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.Utils.stringify_query(map)` that can't be read back | a broken button | `ArgumentError` | 0.14.0 |
 | The buttons of `notify`: `/_delete mid=<id>`, `/_transit mid=<id>-cmd=...` | delete the message with that id | delete the message they are on | 1.0.0 |
 | `build(map)` with an unknown field | dropped | `KeyError` | 0.12.0 |
+| `file:` without `upload_type:` | the text went alone | the file goes out as a document | 1.0.0 |
+| `notify` with buttons in the message, `kb:` | those of the notification took their place | they stay, the others stand below | 1.0.0 |
 | `file: "/a/path"` | documented, sent the path as content | content; a path is `{:path, path}` | 0.12.0 |
 | `send_photo(json)` and 7 more, `request(json, method)` | JSON only | a map, or JSON | 1.0.0 |
 | `edit_text(map)`, `answer_callback(map)` | a map only | a map, or JSON | 1.0.0 |
