@@ -45,6 +45,7 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL.open(name, config, opts)` | kept `config`, the app sent it | sends `config` to TDLib, unless `login: :manual` | 1.0.0 |
 | `Sexy.TDL.transmit(name, request)` that isn't sent | could exit | `{:error, :no_backend}`, `{:error, :no_port}` or `{:error, :timeout}` | 1.0.0 |
 | The events of `Sexy.TDL` | `{:system_event, :port_exited, status}` | also `{:system_event, :restarted, nil}`: [every receiver needs a clause](#the-app-hears-of-every-restart-of-tdlib) | 1.0.0 |
+| `Sexy.TDL.Registry.update(name, app_pid: pid)` | how a worker took the events over | `Sexy.TDL.attach(name, pid)`. The old call works, but may change in 1.x | 1.0.0 |
 | `Sexy.TDL.default_config()` | the login is in `/tmp/tdlib` | names no folder, and `open` raises without one. One under `/tmp` is a warning | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |

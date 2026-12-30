@@ -343,8 +343,8 @@ defmodule Sexy.Bot.Config do
   end
 
   # Supervisors write the arguments of a child that has died into the log.
-  def conceal(token) when is_binary(token), do: fn -> token end
-  def conceal(token), do: token
+  def conceal(token) when is_function(token, 0), do: token
+  def conceal(token), do: fn -> token end
 
   def reveal(token) when is_function(token, 0), do: token.()
   def reveal(token), do: token
