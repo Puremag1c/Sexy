@@ -12,9 +12,18 @@ defmodule Sexy.Bot.UpdatesTest do
   setup do
     start_supervised!({Config, token: "TESTTOKEN", session: nil})
     [queue, other] = for id <- 1..2, do: start_supervised!({Sexy.Bot.Dispatcher, []}, id: id)
-    # What stands in it stays there.
-    :erlang.suspend_process(queue)
+    for queue <- [queue, other], do: hang(queue)
     %{queue: queue, other: other, now: System.monotonic_time(:millisecond)}
+  end
+
+  # Each has a handler at work for good, so what stands in it stays there. The rows of the
+  # updates are the test's.
+  defp hang(queue) do
+    test = self()
+    handler = fn -> send(test, :hangs) && Process.sleep(:infinity) end
+    GenServer.cast(queue, {:dispatch, 0, handler})
+    assert_receive :hangs
+    :ets.delete(Config.get(:updates), 0)
   end
 
   # Telegram keeps an update for good here, if nothing else is said.
@@ -65,7 +74,7 @@ defmodule Sexy.Bot.UpdatesTest do
 
     for id <- 1..4, do: Updates.forgotten(id)
     assert {[], log} = say()
-    assert log =~ "2 updates are lost, the first is update 2: the process of the handler died"
+    assert log =~ "2 updates are lost, the first is update 2: the process that had them died"
     assert Enum.map(1..4, &Updates.holder/1) == [:done, nil, nil, :let_go]
     assert say() == {[], ""}
   end
@@ -78,7 +87,7 @@ defmodule Sexy.Bot.UpdatesTest do
     assert {[], log} = say()
 
     assert log =~
-             "update 1 is lost: the process of the handler died, and Telegram doesn't have it"
+             "update 1 is lost: the process that had it died, and Telegram doesn't have it any"
 
     # The handler of the second is at work yet, and the third comes again.
     assert {Updates.holder(1), Updates.holder(2)} == {nil, :let_go}
@@ -195,27 +204,6 @@ defmodule Sexy.Bot.UpdatesTest do
     assert {said, log} = say(said)
     assert log =~ "update 2 came 246 s ago"
     assert say(said) == {said, ""}
-  end
-
-  # A press that Sexy handles itself, for example.
-  test "the callback is that of the handler at work, not of the one before", %{other: queue} do
-    test = self()
-    mine = fn -> Process.put({Sexy.Bot, :callback}, {MyBot, :handle_message, 1}) end
-
-    hang = fn ->
-      send(test, :hangs)
-      receive(do: (:go -> :ok))
-    end
-
-    for {id, handler} <- [{1, mine}, {2, hang}],
-        do: GenServer.cast(queue, {:dispatch, id, handler})
-
-    assert_receive :hangs
-    long_ago = System.monotonic_time(:millisecond) - 121_000
-    :ets.update_element(Config.get(:updates), 2, [{5, long_ago}])
-    assert {_, log} = say()
-    assert log =~ "Its handler has been at work for 121 s and stands at"
-    send(queue, :go)
   end
 
   test "a queue right at the limit is said once, until it has half caught up", c do

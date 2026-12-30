@@ -450,14 +450,25 @@ defmodule Sexy.Bot.PollerTest do
     test "nor does the crash of a process linked to a handler show it" do
       stacktrace = [{Mod, :fun, ["my passport"], []}]
 
-      handle = fn ->
+      crashes = fn ->
         for reason <- [
               {:function_clause, stacktrace},
               {{:badmatch, %{text: "my passport"}}, stacktrace},
               {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
               :linked_crash
             ],
-            do: Sexy.Bot.Dispatcher.handle_info({:EXIT, self(), reason}, :ok)
+            do: spawn_link(fn -> exit(reason) end)
+
+        # Until the handler has heard of all four.
+        heard = fn -> elem(Process.info(self(), :message_queue_len), 1) end
+        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 4 end)
+      end
+
+      {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
+
+      handle = fn ->
+        GenServer.cast(d, {:dispatch, System.unique_integer([:positive]), crashes})
+        GenServer.call(d, :finish)
       end
 
       log = capture_log([level: :info], handle)

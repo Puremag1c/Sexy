@@ -123,16 +123,9 @@ defmodule Sexy.Bot.Updates do
     end
   end
 
-  # Its dispatcher was killed. One more try for the update it was busy with, and no
-  # third: the update may be what kills it, and would take the whole app down.
-  defp take_over?({id, _holder, starts, _state, _at, _came, _until}) when starts > 1 do
-    Logger.error(
-      "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
-    )
-
-    done(id)
-    false
-  end
+  # Its dispatcher was killed, with the handler: this was a try too.
+  defp take_over?({id, _holder, starts, _state, _at, _came, _until}) when starts > 1,
+    do: give_up(id)
 
   # Only if nobody else has taken it since. Telegram has just brought it, so it has it, and
   # keeps it until it is handled: whatever the bot has gone on without before.
@@ -188,6 +181,26 @@ defmodule Sexy.Bot.Updates do
         :ets.update_element(table(), id, {2, poller})
         false
     end
+  end
+
+  @doc """
+  The process of its handler has died. The handler starts once more now, and no third time: the
+  update may be what kills it.
+  """
+  def start_again?(id) do
+    case :ets.lookup(table(), id) do
+      [{_, _, starts, _, _, _, _}] when starts > 1 -> give_up(id)
+      _ -> start?(id)
+    end
+  end
+
+  defp give_up(id) do
+    Logger.error(
+      "#{Config.tag("Sexy.Bot")} | update #{id} killed the process of its handler twice, it is not tried again"
+    )
+
+    done(id)
+    false
   end
 
   def done(id) do
@@ -260,7 +273,7 @@ defmodule Sexy.Bot.Updates do
       Logger.error(
         "#{Config.tag("Sexy.Bot")} | update #{hd(ids)} is held up by a handler that takes more than " <>
           "#{stuck_after} ms. For new updates to get through the bot goes on without " <>
-          "#{updates(length(ids))}, lost if the process of that handler dies or the bot stops first"
+          "#{updates(length(ids))}, lost if the bot stops first"
       )
     end
 
@@ -383,7 +396,7 @@ defmodule Sexy.Bot.Updates do
 
     reason =
       case why do
-        :died -> "the process of the handler died"
+        :died -> "the process that had #{them(n)} died"
         :taken_out -> "a `receive` in another handler has taken #{them(n)} out of the queue"
         :stopped -> "the bot stopped"
       end
@@ -482,21 +495,27 @@ defmodule Sexy.Bot.Updates do
   # Where in the code a handler stands, and nothing of what it works with. The callback by
   # name: the stack shows eight calls, and never a function that has made its last one.
   defp at_work(queue, at) do
-    case Process.info(queue, [:current_stacktrace, :dictionary]) do
-      [{_, place}, {_, dictionary}] ->
-        "has been at work for #{seconds(now() - at)}#{callback(dictionary)} and stands at\n" <>
-          Exception.format_stacktrace(place)
-
-      nil ->
-        "has just ended"
+    with handler when is_pid(handler) <- noted(queue, :handler),
+         {_, place} <- Process.info(handler, :current_stacktrace) do
+      "has been at work for #{seconds(now() - at)}#{callback(handler)} and stands at\n" <>
+        Exception.format_stacktrace(place)
+    else
+      nil -> "has just ended"
     end
   end
 
-  defp callback(dictionary) do
-    case List.keyfind(dictionary, {Sexy.Bot, :callback}, 0) do
-      {_, {module, name, arity}} -> " in " <> Exception.format_mfa(module, name, arity)
+  defp callback(handler) do
+    case noted(handler, :callback) do
+      {module, name, arity} -> " in " <> Exception.format_mfa(module, name, arity)
       nil -> ""
     end
+  end
+
+  # What a queue or a handler has noted in its dictionary. Neither can be asked: it is busy.
+  defp noted(pid, what) do
+    with {_, dictionary} <- Process.info(pid, :dictionary),
+         {_, value} <- List.keyfind(dictionary, {Sexy.Bot, what}, 0),
+         do: value
   end
 
   @doc "For the log at the beginning of a stop, which may be cut off before its end."

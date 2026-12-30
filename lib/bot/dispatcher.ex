@@ -1,14 +1,19 @@
 defmodule Sexy.Bot.Dispatcher do
   @moduledoc """
-  Serial update executor — your `Sexy.Bot.Session` callbacks run here.
+  Serial update executor: runs your `Sexy.Bot.Session` callbacks, one after another.
 
   The `Sexy.Bot.Poller` routes each update to one of the partitions
   (a `PartitionSupervisor` pool) keyed by chat id, so updates of the **same
   chat are processed in order** — the session state machine never sees them
   race — while different chats run concurrently across partitions.
 
-  A crashing handler is logged and the partition's queue moves on: isolation
-  without losing ordering. So it does when a process linked to a handler crashes.
+  Each callback runs in a process of its own, which ends with it. What it leaves there is gone
+  then: `Process.put/2`, a Gettext locale, the metadata of the Logger, an ETS table that it
+  owns. So nothing that a handler does to its process concerns another chat.
+
+  A handler that crashes is logged, and the queue moves on. If its process is killed, by a
+  limit of memory for example, it is started once more, and not a third time. When a process
+  that is linked to a handler crashes, that is logged and the handler goes on.
   Texts in the values that Elixir quotes with an error, the update among them, are logged
   at the level `debug` only.
 
@@ -18,9 +23,9 @@ defmodule Sexy.Bot.Dispatcher do
   """
   # ponytail: hashed pool → HOL blocking within a partition. Per-chat
   # processes are the upgrade if that matters.
-  # When the bot stops, the Poller waits for the handlers. Whatever is still at work
-  # after that has had its time, and the partitions are stopped one after another.
-  use GenServer, shutdown: :brutal_kill
+  # When the bot stops, the Poller waits for the handlers. Whatever is still at work after that
+  # has had its time: this process doesn't trap exits, so it ends at once, and its handler too.
+  use GenServer
 
   alias Sexy.Bot.{Config, Updates}
 
@@ -29,34 +34,78 @@ defmodule Sexy.Bot.Dispatcher do
   # The option :bot is the name of the bot, if it has one.
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts[:bot])
 
+  # The state is the supervisor of the handler. Each queue has its own, linked to it, so that
+  # the handler ends with its queue, however that ends: the next queue would handle the same
+  # chat beside it. Under Sexy.Bot.TaskSupervisor it would go on.
   @impl true
   def init(bot) do
-    # The callbacks run here, and what they send is this bot's.
     Config.work_for(bot)
-    # A handler's Task that crashes would take the whole queue along.
-    Process.flag(:trap_exit, true)
+    {:ok, handlers} = Task.Supervisor.start_link()
+    {:ok, handlers}
+  end
+
+  @impl true
+  def handle_cast({:dispatch, id, fun}, handlers) do
+    if Updates.start?(id), do: handle(id, fun, handlers)
+    {:noreply, handlers}
+  end
+
+  defp handle(id, fun, handlers) do
+    bot = Config.current()
+    run = fn -> run(bot, id, fun) end
+    task = Task.Supervisor.async_nolink(handlers, run, shutdown: :brutal_kill)
+    # If it hangs, the log says where it stands: Updates.say_if_behind/2.
+    Process.put({Sexy.Bot, :handler}, task.pid)
+
+    case Task.yield(task, :infinity) do
+      # A crash counts too: the same update would crash the same way again.
+      {:ok, _} ->
+        Updates.done(id)
+
+      {:exit, reason} ->
+        died = "update #{id} has two tries, the process of its handler died: "
+        log_exit(died, reason, :error)
+        if Updates.start_again?(id), do: handle(id, fun, handlers)
+    end
+  end
+
+  # In the process of the handler. Its answer goes to the queue, so it is a short one.
+  defp run(bot, id, fun) do
+    # What the callback sends is this bot's.
+    Config.work_for(bot)
     # Sexy.Bot.Api.with_429_retry/1 looks whether chats wait behind it, Sexy.Bot.close/1
     # whether it is asked by the bot itself.
     Process.put({Sexy.Bot, :handles_updates}, {:bot, bot})
-    {:ok, :ok}
-  end
+    # A Task of the callback that crashes would take it along.
+    Process.flag(:trap_exit, true)
 
-  @impl true
-  def handle_cast({:dispatch, id, fun}, state) do
-    if Updates.start?(id), do: handle(id, fun)
-    {:noreply, state}
-  end
-
-  defp handle(id, fun) do
     try do
       fun.()
     catch
       kind, reason -> log_crash(id, kind, reason, __STACKTRACE__)
     end
 
-    Process.delete({Sexy.Bot, :callback})
-    # A crash counts too: the same update would crash the same way again.
-    Updates.done(id)
+    log_linked()
+  end
+
+  # Elixir reports a Task or a GenServer that crashes, but not every process that ends.
+  defp log_linked do
+    receive do
+      {:EXIT, _pid, reason} when reason in [:normal, :shutdown] ->
+        log_linked()
+
+      {:EXIT, pid, reason} ->
+        log_exit("#{inspect(pid)}, linked to an update handler, died: ", reason, :warning)
+        log_linked()
+    after
+      0 -> :ok
+    end
+  end
+
+  defp log_exit(who, reason, level) do
+    died = "#{Config.tag("Sexy.Bot")} | " <> who
+    Logger.log(level, died <> Exception.format_exit(without_text(reason)))
+    Logger.debug(fn -> died <> Exception.format_exit(reason) end)
   end
 
   defp log_crash(id, kind, reason, stacktrace) do
@@ -94,23 +143,6 @@ defmodule Sexy.Bot.Dispatcher do
 
   # Answered once everything dispatched before is done.
   @impl true
-  def handle_call(:finish, _from, state), do: {:reply, :ok, state}
-  def handle_call({:done?, id}, _from, state), do: {:reply, Updates.done?(id), state}
-
-  @impl true
-  def handle_info({:EXIT, _pid, reason}, state) when reason in [:normal, :shutdown],
-    do: {:noreply, state}
-
-  def handle_info({:EXIT, pid, reason}, state) do
-    died = "#{Config.tag("Sexy.Bot")} | #{inspect(pid)}, linked to an update handler, died: "
-    Logger.warning(died <> Exception.format_exit(without_text(reason)))
-    Logger.debug(fn -> died <> Exception.format_exit(reason) end)
-    {:noreply, state}
-  end
-
-  # Late answers to calls a handler has given up on, for example.
-  def handle_info(msg, state) do
-    Logger.debug("Sexy.Bot.Dispatcher ignored message: #{inspect(msg)}")
-    {:noreply, state}
-  end
+  def handle_call(:finish, _from, handlers), do: {:reply, :ok, handlers}
+  def handle_call({:done?, id}, _from, handlers), do: {:reply, Updates.done?(id), handlers}
 end

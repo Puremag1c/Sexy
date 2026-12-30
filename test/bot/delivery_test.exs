@@ -79,14 +79,20 @@ defmodule Sexy.Bot.DeliveryTest do
       end)
     end
 
-    defp act("hang"), do: Process.sleep(:infinity)
+    defp act("hang") do
+      say({:hangs, self()})
+      Process.sleep(:infinity)
+    end
+
     defp act("raise"), do: raise("boom")
     defp act("die"), do: Process.exit(self(), :kill)
 
-    # Takes whatever comes: the next update of its queue.
+    # Takes whatever comes.
     defp act("receive") do
       receive do
         _ -> :ok
+      after
+        100 -> :ok
       end
     end
 
@@ -169,9 +175,23 @@ defmodule Sexy.Bot.DeliveryTest do
   # kill -9 of the VM, as far as the bot can tell.
   defp kill(bot) do
     pids = [bot | tree(bot)]
-    for pid <- pids, do: Process.exit(pid, :kill)
-    wait_until(fn -> not Enum.any?(pids, &Process.alive?/1) end)
+    left = pids ++ supervisors()
+
+    # Each of `supervisors/0` says that its queue was killed.
+    capture_log(fn ->
+      for pid <- pids, do: Process.exit(pid, :kill)
+      wait_until(fn -> not Enum.any?(left, &Process.alive?/1) end)
+    end)
+
     forget_everything()
+  end
+
+  # Those of the handlers. Each is linked to its queue and ends after it, and after its handler.
+  defp supervisors do
+    for {_, queue, _, _} <- PartitionSupervisor.which_children(Sexy.Bot.Dispatchers),
+        {:links, links} <- [Process.info(queue, :links)],
+        pid <- links -- [Process.whereis(Sexy.Bot.Dispatchers)],
+        do: pid
   end
 
   defp tree(supervisor) do
@@ -332,6 +352,61 @@ defmodule Sexy.Bot.DeliveryTest do
     Supervisor.stop(bot)
   end
 
+  # A limit of memory for example, which ends the process at once.
+  test "handlers that are killed take no other along", %{url: url} do
+    bot = start_bot(url)
+    queues = for chat <- 1..12, do: partition(chat)
+    assert queues == Enum.uniq(queues)
+    Telegram.put(for id <- 1..8, do: {id, id, "sleep 600"})
+    for id <- 1..8, do: assert_receive({:started, ^id}, 2_000)
+
+    capture_log(fn ->
+      Telegram.put(for id <- 9..12, do: {id, id, "die"})
+      Telegram.put(for id <- 13..24, do: {id, id - 12, "hi"})
+      for id <- 13..24, do: assert_receive({:done, ^id}, 4_000)
+    end)
+
+    for id <- 1..8, do: assert_received({:done, ^id})
+    started = Enum.frequencies(messages(:started))
+    assert started == Map.merge(Map.new(13..24, &{&1, 1}), Map.new(9..12, &{&1, 2}))
+    assert for(chat <- 1..12, do: partition(chat)) == queues
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+
+  # Telegram doesn't have it any more, so nobody would bring it again.
+  test "one that the bot has gone on without comes through if the handler before it is killed",
+       %{url: url} do
+    bot = start_bot(url)
+    {stuck, same, _other} = chats()
+    Telegram.put([{1, stuck, "hang"}, {2, same, "hi"}])
+    assert_receive {:hangs, first}, 2_000
+    wait_until(fn -> Sexy.Bot.Updates.holder(2) == partition(same) end)
+
+    log =
+      capture_log(fn ->
+        wait_until(fn -> Sexy.Bot.Updates.let_go(2, 0) > 0 end)
+        wait_until(fn -> Telegram.pending() == [] end)
+        Process.exit(first, :kill)
+        assert_receive {:hangs, second}, 2_000
+        Process.exit(second, :kill)
+        assert_receive {:done, 2}, 2_000
+      end)
+
+    refute log =~ "lost:"
+    Supervisor.stop(bot)
+  end
+
+  test "a `receive` that takes whatever comes takes nothing of another chat", %{url: url} do
+    bot = start_bot(url)
+    {chat, same, _other} = chats()
+    Telegram.put([{1, chat, "receive"}, {2, same, "hi"}, {3, chat, "receive"}, {4, same, "hi"}])
+    assert_receive {:done, 4}, 2_000
+    assert done() == [1, 2, 3]
+    wait_until(fn -> Telegram.pending() == [] end)
+    Supervisor.stop(bot)
+  end
+
   test "a crash linked to a handler leaves the queue alone", %{url: url} do
     bot = start_bot(url)
     holder = partition(7)
@@ -458,7 +533,7 @@ defmodule Sexy.Bot.DeliveryTest do
         wait_until(fn -> Sexy.Bot.Updates.holder(1) == nil end)
       end)
 
-    assert log =~ "2 updates are lost, the first is update 1: the process of the handler died"
+    assert log =~ "2 updates are lost, the first is update 1: the process that had them died"
     assert Sexy.Bot.health().behind_since == nil
     kill(bot)
   end
@@ -516,33 +591,6 @@ defmodule Sexy.Bot.DeliveryTest do
       kill(bot)
     end
 
-    test "says that an update stands in no queue any more", %{bot: bot} do
-      log =
-        capture_log(fn ->
-          Telegram.put([{1, 7, "receive"}, {2, 7, "hi"}])
-          assert_receive {:done, 1}, 1_000
-          wait_until(fn -> behind_for() > 300 end)
-          polls = Telegram.polls()
-          wait_until(fn -> Telegram.polls() > polls + 1 end)
-        end)
-
-      assert log =~ ~r/update 2 came \d+ s ago and isn't finished\. It stands in no queue/
-      refute_received {:started, 2}
-
-      # Nothing gets through any more, and that is news.
-      log =
-        capture_log(fn ->
-          Telegram.put(for id <- 3..150, do: {id, id, "hi"})
-          wait_until(fn -> length(Telegram.pending()) == 149 and full_for() > 300 end)
-          polls = Telegram.polls()
-          wait_until(fn -> Telegram.polls() > polls + 5 end)
-        end)
-
-      assert [_, said] = String.split(log, "all chats wait")
-      assert said =~ "They wait for update 2. It stands in no queue"
-      kill(bot)
-    end
-
     # The updates in work are never old here. Those that are wait with Telegram.
     test "is one whose Telegram always has a hundred for it", %{bot: bot} do
       log =
@@ -573,13 +621,6 @@ defmodule Sexy.Bot.DeliveryTest do
 
       assert length(String.split(log, "isn't finished")) == 3
       Supervisor.stop(bot)
-    end
-
-    defp full_for do
-      case :ets.lookup(Sexy.Bot.Updates, :kept_back) do
-        [{_, since}] -> System.monotonic_time(:millisecond) - since
-        [] -> 0
-      end
     end
 
     defp behind_for do
@@ -619,12 +660,33 @@ defmodule Sexy.Bot.DeliveryTest do
     assert Telegram.pending() == [2, 3]
   end
 
+  # Each queue has processes of its own, and they end with it.
+  test "a stop is no error in the log, also if it cuts off a handler", %{url: url} do
+    bot = start_bot(url)
+    :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 50})
+    Telegram.put([{1, 7, "hang"}])
+    assert_receive {:hangs, handler}, 2_000
+
+    theirs = supervisors()
+    assert length(theirs) == PartitionSupervisor.partitions(Sexy.Bot.Dispatchers)
+
+    log =
+      capture_log([level: :error], fn ->
+        refs = for pid <- [handler | theirs], do: Process.monitor(pid)
+        :ok = Supervisor.stop(bot)
+        for ref <- refs, do: assert_receive({:DOWN, ^ref, _, _, _}, 1_000)
+      end)
+
+    assert log == ""
+  end
+
   test "the log says at a stop that finished updates come again too", %{url: url} do
     bot = start_bot(url)
     :sys.replace_state(Sexy.Bot.Poller, &%{&1 | finish_within: 50})
     {chat, _same, other} = chats()
     Telegram.put([{1, chat, "sleep 1500"} | for(id <- 2..31, do: {id, other, "hi"})])
     assert_receive {:done, 31}, 2_000
+    wait_until(fn -> Sexy.Bot.Updates.done?(31) end)
     log = capture_log(fn -> :ok = Supervisor.stop(bot) end)
     assert log =~ "stopping, 1 update is unfinished"
 
