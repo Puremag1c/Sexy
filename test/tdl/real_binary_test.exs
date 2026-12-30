@@ -88,8 +88,12 @@ defmodule Sexy.TDL.RealBinaryTest do
     assert next_state() == Object.AuthorizationStateWaitPhoneNumber
     refute_received {:recv, %Object.Error{}}
 
+    events()
+
     capture_log(fn ->
       System.cmd("kill", ["-9", "#{Registry.get("login", :tdlib_pid)}"])
+      assert_receive {:system_event, :port_exited, 137}, 5_000
+      assert_receive {:system_event, :restarted, nil}, 5_000
       assert next_state() == Object.AuthorizationStateWaitPhoneNumber
     end)
 
@@ -100,6 +104,39 @@ defmodule Sexy.TDL.RealBinaryTest do
              ask(%Method.GetAuthorizationState{}, "login")
 
     :ok = TDL.close("login")
+  end
+
+  # The same database again, by a TDLib that was asked to close and not killed.
+  @tag :tmp_dir
+  test "a crash of a child starts TDLib again, and the app hears of nothing else", %{
+    tmp_dir: dir
+  } do
+    :ok = TDL.close("real")
+    events()
+    config = %{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}
+    child = %{id: :child, start: {Agent, :start_link, [fn -> nil end]}}
+    {:ok, pid} = TDL.open("child", config, app_pid: self(), children: [child])
+    assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+    # Its first updates are in once it has answered.
+    ask(%Method.TestCallString{x: "ready"}, "child")
+    events()
+
+    log =
+      capture_log([level: :warning], fn ->
+        :ok = TDL.transmit("child", %Method.TestCallString{x: "the last request"})
+        {:child, agent, _, _} = pid |> Supervisor.which_children() |> List.keyfind(:child, 0)
+        Process.exit(agent, :kill)
+        assert_receive {:system_event, :restarted, nil}, 5_000
+        assert next_state() == Object.AuthorizationStateWaitPhoneNumber
+      end)
+
+    assert_received {:recv, %Object.TestString{value: "the last request"}}
+    refute log =~ "child: "
+
+    refute inspect(events(), limit: :infinity) =~
+             ~r/AuthorizationStateClos|Object\.(Ok|Error)\b|system_event/
+
+    :ok = TDL.close("child")
   end
 
   @tag :tmp_dir
@@ -181,6 +218,7 @@ defmodule Sexy.TDL.RealBinaryTest do
       prepare.(name)
       events()
       os_pid = Registry.get(name, :tdlib_pid)
+      :ok = TDL.transmit(name, %Method.TestCallString{x: "last", "@extra": "last"})
 
       {{time, :ok}, log} =
         with_log([level: :warning], fn -> :timer.tc(fn -> TDL.close(name) end) end)
@@ -189,8 +227,11 @@ defmodule Sexy.TDL.RealBinaryTest do
       assert log == ""
       assert {_, 1} = System.cmd("kill", ["-0", "#{os_pid}"], stderr_to_stdout: true)
       assert time < 3_000_000, "#{name}: #{time} us"
-      # What came before the closing may still be here, the closing itself not.
-      refute inspect(events(), limit: :infinity) =~ ~r/AuthorizationStateClos(ing|ed)/
+      # What TDLib has said until then is here, the closing itself not.
+      assert_received {:recv, %{"@extra": "last"}}
+
+      refute inspect(events(), limit: :infinity) =~
+               ~r/AuthorizationStateClos|Object\.(Ok|Error)\b/
     end
 
     # The database was closed properly: another TDLib takes it at once.
