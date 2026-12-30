@@ -52,8 +52,8 @@ defmodule Sexy.TDL.Handler do
   end
 
   @doc false
-  # For Sexy.TDL.attach/2, and for the Riser once all the children have started: a receiver
-  # that is dead before that may be one of them, and about to come back.
+  # For the Riser once all the children have started: a receiver that is dead before that may
+  # be one of them, and about to come back.
   def watch_receiver(session) do
     with handler when is_pid(handler) <- Registry.get(session, :handler_pid),
          do: send(handler, :watch_receiver)
@@ -73,15 +73,10 @@ defmodule Sexy.TDL.Handler do
 
   def handle_info({:event, event}, state), do: {:noreply, hand_on(event, state)}
 
-  # Not with a question before each event: a receiver that is busy takes its time with the
-  # answer.
   def handle_info(:watch_receiver, state) do
-    with {_former, ref} when is_reference(ref) <- state.receiver,
-         do: Process.demonitor(ref, [:flush])
-
     # No receiver: the session was killed.
     pid = Registry.get(state.session, :app_pid)
-    {:noreply, %{state | receiver: pid && {pid, Process.monitor(pid)}}}
+    {:noreply, %{state | receiver: pid && watch(pid)}}
   end
 
   def handle_info({:DOWN, ref, _, pid, _reason}, %{receiver: {pid, ref}} = state),
@@ -114,6 +109,7 @@ defmodule Sexy.TDL.Handler do
       # The name may belong to another session by now, if this one was killed.
       %{handler_pid: me, app_pid: pid, port: port} when me == self() ->
         send(pid, event)
+        state = %{state | receiver: receiver(pid, state.receiver)}
         if state.receiver == {pid, :dead}, do: nobody_receives(pid, port, state), else: state
 
       _ ->
@@ -123,6 +119,19 @@ defmodule Sexy.TDL.Handler do
         %{state | lost: true}
     end
   end
+
+  # Sexy.TDL.attach/2 has named another one. Seen here, where the events go out, and not told
+  # by its caller, who may be killed before it gets to that.
+  defp receiver(pid, {former, ref}) when pid != former do
+    if is_reference(ref), do: Process.demonitor(ref, [:flush])
+    watch(pid)
+  end
+
+  defp receiver(_pid, same_or_none_yet), do: same_or_none_yet
+
+  # Asked once, not before each event: a receiver that is busy takes its time with the answer.
+  defp watch(pid),
+    do: {pid, if(Process.alive?(pid), do: Process.monitor(pid), else: :dead)}
 
   # Said when an event is lost, not when the receiver dies. No alarm if the session is about
   # to stop: an app that stops has often stopped its receiver first.

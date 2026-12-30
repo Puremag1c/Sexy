@@ -103,7 +103,7 @@ defmodule Sexy.TDL do
 
   use Supervisor
 
-  alias Sexy.TDL.{Backend, Handler, Registry, Riser}
+  alias Sexy.TDL.{Backend, Registry, Riser}
   alias Sexy.Utils
 
   # ms without a command taken from anybody, and TDLib counts as hanging.
@@ -253,12 +253,10 @@ defmodule Sexy.TDL do
   """
   @spec attach(String.t(), pid()) :: :ok | {:error, :not_found}
   def attach(session_name, pid \\ self()) when is_pid(pid) and node(pid) == node() do
-    if Registry.update_if(session_name, {:closing, false}, app_pid: pid) do
-      Handler.watch_receiver(session_name)
-      :ok
-    else
-      {:error, :not_found}
-    end
+    # All in one step: a caller that is killed here leaves the former receiver or this one.
+    if Registry.update_if(session_name, {:closing, false}, app_pid: pid),
+      do: :ok,
+      else: {:error, :not_found}
   end
 
   @doc """
@@ -276,26 +274,58 @@ defmodule Sexy.TDL do
   receiver among the `:children` is stopped before that and gets none of it. The closing
   itself is no event: the updates "closing" and "closed" are not passed on for a session
   closed this way.
+
+  A process of the session itself, a worker among the `:children` for example, gets its `:ok`
+  at once, also in its `init/1`: the session waits for it, so it can't wait for the session,
+  and is stopped next. Leave what has to come after the end to a process without a link:
+
+      Task.start(fn ->
+        Sexy.TDL.close(name)
+        # TDLib is gone here
+      end)
   """
   @spec close(String.t()) :: :ok | {:error, :not_found}
   def close(session_name) do
-    case Registry.get(session_name, :supervisor_pid) do
-      pid when is_pid(pid) ->
-        ref = Process.monitor(pid)
-        order_to_stop(pid)
+    pid = Registry.get(session_name, :supervisor_pid)
 
-        # From here on nobody starts its program again, see Sexy.TDL.Backend.init/1, or
-        # becomes its receiver. Not before the order: a session that is marked and runs on,
-        # because the caller was killed in between, is good for nobody.
-        Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
-        reason = receive(do: ({:DOWN, ^ref, _, _, reason} -> reason))
-        Registry.drop_dead(session_name)
-        # Should it have died of something else before it got to the order: gone all the same.
-        if reason == :noproc, do: {:error, :not_found}, else: :ok
-
-      _ ->
+    cond do
+      pid == nil ->
         {:error, :not_found}
+
+      stops_with?(pid) ->
+        # Not by this process: where a child's start function calls this, it is the
+        # supervisor, and that can't ask itself.
+        spawn(fn -> stop(session_name, pid) end)
+        :ok
+
+      true ->
+        stop_and_wait(session_name, pid)
     end
+  end
+
+  # A supervisor waits for its children, when they start and when they stop. So whoever was
+  # started from within the session, and is linked there, would wait for itself.
+  defp stops_with?(pid) do
+    [parent: parent, links: links] = Process.info(self(), [:parent, :links])
+    pid == self() or (parent in links and pid in Process.get(:"$ancestors", []))
+  end
+
+  defp stop_and_wait(session_name, pid) do
+    ref = Process.monitor(pid)
+    stop(session_name, pid)
+    reason = receive(do: ({:DOWN, ^ref, _, _, reason} -> reason))
+    Registry.drop_dead(session_name)
+    # Should it have died of something else before it got to the order: gone all the same.
+    if reason == :noproc, do: {:error, :not_found}, else: :ok
+  end
+
+  defp stop(session_name, pid) do
+    order_to_stop(pid)
+
+    # From here on nobody starts its program again, see Sexy.TDL.Backend.init/1, or
+    # becomes its receiver. Not before the order: a session that is marked and runs on,
+    # because the caller was killed in between, is good for nobody.
+    Registry.update_if(session_name, {:supervisor_pid, pid}, closing: true)
   end
 
   # Not DynamicSupervisor.terminate_child/2: the AccountVisor would wait for one

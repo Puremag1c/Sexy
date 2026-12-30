@@ -174,6 +174,57 @@ defmodule Sexy.TDLTest do
       assert_receive {:DOWN, ^ref, :process, ^pid, {:shutdown, :closed}}, 10_000
     end
 
+    # The supervisor waits until its children have started, and until they have stopped. One
+    # that waited for it would hold up every other open/3 and the stop of the app, for good.
+    test "close/1 by a process of the session itself doesn't wait for the end of it" do
+      test = self()
+      close = fn name -> send(test, {name, TDL.close(name)}) end
+      worker = fn name -> {Agent, :start_link, [fn -> close.(name) end]} end
+      supervised = fn name -> [%{id: :worker, start: worker.(name)}] end
+
+      for {name, start} <- [
+            {"c15", worker.("c15")},
+            {"c16", {Supervisor, :start_link, [supervised.("c16"), [strategy: :one_for_one]]}},
+            # By the supervisor of the session.
+            {"c17", {:erlang, :apply, [fn -> close.("c17") && :ignore end, []]}}
+          ] do
+        opts = [app_pid: test, login: :manual, children: [%{id: :closes, start: start}]]
+        opening = Task.async(fn -> TDL.open(name, %{}, opts) end)
+        assert {:ok, {:ok, pid}} = Task.yield(opening, 10_000)
+        assert_received {^name, :ok}
+        ref = Process.monitor(pid)
+        assert_receive {:DOWN, ^ref, _, _, reason}, 10_000
+        assert reason in [{:shutdown, :closed}, :noproc]
+        wait_until(fn -> Registry.get(name) == nil end)
+      end
+    end
+
+    # It waited for itself, until its supervisor killed it after 5 seconds.
+    test "close/1 by a worker at its work lets it end in good order" do
+      worker = open_with_worker("c18")
+      ref = Process.monitor(worker)
+      assert Agent.get(worker, fn _ -> TDL.close("c18") end) == :ok
+      assert_receive {:DOWN, ^ref, _, _, :shutdown}, 4_000
+    end
+
+    # What has to come after the end: the folder moved, for example.
+    test "close/1 by a task without a link that a worker has started waits for the end" do
+      test = self()
+      worker = open_with_worker("c19")
+      os_pid = Registry.get("c19", :tdlib_pid)
+      close = fn -> send(test, {TDL.close("c19"), running?(os_pid)}) end
+      {:ok, _task} = Agent.get(worker, fn _ -> Task.start(close) end)
+      assert_receive {:ok, false}, 10_000
+    end
+
+    defp open_with_worker(name) do
+      start = {Agent, :start_link, [fn -> Process.flag(:trap_exit, true) end]}
+      opts = [app_pid: self(), login: :manual, children: [%{id: :worker, start: start}]]
+      {:ok, pid} = TDL.open(name, %{}, opts)
+      {_, worker, _, _} = List.keyfind(Supervisor.which_children(pid), :worker, 0)
+      worker
+    end
+
     # The registry learns by itself that a session is gone, but a moment later.
     test "close/1 returns when the registry has dropped the session, not before" do
       {:ok, pid} = TDL.open("c11", %{}, app_pid: self(), login: :manual)
@@ -702,9 +753,24 @@ defmodule Sexy.TDLTest do
 
       assert capture_log([level: :warning], fn ->
                :ok = TDL.attach("r3", dead)
-               wait_until(fn -> known_dead?("r3", dead) end)
-               echoes("r3")
+               echoes("r3", 1)
              end) =~ "r3: nobody receives"
+    end
+
+    # Its attach/2 had got as far as the registry.
+    test "was killed while it took over: said too" do
+      {:ok, _pid} = TDL.open("r7", %{}, app_pid: self(), login: :manual)
+      assert_receive {:recv, %TDL.Object.TestString{value: "0"}}, 10_000
+      {dead, ref} = spawn_monitor(fn -> :ok end)
+      assert_receive {:DOWN, ^ref, _, _, _}
+
+      log =
+        capture_log([level: :warning], fn ->
+          true = Registry.update("r7", app_pid: dead)
+          echoes("r7")
+        end)
+
+      assert [_, _] = String.split(log, "r7: nobody receives")
     end
 
     # As when a supervisor has started it again, and the session is behind.
@@ -798,9 +864,9 @@ defmodule Sexy.TDLTest do
       :exit, _ -> nil
     end
 
-    defp echoes(name) do
+    defp echoes(name, count \\ 3) do
       %{backend_pid: backend, handler_pid: handler} = Registry.get(name)
-      for _ <- 1..3, do: send(backend, {:port, {:data, {:eol, @echo}}})
+      for _ <- 1..count, do: send(backend, {:port, {:data, {:eol, @echo}}})
       :sys.get_state(backend)
       :sys.get_state(handler)
       :sys.get_state(handler)

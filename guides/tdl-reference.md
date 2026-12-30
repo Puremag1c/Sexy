@@ -139,6 +139,10 @@ and it has worked off all of it when it answers.
 An app that stops in the middle of a restart may wait for two programs, the old one and the new
 one.
 
+In a systemd unit set `KillMode=mixed`. By default systemd sends its SIGTERM to TDLib too, which
+dies of it with the database open. In the log that is `TDLib ended with status 143 before it had
+closed its database`, or `port exited with status 143`. `docker stop` asks the app only.
+
 ## Injecting your own workers (`children:` option)
 
 Pass extra child specs to run inside the session's supervisor:
@@ -160,10 +164,13 @@ that calls `Sexy.TDL.attach/2` in its `init/1` misses nothing of the login.
   event sink), Backend second (opens the port), then your children — so by the time your
   workers' `init/1` runs, the program does too. It has no parameters yet: a worker that waits
   in its `init/1` for the login waits for good, and no other session opens meanwhile. Wait in
-  `handle_continue/2`, or open the session with `login: :manual`.
+  `handle_continue/2`, or open the session with `login: :manual`. The same goes for a worker
+  that opens another session there: they open one after the other.
 - **TDLib's first updates go to the `app_pid` passed to `open/3`.** A worker that takes over in
   its `init/1` can be too late for them. With `login: :manual` the question for the parameters
   is one of them, so let the worker ask for the state with `GetAuthorizationState` then.
+- A worker may close its own session, also in its `init/1`. `Sexy.TDL.close/1` answers it at
+  once then, and the session stops it next.
 - All of them share the `:one_for_all` strategy above.
 
 ## Worker discovery
