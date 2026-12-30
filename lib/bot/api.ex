@@ -213,9 +213,11 @@ defmodule Sexy.Bot.Api do
 
       other ->
         Logger.warning(
-          "#{Config.tag("Sexy.Bot.Api")} | the last updates could not be confirmed, Telegram will give them " <>
+          "#{Config.tag("Sexy.Bot.Api")} | the last updates could not be confirmed, Telegram may give them " <>
             "again: #{inspect(other)}"
         )
+
+        :error
     end
   end
 

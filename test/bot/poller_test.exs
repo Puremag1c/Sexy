@@ -119,7 +119,8 @@ defmodule Sexy.Bot.PollerTest do
 
   # One poll, as the loop does it. Returns the offset Telegram was asked with.
   defp poll do
-    {:noreply, %{asked: asked}} = Poller.handle_cast(:update, %{asked: nil, stuck_after: 5_000})
+    state = %{asked: nil, again_from: nil, stuck_after: 5_000}
+    {:noreply, %{asked: asked}} = Poller.handle_cast(:update, state)
     asked
   end
 
@@ -198,6 +199,59 @@ defmodule Sexy.Bot.PollerTest do
     end
   end
 
+  test "a handler that hangs is given up on when nothing new gets through, not before",
+       %{bypass: bypass} do
+    full = for id <- 1..100, do: %{update_id: id, message: %{text: "hi", chat: %{id: id}}}
+    at_work_for_long = System.monotonic_time(:millisecond) - 10_000
+    row = {1, self(), 1, :open, at_work_for_long, at_work_for_long, :infinity}
+    :ets.insert(Sexy.Bot.Config.get(:updates), row)
+
+    handle_all(bypass, full)
+    assert Updates.holder(1) == self()
+
+    log = capture_log(fn -> handle_all(bypass, full) end)
+    assert Updates.holder(1) == :let_go
+    assert log =~ "update 1 is held up by a handler that takes more than 5000 ms"
+  end
+
+  test "knows how long Telegram keeps an update of each kind", %{bypass: bypass} do
+    press = %{id: "7", data: "/buy", from: %{id: 7}, message: %{chat: %{id: 7}}}
+    payment = %{id: "8", from: %{id: 8}}
+    message = %{text: "hi", chat: %{id: 9}}
+
+    handle_all(bypass, [
+      %{update_id: 1, message: message},
+      %{update_id: 2, callback_query: press},
+      %{update_id: 3, pre_checkout_query: payment}
+    ])
+
+    # Two seconds more than Telegram's, which counts in whole ones.
+    rows = :ets.tab2list(Sexy.Bot.Config.get(:updates))
+
+    assert for({id, _, _, _, _, came, until} <- rows, do: {id, until - came}) ==
+             [{1, 86_402_000}, {2, 152_000}, {3, 152_000}]
+  end
+
+  # The last poll may have been before the bot went on without the first one.
+  @tag :capture_log
+  test "what a stop lets Telegram forget is gone, once Telegram has heard so", %{bypass: bypass} do
+    rows = Sexy.Bot.Config.get(:updates)
+    states = fn -> for {id, _, _, state, _, _, _} <- :ets.tab2list(rows), do: {id, state} end
+    stop = fn -> Poller.terminate(:shutdown, %{asked: 1, finish_within: 50}) end
+
+    for {id, state} <- [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}],
+        do: :ets.insert(rows, {id, self(), 1, state, 0, 0, :infinity})
+
+    Bypass.down(bypass)
+    stop.()
+    assert states.() == [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}]
+
+    Bypass.up(bypass)
+    expect_updates(bypass, [%{update_id: 3}])
+    stop.()
+    assert states.() == [{1, :forgotten}, {3, :open}, {4, :done}]
+  end
+
   # ── Health ──────────────────────────────────────────────────
 
   describe "Sexy.Bot.health/0" do
@@ -212,7 +266,8 @@ defmodule Sexy.Bot.PollerTest do
     defp just_now?(at), do: DateTime.diff(DateTime.utc_now(), at) in 0..2
 
     test "nothing yet before the first poll" do
-      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+      assert Sexy.Bot.health() ==
+               %{last_ok_at: nil, last_error_at: nil, last_error: nil, behind_since: nil}
     end
 
     # A second copy of the bot, or a webhook: getMe goes on answering, and only the
@@ -246,9 +301,23 @@ defmodule Sexy.Bot.PollerTest do
       assert error not in [nil, :unexpected_format]
     end
 
+    # How much Telegram has, nobody knows then. That it can't be reached is an error of its own.
+    @tag :capture_log
+    test "doesn't say that the bot is behind when it can't reach Telegram", %{bypass: bypass} do
+      full = for id <- 1..100, do: %{update_id: id, message: %{text: "hi", chat: %{id: id}}}
+      handle_all(bypass, full)
+      assert Sexy.Bot.health().behind_since
+
+      Bypass.down(bypass)
+      poll()
+      assert Sexy.Bot.health().behind_since == nil
+    end
+
     test "of a bot that isn't running" do
       stop_supervised!(Sexy.Bot.Config)
-      assert Sexy.Bot.health() == %{last_ok_at: nil, last_error_at: nil, last_error: nil}
+
+      assert Sexy.Bot.health() ==
+               %{last_ok_at: nil, last_error_at: nil, last_error: nil, behind_since: nil}
     end
   end
 
@@ -388,7 +457,7 @@ defmodule Sexy.Bot.PollerTest do
 
       for {call, i} <- Enum.with_index(calls, 90) do
         {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
-        Updates.take?(i)
+        Updates.take?(i, 60_000)
 
         log =
           capture_log([level: :info], fn ->

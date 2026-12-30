@@ -78,6 +78,10 @@ defmodule Sexy.Bot.Webhook do
   and in `Sexy.Bot.health/0`. If Telegram comes without the secret, because somebody has
   set the same address by hand, the bot sets both again.
 
+  `:behind_since` in `health/0` counts from when Telegram has brought an update. It brings the
+  messages of a chat one after another, so those of a chat that writes faster than its handler
+  works wait there, and don't show here.
+
   The webhook stays when the bot stops, so Telegram keeps the updates for the next start.
   `Sexy.Bot.close/1` removes it, after its handlers have finished and Telegram knows of it.
   Don't call `deleteWebhook` in a handler: the update it handles would stay with Telegram.
@@ -164,6 +168,7 @@ defmodule Sexy.Bot.Webhook do
 
       # Not handled yet, and Telegram is to forget it all the same: Updates.let_go_many/2.
       :let_go ->
+        Updates.forgotten(id)
         true
 
       # Only the request that has put it into the queue waits for it. One that finds it at

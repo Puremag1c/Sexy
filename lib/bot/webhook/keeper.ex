@@ -28,6 +28,9 @@ defmodule Sexy.Bot.Webhook.Keeper do
   @stuck_after 5_000
   @let_go_from 40
 
+  # As for the Poller.
+  @behind_after 120_000
+
   def start_link(opts) do
     bot = opts[:bot]
     GenServer.start_link(__MODULE__, bot, name: Config.process(bot, __MODULE__))
@@ -52,7 +55,9 @@ defmodule Sexy.Bot.Webhook.Keeper do
        timer: nil,
        finish_within: @finish_within,
        stuck_after: @stuck_after,
-       let_go_from: @let_go_from
+       let_go_from: @let_go_from,
+       behind_after: @behind_after,
+       said: []
      }}
   end
 
@@ -83,7 +88,7 @@ defmodule Sexy.Bot.Webhook.Keeper do
   def handle_info(:stuck, state) do
     Updates.let_go_many(state.let_go_from, state.stuck_after)
     Process.send_after(self(), :stuck, state.stuck_after)
-    {:noreply, state}
+    {:noreply, %{state | said: Updates.say_if_behind(state.said, state.behind_after)}}
   end
 
   # The registry of the names has failed, and with it went the secret by which Telegram's

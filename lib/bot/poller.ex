@@ -10,9 +10,10 @@ defmodule Sexy.Bot.Poller do
   ## Delivery semantics
 
   Delivery is **at-least-once**. An update is confirmed to Telegram after its handler
-  has finished, so a restart, a deploy or a crash of the server loses none: Telegram
-  gives the unfinished ones again. A handler that raises has finished too, its update
-  is not repeated.
+  has finished. After a restart, a deploy or a crash of the server Telegram gives the
+  unfinished ones again, as long as it keeps them: a message for a day, the press of a button
+  or a payment that waits for an approval for 150 seconds. A handler that raises has finished
+  too, its update is not repeated.
 
   **Handlers with side effects (payments!) must recognize a repeated update**, by
   `update_id` or by the payment's own id. After a crash, or a stop that ran out of time,
@@ -20,17 +21,22 @@ defmodule Sexy.Bot.Poller do
   unfinished one.
 
   Updates of the **same chat are processed in order** (they land in the same
-  dispatcher partition); different chats run concurrently.
+  dispatcher partition); different chats run concurrently. Telegram gives out no more than
+  100 updates at a time, counted from the oldest unfinished one. Once so many have come, all
+  chats wait for it. As long as it is unfinished, Telegram is asked twice a second.
+
+  If the bot hasn't caught up for two minutes, an error in the log names the update that
+  has waited the longest, the callback and the place where its handler stands, for each
+  partition by itself. `Sexy.Bot.health/0` has the time since when.
 
   A stop of the bot waits up to 20 seconds for the handlers to work off what they have,
   so give the app at least 45 seconds to stop (`TimeoutStopSec` of systemd,
   `stop_grace_period` of Docker Compose, which is 10 by default). What is still
-  unfinished then comes again at the next start.
+  unfinished then comes again at the next start, and a warning says how much it is.
 
-  Telegram gives out 100 updates at a time. If 100 are waiting behind a handler that
-  takes more than 5 seconds, the bot goes on without waiting for it and its queue, and
-  logs an error: these updates are lost if the process of that handler dies, or the bot
-  stops, before they are done.
+  If all chats wait for a handler that takes more than 5 seconds, the bot goes on without
+  waiting for it and its queue, and logs an error: these updates are lost if the process of
+  that handler dies, or the bot stops, before they are done. The log says so if they are.
 
   ## Routing rules
 
@@ -72,6 +78,12 @@ defmodule Sexy.Bot.Poller do
   @poll_interval 100
   @backoff 5_000
 
+  # Asked with the same offset again within half a second, Telegram gives one update only, the
+  # one it has just given, whatever else it has (process_get_updates_query in its
+  # telegram-bot-api). The offset stands still while the oldest update is at work, so without
+  # this pause nothing of any other chat would come meanwhile.
+  @same_offset_after 500
+
   # The most Telegram gives out at a time.
   @batch 100
 
@@ -80,6 +92,11 @@ defmodule Sexy.Bot.Poller do
 
   # A handler that takes longer than this is not just slow: Updates.let_go/2.
   @stuck_after 5_000
+
+  # From then on the log says that the bot is behind. More than the longest wait of Sexy's own
+  # calls, a minute for a file and one after a 429, except for an upload: one of more than
+  # 12 MB may take longer over a slow line, and the log then says where it stands.
+  @behind_after 120_000
 
   # Server
 
@@ -97,16 +114,25 @@ defmodule Sexy.Bot.Poller do
     Process.flag(:trap_exit, true)
     Updates.reopen()
     send(self(), :poll)
-    {:ok, %{asked: nil, finish_within: @finish_within, stuck_after: @stuck_after}}
+
+    {:ok,
+     %{
+       asked: nil,
+       again_from: nil,
+       finish_within: @finish_within,
+       stuck_after: @stuck_after,
+       behind_after: @behind_after,
+       said: []
+     }}
   end
 
   # The loop is driven by send_after, not GenServer timeouts — a GenServer
   # timeout is cancelled by ANY arriving message, so a single stray message
   # (e.g. a socket message leaked by the HTTP pool) would stop polling forever.
   def handle_info(:poll, state) do
-    {asked, delay} = poll(state)
+    {state, delay} = poll(state)
     Process.send_after(self(), :poll, delay)
-    {:noreply, %{state | asked: asked}}
+    {:noreply, %{state | said: Updates.say_if_behind(state.said, state.behind_after)}}
   end
 
   def handle_info(msg, state) do
@@ -116,8 +142,8 @@ defmodule Sexy.Bot.Poller do
 
   # One-off extra poll; the send_after loop keeps its own schedule.
   def handle_cast(:update, state) do
-    {asked, _delay} = poll(state)
-    {:noreply, %{state | asked: asked}}
+    {state, _delay} = poll(state)
+    {:noreply, state}
   end
 
   # The Dispatchers are stopped after this process, so they still work: let them
@@ -127,7 +153,10 @@ defmodule Sexy.Bot.Poller do
     await_handlers(state.finish_within)
     Updates.close()
     offset = Updates.offset()
-    if offset not in [0, state.asked], do: Api.confirm_updates(offset)
+
+    # No more than the update `offset` is in Telegram's answer.
+    if offset not in [0, state.asked] and Api.confirm_updates(offset) == :ok,
+      do: Updates.confirmed(offset, [offset])
   end
 
   # A crash. The next poller goes on where this one was.
@@ -142,6 +171,7 @@ defmodule Sexy.Bot.Poller do
   @doc false
   # Also for a bot with a webhook, which has no Poller.
   def await_handlers(within) do
+    Updates.say_whom_a_stop_waits_for(within)
     deadline = now() + within
     for pid <- dispatchers(), do: await_finish(pid, deadline)
     :ok
@@ -175,17 +205,30 @@ defmodule Sexy.Bot.Poller do
 
   defp now, do: System.monotonic_time(:millisecond)
 
-  # Errors keep the last offset asked and back off instead of hot-looping.
-  defp poll(%{asked: asked, stuck_after: stuck_after}) do
+  # Returns the time until the next poll, too.
+  defp poll(state) do
     offset = Updates.offset()
 
+    if offset == state.asked and now() < state.again_from,
+      do: {state, @poll_interval},
+      else: poll(offset, state)
+  end
+
+  # Errors keep the last offset asked and back off instead of hot-looping.
+  defp poll(offset, state) do
     case Api.get_updates(offset) do
       {:ok, updates} ->
         Updates.answered()
         Updates.confirmed(offset, for(u <- updates, do: u.update_id))
-        {offset, dispatch(updates, stuck_after)}
+        # Counted from the answer: so it is long enough for Telegram, however long each
+        # request was on its way. With nothing to give Telegram has waited itself.
+        pause = if updates == [], do: 0, else: @same_offset_after
+        state = %{state | asked: offset, again_from: now() + pause}
+        {state, dispatch(updates, state.stuck_after)}
 
       {:error, error} ->
+        # Whether Telegram has more nobody knows now, and what is wrong is said below.
+        Updates.kept_back(false)
         Updates.failed(error)
 
         Logger.log(
@@ -193,14 +236,13 @@ defmodule Sexy.Bot.Poller do
           "#{Config.tag("Sexy.Bot.Poller")} | getUpdates failed: #{inspect(error)}"
         )
 
-        {asked, @backoff}
+        {state, @backoff}
     end
   end
 
   # All routing (including reading update contents) runs inside Dispatcher
   # partitions: a poison update can never crash the polling loop itself, and
   # updates of the same chat land in the same partition — processed in order.
-  # Returns the time until the next poll.
   defp dispatch(updates, stuck_after) do
     # A chat keeps its dispatcher for the whole batch, even one that has died meanwhile:
     # its successor would get the later updates first. The next poll hands out all of
@@ -210,11 +252,12 @@ defmodule Sexy.Bot.Poller do
 
     new = Enum.count(updates, &hand_out(&1, dispatchers[chat_key(&1)]))
     if updates != [], do: Updates.seen(List.last(updates).update_id)
-    full? = new == 0 and length(updates) >= @batch
+    full? = length(updates) >= @batch
+    Updates.kept_back(full?)
 
     # Nothing but known ones, and no room for more. In a long queue that is as it should
     # be: the rest waits with Telegram. Behind a handler that is stuck it is not.
-    if full? and Updates.let_go(middle(updates), stuck_after) > 0,
+    if full? and new == 0 and Updates.let_go(middle(updates), stuck_after) > 0,
       do: 0,
       else: @poll_interval
   end
@@ -240,7 +283,7 @@ defmodule Sexy.Bot.Poller do
   # False for an update that is already in work, or done. This process may end anywhere on
   # the way, so the three steps stand in this order: Updates.hand_over/2.
   defp hand_out(%{update_id: id} = u, dispatcher) do
-    new? = Updates.take?(id)
+    new? = Updates.take?(id, kept_for(u))
 
     if new? do
       GenServer.cast(dispatcher, {:dispatch, id, fn -> match_update(u) end})
@@ -248,6 +291,20 @@ defmodule Sexy.Bot.Poller do
     end
 
     new?
+  end
+
+  # How long Telegram keeps an update of this kind at most (add_update in its telegram-bot-api),
+  # and two seconds more, as it counts in whole ones.
+  @short [
+    inline_query: 30,
+    callback_query: 150,
+    shipping_query: 150,
+    pre_checkout_query: 150,
+    chosen_inline_result: 600
+  ]
+  defp kept_for(update) do
+    seconds = Enum.find_value(@short, 86_400, fn {kind, s} -> is_map_key(update, kind) and s end)
+    (seconds + 2) * 1000
   end
 
   # Partition key: chat id where the update has one (per-chat ordering),
@@ -322,7 +379,7 @@ defmodule Sexy.Bot.Poller do
          true <- function_exported?(session(), :handle_transit, 3),
          {:ok, chat_id} <- delete_pressed(query, String.to_integer(mid)) do
       Api.answer_callback(query.id, "", false)
-      session().handle_transit(chat_id, cmd, Utils.split_query(List.first(params)))
+      call(:handle_transit, [chat_id, cmd, Utils.split_query(List.first(params))])
     else
       _ -> Api.answer_callback(query.id, "", false)
     end
@@ -403,14 +460,20 @@ defmodule Sexy.Bot.Poller do
   # (Code.ensure_loaded!), so function_exported? checks here are reliable.
   defp session, do: Config.get(:session)
 
-  def apply_command(u), do: session().handle_command(u)
-  def apply_message(u), do: session().handle_message(u)
-  def apply_query(u), do: session().handle_query(u)
-  def apply_chat_member(u), do: session().handle_chat_member(u)
+  # The Dispatcher runs this. If it hangs, the log names the callback: Updates.say_if_behind/2.
+  defp call(callback, args) do
+    Process.put({Sexy.Bot, :callback}, {session(), callback, length(args)})
+    apply(session(), callback, args)
+  end
+
+  def apply_command(u), do: call(:handle_command, [u])
+  def apply_message(u), do: call(:handle_message, [u])
+  def apply_query(u), do: call(:handle_query, [u])
+  def apply_chat_member(u), do: call(:handle_chat_member, [u])
 
   def apply_poll(u) do
     if function_exported?(session(), :handle_poll, 1) do
-      session().handle_poll(u)
+      call(:handle_poll, [u])
     else
       Logger.info("Received poll update, no handle_poll defined")
     end
@@ -418,7 +481,7 @@ defmodule Sexy.Bot.Poller do
 
   def apply_pre_checkout(u) do
     if function_exported?(session(), :handle_pre_checkout, 1) do
-      session().handle_pre_checkout(u)
+      call(:handle_pre_checkout, [u])
     else
       approve(u.pre_checkout_query.id)
     end
@@ -437,7 +500,7 @@ defmodule Sexy.Bot.Poller do
 
   def apply_successful_payment(u) do
     if function_exported?(session(), :handle_successful_payment, 1) do
-      session().handle_successful_payment(u)
+      call(:handle_successful_payment, [u])
     else
       charge_id = u.message.successful_payment[:telegram_payment_charge_id]
 
