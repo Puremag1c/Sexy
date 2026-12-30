@@ -611,8 +611,9 @@ at the level `debug` the same crash is there in full.
 What stands there without quotation marks stays, so look at it if your bot gets passwords or
 names:
 
-- a text that you put into a message as it is, `raise "no user #{name}"`. With `inspect(name)`
-  it is hidden;
+- a text that you put into a message as it is, `raise "no user #{name}"`. Quotation marks of
+  your own around it are not enough: what comes after a line break or a quotation mark in the
+  text may stay. With `inspect(name)` it is hidden;
 - a text that is no string any more: an atom, or a charlist, which Elixir may write as numbers;
 - the crash of a process of your own, a `Task` or a GenServer: Elixir logs it, not Sexy, with
   all the values;
