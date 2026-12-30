@@ -16,14 +16,14 @@ defmodule Sexy.Utils.Object do
   | Field | Type | Description |
   |---|---|---|
   | `chat_id` | integer | Telegram chat id (required) |
-  | `text` | string | Message text or caption (HTML supported) |
+  | `text` | string | Message text or caption, as HTML. What people have written goes through `Sexy.Utils.Bot.escape_html/1` |
   | `media` | `{type, file_id or link}`/string/nil | What to send, see below. `nil` = text-only |
   | `kb` | map | Reply markup (`%{inline_keyboard: [[...]]}`) |
   | `entity` | list | Telegram message entities (bold, links, etc.) |
   | `update_data` | map | App-specific data passed to `Session.on_message_sent/4` |
   | `file` | binary/`{:path, path}`/nil | File content, or `{:path, path}` to upload a file from disk |
   | `filename` | string/nil | Filename for multipart uploads |
-  | `upload_type` | atom/nil | `:photo`, `:video`, `:animation`, `:document` — forces multipart upload |
+  | `upload_type` | atom/nil | `:photo`, `:video`, `:animation`, `:document`: what `file` is. Without it a document |
   | `params` | map | Extra Bot API parameters merged into the request (see below) |
 
   `build/1` raises `KeyError` on a key that is not a field — a misspelled or
@@ -56,6 +56,7 @@ defmodule Sexy.Utils.Object do
   | `upload_type: :video` | video_upload | `sendVideo` (multipart) |
   | `upload_type: :animation` | animation_upload | `sendAnimation` (multipart) |
   | `upload_type: :document` | file | `sendDocument` (multipart) |
+  | `file` alone | file | `sendDocument` (multipart) |
   | `media: nil` | txt | `sendMessage` |
   | `media: "file"` (legacy) | file | `sendDocument` (multipart) |
   | `media: {type, file_id or link}` | that type | `sendPhoto`, `sendVoice`, ... |
@@ -74,7 +75,7 @@ defmodule Sexy.Utils.Object do
 
   Stickers and video notes have no caption: with a `text` they are not sent.
 
-  For uploading a local file or binary, set `upload_type` and `file`.
+  For uploading a local file or binary, set `file` and `upload_type`.
   """
 
   @media_types ~w(photo video animation document audio voice video_note sticker)a
@@ -136,6 +137,8 @@ defmodule Sexy.Utils.Object do
   `"photo_upload"`, `"video_upload"`, `"animation_upload"`, `"unknown"`.
   """
   @spec detect_object_type(t()) :: object_type()
+  def detect_object_type(%{upload_type: nil, media: nil, file: file}) when file != nil, do: "file"
+
   def detect_object_type(obj) do
     detect_upload(obj.upload_type) || detect_media(obj.media)
   end

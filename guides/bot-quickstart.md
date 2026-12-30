@@ -282,8 +282,8 @@ User presses [About]
     → handle_query/1
       → show_about/1: build map → build() → send()
         → Sexy sends new message
-        → Sexy calls get_message_id/1 → deletes old message
-        → Sexy saves new message_id via on_message_sent/4
+        → Sexy asks for the old message via get_message_id/1
+        → Sexy saves new message_id via on_message_sent/4 → deletes old message
         → answer_callback removes button spinner
           → User sees "This bot was built with Sexy"
 ```
@@ -304,12 +304,12 @@ Sexy.Bot.build(%{chat_id: 123, text: "Hello!"})
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `chat_id` | integer | `nil` | Telegram chat id (required) |
-| `text` | string | `""` | Message text or caption. HTML is supported by default |
+| `text` | string | `""` | Message text or caption, as HTML. For [text from people](#text-from-people) see below |
 | `media` | `{type, file_id or link}` \| string \| nil | `nil` | What to send. `nil` = text only |
 | `kb` | map | `%{inline_keyboard: []}` | Reply markup (inline keyboard) |
 | `entity` | list | `[]` | Telegram entities instead of HTML |
 | `update_data` | map | `%{}` | App data passed to `Session.on_message_sent/4` |
-| `upload_type` | atom \| nil | `nil` | `:photo`, `:video`, `:animation` or `:document`: upload `file` as this |
+| `upload_type` | atom \| nil | `nil` | `:photo`, `:video`, `:animation` or `:document`: what `file` is. Without it a document |
 | `file` | binary \| `{:path, path}` \| nil | `nil` | Content of the upload, or where it is on disk. A plain string is content, not a path |
 | `filename` | string \| nil | `nil` | Filename of the upload |
 | `params` | map | `%{}` | Any other Bot API parameter, e.g. `%{disable_notification: true}` |
@@ -339,6 +339,16 @@ The `media` field controls which Telegram API method is called:
 # Photo / video / animation upload (multipart)
 %{chat_id: id, text: "Look", upload_type: :photo, file: File.read!("p.jpg"), filename: "p.jpg"}
 %{chat_id: id, text: "Clip", upload_type: :video, file: {:path, "/tmp/clip.mp4"}, filename: "clip.mp4"}
+```
+
+### Text from people
+
+A text goes out as HTML. Whatever people have written, a name for example, may have a `<` or an
+`&` in it, and Telegram refuses the whole message for it. So it is escaped first:
+
+```elixir
+name = Sexy.Utils.Bot.escape_html(update.message.from.first_name)
+%{chat_id: id, text: "<b>#{name}</b>, welcome!"}
 ```
 
 ### Inline keyboard
@@ -455,6 +465,9 @@ Sexy.Bot.notify(chat_id, %{text: "New order #42!"},
 )
 ```
 
+The path stands in the 64 bytes of the button, with some words of Sexy's: about 35 are left for
+it. A UUID fits if it goes through `Sexy.Utils.stringify_uuid/1`.
+
 In your Session, implement the optional callback:
 
 ```elixir
@@ -469,7 +482,8 @@ def handle_transit(_chat_id, _command, _query), do: :ok
 
 #### Extra buttons
 
-Append additional button rows after navigate/dismiss:
+Buttons of the message itself, `kb:`, stay and stand above. `extra_buttons:` stand below navigate
+and dismiss:
 
 ```elixir
 Sexy.Bot.notify(chat_id, %{text: "New message from Alice"},

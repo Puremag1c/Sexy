@@ -227,7 +227,62 @@ defmodule Sexy.Bot.NotificationTest do
     end
   end
 
+  # ── The buttons of the message ──────────────────────────────
+
+  describe "notify/3 with buttons in the message" do
+    setup %{bypass: bypass} do
+      test = self()
+      Bypass.stub(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ok_msg(506)))
+
+      Bypass.stub(bypass, "POST", "/editMessageReplyMarkup", fn conn ->
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        rows = Jason.decode!(body)["reply_markup"]["inline_keyboard"]
+        send(test, {:rows, for(row <- rows, do: Enum.map(row, & &1["text"]))})
+        Plug.Conn.resp(conn, 200, ok_true())
+      end)
+
+      :ok
+    end
+
+    @site %{text: "Site", url: "https://example.org"}
+
+    test "they stay, and those of the notification stand below" do
+      for kb <- [%{inline_keyboard: [[@site]]}, %{"inline_keyboard" => [[@site]]}] do
+        opts = [navigate: {"View", "/order id=1"}, extra_buttons: [[%{text: "More", url: "x"}]]]
+        assert %{ok: true} = Sexy.Bot.notify(1, %{text: "Hi", kb: kb}, opts)
+        assert_received {:rows, [["Site"], ["View"], ["OK"], ["More"]]}
+      end
+    end
+
+    # Telegram refuses an edit that changes nothing.
+    test "with nothing to add they are sent and not edited" do
+      Mox.stub(Sexy.Bot.SessionMock, :get_message_id, fn 1 -> nil end)
+      Mox.stub(Sexy.Bot.SessionMock, :on_message_sent, fn 1, 506, "txt", %{} -> :ok end)
+      message = %{text: "Hi", kb: %{inline_keyboard: [[@site]]}}
+      assert %{ok: true} = Sexy.Bot.notify(1, message, replace: true)
+      refute_received {:rows, _}
+    end
+  end
+
   # ── Partial failure: buttons could not be attached ──────────
+
+  test "a path that is too long for a button: the log says by how much", %{bypass: bypass} do
+    Bypass.stub(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ok_msg(123_456)))
+
+    Bypass.stub(bypass, "POST", "/editMessageReplyMarkup", fn conn ->
+      why = %{ok: false, error_code: 400, description: "Bad Request: BUTTON_DATA_INVALID"}
+      Plug.Conn.resp(conn, 400, Jason.encode!(why))
+    end)
+
+    path = "/order id=550e8400-e29b-41d4-a716-446655440000"
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert %{ok: false} = Sexy.Bot.notify(1, %{text: "Hi"}, navigate: {"View", path})
+      end)
+
+    assert log =~ "The callback_data has 70 bytes, Telegram takes 64"
+  end
 
   describe "notify/3 when edit_reply_markup fails" do
     test "returns ok=false while keeping the sent message's result", %{bypass: bypass} do

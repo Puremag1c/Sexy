@@ -157,6 +157,29 @@ defmodule Sexy.Utils.Bot do
   def wrap_text(wrapper, text), do: wrapper <> text <> wrapper
 
   @doc """
+  Make a text fit for HTML: a name, a search, whatever people have written.
+
+  Sexy sends texts as HTML. A `<` that opens no tag of Telegram's, and Telegram refuses the
+  whole message. What you write yourself keeps its tags, what comes from people goes through here:
+
+      text: "<b>\#{Sexy.Utils.Bot.escape_html(name)}</b>, your order is ready"
+
+  ## Example
+
+      iex> Sexy.Utils.Bot.escape_html("Tom & Jerry <3")
+      "Tom &amp; Jerry &lt;3"
+  """
+  @spec escape_html(String.t()) :: String.t()
+  def escape_html(text) do
+    String.replace(text, ["&", "<", ">", "\""], fn
+      "&" -> "&amp;"
+      "<" -> "&lt;"
+      ">" -> "&gt;"
+      "\"" -> "&quot;"
+    end)
+  end
+
+  @doc """
   Extract the `file_id` from a message by media type.
 
   Supports `"video"` and `"photo"`. For photos, returns the highest-resolution version.

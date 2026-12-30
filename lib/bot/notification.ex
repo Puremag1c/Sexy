@@ -42,6 +42,16 @@ defmodule Sexy.Bot.Notification do
       %{chat: chat, message_id: mid} = update.callback_query.message
       Sexy.Bot.delete_message(chat.id, mid)
 
+  ## Buttons
+
+  If the message has buttons, `kb: %{inline_keyboard: [...]}`, they stay, and those of the
+  notification stand below them.
+
+  The path of `:navigate` stands in the 64 bytes that Telegram gives a button, with some words of
+  Sexy's: about 35 are left for it. A UUID fits if it goes through `Sexy.Utils.stringify_uuid/1`.
+  With a path that is too long the message goes out without the buttons of the notification, and
+  the log says how long it was.
+
   ## Options
 
     * `:replace` — `false` (default) for overlay, `true` to replace screen
@@ -105,7 +115,7 @@ defmodule Sexy.Bot.Notification do
       %{ok: true} ->
         mid = response[:result][:message_id]
         buttons = build_buttons(mid, opts)
-        attached = edit_buttons(chat_id, mid, buttons)
+        attached = edit_buttons(object, mid, buttons)
         maybe_schedule_delete(chat_id, mid, opts)
 
         case attached do
@@ -114,7 +124,8 @@ defmodule Sexy.Bot.Notification do
             # the partial failure (ok: false) while keeping the sent
             # message's result (mid) available to the caller.
             Logger.error(
-              "#{Config.tag("Sexy.Bot.Notification")} | failed to attach buttons: #{error[:description]}"
+              "#{Config.tag("Sexy.Bot.Notification")} | failed to attach buttons: " <>
+                "#{error[:description]}#{too_long(buttons)}"
             )
 
             Map.put(error, :result, response[:result])
@@ -153,20 +164,34 @@ defmodule Sexy.Bot.Notification do
     nav_row ++ dismiss_row ++ opts[:extra_buttons]
   end
 
-  defp edit_buttons(_chat_id, _mid, []), do: :ok
+  # Nothing to add to those of the message: Telegram refuses an edit that changes nothing.
+  defp edit_buttons(_object, _mid, []), do: :ok
 
-  defp edit_buttons(chat_id, mid, buttons) do
+  defp edit_buttons(object, mid, buttons) do
     # Retry once on 429: editMessageReplyMarkup is idempotent, so a rate-limited
     # button attach is safe to repeat — otherwise the notification is left
     # without its dismiss/navigate buttons.
     Api.with_429_retry(fn ->
       %{
-        chat_id: chat_id,
+        chat_id: object.chat_id,
         message_id: mid,
-        reply_markup: %{inline_keyboard: buttons}
+        reply_markup: %{inline_keyboard: own_rows(object.kb) ++ buttons}
       }
       |> Api.edit_reply_markup()
     end)
+  end
+
+  defp own_rows(%{inline_keyboard: rows}), do: rows
+  defp own_rows(%{"inline_keyboard" => rows}), do: rows
+  defp own_rows(_none), do: []
+
+  # Telegram says BUTTON_DATA_INVALID and no more.
+  defp too_long(buttons) do
+    sizes =
+      for row <- buttons, %{callback_data: data} <- row, is_binary(data), do: byte_size(data)
+
+    most = Enum.max(sizes, fn -> 0 end)
+    if most > 64, do: ". The callback_data has #{most} bytes, Telegram takes 64", else: ""
   end
 
   defp transit_callback(mid, path) do
