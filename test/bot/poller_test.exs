@@ -191,6 +191,26 @@ defmodule Sexy.Bot.PollerTest do
     assert log =~ "update 1 is held up by a handler that takes more than 5000 ms"
   end
 
+  # The last poll may have been before the bot went on without the first one.
+  @tag :capture_log
+  test "what a stop lets Telegram forget is gone, once Telegram has heard so", %{bypass: bypass} do
+    rows = Sexy.Bot.Config.get(:updates)
+    states = fn -> for {id, _, _, state, _, _} <- :ets.tab2list(rows), do: {id, state} end
+    stop = fn -> Poller.terminate(:shutdown, %{asked: 1, finish_within: 50}) end
+
+    for {id, state} <- [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}],
+        do: :ets.insert(rows, {id, self(), 1, state, 0, 0})
+
+    Bypass.down(bypass)
+    stop.()
+    assert states.() == [{1, :let_go}, {2, :done}, {3, :open}, {4, :done}]
+
+    Bypass.up(bypass)
+    expect_updates(bypass, [%{update_id: 3}])
+    stop.()
+    assert states.() == [{1, :forgotten}, {3, :open}, {4, :done}]
+  end
+
   # ── Health ──────────────────────────────────────────────────
 
   describe "Sexy.Bot.health/0" do
