@@ -52,7 +52,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - What TDLib has said before its session is closed or starts again reaches the app: before `Sexy.TDL.close/1` returns, or before the news of the restart, however much it is. The last of it was dropped, new messages and answers to requests as well. When the whole app stops, its receiver is stopped first: [close the sessions before that](guides/tdl-reference.md#when-the-app-stops).
 - `Sexy.TDL.transmit/2` never ends the process that calls it. That process writes to TDLib itself now, and a command that was not sent is answered with `{:error, :no_backend}`, `{:error, :no_port}` or, if TDLib hangs and has read nothing for 5 seconds, `{:error, :timeout}`. A request that found the program dead made the death itself invisible: the app got no `:port_exited`.
 - JSON over several lines, given to `Sexy.TDL.transmit/2` as a string, is one request. TDLib took each line for one.
-- A TDLib that hangs is killed after 10 seconds however its session ends. One that had stopped reading, its pipe full, was killed by a `Sexy.TDL.close/1` only. After a crash, or at a stop of the app, it stayed and held the database.
+- A TDLib that hangs is killed after 10 seconds however its session ends. One that had stopped reading, its pipe full, was killed by a `Sexy.TDL.close/1` only. After a crash, or at a stop of the app, it stayed and held the database. One that dies before it has closed its database is a warning in the log: nothing said so.
 - That nobody receives TDLib's events is a warning in the log once an event is lost that way. It was one whenever the receiver had ended, also at every stop of the app.
 
 ## 0.15.0
