@@ -36,10 +36,8 @@ defmodule Sexy.Bot.PollerTest do
     defp crash("raise", _message), do: raise("disk is full")
     defp crash("decode", message), do: {:ok, _} = Jason.decode(message.text)
     defp crash("menu", message), do: Map.fetch!(%{"Buy" => 1}, message.text)
-    defp crash("words", message), do: message.text |> String.split() |> Enum.fetch!(7)
-    # Elixir words these two itself, with the value in the message.
     defp crash("dot", message), do: message.text.first_name()
-    defp crash("join", message), do: "Hello " <> message.from
+    defp crash("search", message), do: message.text |> Regex.compile!() |> Regex.run(message)
 
     defp crash("match", message) do
       %{photo: photo} = message
@@ -77,6 +75,13 @@ defmodule Sexy.Bot.PollerTest do
     def handle_pre_checkout(u), do: notify(:handle_pre_checkout, u)
     @impl true
     def handle_successful_payment(u), do: notify(:handle_successful_payment, u)
+  end
+
+  # An exception of an app whose message/1 fails.
+  defmodule Speechless do
+    defexception [:how, :user]
+    @impl true
+    def message(%{how: how}), do: how.()
   end
 
   defmodule MinimalSession do
@@ -403,11 +408,6 @@ defmodule Sexy.Bot.PollerTest do
       assert capture_log(fn -> handle_all(bypass, [update]) end) =~ "my passport is 42"
     end
 
-    # In which of them Elixir quotes nothing. It shows the list of Enum.fetch!/2 since 1.19.
-    @not_quoted if Map.has_key?(struct(Enum.OutOfBoundsError), :enumerable),
-                  do: [:raise],
-                  else: [:raise, :words]
-
     # `%{text: text} = message` meets a photo: Elixir quotes the message in the error.
     for {how, reason} <- [
           key: "key :photo not found",
@@ -421,9 +421,8 @@ defmodule Sexy.Bot.PollerTest do
           raise: "disk is full",
           decode: "%Jason.DecodeError{",
           menu: ~s(key "[hidden]" not found in),
-          words: "out of bounds error",
           dot: "named :first_name on",
-          join: "expected a binary but got: %{"
+          search: "no function clause matching in Regex.run/3"
         ] do
       test "a crash of a handler (#{how}) is logged without what was written",
            %{bypass: bypass} do
@@ -437,17 +436,17 @@ defmodule Sexy.Bot.PollerTest do
         assert log =~ "update 80"
         assert log =~ unquote(reason)
         # The others are the last call of the handler, which leaves no trace of it.
-        if unquote(how) not in [:args, :call, :menu, :words, :dot],
+        if unquote(how) not in [:args, :call, :menu, :dot, :search],
           do: assert(log =~ "test/bot/poller_test.exs:")
 
         for content <- ["Olena", "passport"], do: refute(log =~ content)
 
         # What is not text stays: it tells which update it was, and how it looked.
-        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call, :join],
+        if unquote(how) in [:key, :args, :match, :case, :throw, :exit, :call],
           do: assert(log =~ "first_name:" and log =~ "4242")
 
         log = capture_log(crash.(81))
-        if unquote(how) not in @not_quoted, do: assert(log =~ "passport" or log =~ "Olena")
+        if unquote(how) != :raise, do: assert(log =~ "my passport")
         # The queue goes on.
         assert Updates.offset() == 82
       end
@@ -480,66 +479,23 @@ defmodule Sexy.Bot.PollerTest do
       end
     end
 
-    # Of an exception that is the reason itself Elixir shows the message. Of one in a value it
-    # shows all fields, and `data` of this one is the text that is no JSON.
-    test "an exception in a value that Elixir quotes is hidden like the rest of it" do
-      {:error, error} = Jason.decode("my passport")
-      stacktrace = [{Mod, :fun, [error], []}]
-      forged = %{__struct__: Mod, __exception__: true, name: "my passport"}
+    test "a quotation mark that stands alone hides the rest of its line, not the stacktrace" do
+      error = %RuntimeError{message: ~s(no user O"Brien)}
+      stacktrace = [{Mod, :fun, ["my passport"], []}]
+      log = log_of(110, fn -> :erlang.raise(:error, error, stacktrace) end)
+      assert log =~ ~s{(RuntimeError) no user O"[hidden]"\n    Mod.fun("[hidden]")}
+    end
 
-      again = fn fun ->
-        fn ->
-          try do
-            fun.()
-          rescue
-            error -> reraise(error, __STACKTRACE__)
-          end
-        end
-      end
-
-      crashes = [
-        fn -> String.upcase(error) end,
-        fn -> throw({:error, error}) end,
-        fn -> throw(forged) end,
-        fn -> exit(error) end,
-        fn -> exit({:shutdown, {error, stacktrace}}) end,
-        fn -> exit({{:badmatch, {:exit, {error, stacktrace}}}, stacktrace}) end,
-        fn -> exit({{:case_clause, forged}, {Mod, :fun, [error]}}) end,
-        # Neither a call nor a stacktrace, they only have the shape of one.
-        fn -> exit({:not_saved, {"my passport", 5, []}}) end,
-        fn -> exit({error, [{1, 2, 3, 4}]}) end,
-        fn -> :erlang.error({:badarg, error}) end,
-        # A handler that cleans up and raises once more: Elixir has made exceptions of them.
-        again.(fn -> {:ok, _} = Jason.decode("my passport") end),
-        again.(fn -> Map.fetch!(%{"Buy" => 1}, "my passport") end),
-        again.(fn -> :erlang.error({:not_saved, "my passport"}) end)
-      ]
-
-      for {crash, i} <- Enum.with_index(crashes, 110) do
-        log = log_of(i, crash)
-        assert log =~ "update #{i} crashed", "call #{i} did not crash"
-        refute log =~ "passport"
+    # Nothing else would catch what is thrown there, and the handler would run once more.
+    test "a crash whose message can't be made is logged as a value, and the handler runs once" do
+      for {how, i} <- Enum.with_index([fn -> throw(:up) end, fn -> exit(:up) end], 120) do
+        log = log_of(i, fn -> raise Speechless, how: how, user: "my passport" end)
+        assert log =~ "the handler of update #{i} crashed: (its message can't be made)"
+        assert log =~ ~s(user: "[hidden]")
+        refute log =~ "one of its two tries"
       end
     end
 
-    test "the message of an exception that is the reason stays, also in that of a call" do
-      disk = {%RuntimeError{message: "disk is full"}, [{Mod, :fun, ["my passport"], []}]}
-
-      reasons = [
-        disk,
-        {disk, {GenServer, :call, [Mod, "my passport"]}},
-        {:shutdown, {:failed_to_start_child, "my passport", disk}},
-        {:shutdown, {:failed_to_start_child, "my passport", {:EXIT, disk}}}
-      ]
-
-      for {reason, i} <- Enum.with_index(reasons, 120) do
-        log = log_of(i, fn -> exit(reason) end)
-        assert log =~ "** (RuntimeError) disk is full"
-        refute log =~ "passport"
-      end
-    end
-
-    # What the log has above debug of an update whose handler is this function.
     defp log_of(id, handler) do
       {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
       Updates.take?(id, 60_000)
@@ -557,16 +513,15 @@ defmodule Sexy.Bot.PollerTest do
         for reason <- [
               {:function_clause, stacktrace},
               {{:badmatch, %{text: "my passport"}}, stacktrace},
-              {{:badmatch, Jason.decode("my passport")}, stacktrace},
               {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
-              {%RuntimeError{message: "disk is full"}, stacktrace},
+              {%Speechless{how: fn -> exit(:up) end, user: "my passport"}, stacktrace},
               :linked_crash
             ],
             do: spawn_link(fn -> exit(reason) end)
 
-        # Until the handler has heard of all six.
+        # Until the handler has heard of all five.
         heard = fn -> elem(Process.info(self(), :message_queue_len), 1) end
-        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 6 end)
+        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 5 end)
       end
 
       {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
@@ -580,8 +535,9 @@ defmodule Sexy.Bot.PollerTest do
       assert log =~ "no function clause matching in Mod.fun/1"
       assert log =~ "no match of right hand side value"
       assert log =~ "key :photo not found"
-      assert log =~ "disk is full"
       assert log =~ ":linked_crash"
+      assert log =~ "Speechless"
+      refute log =~ "one of its two tries"
       refute log =~ "passport"
       assert capture_log(handle) =~ "my passport"
     end

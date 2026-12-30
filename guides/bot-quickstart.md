@@ -597,20 +597,25 @@ those that were finished behind it. A bot with too much to do only has to begin 
 
 What people write to the bot and what it answers is logged at the level `debug` only. The
 levels above name the chat, the type and the reason: a message that could not be sent, an
-update without a callback, a crash of a handler. Where Elixir quotes a value with an error,
-the strings in it are hidden:
+update without a callback, a crash of a handler. With a crash, all that stands in quotation
+marks is hidden:
 
 ```
 ** (MatchError) no match of right hand side value: %{chat: %{id: 5, first_name: "[hidden]"}}
 ```
 
-Four things stay as they are, so look at them if your bot gets passwords or names:
+That goes for every string, whoever has written it: the name of a file too, or that of a
+table in an error of your database. Which exception it is and where it was raised stays, and
+at the level `debug` the same crash is there in full.
 
-- the message of an exception, whoever raises it: `raise "no user #{name}"` for example, or
-  `Date.from_iso8601!(text)`, whose message quotes the text;
-- a text that is the key of a map, or that you have made a charlist of;
-- the crash of a process of your own, a `Task` or a GenServer: Elixir logs it, not Sexy, and
-  quotes the values;
+What stands there without quotation marks stays, so look at it if your bot gets passwords or
+names:
+
+- a text that you put into a message as it is, `raise "no user #{name}"`. With `inspect(name)`
+  it is hidden;
+- a text that is no string any more: an atom, or a charlist, which Elixir may write as numbers;
+- the crash of a process of your own, a `Task` or a GenServer: Elixir logs it, not Sexy, with
+  all the values;
 - Telegram's own reason, which may quote a button's broken link.
 
 ### Rate limits
