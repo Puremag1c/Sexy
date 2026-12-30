@@ -24,7 +24,8 @@ Sexy is a Telegram framework with two engines:
 - **Sexy.Bot** — Bot API with a single-message UI pattern. Every screen replaces the previous one, creating an app-like experience inside Telegram.
 - **Sexy.TDL** — TDLib integration for userbot sessions. Manages port to `tdlib_json_cli`, deserializes JSON into Elixir structs, routes events to your app.
 
-Both can run in the same application simultaneously.
+Both can run in the same application simultaneously. Sexy is tested with Elixir 1.17 to 1.20
+on OTP 27 to 29.
 
 ---
 
@@ -139,11 +140,11 @@ children = [
 ]
 ```
 
-The `tdlib_json_cli` binary is downloaded automatically for your platform on
-first start (pinned and checksum-verified via `priv/tdlib/manifest.json`).
-Prefetch it in CI/Docker with `mix sexy.tdl.install`, or use your own build
-with `tdlib_binary: "/path/to/tdlib_json_cli"` — a configured path is
-authoritative and never falls back to auto-download.
+The program `tdlib_json_cli` is downloaded at the first start (pinned and
+checksum-verified via `priv/tdlib/manifest.json`), for Linux with glibc 2.35 or
+newer and for macOS on Apple silicon. For an image it is
+[three lines in the Dockerfile](guides/tdl-quickstart.md#docker). Elsewhere, on
+Alpine for example, name your own build: `tdlib_binary: "/path/to/tdlib_json_cli"`.
 
 ### 2. Open a session
 
@@ -498,7 +499,7 @@ Sexy.Utils.Object           Message struct + type detection
 | Task | Description |
 |------|-------------|
 | `mix sexy.tdl.setup` | Interactive TDLib configuration wizard |
-| `mix sexy.tdl.install` | Prefetch the prebuilt tdlib_json_cli binary (CI/Docker) |
+| `mix sexy.tdl.install` | Download the prebuilt tdlib_json_cli before the first start, with `--to PATH` into an image |
 | `mix sexy.tdl.generate_types [path]` | Regenerate Method/Object structs from td_api.tl (or legacy types.json) |
 
 ---

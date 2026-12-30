@@ -6,9 +6,14 @@ Build a Telegram userbot with `Sexy.TDL`.
 
 - Telegram API credentials from [my.telegram.org](https://my.telegram.org)
 
-The `tdlib_json_cli` binary is downloaded automatically for your platform on
-first start (checksum-verified; prefetch with `mix sexy.tdl.install` in
-CI/Docker). Only set `:tdlib_binary` if you want your own build.
+- Linux with glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later), or macOS on Apple
+  silicon. The program `tdlib_json_cli` is downloaded for them at the first start, and its
+  checksum is compared. For an image see [Docker](#docker).
+
+Alpine, Windows and Macs with Intel need a build of your own: compile
+[tdlib-json-cli](https://github.com/Puremag1c/tdlib-json-cli) with the TDLib commit in
+`priv/tdlib/manifest.json`, which the structs are made for, and give its path:
+`config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"`.
 
 ## 1. Add to supervision tree
 
@@ -188,6 +193,24 @@ Sexy.TDL.open("my_account", config,
 
 `proxychains4` must be installed. See [Proxy](tdl-reference.md#proxy) for the
 config format and errors.
+
+## Docker
+
+A container has no cache of its own that stays, and often no home that can be written. Without
+these lines it downloads 50 MB at each start, or doesn't start. They are for the Dockerfile that
+`mix phx.gen.release --docker` writes, or any other with two stages:
+
+```dockerfile
+# In the first stage, after `RUN mix deps.compile`
+RUN mix sexy.tdl.install --to /opt/tdlib_json_cli
+
+# In the last stage
+COPY --from=builder /opt/tdlib_json_cli /opt/tdlib_json_cli
+ENV SEXY_TDLIB_PATH=/opt/tdlib_json_cli
+```
+
+Take Debian or Ubuntu for both stages, not Alpine. If the build reaches the internet through a
+proxy, `HTTPS_PROXY` counts. The accounts' `database_directory` belongs on a volume.
 
 ## Running alongside Bot API
 

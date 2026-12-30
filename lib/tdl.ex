@@ -12,7 +12,7 @@ defmodule Sexy.TDL do
   on first start (pinned + checksum-verified via `priv/tdlib/manifest.json`;
   see `Sexy.TDL.Binary`). To use your own build instead, set
   `config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"` — that path is then
-  used as-is. Prefetch in CI/Dockerfile with `mix sexy.tdl.install`.
+  used as-is. For an image: [Docker](tdl-quickstart.md#docker).
 
   ## Opening sessions
 
@@ -142,7 +142,7 @@ defmodule Sexy.TDL do
   end
 
   @doc """
-  Open a new TDLib session. Its name is a string of yours, an atom or a number does as well.
+  Open a new TDLib session. Its name is a string of yours.
 
   This starts TDLib and sends it `config`, its parameters: `default_config/0` with yours in
   it. An account that is logged in goes on from there, a new one is asked for its phone
