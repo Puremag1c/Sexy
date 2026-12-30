@@ -881,9 +881,9 @@ defmodule Sexy.HTTPTest do
     end
 
     # Breaks the connection `handler` holds and waits until it has logged that.
-    defp break_connection(handler) do
+    defp break_connection(handler, message \\ {:tcp_error, :injected, :econnreset}) do
       ref = Process.monitor(handler)
-      send(handler, {:tcp_error, :injected, :econnreset})
+      send(handler, message)
       assert_receive {:DOWN, ^ref, _, _, _}, 5_000
     end
 
@@ -913,6 +913,35 @@ defmodule Sexy.HTTPTest do
       reports = crash_reports()
       assert Enum.any?(reports, &match?(%{label: {:gen_server, :terminate}}, &1))
       assert_redacted(reports)
+    end
+
+    # A mistake in httpc's own process is no report but the answer of the call, with all that
+    # the process held.
+    test "the answer of a call whose connection has crashed" do
+      port =
+        scripted_peer(fn
+          _conn, 1 -> @ok_response
+          _conn, _nth -> Process.sleep(:infinity)
+        end)
+
+      url = "http://127.0.0.1:#{port}/bot1:SECRET-TOKEN/sendMessage"
+      post = fn -> HTTP.post(url, "application/json", ~s({"text":"PRIVATE"}), 5_000) end
+
+      assert {:ok, 200, "ok"} = post.()
+      assert_receive {:request, 1, _first}
+      wait_until(fn -> idle_handler(:sexy, port) end)
+      handler = idle_handler(:sexy, port)
+
+      task = Task.async(post)
+      assert_receive {:request, 1, _second}
+      break_connection(handler, :nothing_it_knows)
+      assert {:error, reason} = Task.await(task)
+
+      text = inspect(reason, limit: :infinity, printable_limit: :infinity)
+      refute text =~ "SECRET-TOKEN"
+      refute text =~ "PRIVATE"
+      # What has happened stays.
+      assert text =~ "function_clause"
     end
 
     # What is half-read here is getUpdates: other people's messages.

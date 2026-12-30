@@ -69,6 +69,7 @@ defmodule Sexy.Bot.Poller do
   and there is nothing to compare the data with: nothing is deleted, and a transit goes on.
   """
   # Longer than a poll, @finish_within and the last confirmation together.
+  @doc false
   use GenServer, shutdown: 40_000
 
   alias Sexy.Bot.{Api, Config, Updates}
@@ -101,10 +102,12 @@ defmodule Sexy.Bot.Poller do
 
   # Server
 
+  @doc false
   # The options are those of Config.part_of/1.
   def start_link(opts),
     do: GenServer.start_link(__MODULE__, opts, name: Config.process(opts[:bot], __MODULE__))
 
+  @doc false
   # asked: the last offset Telegram has been given, everything below is confirmed.
   def init(opts) do
     Config.part_of(opts)
@@ -163,6 +166,7 @@ defmodule Sexy.Bot.Poller do
 
   # Client
 
+  @doc false
   def update do
     GenServer.cast(Config.process(__MODULE__), :update)
   end
@@ -459,11 +463,16 @@ defmodule Sexy.Bot.Poller do
     apply(session(), callback, args)
   end
 
+  @doc false
   def apply_command(u), do: call(:handle_command, [u])
+  @doc false
   def apply_message(u), do: call(:handle_message, [u])
+  @doc false
   def apply_query(u), do: call(:handle_query, [u])
+  @doc false
   def apply_chat_member(u), do: call(:handle_chat_member, [u])
 
+  @doc false
   def apply_poll(u) do
     if function_exported?(session(), :handle_poll, 1) do
       call(:handle_poll, [u])
@@ -472,6 +481,7 @@ defmodule Sexy.Bot.Poller do
     end
   end
 
+  @doc false
   def apply_pre_checkout(u) do
     if function_exported?(session(), :handle_pre_checkout, 1) do
       call(:handle_pre_checkout, [u])
@@ -491,6 +501,7 @@ defmodule Sexy.Bot.Poller do
     end
   end
 
+  @doc false
   def apply_successful_payment(u) do
     if function_exported?(session(), :handle_successful_payment, 1) do
       call(:handle_successful_payment, [u])

@@ -28,6 +28,7 @@ defmodule Sexy.TDL.Backend do
   # The wait has an end of its own: :leave_within, then the kill. A limit of the supervisor's
   # would include the time for what is still in the queue here. Past it the last lines are lost,
   # and a program that hangs stays.
+  @doc false
   use GenServer, shutdown: :infinity
 
   alias Sexy.TDL.{Handler, Registry}
@@ -89,10 +90,12 @@ defmodule Sexy.TDL.Backend do
 
   # TDLib can say a lot at once, after a login for example, and with the queue on the heap
   # every garbage collection goes through all of it.
+  @doc false
   def start_link({name, proxy}) do
     GenServer.start_link(__MODULE__, {name, proxy}, spawn_opt: [message_queue_data: :off_heap])
   end
 
+  @doc false
   def init({name, proxy}) do
     # terminate/2 has to run when the session is stopped.
     Process.flag(:trap_exit, true)
@@ -175,6 +178,7 @@ defmodule Sexy.TDL.Backend do
 
   # Crash reports print the last message and the state, and both hold what people write.
   # Must never raise: a crashing format_status swaps the whole report for a stub.
+  @doc false
   def format_status(status) do
     Map.new(status, fn
       {:message, {port, {:data, {ending, text}}}} when is_binary(text) ->
@@ -308,12 +312,9 @@ defmodule Sexy.TDL.Backend do
         is_binary(proxy) and File.exists?(proxy) ->
           # exec: the shell replaces itself with proxychains4, so the port's
           # os_pid is the real process (no orphaned shell left on teardown).
-          # quoted: the auto-resolved cache path may contain spaces
-          cmd = "exec proxychains4 -f '#{proxy}' '#{binary}' #{@log_level}"
-
-          opened(
-            Port.open({:spawn_executable, "/bin/sh"}, @port_opts_proxy ++ [args: ["-c", cmd]])
-          )
+          # The paths are its arguments, not a part of what it runs: they may hold anything.
+          args = ["-c", ~s(exec proxychains4 -f "$1" "$2" #{@log_level}), "sh", proxy, binary]
+          opened(Port.open({:spawn_executable, "/bin/sh"}, @port_opts_proxy ++ [args: args]))
 
         is_binary(proxy) ->
           Logger.error("#{name}: proxy.conf not found: #{proxy}")

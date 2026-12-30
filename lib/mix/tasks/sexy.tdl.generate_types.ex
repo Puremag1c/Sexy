@@ -29,6 +29,7 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
   @tl_builtins ~w(double string int32 int53 int64 bytes boolFalse boolTrue vector)
   @doxygen_prefix "https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1"
 
+  @impl true
   def run(args) do
     {opts, args} = OptionParser.parse!(args, strict: [force: :boolean])
 

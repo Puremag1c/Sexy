@@ -212,14 +212,32 @@ defmodule Sexy.Bot do
 
   @doc false
   def child_spec(opts) do
-    id = if opts[:name] == nil, do: __MODULE__, else: {__MODULE__, opts[:name]}
+    id = if options!(opts)[:name] == nil, do: __MODULE__, else: {__MODULE__, opts[:name]}
     opts = Keyword.replace_lazy(opts, :token, &Config.conceal/1)
     %{super(opts) | id: id}
   end
 
+  # The functions of Keyword that raise show all they were given, and the token is in it. So
+  # these two say what is wrong without the values.
+  defp options!(opts) do
+    unless Keyword.keyword?(opts),
+      do: raise(ArgumentError, "Sexy.Bot | the options have to be a keyword list")
+
+    opts
+  end
+
+  defp option!(opts, key) do
+    case Keyword.fetch(opts, key) do
+      {:ok, value} ->
+        value
+
+      :error ->
+        raise KeyError, key: key, message: "Sexy.Bot | the option #{inspect(key)} is missing"
+    end
+  end
+
   defp check!(opts) do
-    # Not Keyword.validate!/2, which shows the values too, and one of them is the token.
-    unknown = Keyword.keys(opts) -- [:token, :session, :name, :webhook, :api_url]
+    unknown = Keyword.keys(options!(opts)) -- [:token, :session, :name, :webhook, :api_url]
 
     if unknown != [] do
       raise ArgumentError,
@@ -231,14 +249,16 @@ defmodule Sexy.Bot do
       raise ArgumentError, "Sexy.Bot | the application :sexy isn't started"
     end
 
-    token = opts |> Keyword.fetch!(:token) |> Config.reveal()
-    session = Keyword.fetch!(opts, :session)
+    token = opts |> option!(:token) |> Config.reveal()
+    session = option!(opts, :session)
 
     # Fail at boot, not at runtime: a nil token (unset env var) or a typo'd
     # session module would otherwise start a silently dead bot.
     unless is_binary(token) and token != "" do
+      got = if token in [nil, ""], do: inspect(token), else: "something else"
+
       raise ArgumentError,
-            "Sexy.Bot :token must be a non-empty string, got: #{inspect(token)}. " <>
+            "Sexy.Bot :token must be a non-empty string, got: #{got}. " <>
               "If it comes from an environment variable, is that set?"
     end
 
@@ -350,6 +370,8 @@ defmodule Sexy.Bot do
           {:ok, name()}
           | {:error, :no_token | :bad_token | {:already_started, pid()} | term()}
   def open(opts) do
+    opts = options!(opts)
+
     if Process.whereis(Sexy.Bots) == nil do
       raise ArgumentError, "Sexy.Bot.open/1 needs Sexy.Bots in your supervision tree"
     end

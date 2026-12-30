@@ -487,6 +487,7 @@ defmodule Sexy.TDL do
 
   # Supervisor
 
+  @doc "Your supervisor calls this: put `Sexy.TDL` into its children."
   def start_link(opts \\ []) do
     Supervisor.start_link(__MODULE__, opts, name: __MODULE__)
   end

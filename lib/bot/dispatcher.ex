@@ -27,6 +27,7 @@ defmodule Sexy.Bot.Dispatcher do
   # processes are the upgrade if that matters.
   # When the bot stops, the Poller waits for the handlers. Whatever is still at work after that
   # has had its time: this process doesn't trap exits, so it ends at once, and its handler too.
+  @doc false
   use GenServer
 
   alias Sexy.Bot.{Config, Updates}
@@ -36,6 +37,7 @@ defmodule Sexy.Bot.Dispatcher do
   # So long a queue waits before it looks for a process again.
   @look_again 1_000
 
+  @doc false
   # The options are those of Config.part_of/1.
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 

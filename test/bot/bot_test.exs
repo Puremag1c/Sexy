@@ -45,10 +45,42 @@ defmodule Sexy.BotTest do
     end
   end
 
+  # The error of a start that fails goes to the log, with the arguments of the call that raised.
+  test "no mistake at the start shows the token" do
+    token = "1:secret"
+
+    for start <- [
+          fn -> Sexy.Bot.start_link(token: token) end,
+          fn -> Sexy.Bot.start_link(token: to_charlist(token), session: Sexy.Bot.Session) end,
+          fn -> Sexy.Bot.start_link(token: [token], session: Sexy.Bot.Session) end,
+          fn -> Sexy.Bot.start_link(%{token: token, session: Sexy.Bot.Session}) end,
+          fn -> Sexy.Bot.child_spec(%{token: token, session: Sexy.Bot.Session}) end,
+          fn -> Sexy.Bot.open(%{token: token, session: Sexy.Bot.Session}) end
+        ] do
+      text =
+        try do
+          start.()
+          flunk("it has started")
+        rescue
+          error in [ArgumentError, KeyError, FunctionClauseError] ->
+            {error, stacktrace} = Exception.blame(:error, error, __STACKTRACE__)
+            Exception.format(:error, error, stacktrace)
+        end
+
+      refute text =~ "secret"
+    end
+  end
+
   # A supervisor writes the arguments of a child that has died into the log.
   test "the token isn't in the child spec for all to read" do
-    spec = Sexy.Bot.child_spec(token: "1:secret", session: Sexy.Bot.Session)
-    refute inspect(spec, limit: :infinity) =~ "secret"
+    # One of the wrong type is a token too, and stands there until the start has refused it.
+    for token <- ["1:secret", ~c"1:secret", ["1:secret"]] do
+      spec = Sexy.Bot.child_spec(token: token, session: Sexy.Bot.Session)
+      refute inspect(spec, limit: :infinity) =~ "secret"
+      assert %{start: {Sexy.Bot, :start_link, [opts]}} = spec
+      assert Sexy.Bot.Config.reveal(opts[:token]) == token
+    end
+
     {:ok, {_, children}} = Sexy.Bot.init(token: "1:secret", session: Sexy.Bot.Session)
     refute inspect(children, limit: :infinity) =~ "secret"
   end

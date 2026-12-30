@@ -45,6 +45,7 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL.open(name, config, opts)` | kept `config`, the app sent it | sends `config` to TDLib, unless `login: :manual` | 1.0.0 |
 | `Sexy.TDL.transmit(name, request)` that isn't sent | could exit | `{:error, :no_backend}`, `{:error, :no_port}` or `{:error, :timeout}` | 1.0.0 |
 | The events of `Sexy.TDL` | `{:system_event, :port_exited, status}` | also `{:system_event, :restarted, nil}`: [every receiver needs a clause](#the-app-hears-of-every-restart-of-tdlib) | 1.0.0 |
+| `Sexy.TDL.Registry.update(name, app_pid: pid)` | how a worker took the events over | `Sexy.TDL.attach(name, pid)`. The old call works, but may change in 1.x | 1.0.0 |
 | `Sexy.TDL.default_config()` | the login is in `/tmp/tdlib` | names no folder, and `open` raises without one. One under `/tmp` is a warning | 1.0.0 |
 | `Sexy.TDL.close(name)` | `:ok` at once | `:ok` once TDLib has closed, up to 10 s | 0.14.0 |
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
@@ -365,6 +366,15 @@ Rename that one first, or `mv` puts the old folder inside of it.
 In a container `/tmp` goes with the container: stop it, don't remove it, and copy the folder to a
 volume with `docker cp`. A systemd service with `PrivateTmp` loses it when it stops: end the
 session with `Sexy.TDL.close/1` in a remote shell and copy the folder first.
+
+## The application `:sexy` has to run
+
+* **Before:** it had no processes of its own, and nobody noticed when it wasn't started.
+* **Now:** it keeps the names of the bots. Without it a bot doesn't start: `Sexy.Bot | the
+  application :sexy isn't started`.
+* **Do:** nothing as a rule, Mix and a release start it before your app. If yours has
+  `runtime: false` for Sexy, a list of `:applications` of its own, or runs with `--no-start`, call
+  `Application.ensure_all_started(:sexy)` before the bot starts.
 
 ## Tests that write the address of Telegram into `:persistent_term`
 

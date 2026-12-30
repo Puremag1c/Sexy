@@ -126,7 +126,7 @@ defmodule Sexy.Bot.Session do
   @doc "Handle regular text messages (not starting with `/`)."
   @callback handle_message(update :: map()) :: any()
 
-  @doc "Handle chat member status changes (user joined/left, bot added/removed)."
+  @doc "The bot itself was blocked, unblocked, added to a group or removed from it."
   @callback handle_chat_member(update :: map()) :: any()
 
   @doc """

@@ -17,12 +17,14 @@ defmodule Sexy.TDL.Riser do
   resurrected by the `AccountVisor`, so one broken account can't cascade into
   the others. Monitor the pid returned by `Sexy.TDL.open/3` to detect this.
   """
+  @doc false
   use Supervisor, restart: :temporary
 
   alias Sexy.TDL.{Backend, Handler, Registry}
 
   require Logger
 
+  @doc false
   # The name makes a session unique: of several starts at once OTP lets one
   # through and answers the others {:error, {:already_started, pid}}.
   def start_link({session_name, _entry, _proxy, _extra_children} = arg) do

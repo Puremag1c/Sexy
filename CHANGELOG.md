@@ -42,6 +42,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - The log says how to remove a webhook that keeps a bot from polling, with the call as it is typed for that bot. It only had Telegram's words, "Conflict: can't use getUpdates method while webhook is active".
 - `request/2` without the name of a method says so in its answer. Telegram used to be asked, and answered "Not Found".
 - The keyboard of `send_photo/5`, `send_video/5`, `send_animation/5` and `send_document/5` may be a map. It could be before, and nothing said so.
+- The application `:sexy` has to run before a bot starts, which Mix and a release see to by themselves: [UPGRADING.md](UPGRADING.md#the-application-sexy-has-to-run).
+- The pages no longer show what isn't meant for apps: the functions of the processes behind `Sexy.Bot` and `Sexy.TDL`, and those that write into `Sexy.TDL.Registry`, in place of which there is `Sexy.TDL.attach/2`. They are still there, but may change in 1.x.
+- The license of TDLib, from whose schema the structs and their descriptions are made, comes with the package.
 
 ### Fixed
 
@@ -67,6 +70,9 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - An update that a poller had taken and not yet handed on when it was killed is handled by the next one. It was taken for one that is being handled, for good.
 - Which updates are unfinished is known for as long as the bot runs, whichever of its processes ends, and the next bot in the same VM begins no later than with the oldest of them, however the last one has ended.
 - A bot without a name that was killed, or that has failed too often, sends nothing any more: calls raise, as they do after a stop.
+- No error at the start of a bot shows its token, whichever option is missing or wrong, and neither does the answer of a call whose connection has crashed. `Sexy.TDL.open/3` without a running `Sexy.TDL` leaves the parameters of the account out of its exit.
+- The path for `proxy:` in `Sexy.TDL.open/3`, and that of the TDLib program, may hold any character. The shell that starts the program takes them as they are.
+- README and `Sexy.Bot.Session` say what `handle_chat_member/1` is called for: the bot's own place in a chat, not that of other people.
 
 ## 0.15.0
 
@@ -260,7 +266,7 @@ See [UPGRADING.md](UPGRADING.md).
 ### Changed
 
 - **Breaking:** `Sexy.Bot.build/1` (and `notify/3`, which builds through it) raises `KeyError` on a key that is not an Object field. Such keys were silently dropped by `struct/2`, so a misspelled or unsupported option was never sent.
-- `Sexy.TDL.Registry.update/2` raises `KeyError` in the caller on an unknown field (same silent `struct/2` drop).
+- `update/2` of `Sexy.TDL.Registry` raises `KeyError` in the caller on an unknown field (same silent `struct/2` drop).
 
 ### Fixed
 
