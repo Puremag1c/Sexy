@@ -390,15 +390,17 @@ defmodule Sexy.Bot.WebhookTest do
       assert Fields.to_atoms(update) == Sexy.Utils.strip(update)
     end
 
-    # As strings: the atoms have to be there for the list, not for this test. The last one
-    # Telegram sends, though its page doesn't have it.
+    # The list itself is asked too: a VM that has just compiled it has the atoms anyway. The
+    # last name isn't on Telegram's page, but Telegram sends it.
     test "has atoms for all that Telegram sends, whatever code is loaded" do
       for name <- ~w(guest_bot_caller_user suggested_post_approval_failed forward_from_chat) do
+        assert name in Fields.names()
         assert [key] = Map.keys(Fields.to_atoms(%{name => 1}))
         assert is_atom(key), "#{name} has stayed a string"
       end
 
       # Newer than the list, but the app has it in its code.
+      refute "a_field_of_tomorrow" in Fields.names()
       assert Fields.to_atoms(%{"a_field_of_tomorrow" => 1}) == %{a_field_of_tomorrow: 1}
     end
 
