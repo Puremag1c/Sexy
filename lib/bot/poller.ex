@@ -180,22 +180,21 @@ defmodule Sexy.Bot.Poller do
 
   @doc false
   # For the webhook, which gets the updates one by one.
-  def hand_out(update), do: hand_out(update, dispatcher(chat_key(update)))
+  def hand_out(update), do: hand_out(update, dispatcher(chat_key(update), queues()))
 
   # Helpers
 
   defp dispatchers do
     # Gone if it is their crashes that end the bot.
-    queues = Config.process(Sexy.Bot.Dispatchers)
-
-    if GenServer.whereis(queues) do
-      for {_, pid, _, _} <- PartitionSupervisor.which_children(queues),
-          is_pid(pid),
-          do: pid
-    else
-      []
-    end
+    if GenServer.whereis(Config.process(Sexy.Bot.Dispatchers)),
+      do: for({_, pid, _, _} <- queues(), is_pid(pid), do: pid),
+      else: []
   end
+
+  # Their supervisor is asked itself. {:via, PartitionSupervisor, _} looks them up in a list, and
+  # if the bot has a name, one that has died stays there for good on Elixir 1.17: its chats
+  # would never be served again.
+  defp queues, do: PartitionSupervisor.which_children(Config.process(Sexy.Bot.Dispatchers))
 
   defp await_finish(pid, deadline) do
     GenServer.call(pid, :finish, max(deadline - now(), 0))
@@ -245,13 +244,12 @@ defmodule Sexy.Bot.Poller do
   # partitions: a poison update can never crash the polling loop itself, and
   # updates of the same chat land in the same partition — processed in order.
   defp dispatch(updates, stuck_after) do
-    # A chat keeps its dispatcher for the whole batch, even one that has died meanwhile:
-    # its successor would get the later updates first. The next poll hands out all of
-    # them again.
-    dispatchers = for u <- updates, key = chat_key(u), uniq: true, do: {key, dispatcher(key)}
-    dispatchers = Map.new(dispatchers)
+    # Looked up once: a chat keeps its dispatcher for the whole batch, even one that has died
+    # meanwhile. Its successor would get the later updates first. The next poll hands out all
+    # of them again.
+    queues = if updates != [], do: queues()
 
-    new = Enum.count(updates, &hand_out(&1, dispatchers[chat_key(&1)]))
+    new = Enum.count(updates, &hand_out(&1, dispatcher(chat_key(&1), queues)))
     if updates != [], do: Updates.seen(List.last(updates).update_id)
     full? = length(updates) >= @batch
     Updates.kept_back(full?)
@@ -265,20 +263,16 @@ defmodule Sexy.Bot.Poller do
 
   defp middle(updates), do: Enum.at(updates, div(@batch, 2) - 1).update_id
 
-  # Without one the poll has to end here: passing over an update and taking the next
-  # would confirm it.
-  defp dispatcher(key) do
-    queues = Config.process(Sexy.Bot.Dispatchers)
+  # The one of a chat, by the rule of PartitionSupervisor. Without it the poll has to end here:
+  # passing over an update and taking the next would confirm it.
+  defp dispatcher(key, queues) do
+    n = length(queues)
+    number = if is_integer(key), do: rem(abs(key), n), else: :erlang.phash2(key, n)
 
-    pid =
-      try do
-        GenServer.whereis({:via, PartitionSupervisor, {queues, key}})
-      rescue
-        # Their supervisor is being started again, and its list of them is gone meanwhile.
-        ArgumentError -> nil
-      end
-
-    pid || exit(:no_dispatcher)
+    case List.keyfind(queues, number, 0) do
+      {_, pid, _, _} when is_pid(pid) -> pid
+      _being_started_again -> exit(:no_dispatcher)
+    end
   end
 
   # False for an update that is already in work, or done. This process may end anywhere on
