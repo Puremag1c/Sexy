@@ -16,8 +16,8 @@ defmodule Sexy.Bot.Dispatcher do
   limit of memory for example, it is started once more, and not a third time. When a process
   that is linked to a handler crashes, that is logged and the handler goes on. If the VM has no
   process left for a handler, its queue waits for one, and the log says so.
-  Texts in the values that Elixir quotes with an error, the update among them, are logged
-  at the level `debug` only.
+  What stands in quotation marks there, the texts of the update among it, is logged at the
+  level `debug` only.
 
   Note the ceiling: a slow handler delays other chats that hash into the same
   partition (head-of-line blocking). There are as many partitions as the machine has
@@ -130,43 +130,35 @@ defmodule Sexy.Bot.Dispatcher do
 
   defp log_exit(who, reason, level) do
     died = "#{Config.tag("Sexy.Bot")} | " <> who
-    plain = without_text(reason)
-    Logger.log(level, died <> Exception.format_exit(plain))
-    if plain != reason, do: Logger.debug(fn -> died <> Exception.format_exit(reason) end)
+    said = words(reason, fn -> Exception.format_exit(reason) end)
+    plain = hide(said)
+    Logger.log(level, died <> plain)
+    if plain != said, do: Logger.debug(died <> said)
   end
 
   defp log_crash(id, kind, reason, stacktrace) do
-    reason = Exception.normalize(kind, reason, stacktrace)
-    plain = Exception.format(kind, without_text(reason), without_text(stacktrace))
-    Logger.error("#{Config.tag("Sexy.Bot")} | the handler of update #{id} crashed: #{plain}")
-
-    Logger.debug(fn ->
-      "#{Config.tag("Sexy.Bot")} | update #{id}, the crash with its values: " <>
-        Exception.format(kind, reason, stacktrace)
-    end)
+    tag = Config.tag("Sexy.Bot")
+    said = words({reason, stacktrace}, fn -> Exception.format(kind, reason, stacktrace) end)
+    Logger.error("#{tag} | the handler of update #{id} crashed: #{hide(said)}")
+    Logger.debug("#{tag} | update #{id}, the crash with its values: #{said}")
   end
 
-  # Elixir quotes the values it stumbled over, and here these are what people have written
-  # to the bot. Every string in them is hidden, names of fields, numbers and atoms stay:
-  # %{chat: %{id: 5, first_name: "[hidden]"}}. The message of an exception stays as well.
-  @quoted [:term, :value, :args, :original, :changeset]
+  # The app has a part in them, message/1 of its exceptions. Nothing else would catch what fails
+  # there: the handler would run once more, or its queue would end.
+  defp words(value, fun) do
+    fun.()
+  catch
+    _, _ -> "(its message can't be made) " <> inspect(value, structs: false)
+  end
 
-  # Its message is the exception: it quotes the text that an app could not encode.
-  defp without_text(%Jason.EncodeError{message: message} = error),
-    do: %{error | message: String.replace(message, ~r/ in .*/s, " in a text")}
-
-  defp without_text(error) when is_exception(error),
-    do: :maps.map(fn k, v -> if k in @quoted, do: without_text(v), else: v end, error)
-
-  defp without_text(map) when is_map(map), do: :maps.map(fn _key, v -> without_text(v) end, map)
-
-  defp without_text(tuple) when is_tuple(tuple),
-    do: tuple |> Tuple.to_list() |> without_text() |> List.to_tuple()
-
-  # Not Enum.map/2: the tail of an improper list is no list.
-  defp without_text([head | tail]), do: [without_text(head) | without_text(tail)]
-  defp without_text(text) when is_bitstring(text), do: "[hidden]"
-  defp without_text(value), do: value
+  # Elixir quotes the values it stumbled over, and here these are what people have written to the
+  # bot: %{chat: %{id: 5, first_name: "[hidden]"}}. A text it writes as "text", as <<208, 159>> if
+  # it is cut in the middle of a letter, and as ~r/text/ in a regex. A quotation mark that stands
+  # alone hides the rest of its line, not the stacktrace.
+  defp hide(words) do
+    quoted = ~r{"(?:[^"\\\n]++|\\.?)*+"?|<<[^>]*>>|~r/(?:[^/\\]++|\\.)*+/}
+    String.replace(words, quoted, ~s("[hidden]"))
+  end
 
   # Answered once everything dispatched before is done.
   @impl true

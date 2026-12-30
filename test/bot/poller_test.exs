@@ -34,6 +34,10 @@ defmodule Sexy.Bot.PollerTest do
       do: %{photo: _} = struct!(Sexy.Utils.Object, text: message.text)
 
     defp crash("raise", _message), do: raise("disk is full")
+    defp crash("decode", message), do: {:ok, _} = Jason.decode(message.text)
+    defp crash("menu", message), do: Map.fetch!(%{"Buy" => 1}, message.text)
+    defp crash("dot", message), do: message.text.first_name()
+    defp crash("search", message), do: message.text |> Regex.compile!() |> Regex.run(message)
 
     defp crash("match", message) do
       %{photo: photo} = message
@@ -71,6 +75,13 @@ defmodule Sexy.Bot.PollerTest do
     def handle_pre_checkout(u), do: notify(:handle_pre_checkout, u)
     @impl true
     def handle_successful_payment(u), do: notify(:handle_successful_payment, u)
+  end
+
+  # An exception of an app whose message/1 fails.
+  defmodule Speechless do
+    defexception [:how, :user]
+    @impl true
+    def message(%{how: how}), do: how.()
   end
 
   defmodule MinimalSession do
@@ -408,7 +419,11 @@ defmodule Sexy.Bot.PollerTest do
           throw: "(throw)",
           exit: "(exit)",
           call: "NobodyHome",
-          raise: "disk is full"
+          raise: "disk is full",
+          decode: "%Jason.DecodeError{",
+          menu: ~s(key "[hidden]" not found in),
+          dot: "named :first_name on",
+          search: "no function clause matching in Regex.run/3"
         ] do
       test "a crash of a handler (#{how}) is logged without what was written",
            %{bypass: bypass} do
@@ -421,8 +436,10 @@ defmodule Sexy.Bot.PollerTest do
         log = capture_log([level: :info], crash.(80))
         assert log =~ "update 80"
         assert log =~ unquote(reason)
-        # The other two are the last call of the handler, which leaves no trace of it.
-        if unquote(how) not in [:args, :call], do: assert(log =~ "test/bot/poller_test.exs:")
+        # The others are the last call of the handler, which leaves no trace of it.
+        if unquote(how) not in [:args, :call, :menu, :dot, :search],
+          do: assert(log =~ "test/bot/poller_test.exs:")
+
         for content <- ["Olena", "passport"], do: refute(log =~ content)
 
         # What is not text stays: it tells which update it was, and how it looked.
@@ -457,18 +474,37 @@ defmodule Sexy.Bot.PollerTest do
       ]
 
       for {call, i} <- Enum.with_index(calls, 90) do
-        {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
-        Updates.take?(i, 60_000)
-
-        log =
-          capture_log([level: :info], fn ->
-            GenServer.cast(d, {:dispatch, i, call})
-            GenServer.call(d, :finish)
-          end)
-
+        log = log_of(i, call)
         assert log =~ "the handler of update #{i} crashed", "call #{i} did not crash"
         for content <- ["passport", "<<", "112, 97, 115"], do: refute(log =~ content)
       end
+    end
+
+    test "a quotation mark that stands alone hides the rest of its line, not the stacktrace" do
+      error = %RuntimeError{message: ~s(no user O"Brien)}
+      stacktrace = [{Mod, :fun, ["my passport"], []}]
+      log = log_of(110, fn -> :erlang.raise(:error, error, stacktrace) end)
+      assert log =~ ~s{(RuntimeError) no user O"[hidden]"\n    Mod.fun("[hidden]")}
+    end
+
+    # Nothing else would catch what is thrown there, and the handler would run once more.
+    test "a crash whose message can't be made is logged as a value, and the handler runs once" do
+      for {how, i} <- Enum.with_index([fn -> throw(:up) end, fn -> exit(:up) end], 120) do
+        log = log_of(i, fn -> raise Speechless, how: how, user: "my passport" end)
+        assert log =~ "the handler of update #{i} crashed: (its message can't be made)"
+        assert log =~ ~s(user: "[hidden]")
+        refute log =~ "one of its two tries"
+      end
+    end
+
+    defp log_of(id, handler) do
+      {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
+      Updates.take?(id, 60_000)
+
+      capture_log([level: :info], fn ->
+        GenServer.cast(d, {:dispatch, id, handler})
+        GenServer.call(d, :finish)
+      end)
     end
 
     test "nor does the crash of a process linked to a handler show it" do
@@ -479,13 +515,14 @@ defmodule Sexy.Bot.PollerTest do
               {:function_clause, stacktrace},
               {{:badmatch, %{text: "my passport"}}, stacktrace},
               {%KeyError{key: :photo, term: %{text: "my passport"}}, stacktrace},
+              {%Speechless{how: fn -> exit(:up) end, user: "my passport"}, stacktrace},
               :linked_crash
             ],
             do: spawn_link(fn -> exit(reason) end)
 
-        # Until the handler has heard of all four.
+        # Until the handler has heard of all five.
         heard = fn -> elem(Process.info(self(), :message_queue_len), 1) end
-        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 4 end)
+        Stream.repeatedly(fn -> Process.sleep(5) end) |> Enum.find(fn _ -> heard.() == 5 end)
       end
 
       {:ok, d} = Sexy.Bot.Dispatcher.start_link([])
@@ -500,6 +537,8 @@ defmodule Sexy.Bot.PollerTest do
       assert log =~ "no match of right hand side value"
       assert log =~ "key :photo not found"
       assert log =~ ":linked_crash"
+      assert log =~ "Speechless"
+      refute log =~ "one of its two tries"
       refute log =~ "passport"
       assert capture_log(handle) =~ "my passport"
     end

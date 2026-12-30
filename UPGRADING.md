@@ -406,8 +406,8 @@ Function signatures and dependencies are unchanged, and most apps have nothing t
   search your logs, `Sexy.Bot update handler crashed` is now
   `Sexy.Bot | the handler of update 123 crashed`, `Unknown update in poller` is
   `Sexy.Bot | Unknown update 123`, and `Failed to send message` goes on with the chat and
-  the type. In the values that Elixir quotes with a crash the strings are `"[hidden]"`.
-  The message of an exception itself stays, `raise "no user #{name}"` for example.
+  the type. With a crash, all that stands in quotation marks is `"[hidden]"`. What you
+  write without them stays, `raise "no user #{name}"` for example.
 
 ## `send/2` without a chat
 
