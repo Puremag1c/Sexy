@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.0-dev"
+  @version "1.0.0"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do

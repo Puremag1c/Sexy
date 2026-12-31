@@ -12,9 +12,6 @@
   <sub>Sexy.Bot for Bot API. Sexy.TDL for TDLib. Use one or both.</sub>
 </p>
 
-> This page describes 1.0.0, which is not on Hex yet. The version there is 0.15:
-> `{:sexy, "~> 0.15.0"}`, with [its own pages](https://hexdocs.pm/sexy/0.15.0/readme.html).
-
 ---
 
 ## What is Sexy?
