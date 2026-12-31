@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/hero.svg" width="100%" alt="Sexy: Telegram bots and userbots for Elixir. Three screens of a bot in code, and its chat, where each press of a button replaces the message with the next screen.">
+  <img src="images/hero.svg" width="100%" alt="Sexy: Telegram framework for Elixir. Three screens of a bot in code, and its chat, where each press of a button replaces the message with the next screen.">
 </p>
 
 <p align="center">
@@ -13,6 +13,8 @@
 <p align="center">
   <a href="https://hexdocs.pm/sexy/bot-quickstart.html"><b>Your first bot</b></a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy/tdl-quickstart.html"><b>Your first userbot</b></a> &nbsp;·&nbsp;
+  <a href="#examples">Examples</a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy/comparison.html">Comparison</a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy">Documentation</a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy/upgrading.html">Upgrading</a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy/changelog.html">Changelog</a>
@@ -22,7 +24,7 @@
 
 ## What is Sexy?
 
-Sexy is a Telegram framework with two engines:
+**Sexy — Telegram framework for Elixir.** It has two engines:
 
 - **Sexy.Bot** — Bot API with a single-message UI pattern. Every screen replaces the previous one, creating an app-like experience inside Telegram.
 - **Sexy.TDL** — TDLib integration for userbot sessions. Manages port to `tdlib_json_cli`, deserializes JSON into Elixir structs, routes events to your app.
@@ -35,6 +37,20 @@ on OTP 27 to 29.
 | A press replaces the screen instead of adding a message. The chat works like an app. [How](#single-message-pattern-bot) | An update is confirmed to Telegram once its handler has finished. [What happens at a stop](#stops-crashes-and-repeated-updates) | Listed in the code, or opened and closed while it runs. [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots) |
 | **Polling or webhooks** | **Telegram Stars** | **Userbots on TDLib** |
 | One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | Every TDLib object is an Elixir struct, and a session that dies is started again. [Userbots](#quick-start-tdlib-userbots) |
+
+Not sure whether it is the right one for you? [Sexy vs ExGram vs Telegex](https://hexdocs.pm/sexy/comparison.html)
+says when to take another one.
+
+## Examples
+
+Whole apps with tests, each in a folder to copy:
+
+- [A shop on Telegram Stars](https://hexdocs.pm/sexy/example-stars-shop.html): a payment that arrives
+  twice is one purchase, and a refund is one call. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/stars_shop)
+- [Many bots in one app](https://hexdocs.pm/sexy/example-many-bots.html): people connect bots of their
+  own while it runs. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/many_bots)
+- [A userbot that looks for words](https://hexdocs.pm/sexy/example-userbot.html): your own account
+  collects what you are waiting for. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/userbot)
 
 ---
 
@@ -209,6 +225,21 @@ Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SendMessage{
   }
 })
 ```
+
+---
+
+## Coding agents
+
+What an agent would get wrong is in [usage-rules.md](usage-rules.md), and the package brings it along.
+One line in the `AGENTS.md` or `CLAUDE.md` of your app is enough:
+
+```markdown
+Read deps/sexy/usage-rules.md before you write code that uses Sexy.
+```
+
+With [usage_rules](https://hexdocs.pm/usage_rules) the rules of all your dependencies go into that file:
+`usage_rules: [file: "AGENTS.md", usage_rules: :all]` in `project/0` of your `mix.exs`, then
+`mix usage_rules.sync`.
 
 ---
 

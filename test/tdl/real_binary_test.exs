@@ -106,6 +106,31 @@ defmodule Sexy.TDL.RealBinaryTest do
     :ok = TDL.close("login")
   end
 
+  # People and coding agents write their code by these tables. In them the ids of chats were
+  # strings until 1.0.0, and TDLib sends numbers.
+  @tag :tmp_dir
+  test "the fields hold what the text of their struct says", %{tmp_dir: dir} do
+    :ok = TDL.close("real")
+    events()
+    config = %{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}
+    {:ok, _pid} = TDL.open("types", config, app_pid: self())
+    file = %Object.LogStreamFile{path: Path.join(dir, "log"), max_file_size: 1_000_000}
+    TDL.transmit("types", %Method.SetLogStream{log_stream: file})
+    TDL.transmit("types", %Method.GetLogStream{})
+    ask(%Method.TestCallString{x: "all is in"}, "types")
+    :ok = TDL.close("types")
+
+    seen = for {:recv, struct} <- events(), checked <- fields(struct), do: checked
+    assert for({_, _, said, sent} = wrong <- seen, said != sent, do: wrong) == []
+
+    # int53 and int64 among them
+    for one <- [
+          {Object.LogStreamFile, "max_file_size", "number", "number"},
+          {Object.OptionValueInteger, "value", "string", "string"}
+        ],
+        do: assert(one in seen)
+  end
+
   # The same database again, by a TDLib that was asked to close and not killed.
   @tag :tmp_dir
   test "a crash of a child starts TDLib again, and the app hears of nothing else", %{
@@ -295,6 +320,22 @@ defmodule Sexy.TDL.RealBinaryTest do
 
     # As the quick start does it, api_id as a string included.
     ask(%{TDL.default_config() | database_directory: dir, api_id: "1", api_hash: "x"}, session)
+  end
+
+  # {struct, field, the type its text says, the type that has come}, for simple values
+  defp fields(%module{} = struct) do
+    {:docs_v1, _, _, _, %{"en" => text}, _, _} = Code.fetch_docs(module)
+    said = for [_, name, type] <- Regex.scan(~r/^\| (\w+) \| (\S+) \|/m, text), do: {name, type}
+
+    Enum.flat_map(Map.from_struct(struct), fn {name, value} ->
+      case {List.keyfind(said, "#{name}", 0), value} do
+        {_, %_{}} -> fields(value)
+        {{name, type}, value} when is_integer(value) -> [{module, name, type, "number"}]
+        {{name, type}, value} when is_boolean(value) -> [{module, name, type, "bool"}]
+        {{name, type}, value} when is_binary(value) -> [{module, name, type, "string"}]
+        _ -> []
+      end
+    end)
   end
 
   defp next_state do

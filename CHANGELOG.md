@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.1
+
+Your code stays as it is. New is what stands around the calls: rules for coding agents, whole apps to start from, and an honest word on when to take another library.
+
+### Added
+
+- `usage-rules.md` tells a coding agent what it would get wrong with Sexy: keys, texts, payments, long work, and how to look up a TDLib struct. It comes with the package, and [usage_rules](https://hexdocs.pm/usage_rules) puts it into your `AGENTS.md`. See [Coding agents](README.md#coding-agents).
+- Three examples, each a whole app with tests: [a shop on Telegram Stars](https://hexdocs.pm/sexy/example-stars-shop.html), [many bots in one app](https://hexdocs.pm/sexy/example-many-bots.html) and [a userbot](https://hexdocs.pm/sexy/example-userbot.html). They are in the package too.
+- [Sexy vs ExGram vs Telegex](guides/comparison.md): what each of them does better, and what happens to an update in each.
+- The text of a TDLib request names the struct of its answer. The text of a group like `MessageSender` names the structs that belong to it: its own struct is empty, and nothing said so.
+
+### Fixed
+
+- The texts of the TDLib structs called the ids of chats, users and messages strings. They are numbers, and always came as numbers. A test now compares the texts with what TDLib sends.
+- The page on payments said that a unique index recognizes a payment that comes twice, but not how the code sees it. `Repo.insert/2` with `on_conflict: :nothing` answers `{:ok, _}` to a repeat too, so an app that credits after it credits twice. `Repo.insert_all/3` answers `{1, _}` or `{0, _}`. **If you take payments, look at yours.**
+
 ## 1.0.0
 
 **Breaking:** Telegram's answers have atoms for keys, like updates. Code that matches on `"ok"` goes on compiling and takes every answer for a failure, so follow [UPGRADING.md](UPGRADING.md) step by step.

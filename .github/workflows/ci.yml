@@ -82,6 +82,34 @@ jobs:
       # vanishes in its log. No account and no network.
       - run: mix test --only tdlib
 
+  # Each example is an app of its own that takes Sexy from Hex. Here it takes this one instead.
+  examples:
+    name: Examples
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: Format, compile and test each
+        run: |
+          for example in examples/*/; do
+            echo "== $example"
+            (
+              cd "$example"
+              sed -i 's|{:sexy, "~> 1.0"}|{:sexy, path: "../.."}|' mix.exs
+              grep -q 'path: "../.."' mix.exs
+              mix deps.get
+              mix compile --warnings-as-errors
+              mix test
+              git checkout mix.exs
+              mix format --check-formatted
+            )
+          done
+
   dialyzer:
     name: Dialyzer
     runs-on: ubuntu-latest

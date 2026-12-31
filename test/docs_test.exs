@@ -234,6 +234,76 @@ defmodule Sexy.DocsTest do
     assert Enum.sort(Sexy.Bot.list()) == [42, :admin]
   end
 
+  # An agent looks a struct up with these commands, as they are written.
+  test "the commands of the rules find the structs of TDLib" do
+    [block] =
+      Regex.run(~r/```sh\n(.*?)```/s, File.read!("usage-rules.md"), capture: :all_but_first)
+
+    commands = for line <- String.split(block, "\n"), line =~ ~r/^ *\w/, do: line
+
+    [pinning, send_message, contents, text] =
+      for command <- commands do
+        command = String.replace(command, "deps/sexy/", "")
+        {output, 0} = System.cmd("sh", ["-c", command], stderr_to_stdout: true)
+        output
+      end
+
+    assert pinning =~ "Sexy.TDL.Method.PinChatMessage\n"
+    assert send_message =~ "Answer: `Sexy.TDL.Object.Message`\n"
+    assert send_message =~ "| input_message_content | InputMessageContent |"
+    assert send_message =~ ~r/defstruct "@type": "sendMessage".*input_message_content: nil/s
+    assert contents =~ ~r/One of: `InputMessageText`, .*`InputMessagePhoto`/
+    assert text =~ "| text | formattedText |"
+  end
+
+  test "the rules name what there is, and the number of the structs is right" do
+    rules = File.read!("usage-rules.md")
+
+    for [path] <- Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, rules, capture: :all_but_first),
+        do: assert(File.exists?(path), path)
+
+    for [module, name] <-
+          Regex.scan(~r/\b(Sexy[\w.]*)\.([a-z]\w*)/, rules, capture: :all_but_first),
+        module = Module.concat([module]) do
+      assert Code.ensure_loaded?(module), inspect(module)
+      names = for {name, _arity} <- module.__info__(:functions), do: "#{name}"
+      assert name in names, "#{inspect(module)}.#{name}"
+    end
+
+    {:ok, modules} = :application.get_key(:sexy, :modules)
+    structs = Enum.count(modules, &(inspect(&1) =~ ~r/^Sexy\.TDL\.(Object|Method)\./))
+
+    for page <- ["usage-rules.md", "README.md", "examples/userbot/README.md"],
+        do: assert(File.read!(page) =~ "#{structs} structs", page)
+  end
+
+  # Context7 leaves these pages out by their names, and shows the rules next to every answer.
+  test "the file for Context7 names what there is, and says what the rules say" do
+    settings = "context7.json" |> File.read!() |> Jason.decode!()
+    files = Path.wildcard("**/*.{md,txt}") |> Enum.map(&Path.basename/1)
+    for file <- settings["excludeFiles"], do: assert(file in files, file)
+
+    plain = fn text -> text |> String.replace("**", "") |> String.split() |> Enum.join(" ") end
+    rules = plain.(File.read!("usage-rules.md"))
+    for rule <- settings["rules"], do: assert(rules =~ plain.(rule), rule)
+  end
+
+  test "the pages of the examples show the code of the examples" do
+    for page <- Path.wildcard("examples/*/README.md") do
+      blocks =
+        Regex.scan(~r/```elixir\n# (\S+)\n(.*?)```/s, File.read!(page), capture: :all_but_first)
+
+      assert blocks != [], page
+
+      for [file, block] <- blocks do
+        code = page |> Path.dirname() |> Path.join(file) |> File.read!()
+        assert unindent(code) =~ unindent(block), "#{page}: #{file} has no\n#{block}"
+      end
+    end
+  end
+
+  defp unindent(code), do: String.replace(code, ~r/^ +/m, "")
+
   defp url(bypass), do: "http://localhost:#{bypass.port}"
 
   defp answer(conn, "7:revoked", _),
