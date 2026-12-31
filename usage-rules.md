@@ -58,13 +58,16 @@ accounts on TDLib.
   done too and isn't repeated, so save first and send after that.
 - **Long work goes into a process of its own:** a report, a mailing, a slow service. A handler
   holds up its chat and others in the same queue. Use a `Task.Supervisor` of the app. Such work
-  isn't repeated after a crash, so what must not get lost is a row or a job in the database
-  before the handler returns.
-- An ETS table or a timer made in a handler is gone when it returns.
-- `Sexy.Bot` is the last of the children, behind the Repo and all that handlers use. One copy of
-  the bot runs per token.
-- After a 429 `Sexy.Bot.send/2` and `Sexy.Bot.notify/3` wait and try once more by themselves.
-  A refusal with `executed: :unknown` may have been carried out: don't just send it again.
+  isn't repeated after a crash. So what must not get lost is a row in the database before the
+  handler returns, and each start of the app takes up the rows that are still open.
+- A handler has a process of its own that ends with it, and with it go its ETS tables, its
+  `Process.put/2` and its timers to itself.
+- `Sexy.Bot` is the last of the children, behind the Repo and all that handlers use. Behind it comes
+  only what sends messages at its own start, and no handler may depend on that. One copy of the bot
+  runs per token.
+- After a 429 `Sexy.Bot.send/2` and `Sexy.Bot.notify/3` wait and try once more by themselves. An
+  `error_code` of 400 or 403 stays, however often you ask: the person has blocked the bot, for
+  example. With `executed: :unknown` Telegram may have done it, so repeat only what may come twice.
 - Bots poll, and that needs no setup. For a webhook set `config :sexy, webhook: url,
   webhook_secret: secret` and `forward "/telegram", Sexy.Bot.Webhook`. Never call `setWebhook`.
 - In tests the app starts no bot. A test starts its own, with `api_url:` of a stand-in.
