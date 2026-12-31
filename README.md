@@ -1,15 +1,21 @@
 <p align="center">
-  <a href="https://hex.pm/packages/sexy"><img src="https://img.shields.io/hexpm/v/sexy?style=flat-square&color=blueviolet" alt="Hex.pm" /></a>
-  <img src="https://img.shields.io/badge/elixir-%3E%3D%201.17-blueviolet?style=flat-square" />
-  <img src="https://img.shields.io/badge/telegram-bot%20api%20%2B%20tdlib-26A5E4?style=flat-square&logo=telegram&logoColor=white" />
-  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" />
+  <img src="images/hero.svg" width="100%" alt="Sexy: Telegram bots and userbots for Elixir. Three screens of a bot in code, and its chat, where each press of a button replaces the message with the next screen.">
 </p>
 
-<h1 align="center">Sexy</h1>
+<p align="center">
+  <a href="https://hex.pm/packages/sexy"><img src="https://img.shields.io/hexpm/v/sexy?style=flat-square&label=hex&labelColor=1d1226&color=ff2e74" alt="Version on Hex"></a>
+  <a href="https://hexdocs.pm/sexy"><img src="https://img.shields.io/badge/docs-hexdocs-8b5cf6?style=flat-square&labelColor=1d1226" alt="Documentation"></a>
+  <a href="https://github.com/Puremag1c/Sexy/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Puremag1c/Sexy/ci.yml?branch=master&style=flat-square&label=tests&labelColor=1d1226" alt="Tests"></a>
+  <img src="https://img.shields.io/badge/elixir-1.17%2B-8b5cf6?style=flat-square&labelColor=1d1226" alt="Elixir 1.17 or newer">
+  <img src="https://img.shields.io/badge/license-MIT-ff2e74?style=flat-square&labelColor=1d1226" alt="MIT license">
+</p>
 
 <p align="center">
-  <b>Telegram framework for Elixir — bots and userbots from one dependency</b><br/>
-  <sub>Sexy.Bot for Bot API. Sexy.TDL for TDLib. Use one or both.</sub>
+  <a href="https://hexdocs.pm/sexy/bot-quickstart.html"><b>Your first bot</b></a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy/tdl-quickstart.html"><b>Your first userbot</b></a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy">Documentation</a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy/upgrading.html">Upgrading</a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy/changelog.html">Changelog</a>
 </p>
 
 ---
@@ -23,6 +29,12 @@ Sexy is a Telegram framework with two engines:
 
 Both can run in the same application simultaneously. Sexy is tested with Elixir 1.17 to 1.20
 on OTP 27 to 29.
+
+| One message, many screens | A deploy loses nothing | Many bots in one app |
+|:---|:---|:---|
+| A press replaces the screen instead of adding a message. The chat works like an app. [How](#single-message-pattern-bot) | An update is confirmed to Telegram once its handler has finished. [What happens at a stop](#stops-crashes-and-repeated-updates) | Listed in the code, or opened and closed while it runs. [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots) |
+| **Polling or webhooks** | **Telegram Stars** | **Userbots on TDLib** |
+| One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | Every TDLib object is an Elixir struct, and a session that dies is started again. [Userbots](#quick-start-tdlib-userbots) |
 
 ---
 
