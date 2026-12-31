@@ -11,7 +11,7 @@ defmodule Sexy.TDL.Method.SetStoryAlbumName do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_id | number | Identifier of the story album |
   | name | string | New name of the album; 1-12 characters |
 
@@ -31,7 +31,7 @@ defmodule Sexy.TDL.Method.ToggleSavedMessagesTopicIsPinned do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic to pin or unpin |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic to pin or unpin |
   | is_pinned | bool | Pass true to pin the topic; pass false to unpin it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_saved_messages_topic_is_pinned.html).
@@ -49,7 +49,7 @@ defmodule Sexy.TDL.Method.ToggleStoryIsPostedToChatPage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Identifier of the story |
   | is_posted_to_chat_page | bool | Pass true to make the story accessible after expiration; pass false to make it private |
 
@@ -83,7 +83,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupIsBroadcastGroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_is_broadcast_group.html).
   """
@@ -118,7 +118,7 @@ defmodule Sexy.TDL.Method.GetStarWithdrawalUrl do
   | Name | Type | Description |
   |------|------| ------------|
   | owner_id | MessageSender | Identifier of the owner of the Telegram Stars; can be identifier of the current user, an owned bot, or an owned supergroup or channel chat |
-  | star_count | string | The number of Telegram Stars to withdraw; must be between getOption("star_withdrawal_count_min") and getOption("star_withdrawal_count_max") |
+  | star_count | number | The number of Telegram Stars to withdraw; must be between getOption("star_withdrawal_count_min") and getOption("star_withdrawal_count_max") |
   | password | string | The 2-step verification password of the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_star_withdrawal_url.html).
@@ -157,7 +157,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupIsAllHistoryAvailable do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | The identifier of the supergroup |
+  | supergroup_id | number | The identifier of the supergroup |
   | is_all_history_available | bool | The new value of is_all_history_available |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_is_all_history_available.html).
@@ -194,7 +194,7 @@ defmodule Sexy.TDL.Method.SendBusinessMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which to send the request |
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | reply_to | InputMessageReplyTo | Information about the message to be replied; pass null if none |
   | disable_notification | bool | Pass true to disable notification for the message |
   | protect_content | bool | Pass true if the content of the message must be protected from forwarding and saving |
@@ -223,7 +223,7 @@ defmodule Sexy.TDL.Method.ReplaceStickerInSet do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Sticker set owner; ignored for regular users |
+  | user_id | number | Sticker set owner; ignored for regular users |
   | name | string | Sticker set name. The sticker set must be owned by the current user |
   | old_sticker | InputFile | Sticker to remove from the set |
   | new_sticker | newSticker | Sticker to add to the set |
@@ -355,7 +355,7 @@ defmodule Sexy.TDL.Method.ReplaceVideoChatRtmpUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1replace_video_chat_rtmp_url.html).
   """
@@ -462,7 +462,7 @@ defmodule Sexy.TDL.Method.EditChatFolderInviteLink do
   | chat_folder_id | number | Chat folder identifier |
   | invite_link | string | Invite link to be edited |
   | name | string | New name of the link; 0-32 characters |
-  | chat_ids | string[] | New identifiers of chats to be accessible by the invite link. Use getChatsForChatFolderInviteLink to get suitable chats. Basic groups will be automatically converted to supergroups before link editing |
+  | chat_ids | number[] | New identifiers of chats to be accessible by the invite link. Use getChatsForChatFolderInviteLink to get suitable chats. Basic groups will be automatically converted to supergroups before link editing |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1edit_chat_folder_invite_link.html).
   """
@@ -481,13 +481,13 @@ defmodule Sexy.TDL.Method.OptimizeStorage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | size | string | Limit on the total size of files after deletion, in bytes. Pass -1 to use the default limit |
+  | size | number | Limit on the total size of files after deletion, in bytes. Pass -1 to use the default limit |
   | ttl | number | Limit on the time that has passed since the last time a file was accessed (or creation time for some filesystems). Pass -1 to use the default limit |
   | count | number | Limit on the total number of files after deletion. Pass -1 to use the default limit |
   | immunity_delay | number | The amount of time after the creation of a file during which it can't be deleted, in seconds. Pass -1 to use the default value |
   | file_types | FileType[] | If non-empty, only files with the given types are considered. By default, all types except thumbnails, profile photos, stickers and wallpapers are deleted |
-  | chat_ids | string[] | If non-empty, only files from the given chats are considered. Use 0 as chat identifier to delete files not belonging to any chat (e.g., profile photos) |
-  | exclude_chat_ids | string[] | If non-empty, files from the given chats are excluded. Use 0 as chat identifier to exclude all files not belonging to any chat (e.g., profile photos) |
+  | chat_ids | number[] | If non-empty, only files from the given chats are considered. Use 0 as chat identifier to delete files not belonging to any chat (e.g., profile photos) |
+  | exclude_chat_ids | number[] | If non-empty, files from the given chats are excluded. Use 0 as chat identifier to exclude all files not belonging to any chat (e.g., profile photos) |
   | return_deleted_file_statistics | bool | Pass true if statistics about the files that were deleted must be returned instead of the whole storage usage statistics. Affects only returned statistics |
   | chat_limit | number | Same as in getStorageStatistics. Affects only returned statistics |
 
@@ -514,7 +514,7 @@ defmodule Sexy.TDL.Method.GetInlineGameHighScores do
   | Name | Type | Description |
   |------|------| ------------|
   | inline_message_id | string | Inline message identifier |
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_inline_game_high_scores.html).
   """
@@ -531,7 +531,7 @@ defmodule Sexy.TDL.Method.RemoveStoryAlbumStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_id | number | Identifier of the story album |
   | story_ids | number[] | Identifier of the stories to remove from the album |
 
@@ -565,7 +565,7 @@ defmodule Sexy.TDL.Method.CreateNewSecretChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the target user |
+  | user_id | number | Identifier of the target user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1create_new_secret_chat.html).
   """
@@ -607,7 +607,7 @@ defmodule Sexy.TDL.Method.GetPassportAuthorizationForm do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | User identifier of the service's bot |
+  | bot_user_id | number | User identifier of the service's bot |
   | scope | string | Telegram Passport element types requested by the service |
   | public_key | string | Service's public key |
   | nonce | string | Unique request identifier provided by the service |
@@ -643,8 +643,8 @@ defmodule Sexy.TDL.Method.GetMainWebApp do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which the Web App is opened; pass 0 if none |
-  | bot_user_id | string | Identifier of the target bot. If the bot is restricted for the current user, then show an error instead of calling the method |
+  | chat_id | number | Identifier of the chat in which the Web App is opened; pass 0 if none |
+  | bot_user_id | number | Identifier of the target bot. If the bot is restricted for the current user, then show an error instead of calling the method |
   | start_parameter | string | Start parameter from internalLinkTypeMainWebApp |
   | parameters | webAppOpenParameters | Parameters to use to open the Web App |
 
@@ -707,7 +707,7 @@ defmodule Sexy.TDL.Method.GetBotMediaPreviewInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must be owned and must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must be owned and must have the main Web App |
   | language_code | string | A two-letter ISO 639-1 language code for which to get previews. If empty, then default previews are returned |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_media_preview_info.html).
@@ -737,8 +737,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageChecklist do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
   | checklist | inputChecklist | The new checklist. If some tasks were completed, this information will be kept |
 
@@ -760,7 +760,7 @@ defmodule Sexy.TDL.Method.SetSupergroupStickerSet do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
   | sticker_set_id | string | New value of the supergroup sticker set identifier. Use 0 to remove the supergroup sticker set |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_supergroup_sticker_set.html).
@@ -778,7 +778,7 @@ defmodule Sexy.TDL.Method.AddContact do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
   | contact | importedContact | The contact to add or edit; phone number may be empty and needs to be specified only if known |
   | share_phone_number | bool | Pass true to share the current user's phone number with the new contact. A corresponding rule to userPrivacySettingShowPhoneNumber will be added if needed. Use the field userFullInfo.need_phone_number_privacy_exception to check whether the current user needs to be asked to share their phone number |
 
@@ -857,10 +857,10 @@ defmodule Sexy.TDL.Method.SetGameScore do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat to which the message with the game belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat to which the message with the game belongs |
+  | message_id | number | Identifier of the message |
   | edit_message | bool | Pass true to edit the game message to include the current scoreboard |
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | score | number | The new score |
   | force | bool | Pass true to update the score even if it decreases. If the score is 0, the user will be deleted from the high score table |
 
@@ -884,8 +884,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageCaption do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
   | caption | formattedText | New message content caption; pass null to remove caption; 0-getOption("message_caption_length_max") characters |
   | show_caption_above_media | bool | Pass true to show the caption above the media; otherwise, the caption will be shown below the media. May be true only for animation, photo, and video messages |
@@ -939,7 +939,7 @@ defmodule Sexy.TDL.Method.GetWebAppUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. If the bot is restricted for the current user, then show an error instead of calling the method |
+  | bot_user_id | number | Identifier of the target bot. If the bot is restricted for the current user, then show an error instead of calling the method |
   | url | string | The URL from a keyboardButtonTypeWebApp button, inlineQueryResultsButtonTypeWebApp button, or an empty string when the bot is opened from the side menu |
   | parameters | webAppOpenParameters | Parameters to use to open the Web App |
 
@@ -955,7 +955,7 @@ defmodule Sexy.TDL.Method.GetWebAppPlaceholder do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_web_app_placeholder.html).
   """
@@ -1061,8 +1061,8 @@ defmodule Sexy.TDL.Method.DeleteAllRevokedChatInviteLinks do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | creator_user_id | string | User identifier of a chat administrator, which links will be deleted. Must be an identifier of the current user for non-owner |
+  | chat_id | number | Chat identifier |
+  | creator_user_id | number | User identifier of a chat administrator, which links will be deleted. Must be an identifier of the current user for non-owner |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_all_revoked_chat_invite_links.html).
   """
@@ -1135,7 +1135,7 @@ defmodule Sexy.TDL.Method.GetAllStickerEmojis do
   |------|------| ------------|
   | sticker_type | StickerType | Type of the stickers to search for |
   | query | string | Search query |
-  | chat_id | string | Chat identifier for which to find stickers |
+  | chat_id | number | Chat identifier for which to find stickers |
   | return_only_main_emoji | bool | Pass true if only main emoji for each found sticker must be included in the result |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_all_sticker_emojis.html).
@@ -1155,7 +1155,7 @@ defmodule Sexy.TDL.Method.CloseStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the poster of the story to close |
+  | story_poster_chat_id | number | The identifier of the poster of the story to close |
   | story_id | number | The identifier of the story |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1close_story.html).
@@ -1170,8 +1170,8 @@ defmodule Sexy.TDL.Method.AddChecklistTasks do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with the message |
-  | message_id | string | Identifier of the message containing the checklist. Use messageProperties.can_add_tasks to check whether the tasks can be added |
+  | chat_id | number | Identifier of the chat with the message |
+  | message_id | number | Identifier of the message containing the checklist. Use messageProperties.can_add_tasks to check whether the tasks can be added |
   | tasks | inputChecklistTask[] | List of added tasks |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_checklist_tasks.html).
@@ -1200,7 +1200,7 @@ defmodule Sexy.TDL.Method.SetChatPhoto do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | photo | InputChatPhoto | New chat photo; pass null to delete the chat photo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_photo.html).
@@ -1269,7 +1269,7 @@ defmodule Sexy.TDL.Method.DeleteStoryAlbum do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_id | number | Identifier of the story album |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_story_album.html).
@@ -1302,7 +1302,7 @@ defmodule Sexy.TDL.Method.SetChatMessageAutoDeleteTime do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | message_auto_delete_time | number | New time value, in seconds; unless the chat is secret, it must be from 0 up to 365 * 86400 and be divisible by 86400. If 0, then messages aren't deleted automatically |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_message_auto_delete_time.html).
@@ -1366,7 +1366,7 @@ defmodule Sexy.TDL.Method.GetManagedBotToken do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the managed bot |
+  | bot_user_id | number | Identifier of the managed bot |
   | revoke | bool | Pass true to revoke the current token and create a new one |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_managed_bot_token.html).
@@ -1381,7 +1381,7 @@ defmodule Sexy.TDL.Method.SetChatMemberStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | member_id | MessageSender | Member identifier. Chats can be only banned and unbanned in supergroups and channels |
   | status | ChatMemberStatus | The new status of the member in the chat |
 
@@ -1401,7 +1401,7 @@ defmodule Sexy.TDL.Method.GetSupergroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Supergroup or channel identifier |
+  | supergroup_id | number | Supergroup or channel identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_supergroup.html).
   """
@@ -1415,7 +1415,7 @@ defmodule Sexy.TDL.Method.CreateForumTopic do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | name | string | Name of the topic; 1-128 characters |
   | is_name_implicit | bool | Pass true if the name of the topic wasn't entered explicitly; for chats with bots only |
   | icon | forumTopicIcon | Icon of the topic. Icon color must be one of 0x6FB9F0, 0xFFD67E, 0xCB86DB, 0x8EEE98, 0xFF93B2, or 0xFB6F5F. Telegram Premium users can use any custom emoji as topic icon, other users can use only a custom emoji returned by getForumTopicDefaultIcons |
@@ -1453,7 +1453,7 @@ defmodule Sexy.TDL.Method.SetGroupCallPaidMessageStarCount do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Group call identifier; must be an identifier of a live story call |
-  | paid_message_star_count | string | The new minimum number of Telegram Stars; 0-getOption("paid_group_call_message_star_count_max") |
+  | paid_message_star_count | number | The new minimum number of Telegram Stars; 0-getOption("paid_group_call_message_star_count_max") |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_group_call_paid_message_star_count.html).
   """
@@ -1495,8 +1495,8 @@ defmodule Sexy.TDL.Method.GetMessageAddedReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message. Use message.interaction_info.reactions.can_get_added_reactions to check whether added reactions can be received for the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message. Use message.interaction_info.reactions.can_get_added_reactions to check whether added reactions can be received for the message |
   | reaction_type | ReactionType | Type of the reactions to return; pass null to return all added reactions; reactionTypePaid isn't supported |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of reactions to be returned; must be positive and can't be greater than 100 |
@@ -1530,7 +1530,7 @@ defmodule Sexy.TDL.Method.GetUser do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_user.html).
   """
@@ -1558,8 +1558,8 @@ defmodule Sexy.TDL.Method.EditMessageLiveLocation do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | location | liveLocation | New live location of the message; pass null to stop sharing the live location. If the new live_period isn't set to 0x7FFFFFFF, then it must not exceed the current live_period by more than a day, and the live location expiration date must remain in the next 90 days |
 
@@ -1580,7 +1580,7 @@ defmodule Sexy.TDL.Method.GetStoryPublicForwards do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the poster of the story |
+  | story_poster_chat_id | number | The identifier of the poster of the story |
   | story_id | number | The identifier of the story |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of messages and stories to be returned; must be positive and can't be greater than 100. For optimal performance, the number of returned objects is chosen by TDLib and can be smaller than the specified limit |
@@ -1602,7 +1602,7 @@ defmodule Sexy.TDL.Method.GetChatInviteLinkCounts do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_invite_link_counts.html).
   """
@@ -1616,8 +1616,8 @@ defmodule Sexy.TDL.Method.OpenBotSimilarBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the original bot, which similar bots were requested |
-  | opened_bot_user_id | string | Identifier of the opened bot |
+  | bot_user_id | number | Identifier of the original bot, which similar bots were requested |
+  | opened_bot_user_id | number | Identifier of the opened bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_bot_similar_bot.html).
   """
@@ -1671,8 +1671,8 @@ defmodule Sexy.TDL.Method.GetUserChatBoosts do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
-  | user_id | string | Identifier of the user |
+  | chat_id | number | Identifier of the chat |
+  | user_id | number | Identifier of the user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_user_chat_boosts.html).
   """
@@ -1727,9 +1727,9 @@ defmodule Sexy.TDL.Method.GetLoginUrlInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the message with the button |
-  | message_id | string | Message identifier of the message with the button. The message must not be scheduled |
-  | button_id | string | Button identifier |
+  | chat_id | number | Chat identifier of the message with the button |
+  | message_id | number | Message identifier of the message with the button. The message must not be scheduled |
+  | button_id | number | Button identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_login_url_info.html).
   """
@@ -1747,7 +1747,7 @@ defmodule Sexy.TDL.Method.DeleteRevokedChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link to revoke |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_revoked_chat_invite_link.html).
@@ -1762,7 +1762,7 @@ defmodule Sexy.TDL.Method.GetChatListsToAddChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_lists_to_add_chat.html).
   """
@@ -1776,8 +1776,8 @@ defmodule Sexy.TDL.Method.GetDirectMessagesChatTopicMessageByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Identifier of the topic which messages will be fetched |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Identifier of the topic which messages will be fetched |
   | date | number | Point in time (Unix timestamp) relative to which to search for messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_direct_messages_chat_topic_message_by_date.html).
@@ -1818,7 +1818,7 @@ defmodule Sexy.TDL.Method.RemoveContacts do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_ids | string[] | Identifiers of users to be deleted |
+  | user_ids | number[] | Identifiers of users to be deleted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_contacts.html).
   """
@@ -1832,7 +1832,7 @@ defmodule Sexy.TDL.Method.ToggleBotCanManageEmojiStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | User identifier of the bot |
+  | bot_user_id | number | User identifier of the bot |
   | can_manage_emoji_status | bool | Pass true if the bot is allowed to change emoji status of the user; pass false otherwise |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_bot_can_manage_emoji_status.html).
@@ -1865,7 +1865,7 @@ defmodule Sexy.TDL.Method.ReadAllForumTopicPollVotes do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier in which poll votes are marked as read |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_forum_topic_poll_votes.html).
@@ -1898,7 +1898,7 @@ defmodule Sexy.TDL.Method.UnpinAllForumTopicMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier in which messages will be unpinned |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1unpin_all_forum_topic_messages.html).
@@ -1931,7 +1931,7 @@ defmodule Sexy.TDL.Method.GetChatActiveStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_active_stories.html).
   """
@@ -1945,7 +1945,7 @@ defmodule Sexy.TDL.Method.GetSupergroupFullInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Supergroup or channel identifier |
+  | supergroup_id | number | Supergroup or channel identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_supergroup_full_info.html).
   """
@@ -1959,8 +1959,8 @@ defmodule Sexy.TDL.Method.GetChatInviteLinks do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | creator_user_id | string | User identifier of a chat administrator. Must be an identifier of the current user for non-owner |
+  | chat_id | number | Chat identifier |
+  | creator_user_id | number | User identifier of a chat administrator. Must be an identifier of the current user for non-owner |
   | is_revoked | bool | Pass true if revoked links need to be returned instead of active or expired |
   | offset_date | number | Creation date of an invite link starting after which to return invite links; use 0 to get results from the beginning |
   | offset_invite_link | string | Invite link starting after which to return invite links; use empty string to get results from the beginning |
@@ -1985,7 +1985,7 @@ defmodule Sexy.TDL.Method.GetVideoChatRtmpUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_video_chat_rtmp_url.html).
   """
@@ -2082,8 +2082,8 @@ defmodule Sexy.TDL.Method.GetMessageThread do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_thread.html).
   """
@@ -2097,7 +2097,7 @@ defmodule Sexy.TDL.Method.SendWebAppCustomRequest do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the bot |
+  | bot_user_id | number | Identifier of the bot |
   | method | string | The method name |
   | parameters | string | JSON-serialized method parameters |
 
@@ -2133,9 +2133,9 @@ defmodule Sexy.TDL.Method.AddPendingPaidMessageReaction do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
-  | star_count | string | Number of Telegram Stars to be used for the reaction. The total number of pending paid reactions must not exceed getOption("paid_reaction_star_count_max") |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
+  | star_count | number | Number of Telegram Stars to be used for the reaction. The total number of pending paid reactions must not exceed getOption("paid_reaction_star_count_max") |
   | type | PaidReactionType | Type of the paid reaction; pass null if the user didn't choose reaction type explicitly, for example, the reaction is set from the message bubble |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_pending_paid_message_reaction.html).
@@ -2209,7 +2209,7 @@ defmodule Sexy.TDL.Method.SetBotInfoShortDescription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code. If empty, the short description will be shown to all users for whose languages there is no dedicated description |
   | short_description | string | New bot's short description on the specified language |
 
@@ -2229,8 +2229,8 @@ defmodule Sexy.TDL.Method.ReportChatSponsoredMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the sponsored message |
-  | message_id | string | Identifier of the sponsored message |
+  | chat_id | number | Chat identifier of the sponsored message |
+  | message_id | number | Identifier of the sponsored message |
   | option_id | bytes | Option identifier chosen by the user; leave empty for the initial request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_chat_sponsored_message.html).
@@ -2249,8 +2249,8 @@ defmodule Sexy.TDL.Method.GetMessageViewers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_viewers.html).
   """
@@ -2303,7 +2303,7 @@ defmodule Sexy.TDL.Method.SetUserSupportInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | message | formattedText | New information message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_user_support_info.html).
@@ -2333,7 +2333,7 @@ defmodule Sexy.TDL.Method.ToggleChatDefaultDisableNotification do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | default_disable_notification | bool | New value of default_disable_notification |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_default_disable_notification.html).
@@ -2351,7 +2351,7 @@ defmodule Sexy.TDL.Method.GetUserFullInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_user_full_info.html).
   """
@@ -2379,8 +2379,8 @@ defmodule Sexy.TDL.Method.DeleteMessageReactionsFromSender do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message containing the reactions. Use messageProperties.can_delete_reactions to check whether the method can be used for a message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message containing the reactions. Use messageProperties.can_delete_reactions to check whether the method can be used for a message |
   | sender_id | MessageSender | Identifier of the sender of reactions to delete |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_message_reactions_from_sender.html).
@@ -2413,7 +2413,7 @@ defmodule Sexy.TDL.Method.SetSupergroupMainProfileTab do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the channel |
+  | supergroup_id | number | Identifier of the channel |
   | main_profile_tab | ProfileTab | The new value of the main profile tab |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_supergroup_main_profile_tab.html).
@@ -2511,7 +2511,7 @@ defmodule Sexy.TDL.Method.GetBotInfoDescription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code or an empty string |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_info_description.html).
@@ -2531,7 +2531,7 @@ defmodule Sexy.TDL.Method.SendPaymentForm do
   | order_info_id | string | Identifier returned by validateOrderInfo, or an empty string |
   | shipping_option_id | string | Identifier of a chosen shipping option, if applicable |
   | credentials | InputCredentials | The credentials chosen by user for payment; pass null for a payment in Telegram Stars |
-  | tip_amount | string | Chosen by the user amount of tip in the smallest units of the currency |
+  | tip_amount | number | Chosen by the user amount of tip in the smallest units of the currency |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1send_payment_form.html).
   """
@@ -2552,7 +2552,7 @@ defmodule Sexy.TDL.Method.ReorderStoryAlbums do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_ids | number[] | New order of story albums |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reorder_story_albums.html).
@@ -2596,7 +2596,7 @@ defmodule Sexy.TDL.Method.ToggleGeneralForumTopicIsHidden do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | is_hidden | bool | Pass true to hide and close the General topic; pass false to unhide it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_general_forum_topic_is_hidden.html).
@@ -2614,10 +2614,10 @@ defmodule Sexy.TDL.Method.SearchSavedMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | If not 0, only messages in the specified Saved Messages topic will be considered; pass 0 to consider all messages |
+  | saved_messages_topic_id | number | If not 0, only messages in the specified Saved Messages topic will be considered; pass 0 to consider all messages |
   | tag | ReactionType | Tag to search for; pass null to return all suitable messages |
   | query | string | Query to search for |
-  | from_message_id | string | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
+  | from_message_id | number | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number to get the specified message and some newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
 
@@ -2640,7 +2640,7 @@ defmodule Sexy.TDL.Method.ClickVideoMessageAdvertisement do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | advertisement_unique_id | string | Unique identifier of the advertisement |
+  | advertisement_unique_id | number | Unique identifier of the advertisement |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1click_video_message_advertisement.html).
   """
@@ -2654,8 +2654,8 @@ defmodule Sexy.TDL.Method.GetCallbackQueryMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the message belongs to |
-  | message_id | string | Message identifier |
+  | chat_id | number | Identifier of the chat the message belongs to |
+  | message_id | number | Message identifier |
   | callback_query_id | string | Identifier of the callback query |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_callback_query_message.html).
@@ -2677,7 +2677,7 @@ defmodule Sexy.TDL.Method.SearchPublicPosts do
   | query | string | Query to search for |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of messages to be returned; up to 100. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
-  | star_count | string | The Telegram Star amount the user agreed to pay for the search; pass 0 for free searches |
+  | star_count | number | The Telegram Star amount the user agreed to pay for the search; pass 0 for free searches |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_public_posts.html).
   """
@@ -2696,7 +2696,7 @@ defmodule Sexy.TDL.Method.GetBotMediaPreviews do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must have the main Web App |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_media_previews.html).
   """
@@ -2710,7 +2710,7 @@ defmodule Sexy.TDL.Method.SendInlineQueryResultMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | topic_id | MessageTopic | Topic in which the message will be sent; pass null if none |
   | reply_to | InputMessageReplyTo | Information about the message or story to be replied; pass null if none |
   | options | messageSendOptions | Options to be used to send the message; pass null to use default options |
@@ -2738,7 +2738,7 @@ defmodule Sexy.TDL.Method.GetChatAvailableMessageSenders do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_available_message_senders.html).
   """
@@ -2752,8 +2752,8 @@ defmodule Sexy.TDL.Method.TranslateMessageText do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | to_language_code | string | Language code of the language to which the message is translated. See translateText.to_language_code for the list of supported values |
   | tone | string | Tone of the translation; see translateText.tone for the list of supported values |
 
@@ -2814,8 +2814,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageMedia do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | input_message_content | InputMessageContent | New content of the message. Must be one of the following types: inputMessageAnimation, inputMessageAudio, inputMessageDocument, inputMessagePhoto or inputMessageVideo |
 
@@ -2837,9 +2837,9 @@ defmodule Sexy.TDL.Method.GetForumTopicHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier |
-  | from_message_id | string | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
+  | from_message_id | number | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number from -99 to -1 to get additionally -offset newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
 
@@ -2996,8 +2996,8 @@ defmodule Sexy.TDL.Method.StopPoll do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll. Use messageProperties.can_be_edited to check whether the poll can be stopped |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll. Use messageProperties.can_be_edited to check whether the poll can be stopped |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1stop_poll.html).
@@ -3024,7 +3024,7 @@ defmodule Sexy.TDL.Method.SaveApplicationLogEvent do
   | Name | Type | Description |
   |------|------| ------------|
   | type | string | Event type |
-  | chat_id | string | Optional chat identifier, associated with the event |
+  | chat_id | number | Optional chat identifier, associated with the event |
   | data | JsonValue | The log event data |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1save_application_log_event.html).
@@ -3039,8 +3039,8 @@ defmodule Sexy.TDL.Method.GetPollOptionProperties do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
   | poll_option_id | string | Unique identifier of the answer option, which properties will be returned |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_poll_option_properties.html).
@@ -3059,7 +3059,7 @@ defmodule Sexy.TDL.Method.DeleteForumTopic do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_forum_topic.html).
@@ -3113,8 +3113,8 @@ defmodule Sexy.TDL.Method.GetMessageEmbeddingCode do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | for_album | bool | Pass true to return an HTML code for embedding of the whole media album |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_embedding_code.html).
@@ -3133,7 +3133,7 @@ defmodule Sexy.TDL.Method.DeleteSavedMessagesTopicHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic which messages will be deleted |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic which messages will be deleted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_saved_messages_topic_history.html).
   """
@@ -3200,7 +3200,7 @@ defmodule Sexy.TDL.Method.GetStoryAlbumStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | story_album_id | number | Story album identifier |
   | offset | number | Offset of the first entry to return; use 0 to get results from the first album story |
   | limit | number | The maximum number of stories to be returned. For optimal performance, the number of returned stories is chosen by TDLib and can be smaller than the specified limit |
@@ -3222,7 +3222,7 @@ defmodule Sexy.TDL.Method.SetBotInfoDescription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code. If empty, the description will be shown to all users for whose languages there is no dedicated description@param_description New bot's description on the specified language |
   | description | string | Sets the text shown in the chat with a bot if the chat is empty. Can be called only if userTypeBot.can_be_edited == true |
 
@@ -3256,7 +3256,7 @@ defmodule Sexy.TDL.Method.GetChatAvailablePaidMessageReactionSenders do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_available_paid_message_reaction_senders.html).
   """
@@ -3309,8 +3309,8 @@ defmodule Sexy.TDL.Method.EditEphemeralMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | receiver_user_id | string | Identifier of the user who received the message |
+  | chat_id | number | The chat the message belongs to |
+  | receiver_user_id | number | Identifier of the user who received the message |
   | ephemeral_message_id | number | Identifier of the ephemeral message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
   | input_message_content | InputMessageContent | New content of the message; pass null to edit only reply markup. Must be one of the following types: inputMessageText, inputMessageAnimation, inputMessageAudio, inputMessageDocument, inputMessagePhoto, inputMessageSticker, inputMessageVideo, inputMessageVideoNote, inputMessageVoiceNote |
@@ -3344,9 +3344,9 @@ defmodule Sexy.TDL.Method.GetDirectMessagesChatTopicHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Identifier of the topic which messages will be fetched |
-  | from_message_id | string | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Identifier of the topic which messages will be fetched |
+  | from_message_id | number | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number from -99 to -1 to get additionally -offset newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
 
@@ -3368,8 +3368,8 @@ defmodule Sexy.TDL.Method.ProcessChatHasProtectedContentDisableRequest do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | request_message_id | string | Identifier of the message with the request. The message must be incoming and has content of the type messageChatHasProtectedContentDisableRequested |
+  | chat_id | number | Chat identifier |
+  | request_message_id | number | Identifier of the message with the request. The message must be incoming and has content of the type messageChatHasProtectedContentDisableRequested |
   | approve | bool | Pass true to approve the request; pass false to reject the request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1process_chat_has_protected_content_disable_request.html).
@@ -3499,7 +3499,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupUsernameIsActive do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup or channel |
+  | supergroup_id | number | Identifier of the supergroup or channel |
   | username | string | The username to change |
   | is_active | bool | Pass true to activate the username; pass false to disable it |
 
@@ -3530,7 +3530,7 @@ defmodule Sexy.TDL.Method.RequestQrCodeAuthentication do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | other_user_ids | string[] | List of user identifiers of other users currently using the application |
+  | other_user_ids | number[] | List of user identifiers of other users currently using the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1request_qr_code_authentication.html).
   """
@@ -3578,7 +3578,7 @@ defmodule Sexy.TDL.Method.CreateSupergroupChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Supergroup or channel identifier |
+  | supergroup_id | number | Supergroup or channel identifier |
   | force | bool | Pass true to create the chat without a network request. In this case all information about the chat except its type, title and photo can be incorrect |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1create_supergroup_chat.html).
@@ -3593,8 +3593,8 @@ defmodule Sexy.TDL.Method.ReadAllDirectMessagesChatTopicReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
-  | topic_id | string | Topic identifier |
+  | chat_id | number | Identifier of the chat |
+  | topic_id | number | Topic identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_direct_messages_chat_topic_reactions.html).
   """
@@ -3611,7 +3611,7 @@ defmodule Sexy.TDL.Method.GetChatSimilarChatCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the target chat; must be an identifier of a channel chat |
+  | chat_id | number | Identifier of the target chat; must be an identifier of a channel chat |
   | return_local | bool | Pass true to get the number of chats without sending network requests, or -1 if the number of chats is unknown locally |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_similar_chat_count.html).
@@ -3640,8 +3640,8 @@ defmodule Sexy.TDL.Method.AddChatMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | user_ids | string[] | Identifiers of the users to be added to the chat. The maximum number of added users is 20 for supergroups and 100 for channels |
+  | chat_id | number | Chat identifier |
+  | user_ids | number[] | Identifiers of the users to be added to the chat. The maximum number of added users is 20 for supergroups and 100 for channels |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_chat_members.html).
   """
@@ -3713,7 +3713,7 @@ defmodule Sexy.TDL.Method.SendWebAppData do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | button_text | string | Text of the keyboardButtonTypeWebApp button, which opened the Web App |
   | data | string | The data |
 
@@ -3807,7 +3807,7 @@ defmodule Sexy.TDL.Method.ToggleBotIsAddedToAttachmentMenu do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Bot's user identifier |
+  | bot_user_id | number | Bot's user identifier |
   | is_added | bool | Pass true to add the bot to attachment menu; pass false to remove the bot from attachment menu |
   | allow_write_access | bool | Pass true if the current user allowed the bot to send them messages. Ignored if is_added is false |
 
@@ -3874,7 +3874,7 @@ defmodule Sexy.TDL.Method.GetBotSimilarBots do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | User identifier of the target bot |
+  | bot_user_id | number | User identifier of the target bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_similar_bots.html).
   """
@@ -3888,7 +3888,7 @@ defmodule Sexy.TDL.Method.EditChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link to be edited |
   | name | string | Invite link name; 0-32 characters |
   | expiration_date | number | Point in time (Unix timestamp) when the link will expire; pass 0 if never |
@@ -3938,8 +3938,8 @@ defmodule Sexy.TDL.Method.RemovePendingPaidMessageReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_pending_paid_message_reactions.html).
   """
@@ -3978,7 +3978,7 @@ defmodule Sexy.TDL.Method.UploadStickerFile do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Sticker file owner; ignored for regular users |
+  | user_id | number | Sticker file owner; ignored for regular users |
   | sticker_format | StickerFormat | Sticker format |
   | sticker | InputFile | File to upload; must fit in a 512x512 square. For WEBP stickers the file must be in WEBP or PNG format, which will be converted to WEBP server-side. See https://core.telegram.org/animated_stickers#technical-requirements for technical requirements |
 
@@ -3998,7 +3998,7 @@ defmodule Sexy.TDL.Method.GetUserProfilePhotos do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | offset | number | The number of photos to skip; must be non-negative |
   | limit | number | The maximum number of photos to be returned; up to 100 |
 
@@ -4047,7 +4047,7 @@ defmodule Sexy.TDL.Method.EditBotMediaPreview do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must be owned and must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must be owned and must have the main Web App |
   | language_code | string | Language code of the media preview to edit |
   | file_id | number | File identifier of the media to replace |
   | content | InputStoryContent | Content of the new preview |
@@ -4069,7 +4069,7 @@ defmodule Sexy.TDL.Method.DeleteAllRecentMessageReactionsFromSender do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | sender_id | MessageSender | Identifier of the sender of reactions to delete |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_all_recent_message_reactions_from_sender.html).
@@ -4173,7 +4173,7 @@ defmodule Sexy.TDL.Method.SetChatClientData do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | client_data | string | New value of client_data |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_client_data.html).
@@ -4188,7 +4188,7 @@ defmodule Sexy.TDL.Method.CreateVideoChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of a chat in which the video chat will be created |
+  | chat_id | number | Identifier of a chat in which the video chat will be created |
   | title | string | Group call title; if empty, chat title will be used |
   | start_date | number | Point in time (Unix timestamp) when the group call is expected to be started by an administrator; 0 to start the video chat immediately. The date must be at least 10 seconds and at most 8 days in the future |
   | is_rtmp_stream | bool | Pass true to create an RTMP stream instead of an ordinary video chat |
@@ -4239,7 +4239,7 @@ defmodule Sexy.TDL.Method.SavePreparedKeyboardButton do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
   | button | keyboardButton | The button; must be of the type keyboardButtonTypeRequestUsers, keyboardButtonTypeRequestChat, or keyboardButtonTypeRequestManagedBot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1save_prepared_keyboard_button.html).
@@ -4254,8 +4254,8 @@ defmodule Sexy.TDL.Method.OpenWebApp do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which the Web App is opened. The Web App can't be opened in secret chats |
-  | bot_user_id | string | Identifier of the bot, providing the Web App. If the bot is restricted for the current user, then show an error instead of calling the method |
+  | chat_id | number | Identifier of the chat in which the Web App is opened. The Web App can't be opened in secret chats |
+  | bot_user_id | number | Identifier of the bot, providing the Web App. If the bot is restricted for the current user, then show an error instead of calling the method |
   | url | string | The URL from an inlineKeyboardButtonTypeWebApp button, a botMenuButton button, an internalLinkTypeAttachmentMenuBot link, or an empty string otherwise |
   | topic_id | MessageTopic | Topic in which the message will be sent; pass null if none |
   | reply_to | InputMessageReplyTo | Information about the message or story to be replied in the message sent by the Web App; pass null if none |
@@ -4280,8 +4280,8 @@ defmodule Sexy.TDL.Method.GetWebAppLinkUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which the link was clicked; pass 0 if none |
-  | bot_user_id | string | Identifier of the target bot |
+  | chat_id | number | Identifier of the chat in which the link was clicked; pass 0 if none |
+  | bot_user_id | number | Identifier of the target bot |
   | web_app_short_name | string | Short name of the Web App |
   | start_parameter | string | Start parameter from internalLinkTypeWebApp |
   | allow_write_access | bool | Pass true if the current user allowed the bot to send them messages |
@@ -4306,7 +4306,7 @@ defmodule Sexy.TDL.Method.GetBasicGroupFullInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | basic_group_id | string | Basic group identifier |
+  | basic_group_id | number | Basic group identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_basic_group_full_info.html).
   """
@@ -4320,7 +4320,7 @@ defmodule Sexy.TDL.Method.DeleteChatHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | remove_from_chat_list | bool | Pass true to remove the chat from all chat lists |
   | revoke | bool | Pass true to delete chat history for all users |
 
@@ -4368,7 +4368,7 @@ defmodule Sexy.TDL.Method.SetSupergroupUsername do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup or channel |
+  | supergroup_id | number | Identifier of the supergroup or channel |
   | username | string | New value of the username. Use an empty string to remove the username. The username can't be completely removed if there is another active or disabled username |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_supergroup_username.html).
@@ -4408,7 +4408,7 @@ defmodule Sexy.TDL.Method.OpenStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the chat that posted the opened story |
+  | story_poster_chat_id | number | The identifier of the chat that posted the opened story |
   | story_id | number | The identifier of the story |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_story.html).
@@ -4423,7 +4423,7 @@ defmodule Sexy.TDL.Method.SetChatAffiliateProgram do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with an owned bot for which affiliate program is changed |
+  | chat_id | number | Identifier of the chat with an owned bot for which affiliate program is changed |
   | parameters | affiliateProgramParameters | Parameters of the affiliate program; pass null to close the currently active program. If there is an active program, then commission and program duration can only be increased. If the active program is scheduled to be closed, then it can't be changed anymore |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_affiliate_program.html).
@@ -4458,7 +4458,7 @@ defmodule Sexy.TDL.Method.SetPersonalChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the new personal chat; pass 0 to remove the chat. Use getSuitablePersonalChats to get suitable chats |
+  | chat_id | number | Identifier of the new personal chat; pass 0 to remove the chat. Use getSuitablePersonalChats to get suitable chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_personal_chat.html).
   """
@@ -4546,8 +4546,8 @@ defmodule Sexy.TDL.Method.GetMessageLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | media_timestamp | number | If not 0, timestamp from which the video/audio/video note/voice note/story playing must start, in seconds. The media can be in the message content or in its link preview |
   | checklist_task_id | number | If not 0, identifier of the checklist task in the message to be linked |
   | poll_option_id | string | If not empty, identifier of the poll option in the message to be linked |
@@ -4575,7 +4575,7 @@ defmodule Sexy.TDL.Method.AddChatFolderByInviteLink do
   | Name | Type | Description |
   |------|------| ------------|
   | invite_link | string | Invite link for the chat folder |
-  | chat_ids | string[] | Identifiers of the chats added to the chat folder. The chats are automatically joined if they aren't joined yet |
+  | chat_ids | number[] | Identifiers of the chats added to the chat folder. The chats are automatically joined if they aren't joined yet |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_chat_folder_by_invite_link.html).
   """
@@ -4637,7 +4637,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupCanHaveSponsoredMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | The identifier of the channel |
+  | supergroup_id | number | The identifier of the channel |
   | can_have_sponsored_messages | bool | The new value of can_have_sponsored_messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_can_have_sponsored_messages.html).
@@ -4666,7 +4666,7 @@ defmodule Sexy.TDL.Method.SetPassportElementErrors do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | errors | inputPassportElementError[] | The errors |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_passport_element_errors.html).
@@ -4767,7 +4767,7 @@ defmodule Sexy.TDL.Method.SetChatPermissions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | permissions | chatPermissions | New non-administrator members permissions in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_permissions.html).
@@ -4783,8 +4783,8 @@ defmodule Sexy.TDL.Method.AddFileToDownloads do
   | Name | Type | Description |
   |------|------| ------------|
   | file_id | number | Identifier of the file to download |
-  | chat_id | string | Chat identifier of the message with the file |
-  | message_id | string | Message identifier |
+  | chat_id | number | Chat identifier of the message with the file |
+  | message_id | number | Message identifier |
   | priority | number | Priority of the download (1-32). The higher the priority, the earlier the file will be downloaded. If the priorities of two files are equal, then the last one for which downloadFile/addFileToDownloads was called will be downloaded first |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_file_to_downloads.html).
@@ -4833,8 +4833,8 @@ defmodule Sexy.TDL.Method.ApproveSuggestedPost do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | message_id | string | Identifier of the message with the suggested post. Use messageProperties.can_be_approved to check whether the suggested post can be approved |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | message_id | number | Identifier of the message with the suggested post. Use messageProperties.can_be_approved to check whether the suggested post can be approved |
   | send_date | number | Point in time (Unix timestamp) when the post is expected to be published; pass 0 if the date has already been chosen. If specified, then the date must be in the future, but at most getOption("suggested_post_send_delay_max") seconds in the future |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1approve_suggested_post.html).
@@ -4853,7 +4853,7 @@ defmodule Sexy.TDL.Method.ToggleForumTopicIsClosed do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier |
   | is_closed | bool | Pass true to close the topic; pass false to reopen it |
 
@@ -4873,8 +4873,8 @@ defmodule Sexy.TDL.Method.DeclineSuggestedPost do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | message_id | string | Identifier of the message with the suggested post. Use messageProperties.can_be_declined to check whether the suggested post can be declined |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | message_id | number | Identifier of the message with the suggested post. Use messageProperties.can_be_declined to check whether the suggested post can be declined |
   | comment | string | Comment for the creator of the suggested post; 0-128 characters |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1decline_suggested_post.html).
@@ -4893,7 +4893,7 @@ defmodule Sexy.TDL.Method.ToggleChatViewAsTopics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | view_as_topics | bool | New value of view_as_topics |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_view_as_topics.html).
@@ -4909,7 +4909,7 @@ defmodule Sexy.TDL.Method.RegisterDevice do
   | Name | Type | Description |
   |------|------| ------------|
   | device_token | DeviceToken | Device token |
-  | other_user_ids | string[] | List of user identifiers of other users currently using the application |
+  | other_user_ids | number[] | List of user identifiers of other users currently using the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1register_device.html).
   """
@@ -4937,9 +4937,9 @@ defmodule Sexy.TDL.Method.GetGameHighScores do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat that contains the message with the game |
-  | message_id | string | Identifier of the message |
-  | user_id | string | User identifier |
+  | chat_id | number | The chat that contains the message with the game |
+  | message_id | number | Identifier of the message |
+  | user_id | number | User identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_game_high_scores.html).
   """
@@ -4988,7 +4988,7 @@ defmodule Sexy.TDL.Method.SetChatProfileAccentColor do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | profile_accent_color_id | number | Identifier of the accent color to use for profile; pass -1 if none. The chat must have at least profileAccentColor.min_supergroup_chat_boost_level for supergroups or profileAccentColor.min_channel_chat_boost_level for channels boost level to pass the corresponding color |
   | profile_background_custom_emoji_id | string | Identifier of a custom emoji to be shown on the chat's profile photo background; 0 if none. Use chatBoostLevelFeatures.can_set_profile_background_custom_emoji to check whether a custom emoji can be set |
 
@@ -5023,8 +5023,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageReplyMarkup do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1edit_business_message_reply_markup.html).
@@ -5189,7 +5189,7 @@ defmodule Sexy.TDL.Method.SetAuthenticationPremiumPurchaseTransaction do
   | is_restore | bool | Pass true if this is a restore of a Telegram Premium purchase; only for App Store |
   | premium_day_count | number | The number of days for which the Telegram Premium subscription will be granted |
   | currency | string | ISO 4217 currency code of the payment currency |
-  | amount | string | Paid amount, in the smallest units of the currency |
+  | amount | number | Paid amount, in the smallest units of the currency |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_authentication_premium_purchase_transaction.html).
   """
@@ -5234,7 +5234,7 @@ defmodule Sexy.TDL.Method.CreateNewBasicGroupChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_ids | string[] | Identifiers of users to be added to the basic group; may be empty to create a basic group without other members |
+  | user_ids | number[] | Identifiers of users to be added to the basic group; may be empty to create a basic group without other members |
   | title | string | Title of the new basic group; 1-128 characters |
   | message_auto_delete_time | number | Message auto-delete time value, in seconds; must be from 0 up to 365 * 86400 and be divisible by 86400. If 0, then messages aren't deleted automatically |
 
@@ -5254,7 +5254,7 @@ defmodule Sexy.TDL.Method.CloseChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1close_chat.html).
   """
@@ -5268,7 +5268,7 @@ defmodule Sexy.TDL.Method.DeleteChatBackground do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | restore_previous | bool | Pass true to restore previously set background. Can be used only in private and secret chats with non-deleted users if userFullInfo.set_chat_background == true. Supposed to be used from messageChatSetBackground messages with the currently set background that was set for both sides by the other user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_chat_background.html).
@@ -5283,8 +5283,8 @@ defmodule Sexy.TDL.Method.EditMessageChecklist do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | checklist | inputChecklist | The new checklist. If some tasks were completed, this information will be kept |
 
@@ -5319,7 +5319,7 @@ defmodule Sexy.TDL.Method.AddStoryAlbumStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_id | number | Identifier of the story album |
   | story_ids | number[] | Identifier of the stories to add to the album; 1-getOption("story_album_size_max") identifiers. If after addition the album has more than getOption("story_album_size_max") stories, then the last one are removed from the album |
 
@@ -5339,7 +5339,7 @@ defmodule Sexy.TDL.Method.CanSendMessageToUser do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the other user |
+  | user_id | number | Identifier of the other user |
   | only_local | bool | Pass true to get only locally available information without sending network requests |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_send_message_to_user.html).
@@ -5355,8 +5355,8 @@ defmodule Sexy.TDL.Method.SetBusinessMessageIsPinned do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | is_pinned | bool | Pass true to pin the message, pass false to unpin it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_business_message_is_pinned.html).
@@ -5433,7 +5433,7 @@ defmodule Sexy.TDL.Method.ProcessChatFolderNewChats do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_folder_id | number | Chat folder identifier |
-  | added_chat_ids | string[] | Identifiers of the new chats, which are added to the chat folder. The chats are automatically joined if they aren't joined yet |
+  | added_chat_ids | number[] | Identifiers of the new chats, which are added to the chat folder. The chats are automatically joined if they aren't joined yet |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1process_chat_folder_new_chats.html).
   """
@@ -5450,8 +5450,8 @@ defmodule Sexy.TDL.Method.GetMessageReadDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_read_date.html).
   """
@@ -5466,8 +5466,8 @@ defmodule Sexy.TDL.Method.ReadFilePart do
   | Name | Type | Description |
   |------|------| ------------|
   | file_id | number | Identifier of the file. The file must be located in the TDLib file cache |
-  | offset | string | The offset from which to read the file |
-  | count | string | Number of bytes to read. An error will be returned if there are not enough bytes available in the file from the specified position. Pass 0 to read all available data from the specified position |
+  | offset | number | The offset from which to read the file |
+  | count | number | Number of bytes to read. An error will be returned if there are not enough bytes available in the file from the specified position. Pass 0 to read all available data from the specified position |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_file_part.html).
   """
@@ -5560,7 +5560,7 @@ defmodule Sexy.TDL.Method.ReportVideoMessageAdvertisement do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | advertisement_unique_id | string | Unique identifier of the advertisement |
+  | advertisement_unique_id | number | Unique identifier of the advertisement |
   | option_id | bytes | Option identifier chosen by the user; leave empty for the initial request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_video_message_advertisement.html).
@@ -5578,7 +5578,7 @@ defmodule Sexy.TDL.Method.DeleteStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Identifier of the story to delete |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_story.html).
@@ -5623,8 +5623,8 @@ defmodule Sexy.TDL.Method.GetMessageLocally do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the message belongs to |
-  | message_id | string | Identifier of the message to get |
+  | chat_id | number | Identifier of the chat the message belongs to |
+  | message_id | number | Identifier of the message to get |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_locally.html).
   """
@@ -5639,8 +5639,8 @@ defmodule Sexy.TDL.Method.ReadBusinessMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection through which the message was received |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_business_message.html).
   """
@@ -5658,7 +5658,7 @@ defmodule Sexy.TDL.Method.GetStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Story identifier |
   | only_local | bool | Pass true to get only locally available information without sending network requests |
 
@@ -5693,8 +5693,8 @@ defmodule Sexy.TDL.Method.GetDirectMessagesChatTopicRevenue do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat administered by the current user |
-  | topic_id | string | Identifier of the topic |
+  | chat_id | number | Chat identifier of the channel direct messages chat administered by the current user |
+  | topic_id | number | Identifier of the topic |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_direct_messages_chat_topic_revenue.html).
   """
@@ -5726,7 +5726,7 @@ defmodule Sexy.TDL.Method.GetUserProfileAudios do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | offset | number | The number of audio files to skip; must be non-negative |
   | limit | number | The maximum number of audio files to be returned; up to 100 |
 
@@ -5742,8 +5742,8 @@ defmodule Sexy.TDL.Method.GetMessageAuthor do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_author.html).
   """
@@ -5817,7 +5817,7 @@ defmodule Sexy.TDL.Method.RefundStarPayment do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user who did the payment |
+  | user_id | number | Identifier of the user who did the payment |
   | telegram_payment_charge_id | string | Telegram payment identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1refund_star_payment.html).
@@ -5849,7 +5849,7 @@ defmodule Sexy.TDL.Method.BoostChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | slot_ids | number[] | Identifiers of boost slots of the current user from which to apply boosts to the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1boost_chat.html).
@@ -5900,7 +5900,7 @@ defmodule Sexy.TDL.Method.GetChatSimilarChats do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the target chat; must be an identifier of a channel chat |
+  | chat_id | number | Identifier of the target chat; must be an identifier of a channel chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_similar_chats.html).
   """
@@ -5929,7 +5929,7 @@ defmodule Sexy.TDL.Method.GetSupergroupMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup or channel |
+  | supergroup_id | number | Identifier of the supergroup or channel |
   | filter | SupergroupMembersFilter | The type of users to return; pass null to use supergroupMembersFilterRecent |
   | offset | number | Number of users to skip |
   | limit | number | The maximum number of users to be returned; up to 200 |
@@ -5965,7 +5965,7 @@ defmodule Sexy.TDL.Method.DeleteBusinessConnectedBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Unique user identifier for the bot |
+  | bot_user_id | number | Unique user identifier for the bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_business_connected_bot.html).
   """
@@ -5979,8 +5979,8 @@ defmodule Sexy.TDL.Method.GetMessageAvailableReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | row_size | number | Number of reaction per row, 5-25 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_available_reactions.html).
@@ -5999,7 +5999,7 @@ defmodule Sexy.TDL.Method.ToggleChatIsMarkedAsUnread do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_marked_as_unread | bool | New value of is_marked_as_unread |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_is_marked_as_unread.html).
@@ -6017,7 +6017,7 @@ defmodule Sexy.TDL.Method.SetManagedBotAccessSettings do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the managed bot |
+  | bot_user_id | number | Identifier of the managed bot |
   | settings | botAccessSettings | New access settings |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_managed_bot_access_settings.html).
@@ -6032,8 +6032,8 @@ defmodule Sexy.TDL.Method.AddOffer do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the channel direct messages chat |
-  | message_id | string | Identifier of the message in the chat which will be sent as suggested post. Use messageProperties.can_add_offer to check whether an offer can be added or messageProperties.can_edit_suggested_post_info to check whether price or time of sending of the post can be changed |
+  | chat_id | number | Identifier of the channel direct messages chat |
+  | message_id | number | Identifier of the message in the chat which will be sent as suggested post. Use messageProperties.can_add_offer to check whether an offer can be added or messageProperties.can_edit_suggested_post_info to check whether price or time of sending of the post can be changed |
   | options | messageSendOptions | Options to be used to send the message. New information about the suggested post must always be specified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_offer.html).
@@ -6077,7 +6077,7 @@ defmodule Sexy.TDL.Method.ToggleBusinessConnectedBotChatIsPaused do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_paused | bool | Pass true to pause the connected bot in the chat; pass false to resume the bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_business_connected_bot_chat_is_paused.html).
@@ -6112,7 +6112,7 @@ defmodule Sexy.TDL.Method.TransferGift do
   | business_connection_id | string | Unique identifier of business connection on behalf of which to send the request; for bots only |
   | received_gift_id | string | Identifier of the gift |
   | new_owner_id | MessageSender | Identifier of the user or the channel chat that will receive the gift |
-  | star_count | string | The Telegram Star amount required to pay for the transfer |
+  | star_count | number | The Telegram Star amount required to pay for the transfer |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1transfer_gift.html).
   """
@@ -6185,8 +6185,8 @@ defmodule Sexy.TDL.Method.SetChatMemberTag do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | user_id | string | Identifier of the user, which tag is changed. Chats can't have member tags |
+  | chat_id | number | Chat identifier |
+  | user_id | number | Identifier of the user, which tag is changed. Chats can't have member tags |
   | tag | string | The new tag of the member in the chat; 0-16 characters without emoji |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_member_tag.html).
@@ -6215,7 +6215,7 @@ defmodule Sexy.TDL.Method.AddRecentlyFoundChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to add |
+  | chat_id | number | Identifier of the chat to add |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_recently_found_chat.html).
   """
@@ -6243,8 +6243,8 @@ defmodule Sexy.TDL.Method.SetPaidMessageReactionType do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | type | PaidReactionType | New type of the paid reaction |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_paid_message_reaction_type.html).
@@ -6307,9 +6307,9 @@ defmodule Sexy.TDL.Method.ReportChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | option_id | bytes | Option identifier chosen by the user; leave empty for the initial request |
-  | message_ids | string[] | Identifiers of reported messages. Use messageProperties.can_report_chat to check whether the message can be reported |
+  | message_ids | number[] | Identifiers of reported messages. Use messageProperties.can_report_chat to check whether the message can be reported |
   | text | string | Additional report details if asked by the server; 0-1024 characters; leave empty for the initial request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_chat.html).
@@ -6329,7 +6329,7 @@ defmodule Sexy.TDL.Method.UnpinAllChatMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1unpin_all_chat_messages.html).
   """
@@ -6343,7 +6343,7 @@ defmodule Sexy.TDL.Method.ToggleChatGiftNotifications do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the channel chat |
+  | chat_id | number | Identifier of the channel chat |
   | are_enabled | bool | Pass true to enable notifications about new gifts owned by the channel chat; pass false to disable the notifications |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_gift_notifications.html).
@@ -6392,7 +6392,7 @@ defmodule Sexy.TDL.Method.EditQuickReplyMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_id | number | Unique identifier of the quick reply shortcut with the message |
-  | message_id | string | Identifier of the message |
+  | message_id | number | Identifier of the message |
   | input_message_content | InputMessageContent | New content of the message. Must be one of the following types: inputMessageAnimation, inputMessageAudio, inputMessageChecklist, inputMessageDocument, inputMessagePhoto, inputMessageRichMessage, inputMessageText, or inputMessageVideo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1edit_quick_reply_message.html).
@@ -6459,7 +6459,7 @@ defmodule Sexy.TDL.Method.UpgradeGift do
   | business_connection_id | string | Unique identifier of business connection on behalf of which to send the request; for bots only |
   | received_gift_id | string | Identifier of the gift |
   | keep_original_details | bool | Pass true to keep the original gift text, sender and receiver in the upgraded gift |
-  | star_count | string | The Telegram Star amount required to pay for the upgrade. If the gift has prepaid_upgrade_star_count > 0, then pass 0, otherwise, pass gift.upgrade_star_count |
+  | star_count | number | The Telegram Star amount required to pay for the upgrade. If the gift has prepaid_upgrade_star_count > 0, then pass 0, otherwise, pass gift.upgrade_star_count |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgrade_gift.html).
   """
@@ -6478,9 +6478,9 @@ defmodule Sexy.TDL.Method.GetStatisticalGraph do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | token | string | The token for graph loading |
-  | x | string | X-value for zoomed in graph or 0 otherwise |
+  | x | number | X-value for zoomed in graph or 0 otherwise |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_statistical_graph.html).
   """
@@ -6494,8 +6494,8 @@ defmodule Sexy.TDL.Method.GetMessageStatistics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Message identifier |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Message identifier |
   | is_dark | bool | Pass true if a dark theme is used by the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_statistics.html).
@@ -6514,7 +6514,7 @@ defmodule Sexy.TDL.Method.GetChatRevenueStatistics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_dark | bool | Pass true if a dark theme is used by the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_revenue_statistics.html).
@@ -6529,8 +6529,8 @@ defmodule Sexy.TDL.Method.GetFullRichMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the messages belong to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat the messages belong to |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_full_rich_message.html).
   """
@@ -6567,8 +6567,8 @@ defmodule Sexy.TDL.Method.StopBusinessPoll do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message with the poll was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message containing the poll |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message containing the poll |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1stop_business_poll.html).
@@ -6604,7 +6604,7 @@ defmodule Sexy.TDL.Method.ReportSponsoredChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sponsored_chat_unique_id | string | Unique identifier of the sponsored chat |
+  | sponsored_chat_unique_id | number | Unique identifier of the sponsored chat |
   | option_id | bytes | Option identifier chosen by the user; leave empty for the initial request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_sponsored_chat.html).
@@ -6668,10 +6668,10 @@ defmodule Sexy.TDL.Method.ResendMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to send messages |
-  | message_ids | string[] | Identifiers of the messages to resend. Message identifiers must be in a strictly increasing order |
+  | chat_id | number | Identifier of the chat to send messages |
+  | message_ids | number[] | Identifiers of the messages to resend. Message identifiers must be in a strictly increasing order |
   | quote | inputTextQuote | New manually chosen quote from the message to be replied; pass null if none. Ignored if more than one message is re-sent, or if messageSendingStateFailed.need_another_reply_quote == false |
-  | paid_message_star_count | string | The number of Telegram Stars the user agreed to pay to send the messages. Ignored if messageSendingStateFailed.required_paid_message_star_count == 0 |
+  | paid_message_star_count | number | The number of Telegram Stars the user agreed to pay to send the messages. Ignored if messageSendingStateFailed.required_paid_message_star_count == 0 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1resend_messages.html).
   """
@@ -6719,8 +6719,8 @@ defmodule Sexy.TDL.Method.GetMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the messages belong to |
-  | message_ids | string[] | Identifiers of the messages to get |
+  | chat_id | number | Identifier of the chat the messages belong to |
+  | message_ids | number[] | Identifiers of the messages to get |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_messages.html).
   """
@@ -6797,8 +6797,8 @@ defmodule Sexy.TDL.Method.GetMessageProperties do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_properties.html).
   """
@@ -6837,8 +6837,8 @@ defmodule Sexy.TDL.Method.RateSpeechRecognition do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | is_good | bool | Pass true if the speech recognition is good |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1rate_speech_recognition.html).
@@ -6872,7 +6872,7 @@ defmodule Sexy.TDL.Method.GetAttachmentMenuBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Bot's user identifier |
+  | bot_user_id | number | Bot's user identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_attachment_menu_bot.html).
   """
@@ -6900,7 +6900,7 @@ defmodule Sexy.TDL.Method.ReadAllChatReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_chat_reactions.html).
   """
@@ -6945,8 +6945,8 @@ defmodule Sexy.TDL.Method.GetDirectMessagesChatTopic do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Identifier of the topic to get |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Identifier of the topic to get |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_direct_messages_chat_topic.html).
   """
@@ -6971,8 +6971,8 @@ defmodule Sexy.TDL.Method.DeleteDirectMessagesChatTopicMessagesByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Identifier of the topic which messages will be deleted |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Identifier of the topic which messages will be deleted |
   | min_date | number | The minimum date of the messages to delete |
   | max_date | number | The maximum date of the messages to delete |
 
@@ -7071,7 +7071,7 @@ defmodule Sexy.TDL.Method.ToggleChatHasProtectedContent do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | has_protected_content | bool | New value of has_protected_content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_has_protected_content.html).
@@ -7089,7 +7089,7 @@ defmodule Sexy.TDL.Method.EditStoryCover do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Identifier of the story to edit |
   | cover_frame_timestamp | double | New timestamp of the frame, which will be used as video thumbnail |
 
@@ -7109,7 +7109,7 @@ defmodule Sexy.TDL.Method.AddBotMediaPreview do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must be owned and must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must be owned and must have the main Web App |
   | language_code | string | A two-letter ISO 639-1 language code for which preview is added. If empty, then the preview will be shown to all users for whose languages there are no dedicated previews. If non-empty, then there must be an official language pack of the same name, which is returned by getLocalizationTargetInfo |
   | content | InputStoryContent | Content of the added preview |
 
@@ -7221,7 +7221,7 @@ defmodule Sexy.TDL.Method.SetUserPersonalProfilePhoto do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | photo | InputChatPhoto | Profile photo to set; pass null to delete the photo; inputChatPhotoPrevious isn't supported in this function |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_user_personal_profile_photo.html).
@@ -7241,7 +7241,7 @@ defmodule Sexy.TDL.Method.GetMapThumbnailFile do
   | width | number | Map width in pixels before applying scale; 16-1024 |
   | height | number | Map height in pixels before applying scale; 16-1024 |
   | scale | number | Map scale; 1-3 |
-  | chat_id | string | Identifier of a chat in which the thumbnail will be shown. Use 0 if unknown |
+  | chat_id | number | Identifier of a chat in which the thumbnail will be shown. Use 0 if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_map_thumbnail_file.html).
   """
@@ -7314,8 +7314,8 @@ defmodule Sexy.TDL.Method.DeletePollOption do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll |
   | option_id | string | Unique identifier of the option. Use pollOptionProperties.can_be_deleted to check whether the option can be deleted by the user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_poll_option.html).
@@ -7475,7 +7475,7 @@ defmodule Sexy.TDL.Method.SetMenuButton do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user or 0 to set menu button for all users |
+  | user_id | number | Identifier of the user or 0 to set menu button for all users |
   | menu_button | botMenuButton | New menu button |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_menu_button.html).
@@ -7501,8 +7501,8 @@ defmodule Sexy.TDL.Method.ViewMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_ids | string[] | The identifiers of the messages being viewed |
+  | chat_id | number | Chat identifier |
+  | message_ids | number[] | The identifiers of the messages being viewed |
   | source | MessageSource | Source of the message view; pass null to guess the source based on chat open state |
   | force_read | bool | Pass true to mark as read the specified messages even if the chat is closed |
 
@@ -7537,7 +7537,7 @@ defmodule Sexy.TDL.Method.GetChatArchivedStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | from_story_id | number | Identifier of the story starting from which stories must be returned; use 0 to get results from the last story |
   | limit | number | The maximum number of stories to be returned. For optimal performance, the number of returned stories is chosen by TDLib and can be smaller than the specified limit |
 
@@ -7557,7 +7557,7 @@ defmodule Sexy.TDL.Method.GetMessageImportConfirmationText do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of a chat to which the messages will be imported. It must be an identifier of a private chat with a mutual contact or an identifier of a supergroup chat with can_change_info member right |
+  | chat_id | number | Identifier of a chat to which the messages will be imported. It must be an identifier of a private chat with a mutual contact or an identifier of a supergroup chat with can_change_info member right |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message_import_confirmation_text.html).
   """
@@ -7585,7 +7585,7 @@ defmodule Sexy.TDL.Method.EditForumTopic do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier |
   | name | string | New name of the topic; 0-128 characters. If empty, the previous topic name is kept |
   | edit_icon_custom_emoji | bool | Pass true to edit the icon of the topic. Icon of the General topic can't be edited |
@@ -7609,7 +7609,7 @@ defmodule Sexy.TDL.Method.GetChatMessageByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | date | number | Point in time (Unix timestamp) relative to which to search for messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_message_by_date.html).
@@ -7642,7 +7642,7 @@ defmodule Sexy.TDL.Method.AllowUnpaidMessagesFromUser do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
   | refund_payments | bool | Pass true to refund the user previously paid messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1allow_unpaid_messages_from_user.html).
@@ -7660,7 +7660,7 @@ defmodule Sexy.TDL.Method.OpenChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_chat.html).
   """
@@ -7689,7 +7689,7 @@ defmodule Sexy.TDL.Method.GetChatBoostStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_boost_status.html).
   """
@@ -7723,8 +7723,8 @@ defmodule Sexy.TDL.Method.DeleteChatReplyMarkup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | The message identifier of the used keyboard |
+  | chat_id | number | Chat identifier |
+  | message_id | number | The message identifier of the used keyboard |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_chat_reply_markup.html).
   """
@@ -7776,7 +7776,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupHasAutomaticTranslation do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | The identifier of the channel |
+  | supergroup_id | number | The identifier of the channel |
   | has_automatic_translation | bool | The new value of has_automatic_translation |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_has_automatic_translation.html).
@@ -7794,7 +7794,7 @@ defmodule Sexy.TDL.Method.SendMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | topic_id | MessageTopic | Topic in which the message will be sent; pass null if none |
   | reply_to | InputMessageReplyTo | Information about the message or story to be replied; pass null if none |
   | options | messageSendOptions | Options to be used to send the message; pass null to use default options |
@@ -7868,8 +7868,8 @@ defmodule Sexy.TDL.Method.SetChatPaidMessageStarCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the supergroup chat |
-  | paid_message_star_count | string | The new number of Telegram Stars that must be paid for each message that is sent to the supergroup chat unless the sender is an administrator of the chat; 0-getOption("paid_message_star_count_max"). The supergroup will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending |
+  | chat_id | number | Identifier of the supergroup chat |
+  | paid_message_star_count | number | The new number of Telegram Stars that must be paid for each message that is sent to the supergroup chat unless the sender is an administrator of the chat; 0-getOption("paid_message_star_count_max"). The supergroup will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_paid_message_star_count.html).
   """
@@ -7900,7 +7900,7 @@ defmodule Sexy.TDL.Method.ReadAllForumTopicMentions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier in which mentions are marked as read |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_forum_topic_mentions.html).
@@ -7915,7 +7915,7 @@ defmodule Sexy.TDL.Method.ImportMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of a chat to which the messages will be imported. It must be an identifier of a private chat with a mutual contact or an identifier of a supergroup chat with can_change_info member right |
+  | chat_id | number | Identifier of a chat to which the messages will be imported. It must be an identifier of a private chat with a mutual contact or an identifier of a supergroup chat with can_change_info member right |
   | message_file | InputFile | File with messages to import. Only inputFileLocal and inputFileGenerated are supported. The file must not be previously uploaded |
   | attached_files | InputFile[] | Files used in the imported messages. Only inputFileLocal and inputFileGenerated are supported. The files must not be previously uploaded |
 
@@ -7935,7 +7935,7 @@ defmodule Sexy.TDL.Method.ProcessChatJoinRequests do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link for which to process join requests. If empty, all join requests will be processed. Requires administrator privileges and can_invite_users right in the chat for own links and owner privileges for other links |
   | approve | bool | Pass true to approve all requests; pass false to decline them |
 
@@ -7973,7 +7973,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupHasHiddenMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
   | has_hidden_members | bool | New value of has_hidden_members |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_has_hidden_members.html).
@@ -7991,7 +7991,7 @@ defmodule Sexy.TDL.Method.GetChatJoinRequests do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link for which to return join requests. If empty, all join requests will be returned. Requires administrator privileges and can_invite_users right in the chat for own links and owner privileges for other links |
   | query | string | A query to search for in the first names, last names and usernames of the users to return |
   | offset_request | chatJoinRequest | A chat join request from which to return next requests; pass null to get results from the beginning |
@@ -8015,8 +8015,8 @@ defmodule Sexy.TDL.Method.GetPaymentReceipt do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the messagePaymentSuccessful message |
-  | message_id | string | Message identifier |
+  | chat_id | number | Chat identifier of the messagePaymentSuccessful message |
+  | message_id | number | Message identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_payment_receipt.html).
   """
@@ -8030,7 +8030,7 @@ defmodule Sexy.TDL.Method.SetCloseFriends do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_ids | string[] | User identifiers of close friends; the users must be contacts of the current user |
+  | user_ids | number[] | User identifiers of close friends; the users must be contacts of the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_close_friends.html).
   """
@@ -8044,7 +8044,7 @@ defmodule Sexy.TDL.Method.SendRichMessageDraft do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | The forum topic identifier in which the message will be sent; pass 0 if none |
   | draft_id | string | Unique identifier of the draft |
   | message | inputRichMessage | Draft of the message; file upload isn't supported |
@@ -8124,8 +8124,8 @@ defmodule Sexy.TDL.Method.EditMessageReplyMarkup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1edit_message_reply_markup.html).
@@ -8144,7 +8144,7 @@ defmodule Sexy.TDL.Method.GetChatPostedToChatPageStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | from_story_id | number | Identifier of the story starting from which stories must be returned; use 0 to get results from pinned and the newest story |
   | limit | number | The maximum number of stories to be returned. For optimal performance, the number of returned stories is chosen by TDLib and can be smaller than the specified limit |
 
@@ -8247,7 +8247,7 @@ defmodule Sexy.TDL.Method.SendBusinessMessageAlbum do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which to send the request |
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | reply_to | InputMessageReplyTo | Information about the message to be replied; pass null if none |
   | disable_notification | bool | Pass true to disable notification for the message |
   | protect_content | bool | Pass true if the content of the message must be protected from forwarding and saving |
@@ -8310,7 +8310,7 @@ defmodule Sexy.TDL.Method.BlockMessageSenderFromReplies do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | string | The identifier of an incoming message in the Replies chat |
+  | message_id | number | The identifier of an incoming message in the Replies chat |
   | delete_message | bool | Pass true to delete the message |
   | delete_all_messages | bool | Pass true to delete all messages from the same sender |
   | report_spam | bool | Pass true to report the sender to the Telegram moderators |
@@ -8333,7 +8333,7 @@ defmodule Sexy.TDL.Method.DropGiftOriginalDetails do
   | Name | Type | Description |
   |------|------| ------------|
   | received_gift_id | string | Identifier of the gift |
-  | star_count | string | The Telegram Star amount required to pay for the operation |
+  | star_count | number | The Telegram Star amount required to pay for the operation |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1drop_gift_original_details.html).
   """
@@ -8362,7 +8362,7 @@ defmodule Sexy.TDL.Method.GetFileDownloadedPrefixSize do
   | Name | Type | Description |
   |------|------| ------------|
   | file_id | number | Identifier of the file |
-  | offset | string | Offset from which downloaded prefix size needs to be calculated |
+  | offset | number | Offset from which downloaded prefix size needs to be calculated |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_file_downloaded_prefix_size.html).
   """
@@ -8376,7 +8376,7 @@ defmodule Sexy.TDL.Method.CanBotSendMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_bot_send_messages.html).
   """
@@ -8436,7 +8436,7 @@ defmodule Sexy.TDL.Method.CreateChatFolderInviteLink do
   |------|------| ------------|
   | chat_folder_id | number | Chat folder identifier |
   | name | string | Name of the link; 0-32 characters |
-  | chat_ids | string[] | Identifiers of chats to be accessible by the invite link. Use getChatsForChatFolderInviteLink to get suitable chats. Basic groups will be automatically converted to supergroups before link creation |
+  | chat_ids | number[] | Identifiers of chats to be accessible by the invite link. Use getChatsForChatFolderInviteLink to get suitable chats. Basic groups will be automatically converted to supergroups before link creation |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1create_chat_folder_invite_link.html).
   """
@@ -8454,7 +8454,7 @@ defmodule Sexy.TDL.Method.SetChatSlowModeDelay do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | slow_mode_delay | number | New slow mode delay for the chat, in seconds; must be one of 0, 5, 10, 30, 60, 300, 900, 3600 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_slow_mode_delay.html).
@@ -8469,7 +8469,7 @@ defmodule Sexy.TDL.Method.SetChatEmojiStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | emoji_status | emojiStatus | New emoji status; pass null to remove emoji status |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_emoji_status.html).
@@ -8506,7 +8506,7 @@ defmodule Sexy.TDL.Method.GetChatBoostLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_boost_link.html).
   """
@@ -8521,8 +8521,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageText do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
   | input_message_content | InputMessageContent | New text content of the message. Must be of type inputMessageText or inputMessageRichMessage |
 
@@ -8544,8 +8544,8 @@ defmodule Sexy.TDL.Method.EditMessageMedia do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_edit_media to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_edit_media to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | input_message_content | InputMessageContent | New content of the message. Must be one of the following types: inputMessageAnimation, inputMessageAudio, inputMessageDocument, inputMessagePhoto or inputMessageVideo |
 
@@ -8566,7 +8566,7 @@ defmodule Sexy.TDL.Method.GetChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link to get |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_invite_link.html).
@@ -8581,7 +8581,7 @@ defmodule Sexy.TDL.Method.ToggleForumTopicIsPinned do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier |
   | is_pinned | bool | Pass true to pin the topic; pass false to unpin it |
 
@@ -8601,7 +8601,7 @@ defmodule Sexy.TDL.Method.GetForumTopicLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_forum_topic_link.html).
@@ -8630,8 +8630,8 @@ defmodule Sexy.TDL.Method.GetMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the message belongs to |
-  | message_id | string | Identifier of the message to get |
+  | chat_id | number | Identifier of the chat the message belongs to |
+  | message_id | number | Identifier of the message to get |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_message.html).
   """
@@ -8645,8 +8645,8 @@ defmodule Sexy.TDL.Method.EditMessageCaption do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | caption | formattedText | New message content caption; 0-getOption("message_caption_length_max") characters; pass null to remove caption |
   | show_caption_above_media | bool | Pass true to show the caption above the media; otherwise, the caption will be shown below the media. May be true only for animation, photo, and video messages |
@@ -8670,7 +8670,7 @@ defmodule Sexy.TDL.Method.DeleteChatFolder do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_folder_id | number | Chat folder identifier |
-  | leave_chat_ids | string[] | Identifiers of the chats to leave. The chats must be pinned or always included in the folder |
+  | leave_chat_ids | number[] | Identifiers of the chats to leave. The chats must be pinned or always included in the folder |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_chat_folder.html).
   """
@@ -8684,7 +8684,7 @@ defmodule Sexy.TDL.Method.SetBotName do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code. If empty, the name will be shown to all users for whose languages there is no dedicated name |
   | name | string | New bot's name on the specified language; 0-64 characters; must be non-empty if language code is empty |
 
@@ -8716,7 +8716,7 @@ defmodule Sexy.TDL.Method.SetInlineGameScore do
   |------|------| ------------|
   | inline_message_id | string | Inline message identifier |
   | edit_message | bool | Pass true to edit the game message to include the current scoreboard |
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | score | number | The new score |
   | force | bool | Pass true to update the score even if it decreases. If the score is 0, the user will be deleted from the high score table |
 
@@ -8738,7 +8738,7 @@ defmodule Sexy.TDL.Method.GetChatRevenueWithdrawalUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | password | string | The 2-step verification password of the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_revenue_withdrawal_url.html).
@@ -8778,7 +8778,7 @@ defmodule Sexy.TDL.Method.GetChatMember do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | member_id | MessageSender | Member identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_member.html).
@@ -8833,7 +8833,7 @@ defmodule Sexy.TDL.Method.GetConnectedAffiliateProgram do
   | Name | Type | Description |
   |------|------| ------------|
   | affiliate | AffiliateType | The affiliate to which the affiliate program will be connected |
-  | bot_user_id | string | Identifier of the bot that created the program |
+  | bot_user_id | number | Identifier of the bot that created the program |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_connected_affiliate_program.html).
   """
@@ -8850,7 +8850,7 @@ defmodule Sexy.TDL.Method.CreateNewStickerSet do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Sticker set owner; ignored for regular users |
+  | user_id | number | Sticker set owner; ignored for regular users |
   | title | string | Sticker set title; 1-64 characters |
   | name | string | Sticker set name. Can contain only English letters, digits and underscores. Must end with *"_by_<bot username>"* (*<bot_username>* is case insensitive) for bots; 0-64 characters. If empty, then the name returned by getSuggestedStickerSetName will be used automatically |
   | sticker_type | StickerType | Type of the stickers in the set |
@@ -8892,8 +8892,8 @@ defmodule Sexy.TDL.Method.ClickAnimatedEmojiMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the message |
-  | message_id | string | Identifier of the clicked message |
+  | chat_id | number | Chat identifier of the message |
+  | message_id | number | Identifier of the clicked message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1click_animated_emoji_message.html).
   """
@@ -8921,7 +8921,7 @@ defmodule Sexy.TDL.Method.SetChatAvailableReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | available_reactions | ChatAvailableReactions | Reactions available in the chat. All explicitly specified emoji reactions must be active. In channel chats up to the chat's boost level custom emoji reactions can be explicitly specified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_available_reactions.html).
@@ -8993,8 +8993,8 @@ defmodule Sexy.TDL.Method.OpenChatSimilarChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the original chat, which similar chats were requested |
-  | opened_chat_id | string | Identifier of the opened chat |
+  | chat_id | number | Identifier of the original chat, which similar chats were requested |
+  | opened_chat_id | number | Identifier of the opened chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_chat_similar_chat.html).
   """
@@ -9008,8 +9008,8 @@ defmodule Sexy.TDL.Method.TransferChatOwnership do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | user_id | string | Identifier of the user to which transfer the ownership. The ownership can't be transferred to a bot or to a deleted user |
+  | chat_id | number | Chat identifier |
+  | user_id | number | Identifier of the user to which transfer the ownership. The ownership can't be transferred to a bot or to a deleted user |
   | password | string | The 2-step verification password of the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1transfer_chat_ownership.html).
@@ -9028,7 +9028,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupSignMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the channel |
+  | supergroup_id | number | Identifier of the channel |
   | sign_messages | bool | New value of sign_messages |
   | show_message_sender | bool | New value of show_message_sender |
 
@@ -9087,7 +9087,7 @@ defmodule Sexy.TDL.Method.ProcessGiftPurchaseOffer do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | string | Identifier of the message with the gift purchase offer |
+  | message_id | number | Identifier of the message with the gift purchase offer |
   | accept | bool | Pass true to accept the request; pass false to reject it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1process_gift_purchase_offer.html).
@@ -9131,7 +9131,7 @@ defmodule Sexy.TDL.Method.GetUserSupportInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_user_support_info.html).
   """
@@ -9223,7 +9223,7 @@ defmodule Sexy.TDL.Method.SetChatLocation do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | location | chatLocation | New location for the chat; must be valid and not null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_location.html).
@@ -9252,7 +9252,7 @@ defmodule Sexy.TDL.Method.GetChatInviteLinkMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link for which to return chat members |
   | only_with_expired_subscription | bool | Pass true if the link is a subscription link and only members with expired subscription must be returned |
   | offset_member | chatInviteLinkMember | A chat member from which to return next chat members; pass null to get results from the beginning |
@@ -9276,8 +9276,8 @@ defmodule Sexy.TDL.Method.EditMessageText do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_be_edited to check whether the message can be edited |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none; for bots only |
   | input_message_content | InputMessageContent | New text content of the message. Must be of type inputMessageText or inputMessageRichMessage |
 
@@ -9298,7 +9298,7 @@ defmodule Sexy.TDL.Method.SetSupergroupCustomEmojiStickerSet do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
   | custom_emoji_sticker_set_id | string | New value of the custom emoji sticker set identifier for the supergroup. Use 0 to remove the custom emoji sticker set in the supergroup |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_supergroup_custom_emoji_sticker_set.html).
@@ -9319,7 +9319,7 @@ defmodule Sexy.TDL.Method.GetStickers do
   | sticker_type | StickerType | Type of the stickers to return |
   | query | string | Search query; a space-separated list of emojis or a keyword prefix. If empty, returns all known installed stickers |
   | limit | number | The maximum number of stickers to be returned |
-  | chat_id | string | Chat identifier for which to return stickers. Available custom emoji stickers may be different for different chats |
+  | chat_id | number | Chat identifier for which to return stickers. Available custom emoji stickers may be different for different chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_stickers.html).
   """
@@ -9402,7 +9402,7 @@ defmodule Sexy.TDL.Method.LaunchPrepaidGiveaway do
   | giveaway_id | string | Unique identifier of the prepaid giveaway |
   | parameters | giveawayParameters | Giveaway parameters |
   | winner_count | number | The number of users to receive giveaway prize |
-  | star_count | string | The number of Telegram Stars to be distributed through the giveaway; pass 0 for Telegram Premium giveaways |
+  | star_count | number | The number of Telegram Stars to be distributed through the giveaway; pass 0 for Telegram Premium giveaways |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1launch_prepaid_giveaway.html).
   """
@@ -9446,7 +9446,7 @@ defmodule Sexy.TDL.Method.CheckChatUsername do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier; must be identifier of a supergroup chat, or a channel chat, or a private chat with self, or 0 if the chat is being created |
+  | chat_id | number | Chat identifier; must be identifier of a supergroup chat, or a channel chat, or a private chat with self, or 0 if the chat is being created |
   | username | string | Username to be checked |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1check_chat_username.html).
@@ -9504,7 +9504,7 @@ defmodule Sexy.TDL.Method.DeleteSavedMessagesTopicMessagesByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic which messages will be deleted |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic which messages will be deleted |
   | min_date | number | The minimum date of the messages to delete |
   | max_date | number | The maximum date of the messages to delete |
 
@@ -9538,8 +9538,8 @@ defmodule Sexy.TDL.Method.SetPollAnswer do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll |
   | option_ids | number[] | 0-based identifiers of answer options, chosen by the user. User can choose more than 1 answer option only is the poll allows multiple answers |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_poll_answer.html).
@@ -9594,7 +9594,7 @@ defmodule Sexy.TDL.Method.SetUserNote do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | note | formattedText | Note to set for the user; 0-getOption("user_note_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_user_note.html).
@@ -9634,8 +9634,8 @@ defmodule Sexy.TDL.Method.SetDirectMessagesChatTopicIsMarkedAsUnread do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Topic identifier |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Topic identifier |
   | is_marked_as_unread | bool | New value of is_marked_as_unread |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_direct_messages_chat_topic_is_marked_as_unread.html).
@@ -9654,7 +9654,7 @@ defmodule Sexy.TDL.Method.ViewSponsoredChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sponsored_chat_unique_id | string | Unique identifier of the sponsored chat |
+  | sponsored_chat_unique_id | number | Unique identifier of the sponsored chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1view_sponsored_chat.html).
   """
@@ -9668,7 +9668,7 @@ defmodule Sexy.TDL.Method.PostStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that will post the story. Pass Saved Messages chat identifier when posting a story on behalf of the current user |
+  | chat_id | number | Identifier of the chat that will post the story. Pass Saved Messages chat identifier when posting a story on behalf of the current user |
   | content | InputStoryContent | Content of the story |
   | areas | inputStoryAreas | Clickable rectangle areas to be shown on the story media; pass null if none |
   | caption | formattedText | Story caption; pass null to use an empty caption; 0-getOption("story_caption_length_max") characters; can have entities only if getOption("can_use_text_entities_in_story_caption") |
@@ -9753,12 +9753,12 @@ defmodule Sexy.TDL.Method.GetChatEventLog do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | query | string | Search query by which to filter events |
   | from_event_id | string | Identifier of an event from which to return results. Use 0 to get results from the latest events |
   | limit | number | The maximum number of events to return; up to 100 |
   | filters | chatEventLogFilters | The types of events to return; pass null to get chat events of all types |
-  | user_ids | string[] | User identifiers by which to filter events. By default, events relating to all users will be returned |
+  | user_ids | number[] | User identifiers by which to filter events. By default, events relating to all users will be returned |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_event_log.html).
   """
@@ -9809,8 +9809,8 @@ defmodule Sexy.TDL.Method.SetFileGenerationProgress do
   | Name | Type | Description |
   |------|------| ------------|
   | generation_id | string | The identifier of the generation process |
-  | expected_size | string | Expected size of the generated file, in bytes; 0 if unknown |
-  | local_prefix_size | string | The number of bytes already generated |
+  | expected_size | number | Expected size of the generated file, in bytes; 0 if unknown |
+  | local_prefix_size | number | The number of bytes already generated |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_file_generation_progress.html).
   """
@@ -9828,7 +9828,7 @@ defmodule Sexy.TDL.Method.GetSavedMessagesTags do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic which tags will be returned; pass 0 to get all Saved Messages tags |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic which tags will be returned; pass 0 to get all Saved Messages tags |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_saved_messages_tags.html).
   """
@@ -9857,7 +9857,7 @@ defmodule Sexy.TDL.Method.DisableAllSupergroupUsernames do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup or channel |
+  | supergroup_id | number | Identifier of the supergroup or channel |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1disable_all_supergroup_usernames.html).
   """
@@ -9871,7 +9871,7 @@ defmodule Sexy.TDL.Method.GetChatBoosts do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | only_gift_codes | bool | Pass true to receive only boosts received from gift codes and giveaways created by the chat |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of boosts to be returned; up to 100. For optimal performance, the number of returned boosts can be smaller than the specified limit |
@@ -9893,8 +9893,8 @@ defmodule Sexy.TDL.Method.SetMessageFactCheck do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The channel chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The channel chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | text | formattedText | New text of the fact-check; 0-getOption("fact_check_length_max") characters; pass null to remove it. Only Bold, Italic, and TextUrl entities with https://t.me/ links are supported |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_message_fact_check.html).
@@ -9932,7 +9932,7 @@ defmodule Sexy.TDL.Method.InviteVideoChatParticipants do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Group call identifier |
-  | user_ids | string[] | User identifiers. At most 10 users can be invited simultaneously |
+  | user_ids | number[] | User identifiers. At most 10 users can be invited simultaneously |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1invite_video_chat_participants.html).
   """
@@ -9969,10 +9969,10 @@ defmodule Sexy.TDL.Method.GetChatMessagePosition do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to find message position |
+  | chat_id | number | Identifier of the chat in which to find message position |
   | topic_id | MessageTopic | Pass topic identifier to get position among messages only in specific topic; pass null to get position among all chat messages; message threads aren't supported |
   | filter | SearchMessagesFilter | Filter for message content; searchMessagesFilterEmpty, searchMessagesFilterUnreadMention, searchMessagesFilterUnreadReaction, searchMessagesFilterUnreadPollVote, and searchMessagesFilterFailedToSend are unsupported in this function |
-  | message_id | string | Message identifier |
+  | message_id | number | Message identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_message_position.html).
   """
@@ -10013,7 +10013,7 @@ defmodule Sexy.TDL.Method.ReportChatPhoto do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | file_id | number | Identifier of the photo to report. Only full photos from chatPhoto can be reported |
   | reason | ReportReason | The reason for reporting the chat photo |
   | text | string | Additional report details; 0-1024 characters |
@@ -10094,7 +10094,7 @@ defmodule Sexy.TDL.Method.SuggestUserProfilePhoto do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | photo | InputChatPhoto | Profile photo to suggest; inputChatPhotoPrevious isn't supported in this function |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggest_user_profile_photo.html).
@@ -10109,9 +10109,9 @@ defmodule Sexy.TDL.Method.GetMessageThreadHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Message identifier, which thread history needs to be returned |
-  | from_message_id | string | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Message identifier, which thread history needs to be returned |
+  | from_message_id | number | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number from -99 to -1 to get additionally -offset newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
 
@@ -10183,7 +10183,7 @@ defmodule Sexy.TDL.Method.SuggestUserBirthdate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | birthdate | birthdate | Birthdate to suggest |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggest_user_birthdate.html).
@@ -10212,7 +10212,7 @@ defmodule Sexy.TDL.Method.GetLiveStoryRtmpUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_live_story_rtmp_url.html).
   """
@@ -10226,7 +10226,7 @@ defmodule Sexy.TDL.Method.GetChatStoryAlbums do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_story_albums.html).
   """
@@ -10268,7 +10268,7 @@ defmodule Sexy.TDL.Method.GetChatPinnedMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the message belongs to |
+  | chat_id | number | Identifier of the chat the message belongs to |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_pinned_message.html).
   """
@@ -10282,8 +10282,8 @@ defmodule Sexy.TDL.Method.SendBotStartMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the bot |
-  | chat_id | string | Identifier of the target chat |
+  | bot_user_id | number | Identifier of the bot |
+  | chat_id | number | Identifier of the target chat |
   | parameter | string | A hidden parameter sent to the bot for deep linking purposes (https://core.telegram.org/bots#deep-linking) |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1send_bot_start_message.html).
@@ -10316,8 +10316,8 @@ defmodule Sexy.TDL.Method.ReportMessageReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | Message identifier |
+  | chat_id | number | Chat identifier |
+  | message_id | number | Message identifier |
   | sender_id | MessageSender | Identifier of the sender, which added the reaction |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_message_reactions.html).
@@ -10350,8 +10350,8 @@ defmodule Sexy.TDL.Method.MarkChecklistTasksAsDone do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with the message |
-  | message_id | string | Identifier of the message containing the checklist. Use messageProperties.can_mark_tasks_as_done to check whether the tasks can be marked as done or not done |
+  | chat_id | number | Identifier of the chat with the message |
+  | message_id | number | Identifier of the message containing the checklist. Use messageProperties.can_mark_tasks_as_done to check whether the tasks can be marked as done or not done |
   | marked_as_done_task_ids | number[] | Identifiers of tasks that were marked as done |
   | marked_as_not_done_task_ids | number[] | Identifiers of tasks that were marked as not done |
 
@@ -10372,7 +10372,7 @@ defmodule Sexy.TDL.Method.GetPremiumGiveawayPaymentOptions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boosted_chat_id | string | Identifier of the supergroup or channel chat, which will be automatically boosted by receivers of the gift codes and which is administered by the user |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which will be automatically boosted by receivers of the gift codes and which is administered by the user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_premium_giveaway_payment_options.html).
   """
@@ -10401,7 +10401,7 @@ defmodule Sexy.TDL.Method.SavePreparedInlineMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
   | result | InputInlineQueryResult | The description of the message |
   | chat_types | targetChatTypes | Types of the chats to which the message can be sent |
 
@@ -10553,7 +10553,7 @@ defmodule Sexy.TDL.Method.GetBotSimilarBotCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | User identifier of the target bot |
+  | bot_user_id | number | User identifier of the target bot |
   | return_local | bool | Pass true to get the number of bots without sending network requests, or -1 if the number of bots is unknown locally |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_similar_bot_count.html).
@@ -10611,7 +10611,7 @@ defmodule Sexy.TDL.Method.SetForumTopicNotificationSettings do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier |
   | notification_settings | chatNotificationSettings | New notification settings for the forum topic. If the topic is muted for more than 366 days, it is considered to be muted forever |
 
@@ -10659,11 +10659,11 @@ defmodule Sexy.TDL.Method.GetChatSparseMessagePositions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to return information about message positions |
+  | chat_id | number | Identifier of the chat in which to return information about message positions |
   | filter | SearchMessagesFilter | Filter for message content. Filters searchMessagesFilterEmpty, searchMessagesFilterMention, searchMessagesFilterUnreadMention, searchMessagesFilterUnreadReaction, and searchMessagesFilterUnreadPollVote are unsupported in this function |
-  | from_message_id | string | The message identifier from which to return information about message positions |
+  | from_message_id | number | The message identifier from which to return information about message positions |
   | limit | number | The expected number of message positions to be returned; 50-2000. A smaller number of positions can be returned, if there are not enough appropriate messages |
-  | saved_messages_topic_id | string | If not 0, only messages in the specified Saved Messages topic will be considered; pass 0 to consider all messages, or for chats other than Saved Messages |
+  | saved_messages_topic_id | number | If not 0, only messages in the specified Saved Messages topic will be considered; pass 0 to consider all messages, or for chats other than Saved Messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_sparse_message_positions.html).
   """
@@ -10684,7 +10684,7 @@ defmodule Sexy.TDL.Method.DeleteQuickReplyShortcutMessages do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_id | number | Unique identifier of the quick reply shortcut to which the messages belong |
-  | message_ids | string[] | Unique identifiers of the messages |
+  | message_ids | number[] | Unique identifiers of the messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_quick_reply_shortcut_messages.html).
   """
@@ -10701,7 +10701,7 @@ defmodule Sexy.TDL.Method.GetPersonalChatHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | limit | number | The maximum number of messages to be returned; 1-20 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_personal_chat_history.html).
@@ -10718,7 +10718,7 @@ defmodule Sexy.TDL.Method.CheckAuthenticationPremiumPurchase do
   |------|------| ------------|
   | premium_day_count | number | The number of days for which the Telegram Premium subscription will be granted |
   | currency | string | ISO 4217 currency code of the payment currency |
-  | amount | string | Paid amount, in the smallest units of the currency |
+  | amount | number | Paid amount, in the smallest units of the currency |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1check_authentication_premium_purchase.html).
   """
@@ -10736,7 +10736,7 @@ defmodule Sexy.TDL.Method.SendMessageAlbum do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | topic_id | MessageTopic | Topic in which the messages will be sent; pass null if none |
   | reply_to | InputMessageReplyTo | Information about the message or story to be replied; pass null if none |
   | options | messageSendOptions | Options to be used to send the messages; pass null to use default options |
@@ -10771,7 +10771,7 @@ defmodule Sexy.TDL.Method.CreateBasicGroupChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | basic_group_id | string | Basic group identifier |
+  | basic_group_id | number | Basic group identifier |
   | force | bool | Pass true to create the chat without a network request. In this case all information about the chat except its type, title and photo can be incorrect |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1create_basic_group_chat.html).
@@ -10800,7 +10800,7 @@ defmodule Sexy.TDL.Method.DeleteChatMessagesByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | min_date | number | The minimum date of the messages to delete |
   | max_date | number | The maximum date of the messages to delete |
   | revoke | bool | Pass true to delete chat messages for all users; private chats only |
@@ -10862,7 +10862,7 @@ defmodule Sexy.TDL.Method.BuyGiftUpgrade do
   |------|------| ------------|
   | owner_id | MessageSender | Identifier of the user or the channel chat that owns the gift |
   | prepaid_upgrade_hash | string | Prepaid upgrade hash as received along with the gift |
-  | star_count | string | The Telegram Star amount the user agreed to pay for the upgrade; must be equal to gift.upgrade_star_count |
+  | star_count | number | The Telegram Star amount the user agreed to pay for the upgrade; must be equal to gift.upgrade_star_count |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1buy_gift_upgrade.html).
   """
@@ -10922,7 +10922,7 @@ defmodule Sexy.TDL.Method.GetSavedMessagesTopicMessageByDate do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic which message will be returned |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic which message will be returned |
   | date | number | Point in time (Unix timestamp) relative to which to search for messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_saved_messages_topic_message_by_date.html).
@@ -10969,7 +10969,7 @@ defmodule Sexy.TDL.Method.GetBasicGroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | basic_group_id | string | Basic group identifier |
+  | basic_group_id | number | Basic group identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_basic_group.html).
   """
@@ -10983,7 +10983,7 @@ defmodule Sexy.TDL.Method.SetChatBackground do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | background | InputBackground | The input background to use; pass null to create a new filled or chat theme background |
   | type | BackgroundType | Background type; pass null to use default background type for the chosen background; backgroundTypeChatTheme isn't supported for private and secret chats. Use chatBoostLevelFeatures.chat_theme_background_count and chatBoostLevelFeatures.can_set_custom_background to check whether the background type can be set in the boosted chat |
   | dark_theme_dimming | number | Dimming of the background in dark themes, as a percentage; 0-100. Applied only to Wallpaper and Fill types of background |
@@ -11007,7 +11007,7 @@ defmodule Sexy.TDL.Method.SearchChatRecentLocationMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | limit | number | The maximum number of messages to be returned |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_chat_recent_location_messages.html).
@@ -11022,7 +11022,7 @@ defmodule Sexy.TDL.Method.GetPaidMessageRevenue do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_paid_message_revenue.html).
   """
@@ -11050,7 +11050,7 @@ defmodule Sexy.TDL.Method.GetChatRevenueTransactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | offset | string | Offset of the first transaction to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of transactions to be returned; up to 100 |
 
@@ -11084,8 +11084,8 @@ defmodule Sexy.TDL.Method.UnpinChatMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
-  | message_id | string | Identifier of the removed pinned message |
+  | chat_id | number | Identifier of the chat |
+  | message_id | number | Identifier of the removed pinned message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1unpin_chat_message.html).
   """
@@ -11099,7 +11099,7 @@ defmodule Sexy.TDL.Method.JoinChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1join_chat.html).
   """
@@ -11113,7 +11113,7 @@ defmodule Sexy.TDL.Method.LeaveChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1leave_chat.html).
   """
@@ -11127,7 +11127,7 @@ defmodule Sexy.TDL.Method.SetChatNotificationSettings do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | notification_settings | chatNotificationSettings | New notification settings for the chat. If the chat is muted for more than 366 days, it is considered to be muted forever |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_notification_settings.html).
@@ -11175,7 +11175,7 @@ defmodule Sexy.TDL.Method.RevokeChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link to be revoked |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1revoke_chat_invite_link.html).
@@ -11282,8 +11282,8 @@ defmodule Sexy.TDL.Method.GetInlineQueryResults do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
-  | chat_id | string | Identifier of the chat where the query was sent |
+  | bot_user_id | number | Identifier of the target bot |
+  | chat_id | number | Identifier of the chat where the query was sent |
   | user_location | location | Location of the user; pass null if unknown or the bot doesn't need user's location |
   | query | string | Text of the query |
   | offset | string | Offset of the first entry to return; use empty string to get the first chunk of results |
@@ -11306,7 +11306,7 @@ defmodule Sexy.TDL.Method.SetVideoChatDefaultParticipant do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | default_participant_id | MessageSender | Default group call participant identifier to join the video chats in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_video_chat_default_participant.html).
@@ -11324,7 +11324,7 @@ defmodule Sexy.TDL.Method.SetBotProfilePhoto do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | photo | InputChatPhoto | Profile photo to set; pass null to delete the chat photo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_bot_profile_photo.html).
@@ -11339,7 +11339,7 @@ defmodule Sexy.TDL.Method.ReportStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the poster of the story to report |
+  | story_poster_chat_id | number | The identifier of the poster of the story to report |
   | story_id | number | The identifier of the story to report |
   | option_id | bytes | Option identifier chosen by the user; leave empty for the initial request |
   | text | string | Additional report details; 0-1024 characters; leave empty for the initial request |
@@ -11424,7 +11424,7 @@ defmodule Sexy.TDL.Method.DeleteChatMessagesBySender do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | sender_id | MessageSender | Identifier of the sender of messages to delete |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_chat_messages_by_sender.html).
@@ -11461,7 +11461,7 @@ defmodule Sexy.TDL.Method.ReorderStoryAlbumStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that owns the stories |
+  | chat_id | number | Identifier of the chat that owns the stories |
   | story_album_id | number | Identifier of the story album |
   | story_ids | number[] | Identifier of the stories to move to the beginning of the album. All other stories are placed in the current order after the specified stories |
 
@@ -11481,8 +11481,8 @@ defmodule Sexy.TDL.Method.OpenMessageContent do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the message |
-  | message_id | string | Identifier of the message with the opened content |
+  | chat_id | number | Chat identifier of the message |
+  | message_id | number | Identifier of the message with the opened content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_message_content.html).
   """
@@ -11496,7 +11496,7 @@ defmodule Sexy.TDL.Method.RemoveBusinessConnectedBotFromChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_business_connected_bot_from_chat.html).
   """
@@ -11571,7 +11571,7 @@ defmodule Sexy.TDL.Method.EditChatSubscriptionInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | invite_link | string | Invite link to be edited |
   | name | string | Invite link name; 0-32 characters |
 
@@ -11591,7 +11591,7 @@ defmodule Sexy.TDL.Method.ToggleBotUsernameIsActive do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | username | string | The username to change |
   | is_active | bool | Pass true to activate the username; pass false to disable it |
 
@@ -11611,8 +11611,8 @@ defmodule Sexy.TDL.Method.AddChatMember do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | user_id | string | Identifier of the user |
+  | chat_id | number | Chat identifier |
+  | user_id | number | Identifier of the user |
   | forward_limit | number | The number of earlier messages from the chat to be forwarded to the new member; up to 100. Ignored for supergroups and channels, or if the added user is a bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_chat_member.html).
@@ -11631,7 +11631,7 @@ defmodule Sexy.TDL.Method.SetChatMessageSender do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | message_sender_id | MessageSender | New message sender for the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_message_sender.html).
@@ -11661,7 +11661,7 @@ defmodule Sexy.TDL.Method.SetChatDraftMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | topic_id | MessageTopic | Topic in which the draft will be changed; pass null to change the draft for the chat itself |
   | draft_message | draftMessage | New draft message; pass null to remove the draft. All files in draft message content must be of the type inputFileLocal. Media thumbnails and captions are ignored |
 
@@ -11742,9 +11742,9 @@ defmodule Sexy.TDL.Method.GetLoginUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the message with the button |
-  | message_id | string | Message identifier of the message with the button |
-  | button_id | string | Button identifier |
+  | chat_id | number | Chat identifier of the message with the button |
+  | message_id | number | Message identifier of the message with the button |
+  | button_id | number | Button identifier |
   | allow_write_access | bool | Pass true to allow the bot to send messages to the current user. Phone number access can't be requested using the button |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_login_url.html).
@@ -11794,7 +11794,7 @@ defmodule Sexy.TDL.Method.ShareUsersWithBot do
   |------|------| ------------|
   | source | KeyboardButtonSource | Source of the button |
   | button_id | number | Identifier of the button |
-  | shared_user_ids | string[] | Identifiers of the shared users |
+  | shared_user_ids | number[] | Identifiers of the shared users |
   | only_check | bool | Pass true to check that the users can be shared by the button instead of actually sharing them |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1share_users_with_bot.html).
@@ -11859,7 +11859,7 @@ defmodule Sexy.TDL.Method.SearchSecretMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to search. Specify 0 to search in all secret chats |
+  | chat_id | number | Identifier of the chat in which to search. Specify 0 to search in all secret chats |
   | query | string | Query to search for. If empty, searchChatMessages must be used instead |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of messages to be returned; up to 100. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
@@ -11903,7 +11903,7 @@ defmodule Sexy.TDL.Method.ReadAllChatMentions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_chat_mentions.html).
   """
@@ -11917,7 +11917,7 @@ defmodule Sexy.TDL.Method.AddChatToList do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | chat_list | ChatList | The chat list. Use getChatListsToAddChat to get suitable chat lists |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_chat_to_list.html).
@@ -11985,7 +11985,7 @@ defmodule Sexy.TDL.Method.SetSupergroupUnrestrictBoostCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
   | unrestrict_boost_count | number | New value of the unrestrict_boost_count supergroup setting; 0-8. Use 0 to remove the setting |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_supergroup_unrestrict_boost_count.html).
@@ -12017,10 +12017,10 @@ defmodule Sexy.TDL.Method.GetForumTopics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | query | string | Query to search for in the forum topic's name |
   | offset_date | number | The date starting from which the results need to be fetched. Use 0 or any date in the future to get results from the last topic |
-  | offset_message_id | string | The message identifier of the last message in the last found topic, or 0 for the first request |
+  | offset_message_id | number | The message identifier of the last message in the last found topic, or 0 for the first request |
   | offset_forum_topic_id | number | The forum topic identifier of the last found topic, or 0 for the first request |
   | limit | number | The maximum number of forum topics to be returned; up to 100. For optimal performance, the number of returned forum topics is chosen by TDLib and can be smaller than the specified limit |
 
@@ -12043,7 +12043,7 @@ defmodule Sexy.TDL.Method.SetMessageSenderBotVerification do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the owned bot, which will verify the user or the chat |
+  | bot_user_id | number | Identifier of the owned bot, which will verify the user or the chat |
   | verified_id | MessageSender | Identifier of the user or the supergroup or channel chat, which will be verified by the bot |
   | custom_description | string | Custom description of verification reason; 0-getOption("bot_verification_custom_description_length_max"). If empty, then "was verified by organization "organization_name"" will be used as description. Can be specified only if the bot is allowed to provide custom description |
 
@@ -12063,7 +12063,7 @@ defmodule Sexy.TDL.Method.RemoveChatActionBar do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_chat_action_bar.html).
   """
@@ -12078,7 +12078,7 @@ defmodule Sexy.TDL.Method.GetGroupCallStreamSegment do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Group call identifier |
-  | time_offset | string | Point in time when the stream segment begins; Unix timestamp in milliseconds |
+  | time_offset | number | Point in time when the stream segment begins; Unix timestamp in milliseconds |
   | scale | number | Segment duration scale; 0-1. Segment's duration is 1000/(2**scale) milliseconds |
   | channel_id | number | Identifier of an audio/video channel to get as received from tgcalls |
   | video_quality | GroupCallVideoQuality | Video quality as received from tgcalls; pass null to get the worst available quality |
@@ -12123,7 +12123,7 @@ defmodule Sexy.TDL.Method.SetChatTheme do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | theme | InputChatTheme | New chat theme; pass null to return the default theme |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_theme.html).
@@ -12153,7 +12153,7 @@ defmodule Sexy.TDL.Method.SendTextMessageDraft do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | The forum topic identifier in which the message will be sent; pass 0 if none |
   | draft_id | string | Unique identifier of the draft |
   | text | formattedText | Draft text of the message; pass null to show a "Thinking..." placeholder |
@@ -12200,7 +12200,7 @@ defmodule Sexy.TDL.Method.AddStickerToSet do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Sticker set owner; ignored for regular users |
+  | user_id | number | Sticker set owner; ignored for regular users |
   | name | string | Sticker set name. The sticker set must be owned by the current user, and contain less than 200 stickers for custom emoji sticker sets and less than 120 otherwise |
   | sticker | newSticker | Sticker to add to the set |
 
@@ -12230,8 +12230,8 @@ defmodule Sexy.TDL.Method.SetChatDiscussionGroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the channel chat. Pass 0 to remove a link from the supergroup passed in the second argument to a linked channel chat (requires can_pin_messages member right in the supergroup) |
-  | discussion_chat_id | string | Identifier of a new channel's discussion group. Use 0 to remove the discussion group. Use the method getSuitableDiscussionChats to find all suitable groups. Basic group chats must be first upgraded to supergroup chats. If new chat members don't have access to old messages in the supergroup, then toggleSupergroupIsAllHistoryAvailable must be used first to change that |
+  | chat_id | number | Identifier of the channel chat. Pass 0 to remove a link from the supergroup passed in the second argument to a linked channel chat (requires can_pin_messages member right in the supergroup) |
+  | discussion_chat_id | number | Identifier of a new channel's discussion group. Use 0 to remove the discussion group. Use the method getSuitableDiscussionChats to find all suitable groups. Basic group chats must be first upgraded to supergroup chats. If new chat members don't have access to old messages in the supergroup, then toggleSupergroupIsAllHistoryAvailable must be used first to change that |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_discussion_group.html).
   """
@@ -12249,7 +12249,7 @@ defmodule Sexy.TDL.Method.IncreaseGiftAuctionBid do
   | Name | Type | Description |
   |------|------| ------------|
   | gift_id | string | Identifier of the gift to put the bid on |
-  | star_count | string | The number of Telegram Stars to put in the bid |
+  | star_count | number | The number of Telegram Stars to put in the bid |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1increase_gift_auction_bid.html).
   """
@@ -12291,8 +12291,8 @@ defmodule Sexy.TDL.Method.GetGroupsInCommon do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
-  | offset_chat_id | string | Chat identifier starting from which to return chats; use 0 for the first request |
+  | user_id | number | User identifier |
+  | offset_chat_id | number | Chat identifier starting from which to return chats; use 0 for the first request |
   | limit | number | The maximum number of chats to be returned; up to 100 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_groups_in_common.html).
@@ -12325,8 +12325,8 @@ defmodule Sexy.TDL.Method.GetGiveawayInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the channel chat which started the giveaway |
-  | message_id | string | Identifier of the giveaway or a giveaway winners message in the chat |
+  | chat_id | number | Identifier of the channel chat which started the giveaway |
+  | message_id | number | Identifier of the giveaway or a giveaway winners message in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_giveaway_info.html).
   """
@@ -12340,7 +12340,7 @@ defmodule Sexy.TDL.Method.GetChatStatistics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_dark | bool | Pass true if a dark theme is used by the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_statistics.html).
@@ -12380,7 +12380,7 @@ defmodule Sexy.TDL.Method.CreateStoryAlbum do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the stories |
+  | story_poster_chat_id | number | Identifier of the chat that posted the stories |
   | name | string | Name of the album; 1-12 characters |
   | story_ids | number[] | Identifiers of stories to add to the album; 0-getOption("story_album_size_max") identifiers |
 
@@ -12400,7 +12400,7 @@ defmodule Sexy.TDL.Method.CheckWebAppFileDownload do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the bot, providing the Web App |
+  | bot_user_id | number | Identifier of the bot, providing the Web App |
   | file_name | string | Name of the file |
   | url | string | URL of the file |
 
@@ -12434,7 +12434,7 @@ defmodule Sexy.TDL.Method.GetStarGiftPaymentOptions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user who will receive Telegram Stars; pass 0 to get options for an unspecified user |
+  | user_id | number | Identifier of the user who will receive Telegram Stars; pass 0 to get options for an unspecified user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_star_gift_payment_options.html).
   """
@@ -12448,8 +12448,8 @@ defmodule Sexy.TDL.Method.EditMessageSchedulingState do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message. Use messageProperties.can_edit_scheduling_state to check whether the message is suitable |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message. Use messageProperties.can_edit_scheduling_state to check whether the message is suitable |
   | scheduling_state | MessageSchedulingState | The new message scheduling state; pass null to send the message immediately. Must be null for messages in the state messageSchedulingStateSendWhenVideoProcessed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1edit_message_scheduling_state.html).
@@ -12504,10 +12504,10 @@ defmodule Sexy.TDL.Method.ForwardMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which to forward messages |
+  | chat_id | number | Identifier of the chat to which to forward messages |
   | topic_id | MessageTopic | Topic in which the messages will be forwarded; message threads aren't supported; pass null if none |
-  | from_chat_id | string | Identifier of the chat from which to forward messages |
-  | message_ids | string[] | Identifiers of the messages to forward. Message identifiers must be in a strictly increasing order. At most 100 messages can be forwarded simultaneously. A message can be forwarded only if messageProperties.can_be_forwarded |
+  | from_chat_id | number | Identifier of the chat from which to forward messages |
+  | message_ids | number[] | Identifiers of the messages to forward. Message identifiers must be in a strictly increasing order. At most 100 messages can be forwarded simultaneously. A message can be forwarded only if messageProperties.can_be_forwarded |
   | options | messageSendOptions | Options to be used to send the messages; pass null to use default options |
   | send_copy | bool | Pass true to copy content of the messages without reference to the original sender. Always true if the messages are forwarded to a secret chat or are local. Use messageProperties.can_be_copied and messageProperties.can_be_copied_to_secret_chat to check whether the message is suitable |
   | remove_caption | bool | Pass true to remove media captions of message copies. Ignored if send_copy is false |
@@ -12571,7 +12571,7 @@ defmodule Sexy.TDL.Method.SharePhoneNumber do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user with whom to share the phone number. The user must be a mutual contact |
+  | user_id | number | Identifier of the user with whom to share the phone number. The user must be a mutual contact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1share_phone_number.html).
   """
@@ -12585,7 +12585,7 @@ defmodule Sexy.TDL.Method.CreateCall do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user to be called |
+  | user_id | number | Identifier of the user to be called |
   | protocol | callProtocol | The call protocols supported by the application |
   | is_video | bool | Pass true to create a video call |
 
@@ -12617,7 +12617,7 @@ defmodule Sexy.TDL.Method.AddQuickReplyShortcutInlineQueryResultMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_name | string | Name of the target shortcut |
-  | reply_to_message_id | string | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
+  | reply_to_message_id | number | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
   | query_id | string | Identifier of the inline query |
   | result_id | string | Identifier of the inline query result |
   | hide_via_bot | bool | Pass true to hide the bot, via which the message is sent. Can be used only for bots getOption("animation_search_bot_username"), getOption("photo_search_bot_username"), and getOption("venue_search_bot_username") |
@@ -12654,8 +12654,8 @@ defmodule Sexy.TDL.Method.DeleteEphemeralMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | receiver_user_id | string | Identifier of the user who received the message |
+  | chat_id | number | Chat identifier |
+  | receiver_user_id | number | Identifier of the user who received the message |
   | ephemeral_message_id | number | Identifiers of the message to be deleted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_ephemeral_message.html).
@@ -12713,7 +12713,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupJoinToSendMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup that isn't a broadcast group |
+  | supergroup_id | number | Identifier of the supergroup that isn't a broadcast group |
   | join_to_send_messages | bool | New value of join_to_send_messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_join_to_send_messages.html).
@@ -12731,7 +12731,7 @@ defmodule Sexy.TDL.Method.AllowBotToSendMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1allow_bot_to_send_messages.html).
   """
@@ -12770,8 +12770,8 @@ defmodule Sexy.TDL.Method.RecognizeSpeech do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message. Use messageProperties.can_recognize_speech to check whether the message is suitable |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message. Use messageProperties.can_recognize_speech to check whether the message is suitable |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1recognize_speech.html).
   """
@@ -12814,7 +12814,7 @@ defmodule Sexy.TDL.Method.GetChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat.html).
   """
@@ -12828,8 +12828,8 @@ defmodule Sexy.TDL.Method.SendMessageViewMetrics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_id | string | The identifier of the message being viewed |
+  | chat_id | number | Chat identifier |
+  | message_id | number | The identifier of the message being viewed |
   | time_in_view_ms | number | The amount of time the message was seen by at least 1 pixel; in milliseconds |
   | active_time_in_view_ms | number | The amount of time the message was seen by at least 1 pixel within 15 seconds after any action from the user; in milliseconds |
   | height_to_viewport_ratio_per_mille | number | The ratio of the post height to the viewport height in 1/1000 fractions |
@@ -12865,7 +12865,7 @@ defmodule Sexy.TDL.Method.EditUserStarSubscription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | telegram_payment_charge_id | string | Telegram payment identifier of the subscription |
   | is_canceled | bool | Pass true to cancel the subscription; pass false to allow the user to enable it |
 
@@ -12886,7 +12886,7 @@ defmodule Sexy.TDL.Method.AddPendingLiveStoryReaction do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Group call identifier |
-  | star_count | string | Number of Telegram Stars to be used for the reaction. The total number of pending paid reactions must not exceed getOption("paid_group_call_message_star_count_max") |
+  | star_count | number | Number of Telegram Stars to be used for the reaction. The total number of pending paid reactions must not exceed getOption("paid_group_call_message_star_count_max") |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_pending_live_story_reaction.html).
   """
@@ -12932,7 +12932,7 @@ defmodule Sexy.TDL.Method.ReorderSupergroupActiveUsernames do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup or channel |
+  | supergroup_id | number | Identifier of the supergroup or channel |
   | usernames | string[] | The new order of active usernames. All currently active usernames must be specified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reorder_supergroup_active_usernames.html).
@@ -12995,7 +12995,7 @@ defmodule Sexy.TDL.Method.GetMenuButton do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user or 0 to get the default menu button |
+  | user_id | number | Identifier of the user or 0 to get the default menu button |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_menu_button.html).
   """
@@ -13009,7 +13009,7 @@ defmodule Sexy.TDL.Method.SetPinnedSavedMessagesTopics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_ids | string[] | Identifiers of the new pinned Saved Messages topics |
+  | saved_messages_topic_ids | number[] | Identifiers of the new pinned Saved Messages topics |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_pinned_saved_messages_topics.html).
   """
@@ -13088,7 +13088,7 @@ defmodule Sexy.TDL.Method.ReorderBotActiveUsernames do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | usernames | string[] | The new order of active usernames. All currently active usernames must be specified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reorder_bot_active_usernames.html).
@@ -13104,7 +13104,7 @@ defmodule Sexy.TDL.Method.AddQuickReplyShortcutMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_name | string | Name of the target shortcut |
-  | reply_to_message_id | string | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
+  | reply_to_message_id | number | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
   | input_message_content | InputMessageContent | The content of the message to be added; inputMessagePaidMedia, inputMessageForwarded and inputMessageLiveLocation |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_quick_reply_shortcut_message.html).
@@ -13151,8 +13151,8 @@ defmodule Sexy.TDL.Method.GetMessagePublicForwards do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the message |
-  | message_id | string | Message identifier |
+  | chat_id | number | Chat identifier of the message |
+  | message_id | number | Message identifier |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of messages and stories to be returned; must be positive and can't be greater than 100. For optimal performance, the number of returned objects is chosen by TDLib and can be smaller than the specified limit |
 
@@ -13173,7 +13173,7 @@ defmodule Sexy.TDL.Method.DeleteBotMediaPreviews do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must be owned and must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must be owned and must have the main Web App |
   | language_code | string | Language code of the media previews to delete |
   | file_ids | number[] | File identifiers of the media to delete |
 
@@ -13209,7 +13209,7 @@ defmodule Sexy.TDL.Method.InviteGroupCallParticipant do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Group call identifier |
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | is_video | bool | Pass true if the group call is a video call |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1invite_group_call_participant.html).
@@ -13228,7 +13228,7 @@ defmodule Sexy.TDL.Method.EditBusinessStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Identifier of the story to edit |
   | content | InputStoryContent | New content of the story |
   | areas | inputStoryAreas | New clickable rectangle areas to be shown on the story media |
@@ -13254,7 +13254,7 @@ defmodule Sexy.TDL.Method.CanPostStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier. Pass Saved Messages chat identifier when posting a story on behalf of the current user |
+  | chat_id | number | Chat identifier. Pass Saved Messages chat identifier when posting a story on behalf of the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_post_story.html).
   """
@@ -13268,7 +13268,7 @@ defmodule Sexy.TDL.Method.SetApplicationVerificationToken do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | verification_id | string | Unique identifier for the verification process as received from updateApplicationVerificationRequired or updateApplicationRecaptchaVerificationRequired |
+  | verification_id | number | Unique identifier for the verification process as received from updateApplicationVerificationRequired or updateApplicationRecaptchaVerificationRequired |
   | token | string | Play Integrity API token for the Android application, or secret from push notification for the iOS application for application verification, or reCAPTCHA token for reCAPTCHA verifications; pass an empty string to abort verification and receive the error "VERIFICATION_FAILED" for the request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_application_verification_token.html).
@@ -13286,7 +13286,7 @@ defmodule Sexy.TDL.Method.GetBotName do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code or an empty string |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_name.html).
@@ -13301,7 +13301,7 @@ defmodule Sexy.TDL.Method.SetChatTitle do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | title | string | New title of the chat; 1-128 characters |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_title.html).
@@ -13374,8 +13374,8 @@ defmodule Sexy.TDL.Method.RemoveMessageReaction do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | reaction_type | ReactionType | Type of the reaction to remove. The paid reaction can't be removed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_message_reaction.html).
@@ -13394,7 +13394,7 @@ defmodule Sexy.TDL.Method.UpgradeBasicGroupChatToSupergroupChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to upgrade |
+  | chat_id | number | Identifier of the chat to upgrade |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgrade_basic_group_chat_to_supergroup_chat.html).
   """
@@ -13446,8 +13446,8 @@ defmodule Sexy.TDL.Method.ReportSupergroupSpam do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Supergroup identifier |
-  | message_ids | string[] | Identifiers of messages to report. Use messageProperties.can_report_supergroup_spam to check whether the message can be reported |
+  | supergroup_id | number | Supergroup identifier |
+  | message_ids | number[] | Identifiers of messages to report. Use messageProperties.can_report_supergroup_spam to check whether the message can be reported |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_supergroup_spam.html).
   """
@@ -13461,11 +13461,11 @@ defmodule Sexy.TDL.Method.SearchChatMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to search messages |
+  | chat_id | number | Identifier of the chat in which to search messages |
   | topic_id | MessageTopic | Pass topic identifier to search messages only in specific topic; pass null to search for messages in all topics |
   | query | string | Query to search for |
   | sender_id | MessageSender | Identifier of the sender of messages to search for; pass null to search for messages from any sender. Not supported in secret chats |
-  | from_message_id | string | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
+  | from_message_id | number | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number to get the specified message and some newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
   | filter | SearchMessagesFilter | Additional filter for messages to search; pass null to search for all messages |
@@ -13502,8 +13502,8 @@ defmodule Sexy.TDL.Method.DeleteMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | message_ids | string[] | Identifiers of the messages to be deleted. Use messageProperties.can_be_deleted_only_for_self and messageProperties.can_be_deleted_for_all_users to get suitable messages |
+  | chat_id | number | Chat identifier |
+  | message_ids | number[] | Identifiers of the messages to be deleted. Use messageProperties.can_be_deleted_only_for_self and messageProperties.can_be_deleted_for_all_users to get suitable messages |
   | revoke | bool | Pass true to delete messages for all chat members. Always true for supergroups, channels and secret chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_messages.html).
@@ -13614,7 +13614,7 @@ defmodule Sexy.TDL.Method.ToggleChatIsTranslatable do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_translatable | bool | New value of is_translatable |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_is_translatable.html).
@@ -13629,9 +13629,9 @@ defmodule Sexy.TDL.Method.SendEphemeralMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Target chat |
+  | chat_id | number | Target chat |
   | topic_id | MessageTopic | Topic in which the message will be sent; pass null if none |
-  | receiver_user_id | string | Identifier of the user who will receive the message |
+  | receiver_user_id | number | Identifier of the user who will receive the message |
   | callback_query_id | string | Identifier of the callback query which triggered the message; for bots only |
   | reply_to | InputMessageReplyTo | Information about the message to be replied; pass null if none. The message can be an incoming ephemeral message |
   | sending_id | number | Non-persistent identifier, which will be returned back in messageSendingStatePending object and can be used to match sent messages and corresponding updateNewMessage updates |
@@ -13661,7 +13661,7 @@ defmodule Sexy.TDL.Method.EditStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the story |
+  | story_poster_chat_id | number | Identifier of the chat that posted the story |
   | story_id | number | Identifier of the story to edit |
   | content | InputStoryContent | New content of the story; pass null to keep the current content |
   | areas | inputStoryAreas | New clickable rectangle areas to be shown on the story media; pass null to keep the current areas. Areas can't be edited if story content isn't changed |
@@ -13700,8 +13700,8 @@ defmodule Sexy.TDL.Method.SummarizeMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | translate_to_language_code | string | Pass a language code to which the summary will be translated; pass an empty string if translation isn't needed. See translateText.to_language_code for the list of supported values |
   | tone | string | Tone of the summarization; see translateText.tone for the list of supported values |
 
@@ -13723,8 +13723,8 @@ defmodule Sexy.TDL.Method.PlaceGiftAuctionBid do
   | Name | Type | Description |
   |------|------| ------------|
   | gift_id | string | Identifier of the gift to place the bid on |
-  | star_count | string | The number of Telegram Stars to place in the bid |
-  | user_id | string | Identifier of the user who will receive the gift |
+  | star_count | number | The number of Telegram Stars to place in the bid |
+  | user_id | number | Identifier of the user who will receive the gift |
   | text | formattedText | Text to show along with the gift; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed. Must be empty if the receiver enabled paid messages |
   | is_private | bool | Pass true to show gift text and sender only to the gift receiver; otherwise, everyone will be able to see them |
 
@@ -13763,7 +13763,7 @@ defmodule Sexy.TDL.Method.ShareChatWithBot do
   |------|------| ------------|
   | source | KeyboardButtonSource | Source of the button |
   | button_id | number | Identifier of the button |
-  | shared_chat_id | string | Identifier of the shared chat |
+  | shared_chat_id | number | Identifier of the shared chat |
   | only_check | bool | Pass true to check that the chat can be shared by the button instead of actually sharing it. Doesn't check bot_is_member and bot_administrator_rights restrictions. If the bot must be a member, then all chats from getGroupsInCommon and all chats, where the user can add the bot, are suitable. In the latter case the bot will be automatically added to the chat. If the bot must be an administrator, then all chats, where the bot already has requested rights or can be added to administrators by the user, are suitable. In the latter case the bot will be automatically granted requested rights |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1share_chat_with_bot.html).
@@ -13784,7 +13784,7 @@ defmodule Sexy.TDL.Method.ToggleChatIsPinned do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_list | ChatList | Chat list in which to change the pinned state of the chat |
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | is_pinned | bool | Pass true to pin the chat; pass false to unpin it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_chat_is_pinned.html).
@@ -13803,7 +13803,7 @@ defmodule Sexy.TDL.Method.GetPreparedInlineMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the bot that created the message |
+  | bot_user_id | number | Identifier of the bot that created the message |
   | prepared_message_id | string | Identifier of the prepared message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_prepared_inline_message.html).
@@ -13822,7 +13822,7 @@ defmodule Sexy.TDL.Method.ReaddQuickReplyShortcutMessages do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_name | string | Name of the target shortcut |
-  | message_ids | string[] | Identifiers of the quick reply messages to re-add. Message identifiers must be in a strictly increasing order |
+  | message_ids | number[] | Identifiers of the quick reply messages to re-add. Message identifiers must be in a strictly increasing order |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1readd_quick_reply_shortcut_messages.html).
   """
@@ -13873,8 +13873,8 @@ defmodule Sexy.TDL.Method.DeclineGroupCallInvitation do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with the message |
-  | message_id | string | Identifier of the message of the type messageGroupCall |
+  | chat_id | number | Identifier of the chat with the message |
+  | message_id | number | Identifier of the message of the type messageGroupCall |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1decline_group_call_invitation.html).
   """
@@ -13888,7 +13888,7 @@ defmodule Sexy.TDL.Method.CreateChatSubscriptionInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | name | string | Invite link name; 0-32 characters |
   | subscription_pricing | starSubscriptionPricing | Information about subscription plan that will be applied to the users joining the chat via the link. Subscription period must be 2592000 in production environment, and 60 or 300 if Telegram test environment is used |
 
@@ -13930,7 +13930,7 @@ defmodule Sexy.TDL.Method.SendGiftPurchaseOffer do
   | gift_name | string | Name of the upgraded gift |
   | price | GiftResalePrice | The price that the user agreed to pay for the gift |
   | duration | number | Duration of the offer, in seconds; must be one of 21600, 43200, 86400, 129600, 172800, or 259200. Can also be 120 if Telegram test environment is used |
-  | paid_message_star_count | string | The number of Telegram Stars the user agreed to pay additionally for sending of the offer message to the current gift owner; pass userFullInfo.outgoing_paid_message_star_count for users and 0 otherwise |
+  | paid_message_star_count | number | The number of Telegram Stars the user agreed to pay additionally for sending of the offer message to the current gift owner; pass userFullInfo.outgoing_paid_message_star_count for users and 0 otherwise |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1send_gift_purchase_offer.html).
   """
@@ -13950,7 +13950,7 @@ defmodule Sexy.TDL.Method.CreateChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | name | string | Invite link name; 0-32 characters |
   | expiration_date | number | Point in time (Unix timestamp) when the link will expire; pass 0 if never |
   | member_limit | number | The maximum number of chat members that can join the chat via the link simultaneously; 0-99999; pass 0 if not limited |
@@ -13974,8 +13974,8 @@ defmodule Sexy.TDL.Method.SetMessageReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | reaction_types | ReactionType[] | Types of the reaction to set; pass an empty list to remove the reactions |
   | is_big | bool | Pass true if the reactions are added with a big animation |
 
@@ -14039,7 +14039,7 @@ defmodule Sexy.TDL.Method.ConfirmBusinessConnectedBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | User identifier of the bot |
+  | bot_user_id | number | User identifier of the bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1confirm_business_connected_bot.html).
   """
@@ -14067,7 +14067,7 @@ defmodule Sexy.TDL.Method.SearchPublicStoriesByTag do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | Identifier of the chat that posted the stories to search for; pass 0 to search stories in all chats |
+  | story_poster_chat_id | number | Identifier of the chat that posted the stories to search for; pass 0 to search stories in all chats |
   | tag | string | Hashtag or cashtag to search for |
   | offset | string | Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results |
   | limit | number | The maximum number of stories to be returned; up to 100. For optimal performance, the number of returned stories is chosen by TDLib and can be smaller than the specified limit |
@@ -14162,8 +14162,8 @@ defmodule Sexy.TDL.Method.EditBusinessMessageLiveLocation do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection on behalf of which the message was sent |
-  | chat_id | string | The chat the message belongs to |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | The chat the message belongs to |
+  | message_id | number | Identifier of the message |
   | reply_markup | ReplyMarkup | The new message reply markup; pass null if none |
   | location | liveLocation | New live location of the message; pass null to stop sharing the live location. If the new live_period isn't set to 0x7FFFFFFF, then it must not exceed the current live_period by more than a day, and the live location expiration date must remain in the next 90 days |
 
@@ -14199,8 +14199,8 @@ defmodule Sexy.TDL.Method.DeleteDirectMessagesChatTopicHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
-  | topic_id | string | Identifier of the topic which messages will be deleted |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
+  | topic_id | number | Identifier of the topic which messages will be deleted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_direct_messages_chat_topic_history.html).
   """
@@ -14250,7 +14250,7 @@ defmodule Sexy.TDL.Method.SetStoryReaction do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the poster of the story |
+  | story_poster_chat_id | number | The identifier of the poster of the story |
   | story_id | number | The identifier of the story |
   | reaction_type | ReactionType | Type of the reaction to set; pass null to remove the reaction. Custom emoji reactions can be used only by Telegram Premium users. Paid reactions can't be set |
   | update_recent_reactions | bool | Pass true if the reaction needs to be added to recent reactions |
@@ -14272,7 +14272,7 @@ defmodule Sexy.TDL.Method.GetChatAdministrators do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_administrators.html).
   """
@@ -14311,7 +14311,7 @@ defmodule Sexy.TDL.Method.AddLocalMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Target chat; channel direct messages chats aren't supported |
+  | chat_id | number | Target chat; channel direct messages chats aren't supported |
   | sender_id | MessageSender | Identifier of the sender of the message |
   | reply_to | InputMessageReplyTo | Information about the message or story to be replied; pass null if none |
   | disable_notification | bool | Pass true to disable notification for the message |
@@ -14371,7 +14371,7 @@ defmodule Sexy.TDL.Method.SetUserEmojiStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user |
+  | user_id | number | Identifier of the user |
   | emoji_status | emojiStatus | New emoji status; pass null to switch to the default badge |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_user_emoji_status.html).
@@ -14386,7 +14386,7 @@ defmodule Sexy.TDL.Method.SearchWebApp do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | web_app_short_name | string | Short name of the Web App |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_web_app.html).
@@ -14402,7 +14402,7 @@ defmodule Sexy.TDL.Method.RemoveTopChat do
   | Name | Type | Description |
   |------|------| ------------|
   | category | TopChatCategory | Category of frequently used chats |
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_top_chat.html).
   """
@@ -14416,8 +14416,8 @@ defmodule Sexy.TDL.Method.PinChatMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
-  | message_id | string | Identifier of the new pinned message |
+  | chat_id | number | Identifier of the chat |
+  | message_id | number | Identifier of the new pinned message |
   | disable_notification | bool | Pass true to disable notification about the pinned message. Notifications are always disabled in channels and private chats |
   | only_for_self | bool | Pass true to pin the message only for self; private chats only |
 
@@ -14438,7 +14438,7 @@ defmodule Sexy.TDL.Method.GetBotInfoShortDescription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot |
+  | bot_user_id | number | Identifier of the target bot |
   | language_code | string | A two-letter ISO 639-1 language code or an empty string |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_bot_info_short_description.html).
@@ -14468,7 +14468,7 @@ defmodule Sexy.TDL.Method.DeleteBusinessMessages do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection through which the messages were received |
-  | message_ids | string[] | Identifier of the messages |
+  | message_ids | number[] | Identifier of the messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_business_messages.html).
   """
@@ -14499,10 +14499,10 @@ defmodule Sexy.TDL.Method.GetChatMessageCalendar do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to return information about messages |
+  | chat_id | number | Identifier of the chat in which to return information about messages |
   | topic_id | MessageTopic | Pass topic identifier to get the result only in specific topic; pass null to get the result in all topics; forum topics and message threads aren't supported |
   | filter | SearchMessagesFilter | Filter for message content. Filters searchMessagesFilterEmpty, searchMessagesFilterMention, searchMessagesFilterUnreadMention, searchMessagesFilterUnreadReaction, and searchMessagesFilterUnreadPollVote are unsupported in this function |
-  | from_message_id | string | The message identifier from which to return information about messages; use 0 to get results from the last message |
+  | from_message_id | number | The message identifier from which to return information about messages; use 0 to get results from the last message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_message_calendar.html).
   """
@@ -14547,7 +14547,7 @@ defmodule Sexy.TDL.Method.AddQuickReplyShortcutMessageAlbum do
   | Name | Type | Description |
   |------|------| ------------|
   | shortcut_name | string | Name of the target shortcut |
-  | reply_to_message_id | string | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
+  | reply_to_message_id | number | Identifier of a quick reply message in the same shortcut to be replied; pass 0 if none |
   | input_message_contents | InputMessageContent[] | Contents of messages to be sent. At most 10 messages can be added to an album. All messages must have the same value of show_caption_above_media |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_quick_reply_shortcut_message_album.html).
@@ -14591,9 +14591,9 @@ defmodule Sexy.TDL.Method.SetChatDirectMessagesGroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the channel chat |
+  | chat_id | number | Identifier of the channel chat |
   | is_enabled | bool | Pass true if the direct messages group is enabled for the channel chat; pass false otherwise |
-  | paid_message_star_count | string | The new number of Telegram Stars that must be paid for each message that is sent to the direct messages chat unless the sender is an administrator of the channel chat; 0-getOption("paid_message_star_count_max"). The channel will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending. Requires supergroupFullInfo.can_enable_paid_messages for positive amounts |
+  | paid_message_star_count | number | The new number of Telegram Stars that must be paid for each message that is sent to the direct messages chat unless the sender is an administrator of the channel chat; 0-getOption("paid_message_star_count_max"). The channel will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending. Requires supergroupFullInfo.can_enable_paid_messages for positive amounts |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_direct_messages_group.html).
   """
@@ -14611,7 +14611,7 @@ defmodule Sexy.TDL.Method.SetChatPinnedStories do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that posted the stories |
+  | chat_id | number | Identifier of the chat that posted the stories |
   | story_ids | number[] | New list of pinned stories. All stories must be posted to the chat page first. There can be up to getOption("pinned_story_count_max") pinned stories on a chat page |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_pinned_stories.html).
@@ -14637,7 +14637,7 @@ defmodule Sexy.TDL.Method.GetChatSponsoredMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_sponsored_messages.html).
   """
@@ -14665,8 +14665,8 @@ defmodule Sexy.TDL.Method.GetVideoMessageAdvertisements do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with the message |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat with the message |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_video_message_advertisements.html).
   """
@@ -14682,8 +14682,8 @@ defmodule Sexy.TDL.Method.DownloadFile do
   |------|------| ------------|
   | file_id | number | Identifier of the file to download |
   | priority | number | Priority of the download (1-32). The higher the priority, the earlier the file will be downloaded. If the priorities of two files are equal, then the last one for which downloadFile/addFileToDownloads was called will be downloaded first |
-  | offset | string | The starting position from which the file needs to be downloaded |
-  | limit | string | Number of bytes which need to be downloaded starting from the "offset" position before the download will automatically be canceled; use 0 to download without a limit |
+  | offset | number | The starting position from which the file needs to be downloaded |
+  | limit | number | Number of bytes which need to be downloaded starting from the "offset" position before the download will automatically be canceled; use 0 to download without a limit |
   | synchronous | bool | Pass true to return response only after the file download has succeeded, has failed, has been canceled, or a new downloadFile request with different offset/limit parameters was sent; pass false to return file state immediately, just after the download has been started |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1download_file.html).
@@ -14704,8 +14704,8 @@ defmodule Sexy.TDL.Method.GetChatHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | from_message_id | string | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
+  | chat_id | number | Chat identifier |
+  | from_message_id | number | Identifier of the message starting from which history must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number from -99 to -1 to get additionally -offset newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
   | only_local | bool | Pass true to get only messages that are available without sending network requests |
@@ -14746,7 +14746,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupIsForum do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup |
+  | supergroup_id | number | Identifier of the supergroup |
   | is_forum | bool | New value of is_forum |
   | has_forum_tabs | bool | New value of has_forum_tabs; ignored if is_forum is false |
 
@@ -14859,8 +14859,8 @@ defmodule Sexy.TDL.Method.GetPollVoteStatistics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll. Use messageProperties.can_get_poll_vote_statistics to check whether the method can be used for a message |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll. Use messageProperties.can_get_poll_vote_statistics to check whether the method can be used for a message |
   | is_dark | bool | Pass true if a dark theme is used by the application |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_poll_vote_statistics.html).
@@ -14879,12 +14879,12 @@ defmodule Sexy.TDL.Method.StartLiveStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that will start the live story. Pass Saved Messages chat identifier when starting a live story on behalf of the current user, or a channel chat identifier |
+  | chat_id | number | Identifier of the chat that will start the live story. Pass Saved Messages chat identifier when starting a live story on behalf of the current user, or a channel chat identifier |
   | privacy_settings | StoryPrivacySettings | The privacy settings for the story; ignored for stories posted on behalf of channel chats |
   | protect_content | bool | Pass true if the content of the story must be protected from screenshotting |
   | is_rtmp_stream | bool | Pass true to create an RTMP stream instead of an ordinary group call |
   | enable_messages | bool | Pass true to allow viewers of the story to send messages |
-  | paid_message_star_count | string | The minimum number of Telegram Stars that must be paid by viewers for each sent message to the call; 0-getOption("paid_group_call_message_star_count_max") |
+  | paid_message_star_count | number | The minimum number of Telegram Stars that must be paid by viewers for each sent message to the call; 0-getOption("paid_group_call_message_star_count_max") |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1start_live_story.html).
   """
@@ -14906,7 +14906,7 @@ defmodule Sexy.TDL.Method.TransferBusinessAccountStars do
   | Name | Type | Description |
   |------|------| ------------|
   | business_connection_id | string | Unique identifier of business connection |
-  | star_count | string | Number of Telegram Stars to transfer |
+  | star_count | number | Number of Telegram Stars to transfer |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1transfer_business_account_stars.html).
   """
@@ -15043,7 +15043,7 @@ defmodule Sexy.TDL.Method.GetForumTopic do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
+  | chat_id | number | Identifier of the chat |
   | forum_topic_id | number | Forum topic identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_forum_topic.html).
@@ -15058,8 +15058,8 @@ defmodule Sexy.TDL.Method.TranslateMessageRichMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | to_language_code | string | Language code of the language to which the message is translated. See translateText.to_language_code for the list of supported values |
   | tone | string | Tone of the translation; see translateText.tone for the list of supported values |
 
@@ -15126,7 +15126,7 @@ defmodule Sexy.TDL.Method.RemoveRecentlyFoundChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to be removed |
+  | chat_id | number | Identifier of the chat to be removed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_recently_found_chat.html).
   """
@@ -15140,7 +15140,7 @@ defmodule Sexy.TDL.Method.SendQuickReplyShortcutMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which to send messages. The chat must be a private chat with a regular user |
+  | chat_id | number | Identifier of the chat to which to send messages. The chat must be a private chat with a regular user |
   | shortcut_id | number | Unique identifier of the quick reply shortcut |
   | sending_id | number | Non-persistent identifier, which will be returned back in messageSendingStatePending object and can be used to match sent messages and corresponding updateNewMessage updates |
 
@@ -15160,7 +15160,7 @@ defmodule Sexy.TDL.Method.LoadDirectMessagesChatTopics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the channel direct messages chat |
+  | chat_id | number | Chat identifier of the channel direct messages chat |
   | limit | number | The maximum number of topics to be loaded. For optimal performance, the number of loaded topics is chosen by TDLib and can be smaller than the specified limit, even if the end of the list is not reached |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1load_direct_messages_chat_topics.html).
@@ -15175,8 +15175,8 @@ defmodule Sexy.TDL.Method.ReportSupergroupAntiSpamFalsePositive do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Supergroup identifier |
-  | message_id | string | Identifier of the erroneously deleted message from chatEventMessageDeleted |
+  | supergroup_id | number | Supergroup identifier |
+  | message_id | number | Identifier of the erroneously deleted message from chatEventMessageDeleted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_supergroup_anti_spam_false_positive.html).
   """
@@ -15250,7 +15250,7 @@ defmodule Sexy.TDL.Method.GetStoryStatistics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | story_id | number | Story identifier |
   | is_dark | bool | Pass true if a dark theme is used by the application |
 
@@ -15270,7 +15270,7 @@ defmodule Sexy.TDL.Method.DeleteChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1delete_chat.html).
   """
@@ -15284,7 +15284,7 @@ defmodule Sexy.TDL.Method.RemoveMessageSenderBotVerification do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the owned bot, which verified the user or the chat |
+  | bot_user_id | number | Identifier of the owned bot, which verified the user or the chat |
   | verified_id | MessageSender | Identifier of the user or the supergroup or channel chat, which verification is removed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1remove_message_sender_bot_verification.html).
@@ -15352,7 +15352,7 @@ defmodule Sexy.TDL.Method.SearchChatMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | query | string | Query to search for |
   | limit | number | The maximum number of users to be returned; up to 200 |
   | filter | ChatMembersFilter | The type of users to search for; pass null to search among all chat members |
@@ -15400,7 +15400,7 @@ defmodule Sexy.TDL.Method.GetChatScheduledMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_scheduled_messages.html).
   """
@@ -15429,7 +15429,7 @@ defmodule Sexy.TDL.Method.ToggleSupergroupHasAggressiveAntiSpamEnabled do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | The identifier of the supergroup, which isn't a broadcast group |
+  | supergroup_id | number | The identifier of the supergroup, which isn't a broadcast group |
   | has_aggressive_anti_spam_enabled | bool | The new value of has_aggressive_anti_spam_enabled |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_has_aggressive_anti_spam_enabled.html).
@@ -15447,8 +15447,8 @@ defmodule Sexy.TDL.Method.GetPollVoters do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll |
   | option_id | number | 0-based identifier of the answer option |
   | offset | number | Number of voters to skip in the result; must be non-negative |
   | limit | number | The maximum number of voters to be returned; must be positive and can't be greater than 50. For optimal performance, the number of returned voters is chosen by TDLib and can be smaller than the specified limit, even if the end of the voter list has not been reached |
@@ -15471,8 +15471,8 @@ defmodule Sexy.TDL.Method.ToggleDirectMessagesChatTopicCanSendUnpaidMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | topic_id | string | Identifier of the topic |
+  | chat_id | number | Chat identifier |
+  | topic_id | number | Identifier of the topic |
   | can_send_unpaid_messages | bool | Pass true to allow unpaid messages; pass false to disallow unpaid messages |
   | refund_payments | bool | Pass true to refund the user previously paid messages |
 
@@ -15507,7 +15507,7 @@ defmodule Sexy.TDL.Method.OpenSponsoredChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sponsored_chat_unique_id | string | Unique identifier of the sponsored chat |
+  | sponsored_chat_unique_id | number | Unique identifier of the sponsored chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1open_sponsored_chat.html).
   """
@@ -15549,9 +15549,9 @@ defmodule Sexy.TDL.Method.ToggleSupergroupJoinByRequest do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | supergroup_id | string | Identifier of the supergroup that isn't a broadcast group and isn't a channel direct message group |
+  | supergroup_id | number | Identifier of the supergroup that isn't a broadcast group and isn't a channel direct message group |
   | join_by_request | bool | New value of join_by_request |
-  | guard_bot_user_id | string | Identifier of the bot which will be the guard bot in the group; pass 0 if none; ignored if join_by_request == false. The bot must have administrator privileges and can_invite_users right in the supergroup chat, and must have userTypeBot.is_guard == true |
+  | guard_bot_user_id | number | Identifier of the bot which will be the guard bot in the group; pass 0 if none; ignored if join_by_request == false. The bot must have administrator privileges and can_invite_users right in the supergroup chat, and must have userTypeBot.is_guard == true |
   | apply_to_invite_links | bool | Pass true to apply the change to the existing invite links, including primary links |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1toggle_supergroup_join_by_request.html).
@@ -15586,7 +15586,7 @@ defmodule Sexy.TDL.Method.ReadAllChatPollVotes do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_chat_poll_votes.html).
   """
@@ -15611,7 +15611,7 @@ defmodule Sexy.TDL.Method.SetChatAccentColor do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | accent_color_id | number | Identifier of the accent color to use. The chat must have at least accentColor.min_channel_chat_boost_level boost level to pass the corresponding color |
   | background_custom_emoji_id | string | Identifier of a custom emoji to be shown on the reply header and link preview background; 0 if none. Use chatBoostLevelFeatures.can_set_background_custom_emoji to check whether a custom emoji can be set |
 
@@ -15659,7 +15659,7 @@ defmodule Sexy.TDL.Method.GetChatOwnerAfterLeaving do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_chat_owner_after_leaving.html).
   """
@@ -15685,7 +15685,7 @@ defmodule Sexy.TDL.Method.SetPinnedChats do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_list | ChatList | Chat list in which to change the order of pinned chats |
-  | chat_ids | string[] | The new list of pinned chats |
+  | chat_ids | number[] | The new list of pinned chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_pinned_chats.html).
   """
@@ -15731,7 +15731,7 @@ defmodule Sexy.TDL.Method.SetStickerSetThumbnail do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Sticker set owner; ignored for regular users |
+  | user_id | number | Sticker set owner; ignored for regular users |
   | name | string | Sticker set name. The sticker set must be owned by the current user |
   | thumbnail | InputFile | Thumbnail to set; pass null to remove the sticker set thumbnail |
   | format | StickerFormat | Format of the thumbnail; pass null if thumbnail is removed |
@@ -15767,7 +15767,7 @@ defmodule Sexy.TDL.Method.GetPreparedKeyboardButton do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the bot that created the button |
+  | bot_user_id | number | Identifier of the bot that created the button |
   | prepared_button_id | string | Identifier of the prepared button |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_prepared_keyboard_button.html).
@@ -15785,7 +15785,7 @@ defmodule Sexy.TDL.Method.ReorderBotMediaPreviews do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the target bot. The bot must be owned and must have the main Web App |
+  | bot_user_id | number | Identifier of the target bot. The bot must be owned and must have the main Web App |
   | language_code | string | Language code of the media previews to reorder |
   | file_ids | number[] | File identifiers of the media in the new order |
 
@@ -15820,8 +15820,8 @@ defmodule Sexy.TDL.Method.CommitPendingPaidMessageReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1commit_pending_paid_message_reactions.html).
   """
@@ -15838,8 +15838,8 @@ defmodule Sexy.TDL.Method.GetSavedMessagesTopicHistory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | string | Identifier of Saved Messages topic which messages will be fetched |
-  | from_message_id | string | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
+  | saved_messages_topic_id | number | Identifier of Saved Messages topic which messages will be fetched |
+  | from_message_id | number | Identifier of the message starting from which messages must be fetched; use 0 to get results from the last message |
   | offset | number | Specify 0 to get results from exactly the message from_message_id or a negative number from -99 to -1 to get additionally -offset newer messages |
   | limit | number | The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit |
 
@@ -15860,7 +15860,7 @@ defmodule Sexy.TDL.Method.ReadAllForumTopicReactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_id | number | Forum topic identifier in which reactions are marked as read |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_all_forum_topic_reactions.html).
@@ -15878,8 +15878,8 @@ defmodule Sexy.TDL.Method.ClickChatSponsoredMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier of the sponsored message |
-  | message_id | string | Identifier of the sponsored message |
+  | chat_id | number | Chat identifier of the sponsored message |
+  | message_id | number | Identifier of the sponsored message |
   | is_media_click | bool | Pass true if the media was clicked in the sponsored message |
   | from_fullscreen | bool | Pass true if the user expanded the video from the sponsored message fullscreen before the click |
 
@@ -15900,8 +15900,8 @@ defmodule Sexy.TDL.Method.UnpinAllDirectMessagesChatTopicMessages do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat |
-  | topic_id | string | Topic identifier |
+  | chat_id | number | Identifier of the chat |
+  | topic_id | number | Topic identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1unpin_all_direct_messages_chat_topic_messages.html).
   """
@@ -15959,8 +15959,8 @@ defmodule Sexy.TDL.Method.ProcessChatJoinRequest do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
-  | user_id | string | Identifier of the user who sent the request |
+  | chat_id | number | Chat identifier |
+  | user_id | number | Identifier of the user who sent the request |
   | approve | bool | Pass true to approve the request; pass false to decline it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1process_chat_join_request.html).
@@ -15979,7 +15979,7 @@ defmodule Sexy.TDL.Method.CreatePrivateChat do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | User identifier |
+  | user_id | number | User identifier |
   | force | bool | Pass true to create the chat without a network request. In this case all information about the chat except its type, title and photo can be incorrect |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1create_private_chat.html).
@@ -16026,7 +16026,7 @@ defmodule Sexy.TDL.Method.CreateBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | manager_bot_user_id | string | Identifier of the bot that will manage the created bot |
+  | manager_bot_user_id | number | Identifier of the bot that will manage the created bot |
   | name | string | Name of the bot; 1-64 characters |
   | username | string | Username of the bot. The username must end with "bot". Use checkBotUsername to find whether the name is suitable |
   | via_link | bool | Pass true if the bot is created from an internalLinkTypeRequestManagedBot link |
@@ -16048,7 +16048,7 @@ defmodule Sexy.TDL.Method.ViewVideoMessageAdvertisement do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | advertisement_unique_id | string | Unique identifier of the advertisement |
+  | advertisement_unique_id | number | Unique identifier of the advertisement |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1view_video_message_advertisement.html).
   """
@@ -16096,7 +16096,7 @@ defmodule Sexy.TDL.Method.SetPinnedForumTopics do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | forum_topic_ids | number[] | The new list of identifiers of the pinned forum topics |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_pinned_forum_topics.html).
@@ -16111,7 +16111,7 @@ defmodule Sexy.TDL.Method.GetChatMessageCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat in which to count messages |
+  | chat_id | number | Identifier of the chat in which to count messages |
   | topic_id | MessageTopic | Pass topic identifier to get number of messages only in specific topic; pass null to get number of messages in all topics; message threads aren't supported |
   | filter | SearchMessagesFilter | Filter for message content; searchMessagesFilterEmpty is unsupported in this function |
   | return_local | bool | Pass true to get the number of messages without sending network requests, or -1 if the number of messages is unknown locally |
@@ -16158,7 +16158,7 @@ defmodule Sexy.TDL.Method.SendChatAction do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | topic_id | MessageTopic | Identifier of the topic in which the action is performed; pass null if none |
   | business_connection_id | string | Unique identifier of business connection on behalf of which to send the request; for bots only |
   | action | ChatAction | The action description; pass null to cancel the currently active action |
@@ -16180,7 +16180,7 @@ defmodule Sexy.TDL.Method.ReplaceLiveStoryRtmpUrl do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1replace_live_story_rtmp_url.html).
   """
@@ -16194,8 +16194,8 @@ defmodule Sexy.TDL.Method.AddMessageReaction do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the message belongs |
-  | message_id | string | Identifier of the message |
+  | chat_id | number | Identifier of the chat to which the message belongs |
+  | message_id | number | Identifier of the message |
   | reaction_type | ReactionType | Type of the reaction to add. Use addPendingPaidMessageReaction instead to add the paid reaction |
   | is_big | bool | Pass true if the reaction is added with a big animation |
   | update_recent_reactions | bool | Pass true if the reaction needs to be added to recent reactions; tags are never added to the list of recent reactions |
@@ -16236,7 +16236,7 @@ defmodule Sexy.TDL.Method.SetChatDescription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat@param_description New chat description; 0-255 characters |
+  | chat_id | number | Identifier of the chat@param_description New chat description; 0-255 characters |
   | description | string | Changes information about a chat. Available for basic groups, supergroups, and channels. Requires can_change_info member right |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_description.html).
@@ -16272,7 +16272,7 @@ defmodule Sexy.TDL.Method.WriteGeneratedFilePart do
   | Name | Type | Description |
   |------|------| ------------|
   | generation_id | string | The identifier of the generation process |
-  | offset | string | The offset from which to write the data to the file |
+  | offset | number | The offset from which to write the data to the file |
   | data | bytes | The data to write |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1write_generated_file_part.html).
@@ -16320,7 +16320,7 @@ defmodule Sexy.TDL.Method.ReplacePrimaryChatInviteLink do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1replace_primary_chat_invite_link.html).
   """
@@ -16349,7 +16349,7 @@ defmodule Sexy.TDL.Method.ConnectAffiliateProgram do
   | Name | Type | Description |
   |------|------| ------------|
   | affiliate | AffiliateType | The affiliate to which the affiliate program will be connected |
-  | bot_user_id | string | Identifier of the bot, which affiliate program is connected |
+  | bot_user_id | number | Identifier of the bot, which affiliate program is connected |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1connect_affiliate_program.html).
   """
@@ -16363,8 +16363,8 @@ defmodule Sexy.TDL.Method.GetRepliedMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat the message belongs to |
-  | message_id | string | Identifier of the reply message |
+  | chat_id | number | Identifier of the chat the message belongs to |
+  | message_id | number | Identifier of the reply message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_replied_message.html).
   """
@@ -16378,7 +16378,7 @@ defmodule Sexy.TDL.Method.SetChatActiveStoriesList do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat that posted stories |
+  | chat_id | number | Identifier of the chat that posted stories |
   | story_list | StoryList | New list for active stories posted by the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1set_chat_active_stories_list.html).
@@ -16393,8 +16393,8 @@ defmodule Sexy.TDL.Method.GiftPremiumWithStars do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | string | Identifier of the user which will receive Telegram Premium |
-  | star_count | string | The number of Telegram Stars to pay for subscription |
+  | user_id | number | Identifier of the user which will receive Telegram Premium |
+  | star_count | number | The number of Telegram Stars to pay for subscription |
   | month_count | number | Number of months the Telegram Premium subscription will be active for the user |
   | text | formattedText | Text to show to the user receiving Telegram Premium; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
@@ -16515,8 +16515,8 @@ defmodule Sexy.TDL.Method.AddPollOption do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat to which the poll belongs |
-  | message_id | string | Identifier of the message containing the poll. Use messagePoll.can_add_option to check whether an option can be added |
+  | chat_id | number | Identifier of the chat to which the poll belongs |
+  | message_id | number | Identifier of the message containing the poll. Use messagePoll.can_add_option to check whether an option can be added |
   | option | inputPollOption | The new option |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1add_poll_option.html).
@@ -16559,8 +16559,8 @@ defmodule Sexy.TDL.Method.GetCallbackQueryAnswer do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Identifier of the chat with the message |
-  | message_id | string | Identifier of the message from which the query originated. The message must not be scheduled |
+  | chat_id | number | Identifier of the chat with the message |
+  | message_id | number | Identifier of the message from which the query originated. The message must not be scheduled |
   | payload | CallbackQueryPayload | Query payload |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_callback_query_answer.html).
@@ -16632,7 +16632,7 @@ defmodule Sexy.TDL.Method.BanChatMember do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
   | member_id | MessageSender | Member identifier |
   | banned_until_date | number | Point in time (Unix timestamp) when the user will be unbanned; 0 if never. If the user is banned for more than 366 days or for less than 30 seconds from the current time, the user is considered to be banned forever. Ignored in basic groups and if a chat is banned |
   | revoke_messages | bool | Pass true to delete all messages in the chat for the user who is being removed. Always true for supergroups and channels |
@@ -16656,7 +16656,7 @@ defmodule Sexy.TDL.Method.SendGroupCallMessage do
   |------|------| ------------|
   | group_call_id | number | Group call identifier |
   | text | formattedText | Text of the message to send; 1-getOption("group_call_message_text_length_max") characters for non-live-stories; see updateGroupCallMessageLevels for live story restrictions, which depends on paid_message_star_count. Can't contain line feeds for live stories. Can contain only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities for live stories |
-  | paid_message_star_count | string | The number of Telegram Stars the user agreed to pay to send the message; for live stories only; 0-getOption("paid_group_call_message_star_count_max"). Must be 0 for messages sent to live stories posted by the current user |
+  | paid_message_star_count | number | The number of Telegram Stars the user agreed to pay to send the message; for live stories only; 0-getOption("paid_group_call_message_star_count_max"). Must be 0 for messages sent to live stories posted by the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1send_group_call_message.html).
   """
@@ -16674,7 +16674,7 @@ defmodule Sexy.TDL.Method.GetManagedBotAccessSettings do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | string | Identifier of the managed bot |
+  | bot_user_id | number | Identifier of the managed bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_managed_bot_access_settings.html).
   """
@@ -16688,7 +16688,7 @@ defmodule Sexy.TDL.Method.GetChatStoryInteractions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | string | The identifier of the poster of the story |
+  | story_poster_chat_id | number | The identifier of the poster of the story |
   | story_id | number | Story identifier |
   | reaction_type | ReactionType | Pass the default heart reaction or a suggested reaction type to receive only interactions with the specified reaction type; pass null to receive all interactions; reactionTypePaid isn't supported |
   | prefer_forwards | bool | Pass true to get forwards and reposts first, then reactions, then other views; pass false to get interactions sorted just by interaction date |
@@ -16714,7 +16714,7 @@ defmodule Sexy.TDL.Method.GetVideoChatAvailableParticipants do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | string | Chat identifier |
+  | chat_id | number | Chat identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1get_video_chat_available_participants.html).
   """

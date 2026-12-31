@@ -60,8 +60,8 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       //@class MessageContent @description Contains the content of a message
 
       //@description A text message @text Text of the message
-      //-with a continuation line @is_pinned True, if pinned
-      messageText text:formattedText is_pinned:Bool ids:vector<int53> = MessageContent;
+      //-with a continuation line @is_pinned True, if pinned @ids Identifiers @effect_id Effect
+      messageText text:formattedText is_pinned:Bool ids:vector<int53> effect_id:int64 = MessageContent;
 
       ---functions---
 
@@ -77,13 +77,15 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       # abstract @class and concrete type land in Object, function in Method
       assert object =~ "\ndefmodule Sexy.TDL.Object.MessageContent do"
       assert object =~ ~s(defstruct "@type": "messageText")
-      assert object =~ "text: nil, is_pinned: nil, ids: nil"
+      assert object =~ "text: nil, is_pinned: nil, ids: nil, effect_id: nil"
       assert method =~ "\ndefmodule Sexy.TDL.Method.GetMe do"
       # //- continuation is folded into the description
       assert object =~ "with a continuation line"
-      # docs table renders the legacy cosmetic types + the doxygen URL mangling
+      # the types as they stand in TDLib's JSON: only an int64 is a string there
       assert object =~ "| is_pinned | bool |"
-      assert object =~ "| ids | string[] |"
+      assert object =~ "| ids | number[] |"
+      assert object =~ "| effect_id | string |"
+      # the doxygen URL mangling
       assert object =~ "classtd_1_1td__api_1_1message_text.html"
       assert {:ok, _} = Code.string_to_quoted(object)
       assert {:ok, _} = Code.string_to_quoted(method)

@@ -259,10 +259,10 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
     @doxygen_prefix <> mangled <> ".html"
   end
 
-  # Cosmetic type strings for the docs tables — matches the legacy scraper's
-  # rendering of TDLib's JSON interface (int32 → number, int53/int64 → string)
+  # What stands in TDLib's JSON, so in the fields of a struct that has come from it: a number
+  # for int32 and int53, all ids of chats, users and messages among them, and a string for int64.
   defp tl_map_type("int32"), do: "number"
-  defp tl_map_type("int53"), do: "string"
+  defp tl_map_type("int53"), do: "number"
   defp tl_map_type("int64"), do: "string"
   defp tl_map_type("Bool"), do: "bool"
 
