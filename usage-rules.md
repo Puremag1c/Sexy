@@ -17,8 +17,8 @@ accounts on TDLib.
   photo, `from.username` for a person without one. Match on it, `%{message: %{text: text}}`, or
   read `from[:username]`. Give every callback a last clause for all the rest.
 - **An answer is a map, not a tuple, and a refusal doesn't raise:** `%{ok: true, result: result}`
-  or `%{ok: false, description: text}`. Tuples come from `Sexy.Bot.open/1` and
-  `Sexy.Bot.download/2` only.
+  or `%{ok: false, description: text}`. Calls that do more than ask
+  Telegram, `Sexy.Bot.open/1` and `Sexy.Bot.download/2`, answer `{:ok, _}` or `{:error, reason}`.
 - Parameters are a map, never a keyword list.
 - **Don't make up a function for a method of the Bot API.** Any of them is
   `Sexy.Bot.request("pinChatMessage", %{chat_id: chat_id, message_id: id})`, and with a file
@@ -74,9 +74,11 @@ accounts on TDLib.
 
 ## Money
 
-- **A payment may come twice.** Hand over the goods in `handle_successful_payment/1` only, and let
-  the database know a repeat: a unique index on `telegram_payment_charge_id`, an insert with
-  `on_conflict: :nothing`, and all that the payment gives in the same transaction.
+- **A payment may come twice, so credit it once.** Hand over the goods in
+  `handle_successful_payment/1` only. Save Telegram's `telegram_payment_charge_id` in a column with
+  a unique index, by `Repo.insert_all(Payment, [row], on_conflict: :nothing, conflict_target: :charge_id)`:
+  `{1, _}` is a new payment and `{0, _}` a repeat. `Repo.insert/2` says `{:ok, _}` to a repeat too.
+  What the payment gives goes into the same transaction, and only after `{1, _}`.
 - `handle_pre_checkout/1` checks and answers, nothing else, within 10 seconds and in every branch:
   `Sexy.Bot.answer_pre_checkout(id)`, or `Sexy.Bot.answer_pre_checkout(id, error: "Sold out")`.
 - Stars are the currency `"XTR"` with one entry in `prices`, and `amount: 50` is 50 stars.
@@ -103,7 +105,8 @@ accounts on TDLib.
   sed -n '/^defmodule Sexy.TDL.Object.InputMessageText do/,/^end/p' deps/sexy/lib/tdl/object.ex
   ```
 
-  Requests are in `method.ex`. All that goes into them and all that comes back is in `object.ex`.
+  Requests are in `deps/sexy/lib/tdl/method.ex`. All that goes into them and all that comes back is
+  in `deps/sexy/lib/tdl/object.ex`.
   Never send or match the struct of a group itself, it is empty.
 - The ids of chats, users and messages are numbers. A field of the type `string` stays a string,
   also if it looks like a number.

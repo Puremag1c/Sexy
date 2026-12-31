@@ -984,7 +984,9 @@ end
 
 After a crash the same payment may arrive a second time: `activate` has to look for its
 `telegram_payment_charge_id` before it credits anything. A unique index on that column is
-the simplest way.
+the simplest way: `Repo.insert_all/3` with `on_conflict: :nothing` answers `{1, _}` for a new payment
+and `{0, _}` for a repeat, while `Repo.insert/2` says `{:ok, _}` to both.
+[The shop](https://hexdocs.pm/sexy/example-stars-shop.html) among the examples does it so.
 
 If you do not implement this callback, Sexy just logs the event.
 

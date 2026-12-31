@@ -12,7 +12,8 @@ of date, please [open an issue](https://github.com/Puremag1c/Sexy/issues).
   ready to use. It has been on Hex since 2018, has the most downloads of the three, and had Bot API
   10.5 one day after Telegram.
 - **[Telegex](https://hex.pm/packages/telegex)** if your app runs on it already. It is typed as well.
-  Its last release is of May 2024, so what Telegram has added since is missing.
+  Its last stable release is of May 2024, with a candidate for the next one in September 2024. What
+  Telegram has added since is missing.
 - **[Sexy](https://hex.pm/packages/sexy)** if no message may get lost at a deploy or a crash, in a
   shop for example. If your bot is an app within one message. If you open the bots of your customers
   while the app runs. Or if you need user accounts too, through TDLib.
@@ -83,5 +84,5 @@ or a text that somebody has typed for ten minutes.
 
 | On 31 December 2026 | Sexy | ExGram | Telegex |
 |:---|:---|:---|:---|
-| Last release | December 2026 | November 2026 | May 2024 |
+| Last stable release | December 2026 | November 2026 | May 2024 |
 | Downloads from Hex in 90 days | 2,104 | 15,727 | 6,318 |
