@@ -1,0 +1,7 @@
+_build/
+deps/
+mix.lock
+*.db
+*.db-shm
+*.db-wal
+/userbot/account/
