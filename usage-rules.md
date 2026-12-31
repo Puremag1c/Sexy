@@ -17,8 +17,8 @@ accounts on TDLib.
   photo, `from.username` for a person without one. Match on it, `%{message: %{text: text}}`, or
   read `from[:username]`. Give every callback a last clause for all the rest.
 - **An answer is a map, not a tuple, and a refusal doesn't raise:** `%{ok: true, result: result}`
-  or `%{ok: false, description: text}`. Calls that do more than ask
-  Telegram, `Sexy.Bot.open/1` and `Sexy.Bot.download/2`, answer `{:ok, _}` or `{:error, reason}`.
+  or `%{ok: false, description: text}`. Calls that do more than ask Telegram, `Sexy.Bot.open/1`
+  and `Sexy.Bot.download/2`, answer `{:ok, _}` or `{:error, reason}`.
 - Parameters are a map, never a keyword list.
 - **Don't make up a function for a method of the Bot API.** Any of them is
   `Sexy.Bot.request("pinChatMessage", %{chat_id: chat_id, message_id: id})`, and with a file
@@ -106,8 +106,7 @@ accounts on TDLib.
   ```
 
   Requests are in `deps/sexy/lib/tdl/method.ex`. All that goes into them and all that comes back is
-  in `deps/sexy/lib/tdl/object.ex`.
-  Never send or match the struct of a group itself, it is empty.
+  in `deps/sexy/lib/tdl/object.ex`. Never send or match the struct of a group itself, it is empty.
 - The ids of chats, users and messages are numbers. A field of the type `string` stays a string,
   also if it looks like a number.
 - `Sexy.TDL.transmit/2` only sends, its `:ok` is no answer. The answer comes to the receiver as

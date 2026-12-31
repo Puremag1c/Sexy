@@ -14,6 +14,7 @@ Your code stays as it is. New is what stands around the calls: rules for coding 
 ### Fixed
 
 - The texts of the TDLib structs called the ids of chats, users and messages strings. They are numbers, and always came as numbers. A test now compares the texts with what TDLib sends.
+- The page on payments said that a unique index recognizes a payment that comes twice, but not how the code sees it. `Repo.insert/2` with `on_conflict: :nothing` answers `{:ok, _}` to a repeat too, so an app that credits after it credits twice. `Repo.insert_all/3` answers `{1, _}` or `{0, _}`. **If you take payments, look at yours.**
 
 ## 1.0.0
 
