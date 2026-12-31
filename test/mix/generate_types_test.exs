@@ -63,10 +63,19 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       //-with a continuation line @is_pinned True, if pinned @ids Identifiers @effect_id Effect
       messageText text:formattedText is_pinned:Bool ids:vector<int53> effect_id:int64 = MessageContent;
 
+      //@description A message that has expired
+      messageExpired = MessageContent;
+
+      //@description A user @id Identifier
+      user id:int53 = User;
+
       ---functions---
 
       //@description Returns the current user
       getMe = User;
+
+      //@description Returns what a message holds
+      getContent = MessageContent;
       """)
 
       Mix.Tasks.Sexy.Tdl.GenerateTypes.run(["td_api.tl"])
@@ -85,6 +94,12 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
       assert object =~ "| is_pinned | bool |"
       assert object =~ "| ids | number[] |"
       assert object =~ "| effect_id | string |"
+      # the struct of a group is empty, so its text names those that belong to it
+      assert object =~ "content of a message\n\n  One of: `MessageText`, `MessageExpired`\n"
+      refute object =~ "One of: `User`"
+      # what comes back
+      assert method =~ "current user\n\n  Answer: `Sexy.TDL.Object.User`\n"
+      assert method =~ "Answer: one of the group `Sexy.TDL.Object.MessageContent`\n"
       # the doxygen URL mangling
       assert object =~ "classtd_1_1td__api_1_1message_text.html"
       assert {:ok, _} = Code.string_to_quoted(object)

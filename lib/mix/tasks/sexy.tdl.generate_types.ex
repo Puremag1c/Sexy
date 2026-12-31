@@ -99,13 +99,37 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
       )
     end
 
-    json = Map.new(entries)
+    json = tl_describe_results(entries)
     type_filter = fn k, t -> json |> Map.get(k) |> Map.get("type") == t end
     keys = Map.keys(json)
 
     {json, Enum.filter(keys, &type_filter.(&1, "object")),
      Enum.filter(keys, &type_filter.(&1, "function"))}
   end
+
+  # What stands behind the "=" goes into the texts: which structs belong to a group, whose own
+  # struct is empty, and which one answers a method.
+  defp tl_describe_results(entries) do
+    objects = for {name, %{"type" => "object", "result" => result}} <- entries, do: {result, name}
+    members = Enum.reduce(objects, %{}, fn {k, v}, acc -> Map.update(acc, k, [v], &[v | &1]) end)
+    groups = for {name, entry} <- entries, not Map.has_key?(entry, "result"), do: name
+
+    Map.new(entries, fn
+      {name, %{"type" => "function", "result" => result} = entry} ->
+        group = if result in groups, do: "one of the group "
+        {name, tl_add(entry, "Answer: #{group}`Sexy.TDL.Object.#{struct_name(result)}`")}
+
+      {name, entry} ->
+        if name in groups do
+          names = Enum.map_join(members[name] || [], ", ", &"`#{struct_name(&1)}`")
+          {name, tl_add(entry, "One of: #{names}")}
+        else
+          {name, entry}
+        end
+    end)
+  end
+
+  defp tl_add(entry, text), do: Map.update!(entry, "desc", &(&1 <> "\n\n" <> text))
 
   defp tl_parse([], _kind, _comments, entries, warnings), do: {entries, Enum.reverse(warnings)}
 
@@ -161,7 +185,8 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
 
   defp tl_definition(line, comments, kind, entries, warnings) do
     # `name f1:t1 f2:t2 = ResultType;`
-    [decl, _result] = String.split(line, "=", parts: 2)
+    [decl, result] = String.split(line, "=", parts: 2)
+    result = result |> String.trim() |> String.trim_trailing(";")
     [name | field_tokens] = decl |> String.trim() |> String.split(~r/\s+/)
 
     case tl_join_comments(comments) do
@@ -198,7 +223,8 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
           "type" => to_string(kind),
           "url" => doxygen_url(name),
           "desc" => Map.get(tokens, "description", ""),
-          "fields" => fields_json
+          "fields" => fields_json,
+          "result" => result
         }
 
         {[{name, entry} | entries], warnings}
@@ -300,7 +326,7 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
 
   defp build_type(parent, key, json_type) do
     key = identifier!(key)
-    module_name = "#{parent}.#{Sexy.Utils.titlecase_once(key)}"
+    module_name = "#{parent}.#{struct_name(key)}"
 
     %{"url" => url, "fields" => fields} = json_type
     desc = json_type |> Map.get("desc") |> escape_doc()
@@ -328,6 +354,8 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
       end
       """
   end
+
+  defp struct_name(key), do: Sexy.Utils.titlecase_once(key)
 
   # Doc text is spliced into interpolating heredocs of the generated source —
   # escape everything that could break out of them (code execution at the
@@ -377,7 +405,10 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypes do
   defp format_lines(nil, _padding), do: ""
 
   defp format_lines(text, padding) do
-    pad = fn s -> String.duplicate(" ", padding) <> s <> "\n" end
+    pad = fn
+      "" -> "\n"
+      s -> String.duplicate(" ", padding) <> s <> "\n"
+    end
 
     text
     |> String.trim("\n")

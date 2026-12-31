@@ -522,6 +522,8 @@ defmodule Sexy.TDL.Object.SentGift do
   @moduledoc """
   Represents content of a gift received by a user or a channel chat
 
+  One of: `SentGiftRegular`, `SentGiftUpgraded`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_sent_gift.html).
   """
@@ -760,6 +762,8 @@ defmodule Sexy.TDL.Object.CollectibleItemType do
   @moduledoc """
   Describes a collectible item that can be purchased at https://fragment.com
 
+  One of: `CollectibleItemTypeUsername`, `CollectibleItemTypePhoneNumber`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_collectible_item_type.html).
   """
@@ -814,6 +818,8 @@ end
 defmodule Sexy.TDL.Object.PassportElementErrorSource do
   @moduledoc """
   Contains the description of an error in a Telegram Passport element
+
+  One of: `PassportElementErrorSourceUnspecified`, `PassportElementErrorSourceDataField`, `PassportElementErrorSourceFrontSide`, `PassportElementErrorSourceReverseSide`, `PassportElementErrorSourceSelfie`, `PassportElementErrorSourceTranslationFile`, `PassportElementErrorSourceTranslationFiles`, `PassportElementErrorSourceFile`, `PassportElementErrorSourceFiles`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_passport_element_error_source.html).
@@ -1282,6 +1288,8 @@ defmodule Sexy.TDL.Object.OptionValue do
   @moduledoc """
   Represents the value of an option
 
+  One of: `OptionValueBoolean`, `OptionValueEmpty`, `OptionValueInteger`, `OptionValueString`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_option_value.html).
   """
@@ -1629,6 +1637,8 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRule do
   @moduledoc """
   Represents a single rule for managing user privacy settings
 
+  One of: `UserPrivacySettingRuleAllowAll`, `UserPrivacySettingRuleAllowContacts`, `UserPrivacySettingRuleAllowBots`, `UserPrivacySettingRuleAllowPremiumUsers`, `UserPrivacySettingRuleAllowUsers`, `UserPrivacySettingRuleAllowChatMembers`, `UserPrivacySettingRuleRestrictAll`, `UserPrivacySettingRuleRestrictContacts`, `UserPrivacySettingRuleRestrictBots`, `UserPrivacySettingRuleRestrictUsers`, `UserPrivacySettingRuleRestrictChatMembers`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_user_privacy_setting_rule.html).
   """
@@ -1714,6 +1724,8 @@ end
 defmodule Sexy.TDL.Object.NotificationGroupType do
   @moduledoc """
   Describes the type of notifications in a notification group
+
+  One of: `NotificationGroupTypeMessages`, `NotificationGroupTypeMentions`, `NotificationGroupTypeSecretChat`, `NotificationGroupTypeCalls`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_notification_group_type.html).
@@ -1806,6 +1818,8 @@ defmodule Sexy.TDL.Object.MessageReplyTo do
   @moduledoc """
   Contains information about the message or the story a message is replying to
 
+  One of: `MessageReplyToMessage`, `MessageReplyToStory`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_reply_to.html).
   """
@@ -1834,6 +1848,8 @@ end
 defmodule Sexy.TDL.Object.CanSendGiftResult do
   @moduledoc """
   Describes whether a gift can be sent now by the current user
+
+  One of: `CanSendGiftResultOk`, `CanSendGiftResultFail`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_can_send_gift_result.html).
@@ -1957,6 +1973,8 @@ end
 defmodule Sexy.TDL.Object.StoryOrigin do
   @moduledoc """
   Contains information about the origin of a story that was reposted
+
+  One of: `StoryOriginPublicStory`, `StoryOriginHiddenUser`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_origin.html).
@@ -2147,6 +2165,8 @@ end
 defmodule Sexy.TDL.Object.BackgroundFill do
   @moduledoc """
   Describes a fill of a background
+
+  One of: `BackgroundFillSolid`, `BackgroundFillGradient`, `BackgroundFillFreeformGradient`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_background_fill.html).
@@ -2498,6 +2518,8 @@ defmodule Sexy.TDL.Object.InputMessageReplyTo do
   @moduledoc """
   Contains information about the message or the story to be replied
 
+  One of: `InputMessageReplyToMessage`, `InputMessageReplyToExternalMessage`, `InputMessageReplyToStory`, `InputMessageReplyToEphemeralMessage`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_message_reply_to.html).
   """
@@ -2586,6 +2608,8 @@ end
 defmodule Sexy.TDL.Object.AuthenticationCodeType do
   @moduledoc """
   Provides information about the method by which an authentication code is delivered to the user
+
+  One of: `AuthenticationCodeTypeTelegramMessage`, `AuthenticationCodeTypeSms`, `AuthenticationCodeTypeSmsWord`, `AuthenticationCodeTypeSmsPhrase`, `AuthenticationCodeTypeCall`, `AuthenticationCodeTypeFlashCall`, `AuthenticationCodeTypeMissedCall`, `AuthenticationCodeTypeFragment`, `AuthenticationCodeTypeFirebaseAndroid`, `AuthenticationCodeTypeFirebaseIos`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_authentication_code_type.html).
@@ -2708,6 +2732,8 @@ defmodule Sexy.TDL.Object.InputPageBlock do
   @moduledoc """
   Describes a block of a rich message to send
 
+  One of: `InputPageBlockSectionHeading`, `InputPageBlockParagraph`, `InputPageBlockPreformatted`, `InputPageBlockFooter`, `InputPageBlockThinking`, `InputPageBlockDivider`, `InputPageBlockMathematicalExpression`, `InputPageBlockAnchor`, `InputPageBlockList`, `InputPageBlockBlockQuote`, `InputPageBlockPullQuote`, `InputPageBlockAnimation`, `InputPageBlockAudio`, `InputPageBlockPhoto`, `InputPageBlockVideo`, `InputPageBlockVoiceNote`, `InputPageBlockCollage`, `InputPageBlockSlideshow`, `InputPageBlockTable`, `InputPageBlockDetails`, `InputPageBlockMap`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_page_block.html).
   """
@@ -2776,6 +2802,8 @@ end
 defmodule Sexy.TDL.Object.ChatBoostSource do
   @moduledoc """
   Describes source of a chat boost
+
+  One of: `ChatBoostSourceGiftCode`, `ChatBoostSourceGiveaway`, `ChatBoostSourcePremium`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_boost_source.html).
@@ -2955,6 +2983,8 @@ defmodule Sexy.TDL.Object.InputInvoice do
   @moduledoc """
   Describes an invoice to process
 
+  One of: `InputInvoiceMessage`, `InputInvoiceName`, `InputInvoiceTelegram`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_invoice.html).
   """
@@ -3063,6 +3093,8 @@ defmodule Sexy.TDL.Object.MessageSource do
   @moduledoc """
   Describes source of a message
 
+  One of: `MessageSourceChatHistory`, `MessageSourceMessageThreadHistory`, `MessageSourceForumTopicHistory`, `MessageSourceDirectMessagesChatTopicHistory`, `MessageSourceHistoryPreview`, `MessageSourceChatList`, `MessageSourceSearch`, `MessageSourceChatEventLog`, `MessageSourceNotification`, `MessageSourceScreenshot`, `MessageSourceOther`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_source.html).
   """
@@ -3084,6 +3116,8 @@ end
 defmodule Sexy.TDL.Object.PollType do
   @moduledoc """
   Describes the type of poll
+
+  One of: `PollTypeRegular`, `PollTypeQuiz`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_poll_type.html).
@@ -3181,6 +3215,8 @@ end
 defmodule Sexy.TDL.Object.BlockList do
   @moduledoc """
   Describes type of block list
+
+  One of: `BlockListMain`, `BlockListStories`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_block_list.html).
@@ -3385,6 +3421,8 @@ defmodule Sexy.TDL.Object.FileType do
   @moduledoc """
   Represents the type of file
 
+  One of: `FileTypeNone`, `FileTypeAnimation`, `FileTypeAudio`, `FileTypeDocument`, `FileTypeLivePhotoVideo`, `FileTypeNotificationSound`, `FileTypePhoto`, `FileTypePhotoStory`, `FileTypeProfilePhoto`, `FileTypeSecret`, `FileTypeSecretThumbnail`, `FileTypeSecure`, `FileTypeSelfDestructingLivePhotoVideo`, `FileTypeSelfDestructingPhoto`, `FileTypeSelfDestructingVideo`, `FileTypeSelfDestructingVideoNote`, `FileTypeSelfDestructingVoiceNote`, `FileTypeSticker`, `FileTypeThumbnail`, `FileTypeUnknown`, `FileTypeVideo`, `FileTypeVideoNote`, `FileTypeVideoStory`, `FileTypeVoiceNote`, `FileTypeWallpaper`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_file_type.html).
   """
@@ -3567,6 +3605,8 @@ end
 defmodule Sexy.TDL.Object.ProfileTab do
   @moduledoc """
   Describes a tab shown in a user or a chat profile
+
+  One of: `ProfileTabPosts`, `ProfileTabGifts`, `ProfileTabMedia`, `ProfileTabFiles`, `ProfileTabLinks`, `ProfileTabMusic`, `ProfileTabVoice`, `ProfileTabGifs`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_profile_tab.html).
@@ -3954,6 +3994,8 @@ defmodule Sexy.TDL.Object.ChatPhotoStickerType do
   @moduledoc """
   Describes type of sticker, which was used to create a chat photo
 
+  One of: `ChatPhotoStickerTypeRegularOrMask`, `ChatPhotoStickerTypeCustomEmoji`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_photo_sticker_type.html).
   """
@@ -4118,6 +4160,8 @@ end
 defmodule Sexy.TDL.Object.UpgradedGiftAttributeId do
   @moduledoc """
   Contains identifier of an upgraded gift attribute to search for
+
+  One of: `UpgradedGiftAttributeIdModel`, `UpgradedGiftAttributeIdSymbol`, `UpgradedGiftAttributeIdBackdrop`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_upgraded_gift_attribute_id.html).
@@ -5173,6 +5217,8 @@ defmodule Sexy.TDL.Object.GiftResaleResult do
   @moduledoc """
   Describes result of sending a resold gift
 
+  One of: `GiftResaleResultOk`, `GiftResaleResultPriceIncreased`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_resale_result.html).
   """
@@ -5207,6 +5253,8 @@ end
 defmodule Sexy.TDL.Object.PublicForward do
   @moduledoc """
   Describes a public forward or repost of a story
+
+  One of: `PublicForwardMessage`, `PublicForwardStory`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_public_forward.html).
@@ -5245,6 +5293,8 @@ defmodule Sexy.TDL.Object.ChatAction do
   @moduledoc """
   Describes the different types of activity in a chat
 
+  One of: `ChatActionTyping`, `ChatActionRecordingVideo`, `ChatActionUploadingVideo`, `ChatActionRecordingVoiceNote`, `ChatActionUploadingVoiceNote`, `ChatActionUploadingPhoto`, `ChatActionUploadingDocument`, `ChatActionChoosingSticker`, `ChatActionChoosingLocation`, `ChatActionChoosingContact`, `ChatActionStartPlayingGame`, `ChatActionRecordingVideoNote`, `ChatActionUploadingVideoNote`, `ChatActionWatchingAnimations`, `ChatActionCancel`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_action.html).
   """
@@ -5255,6 +5305,8 @@ end
 defmodule Sexy.TDL.Object.InputGroupCall do
   @moduledoc """
   Describes a non-joined group call that isn't bound to a chat
+
+  One of: `InputGroupCallLink`, `InputGroupCallMessage`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_group_call.html).
@@ -5704,6 +5756,8 @@ end
 defmodule Sexy.TDL.Object.GiftForResaleOrder do
   @moduledoc """
   Describes order in which upgraded gifts for resale will be sorted
+
+  One of: `GiftForResaleOrderPrice`, `GiftForResaleOrderPriceChangeDate`, `GiftForResaleOrderNumber`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_for_resale_order.html).
@@ -6276,6 +6330,8 @@ defmodule Sexy.TDL.Object.PaidReactionType do
   @moduledoc """
   Describes type of paid message reaction
 
+  One of: `PaidReactionTypeRegular`, `PaidReactionTypeAnonymous`, `PaidReactionTypeChat`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_paid_reaction_type.html).
   """
@@ -6439,6 +6495,8 @@ defmodule Sexy.TDL.Object.ReportChatResult do
   @moduledoc """
   Describes result of chat report
 
+  One of: `ReportChatResultOk`, `ReportChatResultOptionRequired`, `ReportChatResultTextRequired`, `ReportChatResultMessagesRequired`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_report_chat_result.html).
   """
@@ -6526,6 +6584,8 @@ end
 defmodule Sexy.TDL.Object.InviteGroupCallParticipantResult do
   @moduledoc """
   Describes result of group call participant invitation
+
+  One of: `InviteGroupCallParticipantResultUserPrivacyRestricted`, `InviteGroupCallParticipantResultUserAlreadyParticipant`, `InviteGroupCallParticipantResultUserWasBanned`, `InviteGroupCallParticipantResultSuccess`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_invite_group_call_participant_result.html).
@@ -6696,6 +6756,8 @@ defmodule Sexy.TDL.Object.ReportStoryResult do
   @moduledoc """
   Describes result of story report
 
+  One of: `ReportStoryResultOk`, `ReportStoryResultOptionRequired`, `ReportStoryResultTextRequired`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_report_story_result.html).
   """
@@ -6706,6 +6768,8 @@ end
 defmodule Sexy.TDL.Object.JsonValue do
   @moduledoc """
   Represents a JSON value
+
+  One of: `JsonValueNull`, `JsonValueBoolean`, `JsonValueNumber`, `JsonValueString`, `JsonValueArray`, `JsonValueObject`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_json_value.html).
@@ -6931,6 +6995,8 @@ end
 defmodule Sexy.TDL.Object.StoryInteractionType do
   @moduledoc """
   Describes type of interaction with a story
+
+  One of: `StoryInteractionTypeView`, `StoryInteractionTypeForward`, `StoryInteractionTypeRepost`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_interaction_type.html).
@@ -7187,6 +7253,8 @@ defmodule Sexy.TDL.Object.AutosaveSettingsScope do
   @moduledoc """
   Describes scope of autosave settings
 
+  One of: `AutosaveSettingsScopePrivateChats`, `AutosaveSettingsScopeGroupChats`, `AutosaveSettingsScopeChannelChats`, `AutosaveSettingsScopeChat`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_autosave_settings_scope.html).
   """
@@ -7308,6 +7376,8 @@ defmodule Sexy.TDL.Object.RichText do
   @moduledoc """
   Describes a formatted text object
 
+  One of: `RichTextPlain`, `RichTextBold`, `RichTextItalic`, `RichTextUnderline`, `RichTextStrikethrough`, `RichTextSpoiler`, `RichTextSubscript`, `RichTextSuperscript`, `RichTextMarked`, `RichTextDateTime`, `RichTextMention`, `RichTextHashtag`, `RichTextCashtag`, `RichTextBankCardNumber`, `RichTextBotCommand`, `RichTextFixed`, `RichTextMentionName`, `RichTextUrl`, `RichTextEmailAddress`, `RichTextPhoneNumber`, `RichTextCustomEmoji`, `RichTextIcon`, `RichTextMathematicalExpression`, `RichTextDiff`, `RichTextReference`, `RichTextReferenceLink`, `RichTextAnchor`, `RichTextAnchorLink`, `RichTexts`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_rich_text.html).
   """
@@ -7426,6 +7496,8 @@ defmodule Sexy.TDL.Object.CanPostStoryResult do
   @moduledoc """
   Represents result of checking whether the current user can post a story on behalf of the specific chat
 
+  One of: `CanPostStoryResultOk`, `CanPostStoryResultPremiumNeeded`, `CanPostStoryResultBoostNeeded`, `CanPostStoryResultActiveStoryLimitExceeded`, `CanPostStoryResultWeeklyLimitExceeded`, `CanPostStoryResultMonthlyLimitExceeded`, `CanPostStoryResultLiveStoryIsActive`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_can_post_story_result.html).
   """
@@ -7492,6 +7564,8 @@ defmodule Sexy.TDL.Object.TextParseMode do
   @moduledoc """
   Describes the way the text needs to be parsed for text entities
 
+  One of: `TextParseModeMarkdown`, `TextParseModeHTML`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_text_parse_mode.html).
   """
@@ -7502,6 +7576,8 @@ end
 defmodule Sexy.TDL.Object.WebAppOpenMode do
   @moduledoc """
   Describes mode in which a Web App is opened
+
+  One of: `WebAppOpenModeCompact`, `WebAppOpenModeFullSize`, `WebAppOpenModeFullScreen`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_web_app_open_mode.html).
@@ -7567,6 +7643,8 @@ defmodule Sexy.TDL.Object.ResendCodeReason do
   @moduledoc """
   Describes the reason why a code needs to be re-sent
 
+  One of: `ResendCodeReasonUserRequest`, `ResendCodeReasonVerificationFailed`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_resend_code_reason.html).
   """
@@ -7609,6 +7687,8 @@ defmodule Sexy.TDL.Object.BusinessAwayMessageSchedule do
   @moduledoc """
   Describes conditions for sending of away messages by a Telegram Business account
 
+  One of: `BusinessAwayMessageScheduleAlways`, `BusinessAwayMessageScheduleOutsideOfOpeningHours`, `BusinessAwayMessageScheduleCustom`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_business_away_message_schedule.html).
   """
@@ -7634,6 +7714,8 @@ end
 defmodule Sexy.TDL.Object.StickerFullType do
   @moduledoc """
   Contains full information about sticker type
+
+  One of: `StickerFullTypeRegular`, `StickerFullTypeMask`, `StickerFullTypeCustomEmoji`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_sticker_full_type.html).
@@ -7866,6 +7948,8 @@ defmodule Sexy.TDL.Object.RichMessageSource do
   @moduledoc """
   Describes source of a rich message
 
+  One of: `RichMessageSourceBlocks`, `RichMessageSourceMarkdown`, `RichMessageSourceHtml`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_rich_message_source.html).
   """
@@ -8077,6 +8161,8 @@ defmodule Sexy.TDL.Object.InputChatPhoto do
   @moduledoc """
   Describes a photo to be set as a user profile or chat photo
 
+  One of: `InputChatPhotoPrevious`, `InputChatPhotoStatic`, `InputChatPhotoAnimation`, `InputChatPhotoSticker`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_chat_photo.html).
   """
@@ -8087,6 +8173,8 @@ end
 defmodule Sexy.TDL.Object.ActiveStoryState do
   @moduledoc """
   Describes state of active stories posted by a chat
+
+  One of: `ActiveStoryStateLive`, `ActiveStoryStateUnread`, `ActiveStoryStateRead`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_active_story_state.html).
@@ -8192,6 +8280,8 @@ end
 defmodule Sexy.TDL.Object.StoreTransaction do
   @moduledoc """
   Describes an in-store transaction
+
+  One of: `StoreTransactionAppStore`, `StoreTransactionGooglePlay`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_store_transaction.html).
@@ -8804,6 +8894,8 @@ end
 defmodule Sexy.TDL.Object.SessionType do
   @moduledoc """
   Describes type of user session
+
+  One of: `SessionTypeDevice`, `SessionTypeConnectedBot`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_session_type.html).
@@ -9767,6 +9859,8 @@ defmodule Sexy.TDL.Object.InputCredentials do
   @moduledoc """
   Contains information about the payment method chosen by the user
 
+  One of: `InputCredentialsSaved`, `InputCredentialsNew`, `InputCredentialsApplePay`, `InputCredentialsGooglePay`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_credentials.html).
   """
@@ -10115,6 +10209,8 @@ defmodule Sexy.TDL.Object.GiftResalePrice do
   @moduledoc """
   Describes price of a resold gift
 
+  One of: `GiftResalePriceStar`, `GiftResalePriceGram`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_resale_price.html).
   """
@@ -10234,6 +10330,8 @@ end
 defmodule Sexy.TDL.Object.PaymentFormType do
   @moduledoc """
   Describes type of payment form
+
+  One of: `PaymentFormTypeRegular`, `PaymentFormTypeStars`, `PaymentFormTypeStarSubscription`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_payment_form_type.html).
@@ -10368,6 +10466,8 @@ defmodule Sexy.TDL.Object.SupergroupMembersFilter do
   @moduledoc """
   Specifies the kind of chat members to return in getSupergroupMembers
 
+  One of: `SupergroupMembersFilterRecent`, `SupergroupMembersFilterContacts`, `SupergroupMembersFilterAdministrators`, `SupergroupMembersFilterSearch`, `SupergroupMembersFilterRestricted`, `SupergroupMembersFilterBanned`, `SupergroupMembersFilterMention`, `SupergroupMembersFilterBots`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_supergroup_members_filter.html).
   """
@@ -10400,6 +10500,8 @@ end
 defmodule Sexy.TDL.Object.MessageEffectType do
   @moduledoc """
   Describes type of emoji effect
+
+  One of: `MessageEffectTypeEmojiReaction`, `MessageEffectTypePremiumSticker`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_effect_type.html).
@@ -10455,6 +10557,8 @@ end
 defmodule Sexy.TDL.Object.PassportElementType do
   @moduledoc """
   Contains the type of Telegram Passport element
+
+  One of: `PassportElementTypePersonalDetails`, `PassportElementTypePassport`, `PassportElementTypeDriverLicense`, `PassportElementTypeIdentityCard`, `PassportElementTypeInternalPassport`, `PassportElementTypeAddress`, `PassportElementTypeUtilityBill`, `PassportElementTypeBankStatement`, `PassportElementTypeRentalAgreement`, `PassportElementTypePassportRegistration`, `PassportElementTypeTemporaryRegistration`, `PassportElementTypePhoneNumber`, `PassportElementTypeEmailAddress`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_passport_element_type.html).
@@ -10587,6 +10691,8 @@ end
 defmodule Sexy.TDL.Object.CallDiscardReason do
   @moduledoc """
   Describes the reason why a call was discarded
+
+  One of: `CallDiscardReasonEmpty`, `CallDiscardReasonMissed`, `CallDiscardReasonDeclined`, `CallDiscardReasonDisconnected`, `CallDiscardReasonHungUp`, `CallDiscardReasonUpgradeToGroupCall`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_call_discard_reason.html).
@@ -11016,6 +11122,8 @@ end
 defmodule Sexy.TDL.Object.ProxyType do
   @moduledoc """
   Describes the type of proxy server
+
+  One of: `ProxyTypeSocks5`, `ProxyTypeHttp`, `ProxyTypeMtproto`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_proxy_type.html).
@@ -11609,6 +11717,8 @@ defmodule Sexy.TDL.Object.StorePaymentPurpose do
   @moduledoc """
   Describes a purpose of an in-store payment
 
+  One of: `StorePaymentPurposePremiumSubscription`, `StorePaymentPurposePremiumGift`, `StorePaymentPurposePremiumGiftCodes`, `StorePaymentPurposePremiumGiveaway`, `StorePaymentPurposeStarGiveaway`, `StorePaymentPurposeStars`, `StorePaymentPurposeGiftedStars`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_store_payment_purpose.html).
   """
@@ -11757,6 +11867,8 @@ defmodule Sexy.TDL.Object.StoryContent do
   @moduledoc """
   Contains the content of a story
 
+  One of: `StoryContentPhoto`, `StoryContentVideo`, `StoryContentLive`, `StoryContentUnsupported`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_content.html).
   """
@@ -11837,6 +11949,8 @@ defmodule Sexy.TDL.Object.StickerFormat do
   @moduledoc """
   Describes format of a sticker
 
+  One of: `StickerFormatWebp`, `StickerFormatTgs`, `StickerFormatWebm`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_sticker_format.html).
   """
@@ -11874,6 +11988,8 @@ defmodule Sexy.TDL.Object.PushMessageContent do
   @moduledoc """
   Contains content of a push message notification
 
+  One of: `PushMessageContentHidden`, `PushMessageContentAnimation`, `PushMessageContentAudio`, `PushMessageContentContact`, `PushMessageContentContactRegistered`, `PushMessageContentDocument`, `PushMessageContentGame`, `PushMessageContentGameScore`, `PushMessageContentInvoice`, `PushMessageContentLocation`, `PushMessageContentPaidMedia`, `PushMessageContentPhoto`, `PushMessageContentPoll`, `PushMessageContentPremiumGiftCode`, `PushMessageContentGiveaway`, `PushMessageContentGift`, `PushMessageContentUpgradedGift`, `PushMessageContentScreenshotTaken`, `PushMessageContentSticker`, `PushMessageContentStory`, `PushMessageContentText`, `PushMessageContentChecklist`, `PushMessageContentVideo`, `PushMessageContentVideoNote`, `PushMessageContentVoiceNote`, `PushMessageContentBasicGroupChatCreate`, `PushMessageContentVideoChatStarted`, `PushMessageContentVideoChatEnded`, `PushMessageContentInviteVideoChatParticipants`, `PushMessageContentChatAddMembers`, `PushMessageContentChatChangePhoto`, `PushMessageContentChatChangeTitle`, `PushMessageContentChatSetBackground`, `PushMessageContentChatSetTheme`, `PushMessageContentChatDeleteMember`, `PushMessageContentChatJoinByLink`, `PushMessageContentChatJoinByRequest`, `PushMessageContentRecurringPayment`, `PushMessageContentSuggestProfilePhoto`, `PushMessageContentSuggestBirthdate`, `PushMessageContentProximityAlertTriggered`, `PushMessageContentChecklistTasksAdded`, `PushMessageContentChecklistTasksDone`, `PushMessageContentPollOptionAdded`, `PushMessageContentMessageForwards`, `PushMessageContentMediaAlbum`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_push_message_content.html).
   """
@@ -11895,6 +12011,8 @@ end
 defmodule Sexy.TDL.Object.Update do
   @moduledoc """
   Contains notifications about data changes
+
+  One of: `UpdateAuthorizationState`, `UpdateNewMessage`, `UpdateMessageSendAcknowledged`, `UpdateMessageSendSucceeded`, `UpdateMessageSendFailed`, `UpdateMessageContent`, `UpdateMessageEdited`, `UpdateMessageIsPinned`, `UpdateMessageInteractionInfo`, `UpdateMessageContentOpened`, `UpdateMessageMentionRead`, `UpdateMessageUnreadReactions`, `UpdateMessageContainsUnreadPollVotes`, `UpdateMessageFactCheck`, `UpdateMessageSuggestedPostInfo`, `UpdateMessageLiveLocationViewed`, `UpdateVideoPublished`, `UpdateNewChat`, `UpdateChatTitle`, `UpdateChatPhoto`, `UpdateChatAccentColors`, `UpdateChatPermissions`, `UpdateChatLastMessage`, `UpdateChatPosition`, `UpdateChatAddedToList`, `UpdateChatRemovedFromList`, `UpdateChatReadInbox`, `UpdateChatReadOutbox`, `UpdateChatActionBar`, `UpdateChatBusinessBotManageBar`, `UpdateChatAvailableReactions`, `UpdateChatDraftMessage`, `UpdateChatEmojiStatus`, `UpdateChatMessageSender`, `UpdateChatMessageAutoDeleteTime`, `UpdateChatNotificationSettings`, `UpdateChatPendingJoinRequests`, `UpdateChatReplyMarkup`, `UpdateChatBackground`, `UpdateChatTheme`, `UpdateChatUnreadMentionCount`, `UpdateChatUnreadReactionCount`, `UpdateChatUnreadPollVoteCount`, `UpdateChatVideoChat`, `UpdateChatDefaultDisableNotification`, `UpdateChatHasProtectedContent`, `UpdateChatIsTranslatable`, `UpdateChatIsMarkedAsUnread`, `UpdateChatViewAsTopics`, `UpdateChatBlockList`, `UpdateChatHasScheduledMessages`, `UpdateChatFolders`, `UpdateChatOnlineMemberCount`, `UpdateSavedMessagesTopic`, `UpdateSavedMessagesTopicCount`, `UpdateDirectMessagesChatTopic`, `UpdateTopicMessageCount`, `UpdateQuickReplyShortcut`, `UpdateQuickReplyShortcutDeleted`, `UpdateQuickReplyShortcuts`, `UpdateQuickReplyShortcutMessages`, `UpdateForumTopicInfo`, `UpdateForumTopic`, `UpdateScopeNotificationSettings`, `UpdateReactionNotificationSettings`, `UpdateNotification`, `UpdateNotificationGroup`, `UpdateActiveNotifications`, `UpdateHavePendingNotifications`, `UpdateDeleteMessages`, `UpdateChatAction`, `UpdatePendingMessage`, `UpdateCommunity`, `UpdateUserStatus`, `UpdateUser`, `UpdateBasicGroup`, `UpdateSupergroup`, `UpdateSecretChat`, `UpdateUserFullInfo`, `UpdateBasicGroupFullInfo`, `UpdateSupergroupFullInfo`, `UpdateServiceNotification`, `UpdateNewOauthRequest`, `UpdateFile`, `UpdateFileGenerationStart`, `UpdateFileGenerationStop`, `UpdateFileDownloads`, `UpdateFileAddedToDownloads`, `UpdateFileDownload`, `UpdateFileRemovedFromDownloads`, `UpdateApplicationVerificationRequired`, `UpdateApplicationRecaptchaVerificationRequired`, `UpdateCall`, `UpdateGroupCall`, `UpdateGroupCallParticipant`, `UpdateGroupCallParticipants`, `UpdateGroupCallVerificationState`, `UpdateNewGroupCallMessage`, `UpdateNewGroupCallPaidReaction`, `UpdateGroupCallMessageSendFailed`, `UpdateGroupCallMessagesDeleted`, `UpdateLiveStoryTopDonors`, `UpdateNewCallSignalingData`, `UpdateGiftAuctionState`, `UpdateActiveGiftAuctions`, `UpdateUserPrivacySettingRules`, `UpdateUnreadMessageCount`, `UpdateUnreadChatCount`, `UpdateChatJoinResult`, `UpdateStory`, `UpdateStoryDeleted`, `UpdateStoryPostSucceeded`, `UpdateStoryPostFailed`, `UpdateChatActiveStories`, `UpdateStoryListChatCount`, `UpdateStoryStealthMode`, `UpdateTrustedMiniAppBots`, `UpdateOption`, `UpdateStickerSet`, `UpdateInstalledStickerSets`, `UpdateTrendingStickerSets`, `UpdateRecentStickers`, `UpdateFavoriteStickers`, `UpdateSavedAnimations`, `UpdateSavedNotificationSounds`, `UpdateDefaultBackground`, `UpdateEmojiChatThemes`, `UpdateAccentColors`, `UpdateProfileAccentColors`, `UpdateWebBrowserSettings`, `UpdateLanguagePackStrings`, `UpdateConnectionState`, `UpdateFreezeState`, `UpdateAgeVerificationParameters`, `UpdateTermsOfService`, `UpdateUnconfirmedSession`, `UpdateAttachmentMenuBots`, `UpdateWebAppMessageSent`, `UpdateActiveEmojiReactions`, `UpdateAvailableMessageEffects`, `UpdateDefaultReactionType`, `UpdateDefaultPaidReactionType`, `UpdateSavedMessagesTags`, `UpdateActiveLiveLocationMessages`, `UpdateOwnedStarCount`, `UpdateOwnedGramCount`, `UpdateChatRevenueAmount`, `UpdateStarRevenueStatus`, `UpdateGramRevenueStatus`, `UpdateSpeechRecognitionTrial`, `UpdateGroupCallMessageLevels`, `UpdateDiceEmojis`, `UpdateStakeDiceState`, `UpdateAnimatedEmojiMessageClicked`, `UpdateAnimationSearchParameters`, `UpdateTextCompositionStyles`, `UpdateSuggestedActions`, `UpdateSpeedLimitNotification`, `UpdateContactCloseBirthdays`, `UpdateAutosaveSettings`, `UpdateBusinessConnection`, `UpdateNewBusinessMessage`, `UpdateBusinessMessageEdited`, `UpdateBusinessMessagesDeleted`, `UpdateNewInlineQuery`, `UpdateNewChosenInlineResult`, `UpdateNewGuestQuery`, `UpdateNewCallbackQuery`, `UpdateNewInlineCallbackQuery`, `UpdateNewBusinessCallbackQuery`, `UpdateNewShippingQuery`, `UpdateNewPreCheckoutQuery`, `UpdateNewCustomEvent`, `UpdateNewCustomQuery`, `UpdateUserSubscription`, `UpdatePoll`, `UpdatePollAnswer`, `UpdateManagedBot`, `UpdateChatMember`, `UpdateNewChatJoinRequest`, `UpdateChatBoost`, `UpdateMessageReaction`, `UpdateMessageReactions`, `UpdatePaidMediaPurchased`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_update.html).
@@ -11951,6 +12069,8 @@ defmodule Sexy.TDL.Object.PaymentProvider do
   @moduledoc """
   Contains information about a payment provider
 
+  One of: `PaymentProviderSmartGlocal`, `PaymentProviderStripe`, `PaymentProviderOther`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_payment_provider.html).
   """
@@ -11998,6 +12118,8 @@ end
 defmodule Sexy.TDL.Object.TransactionDirection do
   @moduledoc """
   Describes direction of transactions in a transaction list
+
+  One of: `TransactionDirectionIncoming`, `TransactionDirectionOutgoing`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_transaction_direction.html).
@@ -12377,6 +12499,8 @@ defmodule Sexy.TDL.Object.LogStream do
   @moduledoc """
   Describes a stream to which TDLib internal log is written
 
+  One of: `LogStreamDefault`, `LogStreamFile`, `LogStreamEmpty`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_log_stream.html).
   """
@@ -12466,6 +12590,8 @@ defmodule Sexy.TDL.Object.WebBrowserType do
   @moduledoc """
   Describes the type of web browser
 
+  One of: `WebBrowserTypeExternal`, `WebBrowserTypeInApp`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_web_browser_type.html).
   """
@@ -12512,6 +12638,8 @@ end
 defmodule Sexy.TDL.Object.ConnectionState do
   @moduledoc """
   Describes the current state of the connection to Telegram servers
+
+  One of: `ConnectionStateWaitingForNetwork`, `ConnectionStateConnectingToProxy`, `ConnectionStateConnecting`, `ConnectionStateUpdating`, `ConnectionStateReady`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_connection_state.html).
@@ -12736,6 +12864,8 @@ defmodule Sexy.TDL.Object.CanSendMessageToUserResult do
   @moduledoc """
   Describes result of canSendMessageToUser
 
+  One of: `CanSendMessageToUserResultOk`, `CanSendMessageToUserResultUserHasPaidMessages`, `CanSendMessageToUserResultUserIsDeleted`, `CanSendMessageToUserResultUserRestrictsNewChats`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_can_send_message_to_user_result.html).
   """
@@ -12746,6 +12876,8 @@ end
 defmodule Sexy.TDL.Object.MessageContent do
   @moduledoc """
   Contains the content of a message
+
+  One of: `MessageText`, `MessageRichMessage`, `MessageAnimation`, `MessageAudio`, `MessageDocument`, `MessagePaidMedia`, `MessagePhoto`, `MessageSticker`, `MessageVideo`, `MessageVideoNote`, `MessageVoiceNote`, `MessageExpiredPhoto`, `MessageExpiredVideo`, `MessageExpiredVideoNote`, `MessageExpiredVoiceNote`, `MessageLiveLocation`, `MessageLocation`, `MessageVenue`, `MessageContact`, `MessageAnimatedEmoji`, `MessageDice`, `MessageGame`, `MessagePoll`, `MessageStakeDice`, `MessageStory`, `MessageChecklist`, `MessageInvoice`, `MessageCall`, `MessageGroupCall`, `MessageVideoChatScheduled`, `MessageVideoChatStarted`, `MessageVideoChatEnded`, `MessageInviteVideoChatParticipants`, `MessagePollOptionAdded`, `MessagePollOptionDeleted`, `MessageBasicGroupChatCreate`, `MessageSupergroupChatCreate`, `MessageChatChangeTitle`, `MessageChatChangePhoto`, `MessageChatDeletePhoto`, `MessageChatOwnerLeft`, `MessageChatOwnerChanged`, `MessageChatHasProtectedContentToggled`, `MessageChatHasProtectedContentDisableRequested`, `MessageChatAddMembers`, `MessageChatJoinByLink`, `MessageChatJoinByRequest`, `MessageChatDeleteMember`, `MessageChatAddedToCommunity`, `MessageChatRemovedFromCommunity`, `MessageChatUpgradeTo`, `MessageChatUpgradeFrom`, `MessagePinMessage`, `MessageScreenshotTaken`, `MessageChatSetBackground`, `MessageChatSetTheme`, `MessageChatSetMessageAutoDeleteTime`, `MessageChatBoost`, `MessageForumTopicCreated`, `MessageForumTopicEdited`, `MessageForumTopicIsClosedToggled`, `MessageForumTopicIsHiddenToggled`, `MessageSuggestProfilePhoto`, `MessageSuggestBirthdate`, `MessageCustomServiceAction`, `MessageGameScore`, `MessageManagedBotCreated`, `MessagePaymentSuccessful`, `MessagePaymentSuccessfulBot`, `MessagePaymentRefunded`, `MessageGiftedPremium`, `MessagePremiumGiftCode`, `MessageGiveawayCreated`, `MessageGiveaway`, `MessageGiveawayCompleted`, `MessageGiveawayWinners`, `MessageGiftedStars`, `MessageGiftedTon`, `MessageGiveawayPrizeStars`, `MessageGift`, `MessageUpgradedGift`, `MessageRefundedUpgradedGift`, `MessageUpgradedGiftPurchaseOffer`, `MessageUpgradedGiftPurchaseOfferRejected`, `MessagePaidMessagesRefunded`, `MessagePaidMessagePriceChanged`, `MessageDirectMessagePriceChanged`, `MessageChecklistTasksDone`, `MessageChecklistTasksAdded`, `MessageSuggestedPostApprovalFailed`, `MessageSuggestedPostApproved`, `MessageSuggestedPostDeclined`, `MessageSuggestedPostPaid`, `MessageSuggestedPostRefunded`, `MessageContactRegistered`, `MessageUsersShared`, `MessageChatShared`, `MessageBotWriteAccessAllowed`, `MessageWebAppDataSent`, `MessageWebAppDataReceived`, `MessagePassportDataSent`, `MessagePassportDataReceived`, `MessageProximityAlertTriggered`, `MessageUnsupported`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_content.html).
@@ -12768,6 +12900,8 @@ end
 defmodule Sexy.TDL.Object.InputChatTheme do
   @moduledoc """
   Describes a chat theme to set
+
+  One of: `InputChatThemeEmoji`, `InputChatThemeGift`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_chat_theme.html).
@@ -13046,6 +13180,8 @@ defmodule Sexy.TDL.Object.InlineKeyboardButtonType do
   @moduledoc """
   Describes the type of inline keyboard button
 
+  One of: `InlineKeyboardButtonTypeUrl`, `InlineKeyboardButtonTypeLoginUrl`, `InlineKeyboardButtonTypeWebApp`, `InlineKeyboardButtonTypeCallback`, `InlineKeyboardButtonTypeCallbackWithPassword`, `InlineKeyboardButtonTypeCallbackGame`, `InlineKeyboardButtonTypeSwitchInline`, `InlineKeyboardButtonTypeBuy`, `InlineKeyboardButtonTypeUser`, `InlineKeyboardButtonTypeCopyText`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_inline_keyboard_button_type.html).
   """
@@ -13135,6 +13271,8 @@ end
 defmodule Sexy.TDL.Object.SpeechRecognitionResult do
   @moduledoc """
   Describes result of speech recognition in a voice note
+
+  One of: `SpeechRecognitionResultPending`, `SpeechRecognitionResultText`, `SpeechRecognitionResultError`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_speech_recognition_result.html).
@@ -13366,6 +13504,8 @@ defmodule Sexy.TDL.Object.GroupCallDataChannel do
   @moduledoc """
   Describes data channel for a group call
 
+  One of: `GroupCallDataChannelMain`, `GroupCallDataChannelScreenSharing`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_group_call_data_channel.html).
   """
@@ -13436,6 +13576,8 @@ end
 defmodule Sexy.TDL.Object.InputPollMedia do
   @moduledoc """
   The content of a poll media to send
+
+  One of: `InputPollMediaAnimation`, `InputPollMediaAudio`, `InputPollMediaDocument`, `InputPollMediaLink`, `InputPollMediaLocation`, `InputPollMediaPhoto`, `InputPollMediaSticker`, `InputPollMediaVenue`, `InputPollMediaVideo`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_poll_media.html).
@@ -13526,6 +13668,8 @@ end
 defmodule Sexy.TDL.Object.PollMedia do
   @moduledoc """
   Contains the media in a poll
+
+  One of: `PollMediaAnimation`, `PollMediaAudio`, `PollMediaDocument`, `PollMediaLink`, `PollMediaLocation`, `PollMediaPhoto`, `PollMediaSticker`, `PollMediaVenue`, `PollMediaVideo`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_poll_media.html).
@@ -13823,6 +13967,8 @@ defmodule Sexy.TDL.Object.RevenueWithdrawalState do
   @moduledoc """
   Describes state of a revenue withdrawal
 
+  One of: `RevenueWithdrawalStatePending`, `RevenueWithdrawalStateSucceeded`, `RevenueWithdrawalStateFailed`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_revenue_withdrawal_state.html).
   """
@@ -13833,6 +13979,8 @@ end
 defmodule Sexy.TDL.Object.InputStoryContent do
   @moduledoc """
   The content of a story to post
+
+  One of: `InputStoryContentPhoto`, `InputStoryContentVideo`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_story_content.html).
@@ -14304,6 +14452,8 @@ defmodule Sexy.TDL.Object.StarSubscriptionType do
   @moduledoc """
   Describes type of subscription paid in Telegram Stars
 
+  One of: `StarSubscriptionTypeChannel`, `StarSubscriptionTypeBot`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_star_subscription_type.html).
   """
@@ -14434,6 +14584,8 @@ defmodule Sexy.TDL.Object.TMeUrlType do
   @moduledoc """
   Describes the type of URL linking to an internal Telegram entity
 
+  One of: `TMeUrlTypeUser`, `TMeUrlTypeSupergroup`, `TMeUrlTypeChatInvite`, `TMeUrlTypeStickerSet`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_t_me_url_type.html).
   """
@@ -14444,6 +14596,8 @@ end
 defmodule Sexy.TDL.Object.ChatJoinRequestResult do
   @moduledoc """
   Describes result of a chat join request
+
+  One of: `ChatJoinRequestResultApproved`, `ChatJoinRequestResultDeclined`, `ChatJoinRequestResultQueued`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_join_request_result.html).
@@ -15393,6 +15547,8 @@ defmodule Sexy.TDL.Object.ReplyMarkup do
   @moduledoc """
   Contains a description of a custom keyboard and actions that can be done with it to quickly reply to bots
 
+  One of: `ReplyMarkupRemoveKeyboard`, `ReplyMarkupForceReply`, `ReplyMarkupShowKeyboard`, `ReplyMarkupInlineKeyboard`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_reply_markup.html).
   """
@@ -15403,6 +15559,8 @@ end
 defmodule Sexy.TDL.Object.CanTransferOwnershipResult do
   @moduledoc """
   Represents result of checking whether the current session can be used to transfer a chat ownership to another user
+
+  One of: `CanTransferOwnershipResultOk`, `CanTransferOwnershipResultPasswordNeeded`, `CanTransferOwnershipResultPasswordTooFresh`, `CanTransferOwnershipResultSessionTooFresh`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_can_transfer_ownership_result.html).
@@ -15580,6 +15738,8 @@ defmodule Sexy.TDL.Object.StoryContentType do
   @moduledoc """
   Contains the type of the content of a story
 
+  One of: `StoryContentTypePhoto`, `StoryContentTypeVideo`, `StoryContentTypeLive`, `StoryContentTypeUnsupported`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_content_type.html).
   """
@@ -15660,6 +15820,8 @@ end
 defmodule Sexy.TDL.Object.CallProblem do
   @moduledoc """
   Describes the exact type of problem with a call
+
+  One of: `CallProblemEcho`, `CallProblemNoise`, `CallProblemInterruptions`, `CallProblemDistortedSpeech`, `CallProblemSilentLocal`, `CallProblemSilentRemote`, `CallProblemDropped`, `CallProblemDistortedVideo`, `CallProblemPixelatedVideo`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_call_problem.html).
@@ -16376,6 +16538,8 @@ defmodule Sexy.TDL.Object.CallbackQueryPayload do
   @moduledoc """
   Represents a payload of a callback query
 
+  One of: `CallbackQueryPayloadData`, `CallbackQueryPayloadDataWithPassword`, `CallbackQueryPayloadGame`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_callback_query_payload.html).
   """
@@ -16655,6 +16819,8 @@ defmodule Sexy.TDL.Object.CommunityMemberStatus do
   @moduledoc """
   Provides information about the status of a member in a community
 
+  One of: `CommunityMemberStatusCreator`, `CommunityMemberStatusAdministrator`, `CommunityMemberStatusMember`, `CommunityMemberStatusLeft`, `CommunityMemberStatusBanned`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_community_member_status.html).
   """
@@ -16693,6 +16859,8 @@ end
 defmodule Sexy.TDL.Object.BuiltInTheme do
   @moduledoc """
   Describes a built-in theme of an official application
+
+  One of: `BuiltInThemeClassic`, `BuiltInThemeDay`, `BuiltInThemeNight`, `BuiltInThemeTinted`, `BuiltInThemeArctic`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_built_in_theme.html).
@@ -16818,6 +16986,8 @@ end
 defmodule Sexy.TDL.Object.ChatType do
   @moduledoc """
   Describes the type of chat
+
+  One of: `ChatTypePrivate`, `ChatTypeBasicGroup`, `ChatTypeSupergroup`, `ChatTypeSecret`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_type.html).
@@ -17230,6 +17400,8 @@ defmodule Sexy.TDL.Object.LinkPreviewAlbumMedia do
   @moduledoc """
   Describes a media from a link preview album
 
+  One of: `LinkPreviewAlbumMediaPhoto`, `LinkPreviewAlbumMediaVideo`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_link_preview_album_media.html).
   """
@@ -17406,6 +17578,8 @@ defmodule Sexy.TDL.Object.ChatActionBar do
   @moduledoc """
   Describes actions which must be possible to do through a chat action bar
 
+  One of: `ChatActionBarReportSpam`, `ChatActionBarInviteMembers`, `ChatActionBarReportAddBlock`, `ChatActionBarAddContact`, `ChatActionBarSharePhoneNumber`, `ChatActionBarJoinRequest`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_action_bar.html).
   """
@@ -17511,6 +17685,8 @@ end
 defmodule Sexy.TDL.Object.DiffEntityType do
   @moduledoc """
   Represents a change of a text
+
+  One of: `DiffEntityTypeInsert`, `DiffEntityTypeReplace`, `DiffEntityTypeDelete`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_diff_entity_type.html).
@@ -17727,6 +17903,8 @@ defmodule Sexy.TDL.Object.NotificationSettingsScope do
   @moduledoc """
   Describes the types of chats to which notification settings are relevant
 
+  One of: `NotificationSettingsScopePrivateChats`, `NotificationSettingsScopeGroupChats`, `NotificationSettingsScopeChannelChats`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_notification_settings_scope.html).
   """
@@ -17852,6 +18030,8 @@ end
 defmodule Sexy.TDL.Object.ChatSource do
   @moduledoc """
   Describes a reason why an external chat is shown in a chat list
+
+  One of: `ChatSourceMtprotoProxy`, `ChatSourcePublicServiceAnnouncement`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_source.html).
@@ -17996,6 +18176,8 @@ end
 defmodule Sexy.TDL.Object.TelegramPaymentPurpose do
   @moduledoc """
   Describes a purpose of a payment toward Telegram
+
+  One of: `TelegramPaymentPurposePremiumGift`, `TelegramPaymentPurposePremiumGiftCodes`, `TelegramPaymentPurposePremiumGiveaway`, `TelegramPaymentPurposeStars`, `TelegramPaymentPurposeGiftedStars`, `TelegramPaymentPurposeStarGiveaway`, `TelegramPaymentPurposeJoinChat`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_telegram_payment_purpose.html).
@@ -18176,6 +18358,8 @@ defmodule Sexy.TDL.Object.TargetChat do
   @moduledoc """
   Describes the target chat to be opened
 
+  One of: `TargetChatCurrent`, `TargetChatChosen`, `TargetChatInternalLink`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_target_chat.html).
   """
@@ -18186,6 +18370,8 @@ end
 defmodule Sexy.TDL.Object.MessageReadDate do
   @moduledoc """
   Describes read date of a recent outgoing message in a private chat
+
+  One of: `MessageReadDateRead`, `MessageReadDateUnread`, `MessageReadDateTooOld`, `MessageReadDateUserPrivacyRestricted`, `MessageReadDateMyPrivacyRestricted`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_read_date.html).
@@ -18456,6 +18642,8 @@ end
 defmodule Sexy.TDL.Object.StartLiveStoryResult do
   @moduledoc """
   Represents result of starting a live story
+
+  One of: `StartLiveStoryResultOk`, `StartLiveStoryResultFail`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_start_live_story_result.html).
@@ -18865,6 +19053,8 @@ defmodule Sexy.TDL.Object.EmojiCategoryType do
   @moduledoc """
   Describes type of emoji category
 
+  One of: `EmojiCategoryTypeDefault`, `EmojiCategoryTypeRegularStickers`, `EmojiCategoryTypeEmojiStatus`, `EmojiCategoryTypeChatPhoto`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_emoji_category_type.html).
   """
@@ -18904,6 +19094,8 @@ end
 defmodule Sexy.TDL.Object.PaymentReceiptType do
   @moduledoc """
   Describes type of successful payment
+
+  One of: `PaymentReceiptTypeRegular`, `PaymentReceiptTypeStars`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_payment_receipt_type.html).
@@ -18990,6 +19182,8 @@ defmodule Sexy.TDL.Object.MessageOrigin do
   @moduledoc """
   Contains information about the origin of a message
 
+  One of: `MessageOriginUser`, `MessageOriginHiddenUser`, `MessageOriginChat`, `MessageOriginChannel`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_origin.html).
   """
@@ -19074,6 +19268,8 @@ end
 defmodule Sexy.TDL.Object.SuggestedPostState do
   @moduledoc """
   Describes state of a suggested post
+
+  One of: `SuggestedPostStatePending`, `SuggestedPostStateApproved`, `SuggestedPostStateDeclined`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_suggested_post_state.html).
@@ -19251,6 +19447,8 @@ defmodule Sexy.TDL.Object.InputFile do
   @moduledoc """
   Points to a file
 
+  One of: `InputFileId`, `InputFileRemote`, `InputFileLocal`, `InputFileGenerated`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_file.html).
   """
@@ -19349,6 +19547,8 @@ end
 defmodule Sexy.TDL.Object.InternalLinkType do
   @moduledoc """
   Describes an internal https://t.me or tg: link, which must be processed by the application in a special way
+
+  One of: `InternalLinkTypeAttachmentMenuBot`, `InternalLinkTypeAuthenticationCode`, `InternalLinkTypeBackground`, `InternalLinkTypeBotAddToChannel`, `InternalLinkTypeBotStart`, `InternalLinkTypeBotStartInGroup`, `InternalLinkTypeBusinessChat`, `InternalLinkTypeCallsPage`, `InternalLinkTypeChatAffiliateProgram`, `InternalLinkTypeChatBoost`, `InternalLinkTypeChatFolderInvite`, `InternalLinkTypeChatInvite`, `InternalLinkTypeChatSelection`, `InternalLinkTypeContactsPage`, `InternalLinkTypeDirectMessagesChat`, `InternalLinkTypeGame`, `InternalLinkTypeGiftAuction`, `InternalLinkTypeGiftCollection`, `InternalLinkTypeGroupCall`, `InternalLinkTypeInstantView`, `InternalLinkTypeInvoice`, `InternalLinkTypeLanguagePack`, `InternalLinkTypeLiveStory`, `InternalLinkTypeMainWebApp`, `InternalLinkTypeMessage`, `InternalLinkTypeMessageDraft`, `InternalLinkTypeMyProfilePage`, `InternalLinkTypeNewChannelChat`, `InternalLinkTypeNewGroupChat`, `InternalLinkTypeNewPrivateChat`, `InternalLinkTypeNewStory`, `InternalLinkTypeOauth`, `InternalLinkTypePassportDataRequest`, `InternalLinkTypePhoneNumberConfirmation`, `InternalLinkTypePremiumFeaturesPage`, `InternalLinkTypePremiumGiftCode`, `InternalLinkTypePremiumGiftPurchase`, `InternalLinkTypeProxy`, `InternalLinkTypePublicChat`, `InternalLinkTypeQrCodeAuthentication`, `InternalLinkTypeRequestManagedBot`, `InternalLinkTypeRestorePurchases`, `InternalLinkTypeSavedMessages`, `InternalLinkTypeSearch`, `InternalLinkTypeSettings`, `InternalLinkTypeStarPurchase`, `InternalLinkTypeStickerSet`, `InternalLinkTypeStory`, `InternalLinkTypeStoryAlbum`, `InternalLinkTypeTextCompositionStyle`, `InternalLinkTypeTheme`, `InternalLinkTypeUnknownDeepLink`, `InternalLinkTypeUpgradedGift`, `InternalLinkTypeUserPhoneNumber`, `InternalLinkTypeUserToken`, `InternalLinkTypeVideoChat`, `InternalLinkTypeWebApp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_internal_link_type.html).
@@ -19518,6 +19718,8 @@ defmodule Sexy.TDL.Object.InputMessageContent do
   @moduledoc """
   The content of a message to send
 
+  One of: `InputMessageText`, `InputMessageRichMessage`, `InputMessageAnimation`, `InputMessageAudio`, `InputMessageDocument`, `InputMessagePaidMedia`, `InputMessagePhoto`, `InputMessageSticker`, `InputMessageVideo`, `InputMessageVideoNote`, `InputMessageVoiceNote`, `InputMessageLiveLocation`, `InputMessageLocation`, `InputMessageVenue`, `InputMessageContact`, `InputMessageDice`, `InputMessageGame`, `InputMessageInvoice`, `InputMessagePoll`, `InputMessageStakeDice`, `InputMessageStory`, `InputMessageChecklist`, `InputMessageForwarded`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_message_content.html).
   """
@@ -19609,6 +19811,8 @@ defmodule Sexy.TDL.Object.SuggestedAction do
   @moduledoc """
   Describes an action suggested to the current user
 
+  One of: `SuggestedActionEnableArchiveAndMuteNewChats`, `SuggestedActionCheckPassword`, `SuggestedActionCheckPhoneNumber`, `SuggestedActionViewChecksHint`, `SuggestedActionConvertToBroadcastGroup`, `SuggestedActionSetPassword`, `SuggestedActionUpgradePremium`, `SuggestedActionRestorePremium`, `SuggestedActionSubscribeToAnnualPremium`, `SuggestedActionGiftPremiumForChristmas`, `SuggestedActionSetBirthdate`, `SuggestedActionSetProfilePhoto`, `SuggestedActionExtendPremium`, `SuggestedActionExtendStarSubscriptions`, `SuggestedActionCustom`, `SuggestedActionSetLoginEmailAddress`, `SuggestedActionAddLoginPasskey`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_suggested_action.html).
   """
@@ -19634,6 +19838,8 @@ defmodule Sexy.TDL.Object.BotWriteAccessAllowReason do
   @moduledoc """
   Describes a reason why a bot was allowed to write messages to the current user
 
+  One of: `BotWriteAccessAllowReasonConnectedWebsite`, `BotWriteAccessAllowReasonAddedToAttachmentMenu`, `BotWriteAccessAllowReasonLaunchedWebApp`, `BotWriteAccessAllowReasonAcceptedRequest`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_bot_write_access_allow_reason.html).
   """
@@ -19645,6 +19851,8 @@ defmodule Sexy.TDL.Object.StoryPrivacySettings do
   @moduledoc """
   Describes privacy settings of a story
 
+  One of: `StoryPrivacySettingsEveryone`, `StoryPrivacySettingsContacts`, `StoryPrivacySettingsCloseFriends`, `StoryPrivacySettingsSelectedUsers`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_privacy_settings.html).
   """
@@ -19655,6 +19863,8 @@ end
 defmodule Sexy.TDL.Object.DraftMessageContent do
   @moduledoc """
   Content of the message draft
+
+  One of: `DraftMessageContentText`, `DraftMessageContentRichMessage`, `DraftMessageContentVideoNote`, `DraftMessageContentVoiceNote`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_draft_message_content.html).
@@ -19821,6 +20031,8 @@ end
 defmodule Sexy.TDL.Object.StarTransactionType do
   @moduledoc """
   Describes type of transaction with Telegram Stars
+
+  One of: `StarTransactionTypePremiumBotDeposit`, `StarTransactionTypeAppStoreDeposit`, `StarTransactionTypeGooglePlayDeposit`, `StarTransactionTypeFragmentDeposit`, `StarTransactionTypeUserDeposit`, `StarTransactionTypeGiveawayDeposit`, `StarTransactionTypeFragmentWithdrawal`, `StarTransactionTypeTelegramAdsWithdrawal`, `StarTransactionTypeTelegramApiUsage`, `StarTransactionTypeBotPaidMediaPurchase`, `StarTransactionTypeBotPaidMediaSale`, `StarTransactionTypeChannelPaidMediaPurchase`, `StarTransactionTypeChannelPaidMediaSale`, `StarTransactionTypeBotInvoicePurchase`, `StarTransactionTypeBotInvoiceSale`, `StarTransactionTypeBotSubscriptionPurchase`, `StarTransactionTypeBotSubscriptionSale`, `StarTransactionTypeChannelSubscriptionPurchase`, `StarTransactionTypeChannelSubscriptionSale`, `StarTransactionTypeGiftAuctionBid`, `StarTransactionTypeGiftPurchase`, `StarTransactionTypeGiftPurchaseOffer`, `StarTransactionTypeGiftTransfer`, `StarTransactionTypeGiftOriginalDetailsDrop`, `StarTransactionTypeGiftSale`, `StarTransactionTypeGiftUpgrade`, `StarTransactionTypeGiftUpgradePurchase`, `StarTransactionTypeUpgradedGiftPurchase`, `StarTransactionTypeUpgradedGiftSale`, `StarTransactionTypeChannelPaidReactionSend`, `StarTransactionTypeChannelPaidReactionReceive`, `StarTransactionTypeAffiliateProgramCommission`, `StarTransactionTypePaidMessageSend`, `StarTransactionTypePaidMessageReceive`, `StarTransactionTypePaidGroupCallMessageSend`, `StarTransactionTypePaidGroupCallMessageReceive`, `StarTransactionTypePaidGroupCallReactionSend`, `StarTransactionTypePaidGroupCallReactionReceive`, `StarTransactionTypeSuggestedPostPaymentSend`, `StarTransactionTypeSuggestedPostPaymentReceive`, `StarTransactionTypePremiumPurchase`, `StarTransactionTypeBusinessBotTransferSend`, `StarTransactionTypeBusinessBotTransferReceive`, `StarTransactionTypePublicPostSearch`, `StarTransactionTypeUnsupported`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_star_transaction_type.html).
@@ -20151,6 +20363,8 @@ defmodule Sexy.TDL.Object.PremiumFeature do
   @moduledoc """
   Describes a feature available to Premium users
 
+  One of: `PremiumFeatureIncreasedLimits`, `PremiumFeatureIncreasedUploadFileSize`, `PremiumFeatureImprovedDownloadSpeed`, `PremiumFeatureVoiceRecognition`, `PremiumFeatureDisabledAds`, `PremiumFeatureUniqueReactions`, `PremiumFeatureUniqueStickers`, `PremiumFeatureCustomEmoji`, `PremiumFeatureAdvancedChatManagement`, `PremiumFeatureProfileBadge`, `PremiumFeatureEmojiStatus`, `PremiumFeatureAnimatedProfilePhoto`, `PremiumFeatureForumTopicIcon`, `PremiumFeatureAppIcons`, `PremiumFeatureRealTimeChatTranslation`, `PremiumFeatureUpgradedStories`, `PremiumFeatureChatBoost`, `PremiumFeatureAccentColor`, `PremiumFeatureBackgroundForBoth`, `PremiumFeatureSavedMessagesTags`, `PremiumFeatureMessagePrivacy`, `PremiumFeatureLastSeenTimes`, `PremiumFeatureBusiness`, `PremiumFeatureMessageEffects`, `PremiumFeatureChecklists`, `PremiumFeaturePaidMessages`, `PremiumFeatureProtectPrivateChatContent`, `PremiumFeatureTextComposition`, `PremiumFeatureRichMessages`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_premium_feature.html).
   """
@@ -20375,6 +20589,8 @@ defmodule Sexy.TDL.Object.StatisticalGraph do
   @moduledoc """
   Describes a statistical graph
 
+  One of: `StatisticalGraphData`, `StatisticalGraphAsync`, `StatisticalGraphError`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_statistical_graph.html).
   """
@@ -20425,6 +20641,8 @@ end
 defmodule Sexy.TDL.Object.DateTimePartPrecision do
   @moduledoc """
   Describes precision with which to show a date or a time
+
+  One of: `DateTimePartPrecisionNone`, `DateTimePartPrecisionShort`, `DateTimePartPrecisionLong`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_date_time_part_precision.html).
@@ -20531,6 +20749,8 @@ end
 defmodule Sexy.TDL.Object.GroupCallVideoQuality do
   @moduledoc """
   Describes the quality of a group call video
+
+  One of: `GroupCallVideoQualityThumbnail`, `GroupCallVideoQualityMedium`, `GroupCallVideoQualityFull`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_group_call_video_quality.html).
@@ -21025,6 +21245,8 @@ defmodule Sexy.TDL.Object.InputBackground do
   @moduledoc """
   Contains information about background to set
 
+  One of: `InputBackgroundLocal`, `InputBackgroundRemote`, `InputBackgroundPrevious`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_background.html).
   """
@@ -21179,6 +21401,8 @@ end
 defmodule Sexy.TDL.Object.InlineQueryResult do
   @moduledoc """
   Represents a single result of an inline query
+
+  One of: `InlineQueryResultArticle`, `InlineQueryResultContact`, `InlineQueryResultLocation`, `InlineQueryResultVenue`, `InlineQueryResultGame`, `InlineQueryResultAnimation`, `InlineQueryResultAudio`, `InlineQueryResultDocument`, `InlineQueryResultPhoto`, `InlineQueryResultSticker`, `InlineQueryResultVideo`, `InlineQueryResultVoiceNote`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_inline_query_result.html).
@@ -21887,6 +22111,8 @@ defmodule Sexy.TDL.Object.AuctionState do
   @moduledoc """
   Describes state of an auction
 
+  One of: `AuctionStateActive`, `AuctionStateFinished`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_auction_state.html).
   """
@@ -22152,6 +22378,8 @@ end
 defmodule Sexy.TDL.Object.DateTimeFormattingType do
   @moduledoc """
   Describes date and time formatting
+
+  One of: `DateTimeFormattingTypeRelative`, `DateTimeFormattingTypeAbsolute`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_date_time_formatting_type.html).
@@ -22427,6 +22655,8 @@ defmodule Sexy.TDL.Object.SettingsSection do
   @moduledoc """
   Describes a section of the application settings
 
+  One of: `SettingsSectionAppearance`, `SettingsSectionAskQuestion`, `SettingsSectionBusiness`, `SettingsSectionChatFolders`, `SettingsSectionDataAndStorage`, `SettingsSectionDevices`, `SettingsSectionEditProfile`, `SettingsSectionFaq`, `SettingsSectionFeatures`, `SettingsSectionInAppBrowser`, `SettingsSectionLanguage`, `SettingsSectionMyStars`, `SettingsSectionMyGrams`, `SettingsSectionNotifications`, `SettingsSectionPowerSaving`, `SettingsSectionPremium`, `SettingsSectionPrivacyAndSecurity`, `SettingsSectionPrivacyPolicy`, `SettingsSectionQrCode`, `SettingsSectionSearch`, `SettingsSectionSendGift`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_settings_section.html).
   """
@@ -22491,6 +22721,8 @@ end
 defmodule Sexy.TDL.Object.PassportElement do
   @moduledoc """
   Contains information about a Telegram Passport element
+
+  One of: `PassportElementPersonalDetails`, `PassportElementPassport`, `PassportElementDriverLicense`, `PassportElementIdentityCard`, `PassportElementInternalPassport`, `PassportElementAddress`, `PassportElementUtilityBill`, `PassportElementBankStatement`, `PassportElementRentalAgreement`, `PassportElementPassportRegistration`, `PassportElementTemporaryRegistration`, `PassportElementPhoneNumber`, `PassportElementEmailAddress`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_passport_element.html).
@@ -22705,6 +22937,8 @@ defmodule Sexy.TDL.Object.EmojiStatusType do
   @moduledoc """
   Describes type of emoji status
 
+  One of: `EmojiStatusTypeCustomEmoji`, `EmojiStatusTypeUpgradedGift`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_emoji_status_type.html).
   """
@@ -22761,6 +22995,8 @@ end
 defmodule Sexy.TDL.Object.AffiliateProgramSortOrder do
   @moduledoc """
   Describes the order of the found affiliate programs
+
+  One of: `AffiliateProgramSortOrderProfitability`, `AffiliateProgramSortOrderCreationDate`, `AffiliateProgramSortOrderRevenue`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_affiliate_program_sort_order.html).
@@ -22851,6 +23087,8 @@ end
 defmodule Sexy.TDL.Object.ReactionUnavailabilityReason do
   @moduledoc """
   Describes why the current user can't add reactions to the message, despite some other users can
+
+  One of: `ReactionUnavailabilityReasonAnonymousAdministrator`, `ReactionUnavailabilityReasonGuest`, `ReactionUnavailabilityReasonRestricted`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_reaction_unavailability_reason.html).
@@ -23013,6 +23251,8 @@ defmodule Sexy.TDL.Object.EmojiCategorySource do
   @moduledoc """
   Describes source of stickers for an emoji category
 
+  One of: `EmojiCategorySourceSearch`, `EmojiCategorySourcePremium`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_emoji_category_source.html).
   """
@@ -23075,6 +23315,8 @@ end
 defmodule Sexy.TDL.Object.PremiumSource do
   @moduledoc """
   Describes a source from which the Premium features screen is opened
+
+  One of: `PremiumSourceLimitExceeded`, `PremiumSourceFeature`, `PremiumSourceBusinessFeature`, `PremiumSourceStoryFeature`, `PremiumSourceLink`, `PremiumSourceSettings`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_premium_source.html).
@@ -23301,6 +23543,8 @@ defmodule Sexy.TDL.Object.FirebaseDeviceVerificationParameters do
   @moduledoc """
   Describes parameters to be used for device verification
 
+  One of: `FirebaseDeviceVerificationParametersSafetyNet`, `FirebaseDeviceVerificationParametersPlayIntegrity`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_firebase_device_verification_parameters.html).
   """
@@ -23311,6 +23555,8 @@ end
 defmodule Sexy.TDL.Object.AffiliateType do
   @moduledoc """
   Describes type of affiliate for an affiliate program
+
+  One of: `AffiliateTypeCurrentUser`, `AffiliateTypeBot`, `AffiliateTypeChannel`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_affiliate_type.html).
@@ -23629,6 +23875,8 @@ defmodule Sexy.TDL.Object.DiceStickers do
   @moduledoc """
   Contains animated stickers which must be used for dice animation rendering
 
+  One of: `DiceStickersRegular`, `DiceStickersSlotMachine`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_dice_stickers.html).
   """
@@ -23676,6 +23924,8 @@ defmodule Sexy.TDL.Object.ButtonStyle do
   @moduledoc """
   Describes style of a button
 
+  One of: `ButtonStyleDefault`, `ButtonStylePrimary`, `ButtonStyleDanger`, `ButtonStyleSuccess`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_button_style.html).
   """
@@ -23697,6 +23947,8 @@ end
 defmodule Sexy.TDL.Object.AuthorizationState do
   @moduledoc """
   Represents the current authorization state of the TDLib client
+
+  One of: `AuthorizationStateWaitTdlibParameters`, `AuthorizationStateWaitPhoneNumber`, `AuthorizationStateWaitPremiumPurchase`, `AuthorizationStateWaitEmailAddress`, `AuthorizationStateWaitEmailCode`, `AuthorizationStateWaitCode`, `AuthorizationStateWaitOtherDeviceConfirmation`, `AuthorizationStateWaitRegistration`, `AuthorizationStateWaitPassword`, `AuthorizationStateReady`, `AuthorizationStateLoggingOut`, `AuthorizationStateClosing`, `AuthorizationStateClosed`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_authorization_state.html).
@@ -24239,6 +24491,8 @@ defmodule Sexy.TDL.Object.PremiumStoryFeature do
   @moduledoc """
   Describes a story feature available to Premium users
 
+  One of: `PremiumStoryFeaturePriorityOrder`, `PremiumStoryFeatureStealthMode`, `PremiumStoryFeaturePermanentViewsHistory`, `PremiumStoryFeatureCustomExpirationDuration`, `PremiumStoryFeatureSaveStories`, `PremiumStoryFeatureLinksAndFormatting`, `PremiumStoryFeatureVideoQuality`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_premium_story_feature.html).
   """
@@ -24403,6 +24657,8 @@ defmodule Sexy.TDL.Object.NotificationType do
   @moduledoc """
   Contains detailed information about a notification
 
+  One of: `NotificationTypeNewMessage`, `NotificationTypeNewSecretChat`, `NotificationTypeNewCall`, `NotificationTypeNewPushMessage`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_notification_type.html).
   """
@@ -24427,6 +24683,8 @@ end
 defmodule Sexy.TDL.Object.PageBlock do
   @moduledoc """
   Describes a block of an instant view for a web page or a block of a rich message
+
+  One of: `PageBlockTitle`, `PageBlockSubtitle`, `PageBlockAuthorDate`, `PageBlockHeader`, `PageBlockSubheader`, `PageBlockSectionHeading`, `PageBlockKicker`, `PageBlockParagraph`, `PageBlockPreformatted`, `PageBlockFooter`, `PageBlockThinking`, `PageBlockDivider`, `PageBlockMathematicalExpression`, `PageBlockAnchor`, `PageBlockList`, `PageBlockBlockQuote`, `PageBlockPullQuote`, `PageBlockAnimation`, `PageBlockAudio`, `PageBlockPhoto`, `PageBlockVideo`, `PageBlockVoiceNote`, `PageBlockCover`, `PageBlockEmbedded`, `PageBlockEmbeddedPost`, `PageBlockCollage`, `PageBlockSlideshow`, `PageBlockChatLink`, `PageBlockTable`, `PageBlockDetails`, `PageBlockRelatedArticles`, `PageBlockMap`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_page_block.html).
@@ -24628,6 +24886,8 @@ defmodule Sexy.TDL.Object.ReportSponsoredResult do
   @moduledoc """
   Describes result of sponsored message or chat report
 
+  One of: `ReportSponsoredResultOk`, `ReportSponsoredResultFailed`, `ReportSponsoredResultOptionRequired`, `ReportSponsoredResultAdsHidden`, `ReportSponsoredResultPremiumRequired`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_report_sponsored_result.html).
   """
@@ -24714,6 +24974,8 @@ end
 defmodule Sexy.TDL.Object.UserPrivacySetting do
   @moduledoc """
   Describes available user privacy settings
+
+  One of: `UserPrivacySettingShowStatus`, `UserPrivacySettingShowProfilePhoto`, `UserPrivacySettingShowLinkInForwardedMessages`, `UserPrivacySettingShowPhoneNumber`, `UserPrivacySettingShowBio`, `UserPrivacySettingShowBirthdate`, `UserPrivacySettingShowProfileAudio`, `UserPrivacySettingAllowChatInvites`, `UserPrivacySettingAllowCalls`, `UserPrivacySettingAllowPeerToPeerCalls`, `UserPrivacySettingAllowFindingByPhoneNumber`, `UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages`, `UserPrivacySettingAutosaveGifts`, `UserPrivacySettingAllowUnpaidMessages`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_user_privacy_setting.html).
@@ -24998,6 +25260,8 @@ defmodule Sexy.TDL.Object.UserType do
   @moduledoc """
   Represents the type of user. The following types are possible: regular users, deleted users and bots
 
+  One of: `UserTypeRegular`, `UserTypeDeleted`, `UserTypeBot`, `UserTypeUnknown`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_user_type.html).
   """
@@ -25030,6 +25294,8 @@ end
 defmodule Sexy.TDL.Object.ThumbnailFormat do
   @moduledoc """
   Describes format of a thumbnail
+
+  One of: `ThumbnailFormatJpeg`, `ThumbnailFormatGif`, `ThumbnailFormatMpeg4`, `ThumbnailFormatPng`, `ThumbnailFormatTgs`, `ThumbnailFormatWebm`, `ThumbnailFormatWebp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_thumbnail_format.html).
@@ -25395,6 +25661,8 @@ defmodule Sexy.TDL.Object.MessageSender do
   @moduledoc """
   Contains information about the sender of a message
 
+  One of: `MessageSenderUser`, `MessageSenderChat`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_sender.html).
   """
@@ -25445,6 +25713,8 @@ defmodule Sexy.TDL.Object.LoginUrlInfo do
   @moduledoc """
   Contains information about an inline button of type inlineKeyboardButtonTypeLoginUrl or an external link
 
+  One of: `LoginUrlInfoOpen`, `LoginUrlInfoRequestConfirmation`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_login_url_info.html).
   """
@@ -25455,6 +25725,8 @@ end
 defmodule Sexy.TDL.Object.GiftPurchaseOfferState do
   @moduledoc """
   Describes state of a gift purchase offer
+
+  One of: `GiftPurchaseOfferStatePending`, `GiftPurchaseOfferStateAccepted`, `GiftPurchaseOfferStateRejected`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_purchase_offer_state.html).
@@ -25661,6 +25933,8 @@ end
 defmodule Sexy.TDL.Object.MaskPoint do
   @moduledoc """
   Part of the face, relative to which a mask is placed
+
+  One of: `MaskPointForehead`, `MaskPointEyes`, `MaskPointMouth`, `MaskPointChin`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_mask_point.html).
@@ -26031,6 +26305,8 @@ defmodule Sexy.TDL.Object.InputPaidMediaType do
   @moduledoc """
   Describes type of paid media to send
 
+  One of: `InputPaidMediaTypePhoto`, `InputPaidMediaTypeVideo`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_paid_media_type.html).
   """
@@ -26224,6 +26500,8 @@ defmodule Sexy.TDL.Object.ChatList do
   @moduledoc """
   Describes a list of chats
 
+  One of: `ChatListMain`, `ChatListArchive`, `ChatListFolder`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_list.html).
   """
@@ -26332,6 +26610,8 @@ defmodule Sexy.TDL.Object.GiveawayParticipantStatus do
   @moduledoc """
   Contains information about status of a user in a giveaway
 
+  One of: `GiveawayParticipantStatusEligible`, `GiveawayParticipantStatusParticipating`, `GiveawayParticipantStatusAlreadyWasMember`, `GiveawayParticipantStatusAdministrator`, `GiveawayParticipantStatusDisallowedCountry`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_giveaway_participant_status.html).
   """
@@ -26342,6 +26622,8 @@ end
 defmodule Sexy.TDL.Object.ReactionNotificationSource do
   @moduledoc """
   Describes sources of reactions for which notifications will be shown
+
+  One of: `ReactionNotificationSourceNone`, `ReactionNotificationSourceContacts`, `ReactionNotificationSourceAll`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_reaction_notification_source.html).
@@ -26381,6 +26663,8 @@ end
 defmodule Sexy.TDL.Object.ChatStatisticsObjectType do
   @moduledoc """
   Describes type of object, for which statistics are provided
+
+  One of: `ChatStatisticsObjectTypeMessage`, `ChatStatisticsObjectTypeStory`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_statistics_object_type.html).
@@ -26643,6 +26927,8 @@ end
 defmodule Sexy.TDL.Object.PhoneNumberCodeType do
   @moduledoc """
   Describes type of the request for which a code is sent to a phone number
+
+  One of: `PhoneNumberCodeTypeChange`, `PhoneNumberCodeTypeVerify`, `PhoneNumberCodeTypeConfirmOwnership`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_phone_number_code_type.html).
@@ -26933,6 +27219,8 @@ defmodule Sexy.TDL.Object.NetworkStatisticsEntry do
   @moduledoc """
   Contains statistics about network usage
 
+  One of: `NetworkStatisticsEntryFile`, `NetworkStatisticsEntryCall`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_network_statistics_entry.html).
   """
@@ -26955,6 +27243,8 @@ defmodule Sexy.TDL.Object.PageBlockVerticalAlignment do
   @moduledoc """
   Describes a Vertical alignment of a table cell content
 
+  One of: `PageBlockVerticalAlignmentTop`, `PageBlockVerticalAlignmentMiddle`, `PageBlockVerticalAlignmentBottom`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_page_block_vertical_alignment.html).
   """
@@ -26965,6 +27255,8 @@ end
 defmodule Sexy.TDL.Object.InputStoryAreaType do
   @moduledoc """
   Describes type of clickable area on a story media to be added
+
+  One of: `InputStoryAreaTypeLocation`, `InputStoryAreaTypeFoundVenue`, `InputStoryAreaTypePreviousVenue`, `InputStoryAreaTypeSuggestedReaction`, `InputStoryAreaTypeMessage`, `InputStoryAreaTypeLink`, `InputStoryAreaTypeWeather`, `InputStoryAreaTypeUpgradedGift`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_story_area_type.html).
@@ -26977,6 +27269,8 @@ defmodule Sexy.TDL.Object.InputPassportElement do
   @moduledoc """
   Contains information about a Telegram Passport element to be saved
 
+  One of: `InputPassportElementPersonalDetails`, `InputPassportElementPassport`, `InputPassportElementDriverLicense`, `InputPassportElementIdentityCard`, `InputPassportElementInternalPassport`, `InputPassportElementAddress`, `InputPassportElementUtilityBill`, `InputPassportElementBankStatement`, `InputPassportElementRentalAgreement`, `InputPassportElementPassportRegistration`, `InputPassportElementTemporaryRegistration`, `InputPassportElementPhoneNumber`, `InputPassportElementEmailAddress`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_passport_element.html).
   """
@@ -26987,6 +27281,8 @@ end
 defmodule Sexy.TDL.Object.ChatEventAction do
   @moduledoc """
   Represents a chat event
+
+  One of: `ChatEventMessageEdited`, `ChatEventMessageDeleted`, `ChatEventMessagePinned`, `ChatEventMessageUnpinned`, `ChatEventPollStopped`, `ChatEventMemberJoined`, `ChatEventMemberJoinedByInviteLink`, `ChatEventMemberJoinedByRequest`, `ChatEventMemberInvited`, `ChatEventMemberLeft`, `ChatEventMemberPromoted`, `ChatEventMemberRestricted`, `ChatEventMemberTagChanged`, `ChatEventMemberSubscriptionExtended`, `ChatEventAvailableReactionsChanged`, `ChatEventBackgroundChanged`, `ChatEventDescriptionChanged`, `ChatEventEmojiStatusChanged`, `ChatEventLinkedChatChanged`, `ChatEventLocationChanged`, `ChatEventMessageAutoDeleteTimeChanged`, `ChatEventPermissionsChanged`, `ChatEventPhotoChanged`, `ChatEventSlowModeDelayChanged`, `ChatEventStickerSetChanged`, `ChatEventCustomEmojiStickerSetChanged`, `ChatEventTitleChanged`, `ChatEventUsernameChanged`, `ChatEventActiveUsernamesChanged`, `ChatEventAccentColorChanged`, `ChatEventProfileAccentColorChanged`, `ChatEventHasProtectedContentToggled`, `ChatEventInvitesToggled`, `ChatEventIsAllHistoryAvailableToggled`, `ChatEventHasAggressiveAntiSpamEnabledToggled`, `ChatEventSignMessagesToggled`, `ChatEventShowMessageSenderToggled`, `ChatEventAutomaticTranslationToggled`, `ChatEventInviteLinkEdited`, `ChatEventInviteLinkRevoked`, `ChatEventInviteLinkDeleted`, `ChatEventVideoChatCreated`, `ChatEventVideoChatEnded`, `ChatEventVideoChatMuteNewParticipantsToggled`, `ChatEventVideoChatParticipantIsMutedToggled`, `ChatEventVideoChatParticipantVolumeLevelChanged`, `ChatEventIsForumToggled`, `ChatEventForumTopicCreated`, `ChatEventForumTopicEdited`, `ChatEventForumTopicToggleIsClosed`, `ChatEventForumTopicToggleIsHidden`, `ChatEventForumTopicDeleted`, `ChatEventForumTopicPinned`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_event_action.html).
@@ -27131,6 +27427,8 @@ end
 defmodule Sexy.TDL.Object.StoryAreaType do
   @moduledoc """
   Describes type of clickable area on a story media
+
+  One of: `StoryAreaTypeLocation`, `StoryAreaTypeVenue`, `StoryAreaTypeSuggestedReaction`, `StoryAreaTypeMessage`, `StoryAreaTypeLink`, `StoryAreaTypeWeather`, `StoryAreaTypeUpgradedGift`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_area_type.html).
@@ -27314,6 +27612,8 @@ defmodule Sexy.TDL.Object.UpgradedGiftOrigin do
   @moduledoc """
   Describes origin from which the upgraded gift was obtained
 
+  One of: `UpgradedGiftOriginUpgrade`, `UpgradedGiftOriginTransfer`, `UpgradedGiftOriginResale`, `UpgradedGiftOriginBlockchain`, `UpgradedGiftOriginPrepaidUpgrade`, `UpgradedGiftOriginOffer`, `UpgradedGiftOriginCraft`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_upgraded_gift_origin.html).
   """
@@ -27381,6 +27681,8 @@ end
 defmodule Sexy.TDL.Object.InputPassportElementErrorSource do
   @moduledoc """
   Contains the description of an error in a Telegram Passport element; for bots only
+
+  One of: `InputPassportElementErrorSourceUnspecified`, `InputPassportElementErrorSourceDataField`, `InputPassportElementErrorSourceFrontSide`, `InputPassportElementErrorSourceReverseSide`, `InputPassportElementErrorSourceSelfie`, `InputPassportElementErrorSourceTranslationFile`, `InputPassportElementErrorSourceTranslationFiles`, `InputPassportElementErrorSourceFile`, `InputPassportElementErrorSourceFiles`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_passport_element_error_source.html).
@@ -27879,6 +28181,8 @@ defmodule Sexy.TDL.Object.StickerType do
   @moduledoc """
   Describes type of sticker
 
+  One of: `StickerTypeRegular`, `StickerTypeMask`, `StickerTypeCustomEmoji`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_sticker_type.html).
   """
@@ -28243,6 +28547,8 @@ defmodule Sexy.TDL.Object.TextEntityType do
   @moduledoc """
   Represents a part of the text which must be formatted differently
 
+  One of: `TextEntityTypeMention`, `TextEntityTypeHashtag`, `TextEntityTypeCashtag`, `TextEntityTypeBotCommand`, `TextEntityTypeUrl`, `TextEntityTypeEmailAddress`, `TextEntityTypePhoneNumber`, `TextEntityTypeBankCardNumber`, `TextEntityTypeBold`, `TextEntityTypeItalic`, `TextEntityTypeUnderline`, `TextEntityTypeStrikethrough`, `TextEntityTypeSpoiler`, `TextEntityTypeCode`, `TextEntityTypePre`, `TextEntityTypePreCode`, `TextEntityTypeBlockQuote`, `TextEntityTypeExpandableBlockQuote`, `TextEntityTypeTextUrl`, `TextEntityTypeMentionName`, `TextEntityTypeCustomEmoji`, `TextEntityTypeMediaTimestamp`, `TextEntityTypeDateTime`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_text_entity_type.html).
   """
@@ -28301,6 +28607,8 @@ defmodule Sexy.TDL.Object.GiveawayInfo do
   @moduledoc """
   Contains information about a giveaway
 
+  One of: `GiveawayInfoOngoing`, `GiveawayInfoCompleted`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_giveaway_info.html).
   """
@@ -28322,6 +28630,8 @@ end
 defmodule Sexy.TDL.Object.InputInlineQueryResult do
   @moduledoc """
   Represents a single result of an inline query; for bots only
+
+  One of: `InputInlineQueryResultAnimation`, `InputInlineQueryResultArticle`, `InputInlineQueryResultAudio`, `InputInlineQueryResultContact`, `InputInlineQueryResultDocument`, `InputInlineQueryResultGame`, `InputInlineQueryResultLocation`, `InputInlineQueryResultPhoto`, `InputInlineQueryResultSticker`, `InputInlineQueryResultVenue`, `InputInlineQueryResultVideo`, `InputInlineQueryResultVoiceNote`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_inline_query_result.html).
@@ -28419,6 +28729,8 @@ end
 defmodule Sexy.TDL.Object.MessageSelfDestructType do
   @moduledoc """
   Describes when a message will be self-destructed
+
+  One of: `MessageSelfDestructTypeTimer`, `MessageSelfDestructTypeImmediately`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_self_destruct_type.html).
@@ -28989,6 +29301,8 @@ defmodule Sexy.TDL.Object.SearchMessagesChatTypeFilter do
   @moduledoc """
   Represents a filter for type of the chats in which to search for messages
 
+  One of: `SearchMessagesChatTypeFilterPrivate`, `SearchMessagesChatTypeFilterGroup`, `SearchMessagesChatTypeFilterChannel`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_search_messages_chat_type_filter.html).
   """
@@ -29030,6 +29344,8 @@ end
 defmodule Sexy.TDL.Object.SavedMessagesTopicType do
   @moduledoc """
   Describes type of Saved Messages topic
+
+  One of: `SavedMessagesTopicTypeMyNotes`, `SavedMessagesTopicTypeAuthorHidden`, `SavedMessagesTopicTypeSavedFromChat`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_saved_messages_topic_type.html).
@@ -29098,6 +29414,8 @@ defmodule Sexy.TDL.Object.TopChatCategory do
   @moduledoc """
   Represents the categories of chats for which a list of frequently used chats can be retrieved
 
+  One of: `TopChatCategoryUsers`, `TopChatCategoryBots`, `TopChatCategoryGroups`, `TopChatCategoryChannels`, `TopChatCategoryInlineBots`, `TopChatCategoryGuestBots`, `TopChatCategoryWebAppBots`, `TopChatCategoryCalls`, `TopChatCategoryForwardChats`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_top_chat_category.html).
   """
@@ -29122,6 +29440,8 @@ end
 defmodule Sexy.TDL.Object.KeyboardButtonSource do
   @moduledoc """
   Describes source of a keyboard button
+
+  One of: `KeyboardButtonSourceMessage`, `KeyboardButtonSourceWebApp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_keyboard_button_source.html).
@@ -29237,6 +29557,8 @@ defmodule Sexy.TDL.Object.CallServerType do
   @moduledoc """
   Describes the type of call server
 
+  One of: `CallServerTypeTelegramReflector`, `CallServerTypeWebrtc`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_call_server_type.html).
   """
@@ -29308,6 +29630,8 @@ defmodule Sexy.TDL.Object.PublicChatType do
   @moduledoc """
   Describes type of public chat
 
+  One of: `PublicChatTypeHasUsername`, `PublicChatTypeIsLocationBased`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_public_chat_type.html).
   """
@@ -29318,6 +29642,8 @@ end
 defmodule Sexy.TDL.Object.ChatJoinResult do
   @moduledoc """
   Describes result of join of a chat by the current user
+
+  One of: `ChatJoinResultSuccess`, `ChatJoinResultRequestSent`, `ChatJoinResultGuardBotApprovalRequired`, `ChatJoinResultDeclined`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_join_result.html).
@@ -29377,6 +29703,8 @@ end
 defmodule Sexy.TDL.Object.UpgradedGiftAttributeRarity do
   @moduledoc """
   Describes rarity of an upgraded gift attribute
+
+  One of: `UpgradedGiftAttributeRarityPerMille`, `UpgradedGiftAttributeRarityUncommon`, `UpgradedGiftAttributeRarityRare`, `UpgradedGiftAttributeRarityEpic`, `UpgradedGiftAttributeRarityLegendary`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_upgraded_gift_attribute_rarity.html).
@@ -29491,6 +29819,8 @@ defmodule Sexy.TDL.Object.KeyboardButtonType do
   @moduledoc """
   Describes a keyboard button type
 
+  One of: `KeyboardButtonTypeText`, `KeyboardButtonTypeRequestPhoneNumber`, `KeyboardButtonTypeRequestLocation`, `KeyboardButtonTypeRequestPoll`, `KeyboardButtonTypeRequestUsers`, `KeyboardButtonTypeRequestChat`, `KeyboardButtonTypeRequestManagedBot`, `KeyboardButtonTypeWebApp`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_keyboard_button_type.html).
   """
@@ -29577,6 +29907,8 @@ end
 defmodule Sexy.TDL.Object.SearchChatTypeFilter do
   @moduledoc """
   Represents a filter for type of the chats to search for
+
+  One of: `SearchChatTypeFilterBot`, `SearchChatTypeFilterChannel`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_search_chat_type_filter.html).
@@ -29856,6 +30188,8 @@ end
 defmodule Sexy.TDL.Object.CheckChatUsernameResult do
   @moduledoc """
   Represents result of checking whether a username can be set for a chat
+
+  One of: `CheckChatUsernameResultOk`, `CheckChatUsernameResultUsernameInvalid`, `CheckChatUsernameResultUsernameOccupied`, `CheckChatUsernameResultUsernamePurchasable`, `CheckChatUsernameResultPublicChatsTooMany`, `CheckChatUsernameResultPublicGroupsUnavailable`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_check_chat_username_result.html).
@@ -30474,6 +30808,8 @@ defmodule Sexy.TDL.Object.SecretChatState do
   @moduledoc """
   Describes the current secret chat state
 
+  One of: `SecretChatStatePending`, `SecretChatStateReady`, `SecretChatStateClosed`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_secret_chat_state.html).
   """
@@ -30672,6 +31008,8 @@ defmodule Sexy.TDL.Object.MessageSchedulingState do
   @moduledoc """
   Contains information about the time when a scheduled message will be sent
 
+  One of: `MessageSchedulingStateSendAtDate`, `MessageSchedulingStateSendWhenOnline`, `MessageSchedulingStateSendWhenVideoProcessed`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_scheduling_state.html).
   """
@@ -30729,6 +31067,8 @@ end
 defmodule Sexy.TDL.Object.VectorPathCommand do
   @moduledoc """
   Represents a vector path command
+
+  One of: `VectorPathCommandLine`, `VectorPathCommandCubicBezierCurve`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_vector_path_command.html).
@@ -30794,6 +31134,8 @@ end
 defmodule Sexy.TDL.Object.GiveawayPrize do
   @moduledoc """
   Contains information about a giveaway prize
+
+  One of: `GiveawayPrizePremium`, `GiveawayPrizeStars`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_giveaway_prize.html).
@@ -30877,6 +31219,8 @@ end
 defmodule Sexy.TDL.Object.InputCall do
   @moduledoc """
   Describes a call
+
+  One of: `InputCallDiscarded`, `InputCallFromMessage`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_call.html).
@@ -31015,6 +31359,8 @@ end
 defmodule Sexy.TDL.Object.CallState do
   @moduledoc """
   Describes the current call state
+
+  One of: `CallStatePending`, `CallStateExchangingKeys`, `CallStateReady`, `CallStateHangingUp`, `CallStateDiscarded`, `CallStateError`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_call_state.html).
@@ -31238,6 +31584,8 @@ defmodule Sexy.TDL.Object.BackgroundType do
   @moduledoc """
   Describes the type of background
 
+  One of: `BackgroundTypeWallpaper`, `BackgroundTypePattern`, `BackgroundTypeFill`, `BackgroundTypeChatTheme`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_background_type.html).
   """
@@ -31401,6 +31749,8 @@ defmodule Sexy.TDL.Object.InviteLinkChatType do
   @moduledoc """
   Describes the type of chat to which points an invite link
 
+  One of: `InviteLinkChatTypeBasicGroup`, `InviteLinkChatTypeSupergroup`, `InviteLinkChatTypeChannel`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_invite_link_chat_type.html).
   """
@@ -31493,6 +31843,8 @@ defmodule Sexy.TDL.Object.FirebaseAuthenticationSettings do
   @moduledoc """
   Contains settings for Firebase Authentication in the official applications
 
+  One of: `FirebaseAuthenticationSettingsAndroid`, `FirebaseAuthenticationSettingsIos`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_firebase_authentication_settings.html).
   """
@@ -31533,6 +31885,8 @@ defmodule Sexy.TDL.Object.InputPollType do
   @moduledoc """
   Describes the type of poll to send
 
+  One of: `InputPollTypeRegular`, `InputPollTypeQuiz`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_poll_type.html).
   """
@@ -31561,6 +31915,8 @@ end
 defmodule Sexy.TDL.Object.ResetPasswordResult do
   @moduledoc """
   Represents result of 2-step verification password reset
+
+  One of: `ResetPasswordResultOk`, `ResetPasswordResultPending`, `ResetPasswordResultDeclined`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_reset_password_result.html).
@@ -31687,6 +32043,8 @@ end
 defmodule Sexy.TDL.Object.PollVoteRestrictionReason do
   @moduledoc """
   Reason of vote restriction in the poll for the current user
+
+  One of: `PollVoteRestrictionReasonClosed`, `PollVoteRestrictionReasonYetUnsent`, `PollVoteRestrictionReasonScheduled`, `PollVoteRestrictionReasonCountryRestricted`, `PollVoteRestrictionReasonMembershipRequired`, `PollVoteRestrictionReasonOther`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_poll_vote_restriction_reason.html).
@@ -32063,6 +32421,8 @@ defmodule Sexy.TDL.Object.EmailAddressAuthentication do
   @moduledoc """
   Contains authentication data for an email address
 
+  One of: `EmailAddressAuthenticationCode`, `EmailAddressAuthenticationAppleId`, `EmailAddressAuthenticationGoogleId`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_email_address_authentication.html).
   """
@@ -32253,6 +32613,8 @@ defmodule Sexy.TDL.Object.ChatMembersFilter do
   @moduledoc """
   Specifies the kind of chat members to return in searchChatMembers
 
+  One of: `ChatMembersFilterContacts`, `ChatMembersFilterAdministrators`, `ChatMembersFilterMembers`, `ChatMembersFilterMention`, `ChatMembersFilterRestricted`, `ChatMembersFilterBanned`, `ChatMembersFilterBots`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_members_filter.html).
   """
@@ -32403,6 +32765,8 @@ end
 defmodule Sexy.TDL.Object.ChatTheme do
   @moduledoc """
   Describes a chat theme
+
+  One of: `ChatThemeEmoji`, `ChatThemeGift`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_theme.html).
@@ -32597,6 +32961,8 @@ defmodule Sexy.TDL.Object.SuggestedPostRefundReason do
   @moduledoc """
   Describes reason for refund of the payment for a suggested post
 
+  One of: `SuggestedPostRefundReasonPostDeleted`, `SuggestedPostRefundReasonPaymentRefunded`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_suggested_post_refund_reason.html).
   """
@@ -32686,6 +33052,8 @@ end
 defmodule Sexy.TDL.Object.SessionDeviceType do
   @moduledoc """
   Represents the type of device from which session was created
+
+  One of: `SessionDeviceTypeAndroid`, `SessionDeviceTypeApple`, `SessionDeviceTypeBrave`, `SessionDeviceTypeChrome`, `SessionDeviceTypeEdge`, `SessionDeviceTypeFirefox`, `SessionDeviceTypeIpad`, `SessionDeviceTypeIphone`, `SessionDeviceTypeLinux`, `SessionDeviceTypeMac`, `SessionDeviceTypeOpera`, `SessionDeviceTypeSafari`, `SessionDeviceTypeUbuntu`, `SessionDeviceTypeUnknown`, `SessionDeviceTypeVivaldi`, `SessionDeviceTypeWindows`, `SessionDeviceTypeXbox`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_session_device_type.html).
@@ -32783,6 +33151,8 @@ defmodule Sexy.TDL.Object.MessageSendingState do
   @moduledoc """
   Contains information about the sending state of the message
 
+  One of: `MessageSendingStatePending`, `MessageSendingStateFailed`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_sending_state.html).
   """
@@ -32840,6 +33210,8 @@ end
 defmodule Sexy.TDL.Object.NetworkType do
   @moduledoc """
   Represents the type of network
+
+  One of: `NetworkTypeNone`, `NetworkTypeMobile`, `NetworkTypeMobileRoaming`, `NetworkTypeWiFi`, `NetworkTypeOther`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_network_type.html).
@@ -33086,6 +33458,8 @@ defmodule Sexy.TDL.Object.TonTransactionType do
   @moduledoc """
   Describes type of transaction with TON Grams
 
+  One of: `TonTransactionTypeFragmentDeposit`, `TonTransactionTypeFragmentWithdrawal`, `TonTransactionTypeSuggestedPostPayment`, `TonTransactionTypeGiftPurchaseOffer`, `TonTransactionTypeUpgradedGiftPurchase`, `TonTransactionTypeUpgradedGiftSale`, `TonTransactionTypeStakeDiceStake`, `TonTransactionTypeStakeDicePayout`, `TonTransactionTypeUnsupported`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_transaction_type.html).
   """
@@ -33278,6 +33652,8 @@ defmodule Sexy.TDL.Object.ReactionType do
   @moduledoc """
   Describes type of message reaction
 
+  One of: `ReactionTypeEmoji`, `ReactionTypeCustomEmoji`, `ReactionTypePaid`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_reaction_type.html).
   """
@@ -33299,6 +33675,8 @@ end
 defmodule Sexy.TDL.Object.StoryList do
   @moduledoc """
   Describes a list of stories
+
+  One of: `StoryListMain`, `StoryListArchive`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_story_list.html).
@@ -33416,6 +33794,8 @@ defmodule Sexy.TDL.Object.PageBlockHorizontalAlignment do
   @moduledoc """
   Describes a horizontal alignment of a table cell content
 
+  One of: `PageBlockHorizontalAlignmentLeft`, `PageBlockHorizontalAlignmentCenter`, `PageBlockHorizontalAlignmentRight`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_page_block_horizontal_alignment.html).
   """
@@ -33426,6 +33806,8 @@ end
 defmodule Sexy.TDL.Object.SuggestedPostPrice do
   @moduledoc """
   Describes price of a suggested post
+
+  One of: `SuggestedPostPriceStar`, `SuggestedPostPriceGram`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_suggested_post_price.html).
@@ -33689,6 +34071,8 @@ defmodule Sexy.TDL.Object.LinkPreviewType do
   @moduledoc """
   Describes type of link preview
 
+  One of: `LinkPreviewTypeAlbum`, `LinkPreviewTypeAnimation`, `LinkPreviewTypeApp`, `LinkPreviewTypeArticle`, `LinkPreviewTypeAudio`, `LinkPreviewTypeBackground`, `LinkPreviewTypeChannelBoost`, `LinkPreviewTypeChat`, `LinkPreviewTypeDirectMessagesChat`, `LinkPreviewTypeDocument`, `LinkPreviewTypeEmbeddedAnimationPlayer`, `LinkPreviewTypeEmbeddedAudioPlayer`, `LinkPreviewTypeEmbeddedVideoPlayer`, `LinkPreviewTypeExternalAudio`, `LinkPreviewTypeExternalVideo`, `LinkPreviewTypeGiftAuction`, `LinkPreviewTypeGiftCollection`, `LinkPreviewTypeGroupCall`, `LinkPreviewTypeInvoice`, `LinkPreviewTypeLiveStory`, `LinkPreviewTypeMessage`, `LinkPreviewTypePhoto`, `LinkPreviewTypePremiumGiftCode`, `LinkPreviewTypeRequestManagedBot`, `LinkPreviewTypeShareableChatFolder`, `LinkPreviewTypeSticker`, `LinkPreviewTypeStickerSet`, `LinkPreviewTypeStory`, `LinkPreviewTypeStoryAlbum`, `LinkPreviewTypeSupergroupBoost`, `LinkPreviewTypeTextCompositionStyle`, `LinkPreviewTypeTheme`, `LinkPreviewTypeUnsupported`, `LinkPreviewTypeUpgradedGift`, `LinkPreviewTypeUser`, `LinkPreviewTypeVideo`, `LinkPreviewTypeVideoChat`, `LinkPreviewTypeVideoNote`, `LinkPreviewTypeVoiceNote`, `LinkPreviewTypeWebApp`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_link_preview_type.html).
   """
@@ -33821,6 +34205,8 @@ end
 defmodule Sexy.TDL.Object.ChatMemberStatus do
   @moduledoc """
   Provides information about the status of a member in a chat
+
+  One of: `ChatMemberStatusCreator`, `ChatMemberStatusAdministrator`, `ChatMemberStatusMember`, `ChatMemberStatusRestricted`, `ChatMemberStatusLeft`, `ChatMemberStatusBanned`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_member_status.html).
@@ -34420,6 +34806,8 @@ defmodule Sexy.TDL.Object.ReportReason do
   @moduledoc """
   Describes the reason why a chat is reported
 
+  One of: `ReportReasonSpam`, `ReportReasonViolence`, `ReportReasonPornography`, `ReportReasonChildAbuse`, `ReportReasonCopyright`, `ReportReasonUnrelatedLocation`, `ReportReasonFake`, `ReportReasonIllegalDrugs`, `ReportReasonPersonalDetails`, `ReportReasonCustom`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_report_reason.html).
   """
@@ -34762,6 +35150,8 @@ defmodule Sexy.TDL.Object.MessageTopic do
   @moduledoc """
   Describes a topic of messages in a chat
 
+  One of: `MessageTopicThread`, `MessageTopicForum`, `MessageTopicDirectMessages`, `MessageTopicSavedMessages`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_topic.html).
   """
@@ -34891,6 +35281,8 @@ end
 defmodule Sexy.TDL.Object.InlineQueryResultsButtonType do
   @moduledoc """
   Represents type of button in results of inline query
+
+  One of: `InlineQueryResultsButtonTypeStartBot`, `InlineQueryResultsButtonTypeWebApp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_inline_query_results_button_type.html).
@@ -35115,6 +35507,8 @@ end
 defmodule Sexy.TDL.Object.UserStatus do
   @moduledoc """
   Describes the last time the user was online
+
+  One of: `UserStatusEmpty`, `UserStatusOnline`, `UserStatusOffline`, `UserStatusRecently`, `UserStatusLastWeek`, `UserStatusLastMonth`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_user_status.html).
@@ -35694,6 +36088,8 @@ defmodule Sexy.TDL.Object.BotCommandScope do
   @moduledoc """
   Represents the scope to which bot commands are relevant
 
+  One of: `BotCommandScopeDefault`, `BotCommandScopeAllPrivateChats`, `BotCommandScopeAllGroupChats`, `BotCommandScopeAllChatAdministrators`, `BotCommandScopeChat`, `BotCommandScopeChatAdministrators`, `BotCommandScopeChatMember`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_bot_command_scope.html).
   """
@@ -36260,6 +36656,8 @@ defmodule Sexy.TDL.Object.CraftGiftResult do
   @moduledoc """
   Contains result of gift crafting
 
+  One of: `CraftGiftResultSuccess`, `CraftGiftResultTooEarly`, `CraftGiftResultInvalidGift`, `CraftGiftResultFail`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_craft_gift_result.html).
   """
@@ -36315,6 +36713,8 @@ end
 defmodule Sexy.TDL.Object.ChatAvailableReactions do
   @moduledoc """
   Describes reactions available in the chat
+
+  One of: `ChatAvailableReactionsAll`, `ChatAvailableReactionsSome`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_available_reactions.html).
@@ -36424,6 +36824,8 @@ end
 defmodule Sexy.TDL.Object.PremiumLimitType do
   @moduledoc """
   Describes type of limit, increased for Premium users
+
+  One of: `PremiumLimitTypeSupergroupCount`, `PremiumLimitTypePinnedChatCount`, `PremiumLimitTypeCreatedPublicChatCount`, `PremiumLimitTypeSavedAnimationCount`, `PremiumLimitTypeFavoriteStickerCount`, `PremiumLimitTypeChatFolderCount`, `PremiumLimitTypeChatFolderChosenChatCount`, `PremiumLimitTypePinnedArchivedChatCount`, `PremiumLimitTypePinnedSavedMessagesTopicCount`, `PremiumLimitTypeMessageTextLength`, `PremiumLimitTypeCaptionLength`, `PremiumLimitTypeBioLength`, `PremiumLimitTypeChatFolderInviteLinkCount`, `PremiumLimitTypeShareableChatFolderCount`, `PremiumLimitTypeActiveStoryCount`, `PremiumLimitTypeWeeklyPostedStoryCount`, `PremiumLimitTypeMonthlyPostedStoryCount`, `PremiumLimitTypeStoryCaptionLength`, `PremiumLimitTypeStorySuggestedReactionAreaCount`, `PremiumLimitTypeSimilarChatCount`, `PremiumLimitTypeOwnedBotCount`, `PremiumLimitTypeCustomTextCompositionStyleCount`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_premium_limit_type.html).
@@ -36698,6 +37100,8 @@ defmodule Sexy.TDL.Object.BusinessFeature do
   @moduledoc """
   Describes a feature available to Business user accounts
 
+  One of: `BusinessFeatureLocation`, `BusinessFeatureOpeningHours`, `BusinessFeatureQuickReplies`, `BusinessFeatureGreetingMessage`, `BusinessFeatureAwayMessage`, `BusinessFeatureAccountLinks`, `BusinessFeatureStartPage`, `BusinessFeatureBots`, `BusinessFeatureEmojiStatus`, `BusinessFeatureChatFolderTags`, `BusinessFeatureUpgradedStories`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_business_feature.html).
   """
@@ -36920,6 +37324,8 @@ defmodule Sexy.TDL.Object.LanguagePackStringValue do
   @moduledoc """
   Represents the value of a string in a language pack
 
+  One of: `LanguagePackStringValueOrdinary`, `LanguagePackStringValuePluralized`, `LanguagePackStringValueDeleted`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_language_pack_string_value.html).
   """
@@ -36941,6 +37347,8 @@ end
 defmodule Sexy.TDL.Object.PaidMedia do
   @moduledoc """
   Describes a paid media
+
+  One of: `PaidMediaPreview`, `PaidMediaPhoto`, `PaidMediaVideo`, `PaidMediaUnsupported`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_paid_media.html).
@@ -36964,6 +37372,8 @@ defmodule Sexy.TDL.Object.ChatRevenueTransactionType do
   @moduledoc """
   Describes type of transaction for revenue earned from sponsored messages in a chat
 
+  One of: `ChatRevenueTransactionTypeUnsupported`, `ChatRevenueTransactionTypeSponsoredMessageEarnings`, `ChatRevenueTransactionTypeSuggestedPostEarnings`, `ChatRevenueTransactionTypeFragmentWithdrawal`, `ChatRevenueTransactionTypeFragmentRefund`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_revenue_transaction_type.html).
   """
@@ -36985,6 +37395,8 @@ end
 defmodule Sexy.TDL.Object.CheckStickerSetNameResult do
   @moduledoc """
   Represents result of checking whether a name can be used for a new sticker set
+
+  One of: `CheckStickerSetNameResultOk`, `CheckStickerSetNameResultNameInvalid`, `CheckStickerSetNameResultNameOccupied`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_check_sticker_set_name_result.html).
@@ -37026,6 +37438,8 @@ end
 defmodule Sexy.TDL.Object.ChatStatistics do
   @moduledoc """
   Contains a detailed statistics about a chat
+
+  One of: `ChatStatisticsSupergroup`, `ChatStatisticsChannel`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_statistics.html).
@@ -37152,6 +37566,8 @@ end
 defmodule Sexy.TDL.Object.EmailAddressResetState do
   @moduledoc """
   Describes reset state of an email address
+
+  One of: `EmailAddressResetStateAvailable`, `EmailAddressResetStatePending`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_email_address_reset_state.html).
@@ -37459,6 +37875,8 @@ defmodule Sexy.TDL.Object.DeviceToken do
   @moduledoc """
   Represents a data needed to subscribe for push notifications through registerDevice method. To use specific push notification service, the correct application platform must be specified and a valid server authentication data must be uploaded at https://my.telegram.org
 
+  One of: `DeviceTokenFirebaseCloudMessaging`, `DeviceTokenApplePush`, `DeviceTokenApplePushVoIP`, `DeviceTokenWindowsPush`, `DeviceTokenMicrosoftPush`, `DeviceTokenMicrosoftPushVoIP`, `DeviceTokenWebPush`, `DeviceTokenSimplePush`, `DeviceTokenUbuntuPush`, `DeviceTokenBlackBerryPush`, `DeviceTokenTizenPush`, `DeviceTokenHuaweiPush`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_device_token.html).
   """
@@ -37632,6 +38050,8 @@ defmodule Sexy.TDL.Object.MessageFileType do
   @moduledoc """
   Contains information about a file with messages exported from another app
 
+  One of: `MessageFileTypePrivate`, `MessageFileTypeGroup`, `MessageFileTypeUnknown`
+
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_file_type.html).
   """
@@ -37667,6 +38087,8 @@ end
 defmodule Sexy.TDL.Object.SearchMessagesFilter do
   @moduledoc """
   Represents a filter for message search results
+
+  One of: `SearchMessagesFilterEmpty`, `SearchMessagesFilterAnimation`, `SearchMessagesFilterAudio`, `SearchMessagesFilterDocument`, `SearchMessagesFilterPhoto`, `SearchMessagesFilterPoll`, `SearchMessagesFilterVideo`, `SearchMessagesFilterVoiceNote`, `SearchMessagesFilterPhotoAndVideo`, `SearchMessagesFilterUrl`, `SearchMessagesFilterChatPhoto`, `SearchMessagesFilterVideoNote`, `SearchMessagesFilterVoiceAndVideoNote`, `SearchMessagesFilterMention`, `SearchMessagesFilterUnreadMention`, `SearchMessagesFilterUnreadReaction`, `SearchMessagesFilterUnreadPollVote`, `SearchMessagesFilterFailedToSend`, `SearchMessagesFilterPinned`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_search_messages_filter.html).
