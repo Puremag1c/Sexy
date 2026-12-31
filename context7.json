@@ -1,0 +1,19 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Sexy — Telegram framework for Elixir",
+  "description": "Telegram framework for Elixir: bots on the Bot API and userbots on TDLib. One message per chat that changes like an app, updates confirmed after their handler, webhooks, Telegram Stars, many bots in one app.",
+  "excludeFiles": ["CHANGELOG.md", "UPGRADING.md", "LICENSE_1_0.txt"],
+  "rules": [
+    "Keys are atoms at every depth, in updates and in answers: `update.message.chat.id`, `answer.result.message_id`.",
+    "An answer is a map, not a tuple, and a refusal doesn't raise: `%{ok: true, result: result}` or `%{ok: false, description: text}`.",
+    "A chat has one message, its screen. `Sexy.Bot.send/2` sends the next one, saves its id through `on_message_sent/4` and deletes the one before.",
+    "The text of a screen is HTML, never Markdown.",
+    "What people have written, their names too, goes through `Sexy.Utils.Bot.escape_html/1`: for one `<` Telegram refuses the whole message.",
+    "An update is done when its handler has returned.",
+    "Long work goes into a process of its own: a report, a mailing, a slow service.",
+    "A payment may come twice.",
+    "Hand over the goods in `handle_successful_payment/1` only, and let the database know a repeat: a unique index on `telegram_payment_charge_id`, an insert with `on_conflict: :nothing`, and all that the payment gives in the same transaction.",
+    "The 3380 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name or a field.",
+    "Requests are in `method.ex`. All that goes into them and all that comes back is in `object.ex`."
+  ]
+}
