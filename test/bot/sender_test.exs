@@ -742,6 +742,30 @@ defmodule Sexy.Bot.SenderTest do
     assert %{shown: [mid], saved: mid} = Agent.get(chat, & &1)
   end
 
+  # A process of the app that keeps a game, or a job that holds the person's row in the database.
+  test "a callback may wait for somebody who sends to the same chat", %{bypass: bypass} do
+    Bypass.expect(bypass, "POST", "/sendMessage", &Plug.Conn.resp(&1, 200, ok_response(8)))
+
+    Sexy.Bot.SessionMock
+    |> stub(:get_message_id, fn 5 -> nil end)
+    |> stub(:on_message_sent, fn
+      5, 8, "txt", %{from: :game} ->
+        :ok
+
+      5, 8, "txt", _ ->
+        game = %{chat_id: 5, text: "your turn", update_data: %{from: :game}}
+        assert %{ok: true} = Task.await(Task.async(fn -> Sender.deliver(game) end), 4_000)
+    end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert %{ok: true} = Sender.deliver(%{chat_id: 5, text: "menu"})
+      end)
+
+    assert log =~ "chat 5"
+    assert log =~ "on_message_sent/4"
+  end
+
   # ── The old screen ──────────────────────────────────────────
 
   test "an old screen that could not be deleted is in the log", %{bypass: bypass} do

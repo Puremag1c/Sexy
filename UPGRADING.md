@@ -108,8 +108,9 @@ broken**, because the old shape is written in them:
   itself: give them atoms. Now they turn red where the code has to change.
 * A test that expects an answer, or a part of it, from your function: atoms as well.
 * A stand-in that speaks HTTP (Bypass, a small Plug) answers with JSON. It stays as it is, only
-  `"ok"` must not be missing. If one helper makes both the JSON and the answers handed over,
-  make two of it.
+  `"ok"` must not be missing, and the answer to a screen needs its `message_id`, as Telegram's
+  has it: `{"ok": true, "result": {"message_id": 1}}`. If one helper makes both the JSON and the
+  answers handed over, make two of it.
 
 A place without a test stays silent. Note it for step 5.
 
@@ -259,6 +260,14 @@ Calls past the wrapper need the change at once. `delete_message` with `after:` a
   - A bare `spawn_link` that calls `exit/1` after its handler has ended isn't in the log any more,
     nor is a linked process that is killed then. One that raises is, and so is a `Task` or a
     GenServer that fails.
+
+## `handle_update/1` is a callback now
+
+* **Before:** an edited message, a post in a channel, an inline query and every other update
+  without a callback of its own was a warning in the log.
+* **Now:** it goes to `handle_update/1`, if the session module has such a public function.
+* **Do:** `grep -rn 'def handle_update' lib`. If your session module has one that does something
+  else, give it another name. If there is none, nothing changes.
 
 ## Specs
 

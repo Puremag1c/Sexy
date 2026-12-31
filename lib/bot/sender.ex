@@ -227,7 +227,26 @@ defmodule Sexy.Bot.Sender do
   end
 
   # Two may send to a chat at the same time, a handler and a job. Both would find the same old
-  # screen, and the one of them that is saved first would never be deleted.
-  defp one_at_a_time(chat_id, fun),
-    do: :global.trans({{Sexy.Bot, Config.current(), chat_id}, self()}, fun, [node()])
+  # screen, and the one of them that is saved first would never be deleted. But a callback may wait
+  # for the other one, for its process or for a row that it holds in the database, so nobody waits
+  # here longer than a second: an old screen that stays is better than two who wait for each other.
+  defp one_at_a_time(chat_id, fun, tries \\ 50) do
+    case :global.trans({{Sexy.Bot, Config.current(), chat_id}, self()}, fun, [node()], 0) do
+      :aborted when tries > 0 ->
+        Process.sleep(20)
+        one_at_a_time(chat_id, fun, tries - 1)
+
+      :aborted ->
+        Logger.warning(
+          "#{Config.tag("Sexy.Bot.Sender")} | chat #{chat_id}: get_message_id/1 and " <>
+            "on_message_sent/4 have been busy with another message for a second. This one goes on " <>
+            "without waiting for them, and an old screen may stay in the chat"
+        )
+
+        fun.()
+
+      old_mid ->
+        old_mid
+    end
+  end
 end
