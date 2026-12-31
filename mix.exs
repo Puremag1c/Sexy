@@ -89,6 +89,8 @@ defmodule Sexy.MixProject do
           Sexy.Utils.Object
         ]
       ],
+      # The pictures of the README, under the same path as on GitHub.
+      assets: %{"images" => "images"},
       source_ref: "v#{@version}"
     ]
   end
