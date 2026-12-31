@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.0"
+  @version "1.0.1"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -39,7 +39,8 @@ defmodule Sexy.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE)
+      files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
+                usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test} examples/*/.formatter.exs)
     ]
   end
 
@@ -47,13 +48,28 @@ defmodule Sexy.MixProject do
     [
       main: "readme",
       extras: [
-        "README.md": [title: "Overview"],
+        "README.md": [title: "Sexy — Telegram framework for Elixir"],
         "CHANGELOG.md": [title: "Changelog"],
         "UPGRADING.md": [title: "Upgrading"],
         "guides/bot-quickstart.md": [title: "Bot Quick Start"],
         "guides/bot-reference.md": [title: "Bot Reference"],
         "guides/tdl-quickstart.md": [title: "TDLib Quick Start"],
-        "guides/tdl-reference.md": [title: "TDLib Reference"]
+        "guides/tdl-reference.md": [title: "TDLib Reference"],
+        "guides/comparison.md": [title: "Sexy vs ExGram vs Telegex"],
+        "usage-rules.md": [title: "Rules for coding agents"],
+        # Each is called README.md, so link to these pages by their whole address.
+        "examples/stars_shop/README.md": [
+          filename: "example-stars-shop",
+          title: "Example: a shop on Telegram Stars"
+        ],
+        "examples/many_bots/README.md": [
+          filename: "example-many-bots",
+          title: "Example: many bots in one app"
+        ],
+        "examples/userbot/README.md": [
+          filename: "example-userbot",
+          title: "Example: a userbot"
+        ]
       ],
       filter_modules: fn module, _meta ->
         name = inspect(module)
