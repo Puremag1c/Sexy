@@ -40,7 +40,8 @@ defmodule Sexy.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
       files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
-                usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test} examples/*/.formatter.exs)
+                usage-rules.md examples/*/.formatter.exs
+                examples/*/{README.md,mix.exs,config,lib,priv,test})
     ]
   end
 

@@ -5,6 +5,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
+| **1.0.1** | Nothing. New are rules for coding agents, three examples, and texts of the TDLib structs that say which ids are numbers | Nothing |
 | **1.0.0** | **Answers have atoms for keys:** `answer.ok`, not `answer["ok"]`. Every call takes a map, JSON still works. Each handler has a process of its own. A `/_delete` or `/_transit` button deletes its own message only: [a security fix](#the-button-of-a-notification-deletes-its-own-message-only). `Sexy.TDL.open/3` sends TDLib its parameters, and wants a folder for the login | Change every place that reads an answer, in the same release: old code compiles and takes a sent message for a failure. [Step by step](#answers-have-atoms-for-keys). Look for [what handlers leave behind](#each-handler-has-a-process-of-its-own). With TDLib: [the login](#sexy-sends-tdlib-its-parameters), [its folder](#a-tdlib-session-needs-a-folder) and [the restarts](#the-app-hears-of-every-restart-of-tdlib) |
 | **0.15.0** | At least 16 handlers at once. Messages are logged at `debug` only. `send/2` without a `chat_id` answers an error | Look at the size of your database pool |
 | **0.14.0** | An update is confirmed after its handler: nothing is lost at a stop, some may come twice after a crash. An unknown option raises | Give the app 45 s to stop. Payments recognize a repeat. Run your tests |
