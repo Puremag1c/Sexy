@@ -49,7 +49,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - A list for `send/2` is checked as a whole before the first message goes out. A mistake in one of them raised in the middle: some were sent, and nobody got their answers.
 - `on_message_sent/4` is called before the old screen is deleted, not after.
 - A button with `navigate:` calls `handle_transit/3` first and deletes the notification after it. If the callback crashes, the notification stays for another try. It was gone before there was anything else to look at.
-- In a group `/start@other_bot` is a message like any other and goes to `handle_message/1`. It came to `handle_command/1` as if it was for this bot.
+- In a group `/start@other_bot` is a message like any other and goes to `handle_message/1`. It came to `handle_command/1` as if it was for this bot. If the name isn't the one the bot knows as its own, it asks Telegram what it is called, `getMe`.
 - Spaces and line breaks around a `:token` don't count.
 - In development all modules of the app are loaded before its bot starts, as in a release. The first press of a button could come without its parameters.
 - **Breaking:** if `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` leads to no program, `Sexy.TDL` doesn't start and names the path, so a deploy fails at once. It started, and each `Sexy.TDL.open/3` failed. [What to look at](UPGRADING.md#a-wrong-path-to-the-tdlib-program-stops-the-start).
@@ -74,7 +74,7 @@ One app can run several bots, also bots that are opened while it runs. Telegram 
 - JSON that isn't Telegram's in answer to `getUpdates`, from a proxy for example, ended the bot: the poller crashed on it again and again until its supervisor gave up. It is `{:error, :unexpected_format}` now, and the poller asks again.
 - A text that JSON can't hold, one cut in the middle of a letter for example, is no longer in the log of the crash. Jason quotes it byte by byte. `Sexy.TDL` has left it out since 0.12.1, `Sexy.Bot` does now, and so does the log of a handler whose own `Jason.encode!` fails.
 - `Sexy.Utils.stringify_query/1` names the keys in its error, not the values.
-- Two messages that are sent to a chat at the same time, by a handler and a job for example, leave one screen. Both took the same old one away, and one of the new ones stayed for good.
+- Two messages that are sent to a chat at the same time, by a handler and a job for example, leave one screen. Both took the same old one away, and one of the new ones stayed for good. Now the callbacks are called for one after the other, and nobody waits for that longer than a second.
 - `download/2` with a `:timeout` below 1 raises. It waited without an end.
 - If the buttons of a notification are too long for Telegram, the log says how long they are and how long they may be.
 - A TDLib session that keeps failing and isn't started again is an error in the log that names it. If the program can't start, because the system lacks a library or `proxychains4` for example, the log has its words. They were there at the level `debug` only.
