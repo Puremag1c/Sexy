@@ -1,6 +1,6 @@
 # TDLib Quick Start
 
-Build a Telegram userbot with `Sexy.TDL`.
+Build a Telegram client with `Sexy.TDL`.
 
 ## Prerequisites
 

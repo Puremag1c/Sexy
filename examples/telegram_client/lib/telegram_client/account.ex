@@ -1,4 +1,4 @@
-defmodule Userbot.Account do
+defmodule TelegramClient.Account do
   @moduledoc """
   Reads along in the chats of an account, and forwards each message with one of your words to
   its Saved Messages. It writes to nobody else.

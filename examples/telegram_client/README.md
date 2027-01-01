@@ -1,4 +1,4 @@
-# A userbot that looks for words
+# A Telegram client that looks for words
 
 It reads along in the chats of your own Telegram account and forwards each message with one of your
 words to Saved Messages. Written with [Sexy](https://hexdocs.pm/sexy), the Telegram framework for
@@ -27,7 +27,7 @@ Each account needs a `database_directory` of its own that stays. All that TDLib 
 `app_pid` as messages.
 
 ```elixir
-# lib/userbot/account.ex
+# lib/telegram_client/account.ex
 case TDL.open(@session, config, app_pid: self()) do
   {:ok, _pid} ->
     :ok
@@ -44,7 +44,7 @@ end
 TDLib says what it waits for, and each state has a request that answers it:
 
 ```elixir
-# lib/userbot/account.ex
+# lib/telegram_client/account.ex
 defp log_in(%Object.AuthorizationStateWaitPhoneNumber{}) do
   ask("Phone number: ", &%Method.SetAuthenticationPhoneNumber{phone_number: &1})
 end
@@ -67,7 +67,7 @@ end
 `Sexy.TDL.transmit/2` only sends. What you put into `"@extra"` comes back with the answer:
 
 ```elixir
-# lib/userbot/account.ex
+# lib/telegram_client/account.ex
 def handle_info({:recv, %Object.User{"@extra": "me", id: id}}, state) do
   TDL.transmit(@session, %Method.CreatePrivateChat{"@extra": "saved", user_id: id})
   {:noreply, state}
@@ -79,7 +79,7 @@ end
 A message has a text, a photo a caption, and both are a `FormattedText`:
 
 ```elixir
-# lib/userbot/account.ex
+# lib/telegram_client/account.ex
 defp text(%Object.MessageText{text: %{text: text}}), do: text
 defp text(%{caption: %{text: text}}), do: text
 defp text(_content), do: ""

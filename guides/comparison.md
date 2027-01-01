@@ -16,7 +16,7 @@ of date, please [open an issue](https://github.com/Puremag1c/Sexy/issues).
   Telegram has added since is missing.
 - **[Sexy](https://hex.pm/packages/sexy)** if no message may get lost at a deploy or a crash, in a
   shop for example. If your bot is an app within one message. If you open the bots of your customers
-  while the app runs. Or if you need user accounts too, through TDLib.
+  while the app runs. Or if you need a Telegram client too, on TDLib.
 
 ## What they have
 
@@ -27,7 +27,7 @@ of date, please [open an issue](https://github.com/Puremag1c/Sexy/issues).
 | One message that changes, as an app | yes | by hand | by hand |
 | Commands, middlewares | pattern matching | yes | chains |
 | Router, conversations in steps | no | packages of their own | no |
-| User accounts through TDLib | yes | no | no |
+| Telegram clients on TDLib | yes | no | no |
 | Several bots in one app | yes, also opened while it runs | yes, also opened while it runs | one |
 | Polling and webhooks | both | both | both |
 | HTTP client | the one of OTP | Req, Tesla or your own | Finch, HTTPoison or your own |

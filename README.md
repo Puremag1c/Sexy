@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="https://hexdocs.pm/sexy/bot-quickstart.html"><b>Your first bot</b></a> &nbsp;·&nbsp;
-  <a href="https://hexdocs.pm/sexy/tdl-quickstart.html"><b>Your first userbot</b></a> &nbsp;·&nbsp;
+  <a href="https://hexdocs.pm/sexy/tdl-quickstart.html"><b>Your first client</b></a> &nbsp;·&nbsp;
   <a href="#examples">Examples</a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy/comparison.html">Comparison</a> &nbsp;·&nbsp;
   <a href="https://hexdocs.pm/sexy">Documentation</a> &nbsp;·&nbsp;
@@ -27,7 +27,7 @@
 **Sexy — Telegram framework for Elixir.** It has two engines:
 
 - **Sexy.Bot** — Bot API with a single-message UI pattern. Every screen replaces the previous one, creating an app-like experience inside Telegram.
-- **Sexy.TDL** — TDLib integration for userbot sessions. Manages port to `tdlib_json_cli`, deserializes JSON into Elixir structs, routes events to your app.
+- **Sexy.TDL** — TDLib integration for building Telegram clients. Manages port to `tdlib_json_cli`, deserializes JSON into Elixir structs, routes events to your app.
 
 Both can run in the same application simultaneously. Sexy is tested with Elixir 1.17 to 1.20
 on OTP 27 to 29.
@@ -35,8 +35,8 @@ on OTP 27 to 29.
 | One message, many screens | A deploy loses nothing | Many bots in one app |
 |:---|:---|:---|
 | A press replaces the screen instead of adding a message. The chat works like an app. [How](#single-message-pattern-bot) | An update is confirmed to Telegram once its handler has finished. [What happens at a stop](#stops-crashes-and-repeated-updates) | Listed in the code, or opened and closed while it runs. [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots) |
-| **Polling or webhooks** | **Telegram Stars** | **Userbots on TDLib** |
-| One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | Every TDLib object is an Elixir struct, and a session that dies is started again. [Userbots](#quick-start-tdlib-userbots) |
+| **Polling or webhooks** | **Telegram Stars** | **Telegram clients on TDLib** |
+| One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | Every TDLib object is an Elixir struct, and a session that dies is started again. [Clients](#quick-start-tdlib-telegram-clients) |
 
 Not sure whether it is the right one for you? [Sexy vs ExGram vs Telegex](https://hexdocs.pm/sexy/comparison.html)
 says when to take another one.
@@ -49,8 +49,8 @@ Whole apps with tests, each in a folder to copy:
   twice is one purchase, and a refund is one call. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/stars_shop)
 - [Many bots in one app](https://hexdocs.pm/sexy/example-many-bots.html): people connect bots of their
   own while it runs. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/many_bots)
-- [A userbot that looks for words](https://hexdocs.pm/sexy/example-userbot.html): your own account
-  collects what you are waiting for. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/userbot)
+- [A Telegram client that looks for words](https://hexdocs.pm/sexy/example-telegram-client.html): your own account
+  collects what you are waiting for. [Code](https://github.com/Puremag1c/Sexy/tree/master/examples/telegram_client)
 
 ---
 
@@ -153,7 +153,7 @@ That's it. Sexy sends the new message, deletes the old one, and saves state via 
 
 ---
 
-## Quick Start: TDLib (Userbots)
+## Quick Start: TDLib (Telegram clients)
 
 ### 1. Add to supervision tree
 
@@ -221,7 +221,7 @@ Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.SendMessage{
   chat_id: 123456,
   input_message_content: %Sexy.TDL.Object.InputMessageText{
-    text: %Sexy.TDL.Object.FormattedText{text: "Hello from userbot!"}
+    text: %Sexy.TDL.Object.FormattedText{text: "Hello from Elixir!"}
   }
 })
 ```

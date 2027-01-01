@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "Sexy — Telegram bot framework for Elixir",
-  "description": "Telegram framework for Elixir: bots on the Bot API and userbots on TDLib. One message per chat that changes like an app, updates confirmed after their handler, webhooks, Telegram Stars, many bots in one app.",
+  "description": "Telegram framework for Elixir: bots on the Bot API and Telegram clients on TDLib. One message per chat that changes like an app, updates confirmed after their handler, webhooks, Telegram Stars, many bots in one app.",
   "excludeFiles": ["CHANGELOG.md", "UPGRADING.md", "LICENSE_1_0.txt"],
   "rules": [
     "Keys are atoms at every depth, in updates and in answers: `update.message.chat.id`, `answer.result.message_id`.",

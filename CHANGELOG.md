@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.3
+
+Your code stays as it is.
+
+### Changed
+
+- The docs say what `Sexy.TDL` is for: building Telegram clients. The example of one is in `examples/telegram_client` now, and on the page [A Telegram client that looks for words](https://hexdocs.pm/sexy/example-telegram-client.html).
+
 ## 1.0.2
 
 ### Changed
@@ -16,8 +24,8 @@ Your code stays as it is. New is what stands around the calls: rules for coding 
 
 ### Added
 
-- `usage-rules.md` tells a coding agent what it would get wrong with Sexy: keys, texts, payments, long work, and how to look up a TDLib struct. It comes with the package, and [usage_rules](https://hexdocs.pm/usage_rules) puts it into your `AGENTS.md`. See [Coding agents](README.md#coding-agents).
-- Three examples, each a whole app with tests: [a shop on Telegram Stars](https://hexdocs.pm/sexy/example-stars-shop.html), [many bots in one app](https://hexdocs.pm/sexy/example-many-bots.html) and [a userbot](https://hexdocs.pm/sexy/example-userbot.html). They are in the package too.
+- `usage-rules.md` tells a coding agent what it would get wrong with Sexy: keys, texts, payments, long work, and how to look up a TDLib struct. It comes with the package, and [usage_rules](https://hexdocs.pm/usage_rules) puts it into your `AGENTS.md`. See [Coding agents](https://hexdocs.pm/sexy/readme.html#coding-agents).
+- Three examples, each a whole app with tests: [a shop on Telegram Stars](https://hexdocs.pm/sexy/example-stars-shop.html), [many bots in one app](https://hexdocs.pm/sexy/example-many-bots.html) and [a Telegram client](https://hexdocs.pm/sexy/example-telegram-client.html). They are in the package too.
 - [Sexy vs ExGram vs Telegex](guides/comparison.md): what each of them does better, and what happens to an update in each.
 - The text of a TDLib request names the struct of its answer. The text of a group like `MessageSender` names the structs that belong to it: its own struct is empty, and nothing said so.
 
@@ -573,7 +581,7 @@ Cleanup pass (ponytail audit). **Breaking changes** — see below.
 
 - `Sexy` module is now a namespace only — use `Sexy.Bot` as supervisor entry point
 - All Bot API functions moved: `Sexy.*` → `Sexy.Bot.*`
-- New `Sexy.TDL` — TDLib integration for userbot sessions
+- New `Sexy.TDL` — TDLib integration for Telegram clients
   - `Sexy.TDL.open/3`, `close/1`, `transmit/2` — session management
   - `Sexy.TDL.Backend` — port to tdlib_json_cli binary
   - `Sexy.TDL.Handler` — JSON deserialization + event routing

@@ -1,6 +1,7 @@
 defmodule Sexy do
   @moduledoc """
-  Telegram framework for Elixir — bots and userbots from one dependency.
+  Telegram framework for Elixir — bots on the Bot API and Telegram clients on TDLib, in one
+  dependency.
 
   Sexy provides two independent engines that can run side by side:
 
@@ -19,8 +20,8 @@ defmodule Sexy do
 
   ## Sexy.TDL — TDLib Integration
 
-  Manages userbot sessions through a port to `tdlib_json_cli`. JSON responses are
-  automatically deserialized into Elixir structs (`Sexy.TDL.Object.*` and `Sexy.TDL.Method.*`).
+  Manages the sessions of Telegram clients through a port to `tdlib_json_cli`. JSON responses
+  are automatically deserialized into Elixir structs (`Sexy.TDL.Object.*` and `Sexy.TDL.Method.*`).
 
       children = [
         Sexy.TDL
