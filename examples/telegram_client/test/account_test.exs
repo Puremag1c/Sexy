@@ -1,4 +1,4 @@
-defmodule Userbot.AccountTest do
+defmodule TelegramClient.AccountTest do
   use ExUnit.Case
 
   import ExUnit.CaptureIO
@@ -12,7 +12,7 @@ defmodule Userbot.AccountTest do
     said =
       capture_io([input: "+4915112345678\n11111\n22222\n"], fn ->
         opts = [api_id: "1", api_hash: "x", words: ["Elixir"], folder: Path.join(dir, "account")]
-        {:ok, _pid} = Userbot.Account.start_link(opts)
+        {:ok, _pid} = TelegramClient.Account.start_link(opts)
         assert forwarded(asked, 2) == [1, 3]
       end)
 

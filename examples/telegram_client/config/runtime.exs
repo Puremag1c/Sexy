@@ -1,7 +1,7 @@
 import Config
 
 if config_env() != :test do
-  config :userbot, :account,
+  config :telegram_client, :account,
     # Both from https://my.telegram.org
     api_id: System.fetch_env!("API_ID"),
     api_hash: System.fetch_env!("API_HASH"),

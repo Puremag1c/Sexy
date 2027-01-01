@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.2"
+  @version "1.0.3"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -32,7 +32,7 @@ defmodule Sexy.MixProject do
   end
 
   defp description do
-    "Telegram framework for Elixir — Bot API with single-message UI pattern and TDLib userbot integration in one dependency."
+    "Telegram framework for Elixir: bots on the Bot API and Telegram clients on TDLib, in one dependency."
   end
 
   defp package do
@@ -42,7 +42,7 @@ defmodule Sexy.MixProject do
       files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
                 usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test}
                 examples/stars_shop/.formatter.exs examples/many_bots/.formatter.exs
-                examples/userbot/.formatter.exs)
+                examples/telegram_client/.formatter.exs)
     ]
   end
 
@@ -68,11 +68,13 @@ defmodule Sexy.MixProject do
           filename: "example-many-bots",
           title: "Example: many bots in one app"
         ],
-        "examples/userbot/README.md": [
-          filename: "example-userbot",
-          title: "Example: a userbot"
+        "examples/telegram_client/README.md": [
+          filename: "example-telegram-client",
+          title: "Example: a Telegram client"
         ]
       ],
+      # The pages of 1.0.1 and 1.0.2 link to the old address.
+      redirects: %{"example-userbot" => "example-telegram-client"},
       filter_modules: fn module, _meta ->
         name = inspect(module)
 

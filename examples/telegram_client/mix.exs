@@ -1,9 +1,9 @@
-defmodule Userbot.MixProject do
+defmodule TelegramClient.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :userbot,
+      app: :telegram_client,
       version: "1.0.0",
       elixir: "~> 1.17",
       start_permanent: Mix.env() == :prod,
@@ -12,6 +12,6 @@ defmodule Userbot.MixProject do
   end
 
   def application do
-    [mod: {Userbot.Application, []}, extra_applications: [:logger]]
+    [mod: {TelegramClient.Application, []}, extra_applications: [:logger]]
   end
 end

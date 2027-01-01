@@ -286,7 +286,7 @@ defmodule Sexy.DocsTest do
     {:ok, modules} = :application.get_key(:sexy, :modules)
     structs = Enum.count(modules, &(inspect(&1) =~ ~r/^Sexy\.TDL\.(Object|Method)\./))
 
-    for page <- ["usage-rules.md", "README.md", "examples/userbot/README.md"],
+    for page <- ["usage-rules.md", "README.md", "examples/telegram_client/README.md"],
         do: assert(File.read!(page) =~ "#{structs} structs", page)
   end
 
@@ -299,6 +299,12 @@ defmodule Sexy.DocsTest do
     plain = fn text -> text |> String.replace("**", "") |> String.split() |> Enum.join(" ") end
     rules = plain.(File.read!("usage-rules.md"))
     for rule <- settings["rules"], do: assert(rules =~ plain.(rule), rule)
+  end
+
+  # Each example has one too, and the docs take the last of them for every such link.
+  test "no page links to README.md by its file name" do
+    for {page, _} <- Mix.Project.config()[:docs][:extras],
+        do: refute(File.read!("#{page}") =~ ~r/\]\([^:)]*README\.md/, "#{page}")
   end
 
   test "the pages of the examples show the code of the examples" do

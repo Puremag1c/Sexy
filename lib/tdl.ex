@@ -1,6 +1,6 @@
 defmodule Sexy.TDL do
   @moduledoc """
-  TDLib integration for Elixir — manage userbot sessions via a `tdlib_json_cli` binary.
+  TDLib integration for Elixir — build Telegram clients via a `tdlib_json_cli` binary.
 
   ## Setup
 

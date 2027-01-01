@@ -1,11 +1,11 @@
 # Sexy — Telegram framework for Elixir
 
-Rules for code that uses `:sexy` 1.x. `Sexy.Bot` runs bots on the Bot API, `Sexy.TDL` runs user
-accounts on TDLib.
+Rules for code that uses `:sexy` 1.x. `Sexy.Bot` is for bots on the Bot API, `Sexy.TDL` for
+Telegram clients on TDLib, which log in as a user.
 
 - Every call, what it answers and what raises: `deps/sexy/guides/bot-reference.md`. Look there
   before you write a call that this project doesn't have yet.
-- Whole apps to start from: `deps/sexy/examples/stars_shop`, `many_bots` and `userbot`.
+- Whole apps to start from: `deps/sexy/examples/stars_shop`, `many_bots` and `telegram_client`.
 - What you know about Sexy from before 1.0 is wrong now. The changes: `deps/sexy/UPGRADING.md`.
 
 ## Updates and answers
