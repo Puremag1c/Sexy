@@ -47,6 +47,19 @@ defmodule Sexy.DocsTest do
     assert changes =~ "not released yet" == dev?
   end
 
+  # So nothing goes out as "Unreleased".
+  test "a new version has its own place in the changelog and in the upgrade guide" do
+    version = String.replace_suffix(Mix.Project.config()[:version], "-dev", "")
+
+    for {file, place} <- [
+          {"CHANGELOG.md", ~r/^## (\d+\.\d+\.\d+)/m},
+          {"UPGRADING.md", ~r/^\| \*\*(\d+\.\d+\.\d+)\*\*/m}
+        ] do
+      [_, newest] = Regex.run(place, File.read!(file))
+      assert newest == version, "#{file} ends with #{newest}, mix.exs has #{version}"
+    end
+  end
+
   # The guides, the front page and the setup task had it under /tmp, one after another.
   test "every example of a TDLib session names a folder for the login, none under /tmp" do
     code = Path.wildcard("lib/**/*.ex") -- ["lib/tdl/method.ex", "lib/tdl/object.ex"]

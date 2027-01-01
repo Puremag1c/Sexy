@@ -277,6 +277,33 @@ defmodule Sexy.UtilsTest do
       uuid = "ffffffff-ffff-ffff-ffff-ffffffffffff"
       assert uuid == uuid |> Utils.stringify_uuid() |> Utils.normalize_uuid()
     end
+
+    # Made with the package base62, which Sexy had up to 1.0.1. Three of them hold its whole
+    # alphabet in its order.
+    test "the strings are those that buttons in chats already carry" do
+      for {uuid, compressed} <- [
+            {"00000000-0000-0000-0000-000000000000", "0"},
+            {"00000000-0000-0000-0000-00000000003d", "z"},
+            {"00000000-0000-0000-0000-00000000003e", "10"},
+            {"008c26cd-a8eb-398b-c86b-9f94fa093c79", "123456789ABCDEFGHIJKL"},
+            {"0bdbdd2d-0d10-9011-d034-090240e0d7c0", "MNOPQRSTUVWXYZabcdefg"},
+            {"005fabab-8e36-8bfa-30e7-2b22d4c509de", "hijklmnopqrstuvwxyz0"},
+            {"0190163d-8694-739b-aea5-966c26f8ad91", "2wq5mOzTzOALmI3LYnPlJ"},
+            {"ffffffff-ffff-ffff-ffff-ffffffffffff", "7n42DGM5Tflk9n8mt7Fhc7"}
+          ] do
+        assert Utils.stringify_uuid(uuid) == compressed
+        assert Utils.normalize_uuid(compressed) == uuid
+      end
+    end
+
+    test "a text that is no compressed UUID raises" do
+      for text <- ["ab-c", "ab c", "привет", <<255>>] do
+        assert_raise ArgumentError, fn -> Utils.normalize_uuid(text) end
+      end
+
+      # Not the UUID of zeros.
+      assert_raise FunctionClauseError, fn -> Utils.normalize_uuid("") end
+    end
   end
 
   # ── query round-trip with dashes in values ───────────────────

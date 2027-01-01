@@ -294,7 +294,7 @@ defmodule Sexy.Utils do
     |> String.replace("-", "")
     |> Base.decode16!(case: :lower)
     |> :binary.decode_unsigned()
-    |> Base62.encode()
+    |> to_base62()
   end
 
   @doc """
@@ -306,12 +306,32 @@ defmodule Sexy.Utils do
       "550e8400-e29b-41d4-a716-446655440000"
   """
   @spec normalize_uuid(String.t()) :: String.t()
-  def normalize_uuid(compact) when is_binary(compact) do
+  def normalize_uuid(compact) when is_binary(compact) and compact != "" do
     compact
-    |> Base62.decode!()
+    |> from_base62()
     |> :binary.encode_unsigned()
     |> Base.encode16(case: :lower)
     |> String.pad_leading(32, "0")
     |> String.replace(~r/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "\\1-\\2-\\3-\\4-\\5")
+  end
+
+  # Buttons that are already in chats carry these strings: neither the characters nor their
+  # order may change.
+  @base62 ~c"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+  defp to_base62(number) do
+    for digit <- Integer.digits(number, 62), into: "", do: <<Enum.at(@base62, digit)>>
+  end
+
+  defp from_base62(text) do
+    text
+    |> :binary.bin_to_list()
+    |> Enum.map(&base62_value/1)
+    |> Integer.undigits(62)
+  end
+
+  defp base62_value(char) do
+    Enum.find_index(@base62, &(&1 == char)) ||
+      raise ArgumentError, "not a compressed UUID, it has the character #{inspect(<<char>>)}"
   end
 end

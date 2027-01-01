@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2
+
+### Changed
+
+- The packages `base62` and `custom_base` don't come with Sexy any more. `Sexy.Utils.stringify_uuid/1` and `normalize_uuid/1` do without them and give the same strings, so the buttons that are already in chats go on working. If your own code calls `Base62`, add `{:base62, "~> 1.2"}` to your deps: it was there only because Sexy brought it.
+
+### Fixed
+
+- Whoever installed Sexy saw a warning about single-quoted strings. It came from `base62`.
+
 ## 1.0.1
 
 Your code stays as it is. New is what stands around the calls: rules for coding agents, whole apps to start from, and an honest word on when to take another library.

@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.1"
+  @version "1.0.2"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -116,7 +116,6 @@ defmodule Sexy.MixProject do
   defp deps do
     [
       {:jason, "~> 1.2"},
-      {:base62, "~> 1.2"},
       # Trust store for every HTTPS call (Sexy.HTTP.ssl_opts/0). >= 1.0.22 drops
       # emSign ECC Root CA - G3, whose intermediates had compromised keys
       # (GHSA-6q48-6c7w-9gw2).
