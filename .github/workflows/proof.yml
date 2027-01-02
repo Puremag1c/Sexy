@@ -1,5 +1,5 @@
 # For this branch alone, gone before the merge: does the program work with the TDLib of each way
-# that the guide names?
+# that the guide names? What the CI has for good is not repeated here.
 name: Proof
 on:
   push:
@@ -13,11 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The commands of the guide
-        run: sed -n '/^# Debian 13/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sh -ex
-      - run: cat /etc/debian_version; ls -l tdlib_json_cli; ldd tdlib_json_cli | grep -i td; dpkg -l | grep -i tdjson
-      - run: mix local.hex --force && mix local.rebar --force && mix deps.get
-      - run: SEXY_TDLIB_PATH="$PWD/tdlib_json_cli" mix test --only tdlib
+        run: sed -n '/^# Debian/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | sh -ex
+      - run: cat /etc/debian_version; ls -l tdlib_json_cli; ldd tdlib_json_cli; dpkg -l | grep -i tdjson
+      - run: python3 .github/ends.py ./tdlib_json_cli
       - name: proxychains catches the connections of TDLib
+        if: always()
         run: |
           apt-get install -y proxychains4 strace
           printf 'strict_chain\nproxy_dns\ntcp_connect_time_out 2000\n[ProxyList]\nsocks5 127.0.0.1 9\n' > proxy.conf
@@ -27,24 +27,20 @@ jobs:
           cut -c1-200 out.txt | head -40
           grep -q 'Strict chain .* 127.0.0.1:9' out.txt
       - name: A long answer leaves in one write
+        if: always()
         run: |
           python3 -c 'print("{\"@type\":\"testCallString\",\"x\":\"" + "y" * 50000 + "\"}")' > long.txt
           { cat long.txt; sleep 2; echo exit; } | strace -f -e trace=write -o writes.txt ./tdlib_json_cli 0 > long_out.txt
-          grep 'write(1,' writes.txt | sed -E 's/"[^"]*".*, /… /' | tail -5 | cut -c1-200
-          grep -E 'write\(1, .* = 50[0-9]{3}$' writes.txt | cut -c1-60
+          grep -E 'write\(1,.* = [0-9]+$' writes.txt | sed -E 's/"[^"]*"\.*/…/' | tail -5
+          grep -qE 'write\(1, .* = 50[0-9]{3}$' writes.txt
   mac:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - uses: erlef/setup-beam@v1
-        with:
-          otp-version: "28"
-          elixir-version: "1.19"
       - name: The commands of the guide
-        run: sed -n '/^# Mac/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sh -ex
+        run: sed -n '/^# Mac/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | sh -ex
       - run: otool -L tdlib_json_cli; brew list --versions tdlib
-      - run: mix local.hex --force && mix local.rebar --force && mix deps.get
-      - run: SEXY_TDLIB_PATH="$PWD/tdlib_json_cli" mix test --only tdlib
+      - run: python3 .github/ends.py ./tdlib_json_cli
   ubuntu:
     runs-on: ubuntu-latest
     steps:
@@ -54,20 +50,76 @@ jobs:
           otp-version: "28"
           elixir-version: "1.19"
       - name: The commands of the guide
-        run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sudo sh -ex
-      - run: ls -l build/tdlib_json_cli; ldd build/tdlib_json_cli
+        run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | sh -ex
+      - run: ls -l build/tdlib_json_cli; ldd build/tdlib_json_cli; cat /etc/os-release | head -3
+      - run: python3 .github/ends.py build/tdlib_json_cli
       - run: mix deps.get
       - run: SEXY_TDLIB_PATH="$PWD/build/tdlib_json_cli" mix test --only tdlib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu
+          path: build/tdlib_json_cli
   alpine:
     runs-on: ubuntu-latest
     container: elixir:1.19-alpine
     steps:
-      - run: apk add --no-cache git cmake make g++ gperf openssl-dev zlib-dev linux-headers bash
+      - run: apk add --no-cache git cmake make g++ gperf openssl-dev zlib-dev linux-headers python3
       - uses: actions/checkout@v4
-      - run: |
-          git clone --depth 1 --branch v1.8.72 https://github.com/tdlib/td
-          cmake -S c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+      - name: The commands of the guide
+        run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; /^sudo/d; s|deps/sexy/||' | sh -ex
       - run: ls -l build/tdlib_json_cli; ldd build/tdlib_json_cli
+      - run: python3 .github/ends.py build/tdlib_json_cli
       - run: mix local.hex --force && mix local.rebar --force && mix deps.get
       - run: SEXY_TDLIB_PATH="$PWD/build/tdlib_json_cli" mix test --only tdlib
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sexy
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: An app of Phoenix, its Dockerfile, and the lines of the guide
+        env:
+          MIX_ENV: dev
+        run: |
+          mix archive.install hex phx_new --force
+          mix phx.new my_app --no-ecto --no-install
+          cd my_app
+          rm -rf ../sexy/.git && cp -r ../sexy sexy
+          sed -i 's|{:phoenix, |{:sexy, path: "sexy"},\n      {:phoenix, |' mix.exs
+          mix deps.get
+          mix phx.gen.release --docker
+          sed -n '/^# In the first stage/,/^$/p' sexy/guides/tdl-quickstart.md | sed 's|deps/sexy/|sexy/|' > first.txt
+          sed -n '/^# In the last stage/,/^```/p' sexy/guides/tdl-quickstart.md | sed '/^```/d' > last.txt
+          sed -i -e '/^RUN mix deps.compile/r first.txt' -e 's|^COPY mix.exs mix.lock ./|&\nCOPY sexy sexy|' Dockerfile
+          python3 - <<'EOF'
+          s = open("Dockerfile").read()
+          assert s.count("\nUSER nobody") == 1
+          open("Dockerfile", "w").write(s.replace("\nUSER nobody", "\n" + open("last.txt").read() + "\nUSER nobody"))
+          EOF
+          grep -vE '^(#|$)' Dockerfile
+      - run: cd my_app && docker build -t my_app . 2>&1 | tail -40
+      - name: The image asks for the phone number
+        run: |
+          cat > try.exs <<'EOF'
+          {:ok, _} = Application.ensure_all_started(:sexy)
+          {:ok, _} = Sexy.TDL.start_link()
+          config = %{Sexy.TDL.default_config() | api_id: "1", api_hash: "x", database_directory: "/tmp/account"}
+          {:ok, _} = Sexy.TDL.open("x", config, app_pid: self())
+          wait = fn wait ->
+            receive do
+              {:recv, %Sexy.TDL.Object.UpdateAuthorizationState{authorization_state: state}} -> IO.inspect(state)
+              _ -> wait.(wait)
+            after
+              20_000 -> raise "TDLib says nothing"
+            end
+          end
+          %Sexy.TDL.Object.AuthorizationStateWaitPhoneNumber{} = wait.(wait)
+          :ok = Sexy.TDL.close("x")
+          IO.puts("closed")
+          EOF
+          docker run --rm my_app id
+          docker run --rm my_app /app/bin/my_app eval "$(cat try.exs)"
