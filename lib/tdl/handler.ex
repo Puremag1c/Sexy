@@ -13,10 +13,10 @@ defmodule Sexy.TDL.Handler do
   ## Event types
 
   The handler forwards deserialized objects to `app_pid` as `{:recv, struct}`
-  (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). An object inside of it whose type this version of
-  Sexy doesn't have stays as TDLib has sent it, a map with strings for keys. System and proxy events
-  (`{:system_event, type, details}`, `{:proxy_event, text}`) come from
-  `Sexy.TDL.Backend` as they are.
+  (e.g. `%Sexy.TDL.Object.UpdateNewMessage{}`). Your TDLib may be newer than the structs: an event
+  that has none comes as TDLib has sent it, a map with strings for keys, and so does an object
+  inside of another one. System and proxy events (`{:system_event, type, details}`,
+  `{:proxy_event, text}`) come from `Sexy.TDL.Backend` as they are.
 
   One event is not forwarded: that TDLib waits for its parameters, if it is Sexy that sends
   them (see `Sexy.TDL.open/3`).
@@ -207,16 +207,13 @@ defmodule Sexy.TDL.Handler do
 
   defp object(json, session), do: event(json, session)
 
-  defp event(json, session) do
-    [{:recv, recursive_match(json, session)}]
-  rescue
-    _ ->
-      no_object(json, session)
-      []
-  end
+  defp event(json, session), do: [{:recv, recurse_if_typed(json, session)}]
 
-  defp no_object(json, session),
-    do: Logger.warning("#{session}: no matching object for type #{inspect(json["@type"])}")
+  # Once for each type: a TDLib that is newer than the structs may send thousands of them.
+  defp no_object(%{"@type" => type}, session) do
+    unless Process.put({:no_object, type}, true),
+      do: Logger.info("#{session}: Sexy has no struct for #{inspect(type)}, the app gets a map")
+  end
 
   defp recursive_match(json, session) when is_map(json) do
     struct = match_object(json)
@@ -235,8 +232,8 @@ defmodule Sexy.TDL.Handler do
     end)
   end
 
-  # TDLib may be newer than the structs. Then this one object stays as it came, and what is
-  # around it, a message for example, isn't lost with it.
+  # TDLib may be newer than the structs. Then this one object stays as it came, and nothing is
+  # lost: neither an event of its own nor what is around it, a message for example.
   defp recurse_if_typed(%{"@type" => _} = item, session) do
     recursive_match(item, session)
   rescue
