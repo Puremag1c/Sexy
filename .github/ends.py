@@ -18,7 +18,7 @@ def once(way):
         rest = p.stdout.read() if way != "nobody reads" else b""
         status = p.wait(20)
         return way, status, time.time() - began, rest[-200:]
-ways = ["exit"] * 100 + ["end of input"] * 50 + ["closed first"] * 100 + ["nobody reads"] * 30
+ways = ["exit"] * 300 + ["end of input"] * 100 + ["closed first"] * 100 + ["nobody reads"] * 30
 with concurrent.futures.ThreadPoolExecutor(8) as pool: results = list(pool.map(once, ways))
 for way in dict.fromkeys(ways):
     mine = [r for r in results if r[0] == way]

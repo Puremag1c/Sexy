@@ -1,6 +1,11 @@
 defmodule Mix.Tasks.Sexy.Tdl.Install do
-  # It downloaded TDLib until 1.1.0, and the docs had it for Dockerfiles and for CI.
-  @moduledoc false
+  # The docs had it for Dockerfiles and for CI.
+  @moduledoc """
+  Gone since 1.1.0. It downloaded TDLib, and now your app brings its own:
+  [Get TDLib](tdl-quickstart.md#get-tdlib).
+
+  The task fails, and says the same.
+  """
   use Mix.Task
 
   @impl true

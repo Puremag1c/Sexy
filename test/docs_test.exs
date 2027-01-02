@@ -289,15 +289,22 @@ defmodule Sexy.DocsTest do
 
   # The commands run in an app, which has of Sexy what the package brings.
   test "what the pages name in deps/sexy is in the package" do
-    files = Mix.Project.config()[:package][:files]
-    pages = ["README.md", "usage-rules.md" | Path.wildcard("{guides/*,examples/*/README}.md")]
+    packed = Enum.flat_map(Mix.Project.config()[:package][:files], &Path.wildcard/1)
+
+    pages =
+      Enum.flat_map(~w(README.md usage-rules.md guides/*.md examples/*/*.md), &Path.wildcard/1)
 
     named =
       for page <- pages,
           [path] <-
             Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, File.read!(page), capture: :all_but_first) do
-        assert File.exists?(path) and Enum.any?(files, &String.starts_with?(path, &1)),
-               "#{page} names #{path}"
+        assert File.exists?(path), "#{page} names #{path}"
+        # A file in a folder of the package, or a folder with files of it.
+        assert Enum.any?(
+                 packed,
+                 &(String.starts_with?(path, &1) or String.starts_with?(&1, path))
+               ),
+               "#{page} names #{path}, and the package doesn't have it"
 
         path
       end

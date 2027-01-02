@@ -15,7 +15,7 @@ Bots stay as they are.
 ### Removed
 
 - `mix sexy.tdl.install`. In a Dockerfile it fails now, and says what takes its place.
-- `Sexy.TDL.Binary.target/0`, and the checksums in `Sexy.TDL.Binary.manifest/0`.
+- `target/0` of `Sexy.TDL.Binary`, and the checksums in its `manifest/0`.
 
 ## 1.0.3
 

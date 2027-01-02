@@ -24,8 +24,8 @@ jobs:
           mkdir db
           { echo '{"@type":"setTdlibParameters","database_directory":"db","api_id":1,"api_hash":"x","system_language_code":"en","device_model":"x","application_version":"1"}'; sleep 12; echo exit; } \
             | proxychains4 -f proxy.conf ./tdlib_json_cli 0 > out.txt 2>&1 || true
-          cut -c1-200 out.txt | head -40
-          grep -q 'Strict chain .* 127.0.0.1:9' out.txt
+          grep -a 'Strict chain .* 127.0.0.1:9' out.txt | head -5 | cut -c1-200
+          grep -qa 'Strict chain .* 127.0.0.1:9' out.txt
       - name: A long answer leaves in one write
         if: always()
         run: |
@@ -122,4 +122,5 @@ jobs:
           IO.puts("closed")
           EOF
           docker run --rm my_app id
-          docker run --rm my_app /app/bin/my_app eval "$(cat try.exs)"
+          docker run --rm -e SECRET_KEY_BASE="$(openssl rand -base64 48)" -e PHX_HOST=localhost \
+            my_app /app/bin/my_app eval "$(cat try.exs)"
