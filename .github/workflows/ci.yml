@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, your-own-tdlib]
   pull_request:
     branches: [master]
 
