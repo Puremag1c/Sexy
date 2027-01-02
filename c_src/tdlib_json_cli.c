@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include <td/telegram/td_json_client.h>
 
@@ -73,5 +74,8 @@ int main(int argc, char **argv) {
 
   leaving = 1;
   pthread_join(printer, NULL);
-  return 0;
+
+  /* Not "return 0", which cleans up what the threads of TDLib may be using at this moment. To
+     close TDLib before that is up to who says "exit": here it could take for ever. */
+  _exit(0);
 }
