@@ -24,3 +24,26 @@ jobs:
       - run: mix local.hex 2.7.0 --force
       - run: mix deps.get
       - run: mix hex.audit --check-unused-ignores
+
+  # `config :sexy, tdlib: true` where no TDLib is, which takes too long for every push.
+  tdlib_from_source:
+    name: TDLib from source
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: The commands of the guide
+        run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d' | sh -ex
+      - run: mix deps.get
+      - name: The line of the guide
+        run: |
+          mkdir config
+          printf 'import Config\nconfig :sexy, tdlib: true\n' > config/config.exs
+          mix compile
+      - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
+      - run: mix test --only tdlib

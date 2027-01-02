@@ -1,7 +1,7 @@
 defmodule Sexy.TDL.RealBinaryTest do
-  # The pinned tdlib_json_cli itself, without an account or the network: TDLib
-  # answers testCallString with the string it was given. Needs the binary, so it
-  # is excluded by default; CI runs it after `mix sexy.tdl.install`:
+  # tdlib_json_cli itself with a real TDLib, without an account or the network: TDLib
+  # answers testCallString with the string it was given. Needs TDLib, so it is excluded by
+  # default. guides/tdl-quickstart.md says how to get that, and CI does as it says:
   #
   #     mix test --only tdlib
   use ExUnit.Case, async: false
@@ -198,7 +198,11 @@ defmodule Sexy.TDL.RealBinaryTest do
     # TDLib's first updates are in once it has answered something.
     ask(%Method.TestCallString{x: "ready"})
     events()
-    assert %Object.TestString{value: ^text} = ask(%Method.TestCallString{x: text})
+
+    # Not by testCallString: since 1.8.72 that makes spaces of them before it answers.
+    assert %Object.JsonValueString{value: ^text} =
+             ask(%Method.GetJsonValue{json: Jason.encode!(text)})
+
     assert events() == []
   end
 

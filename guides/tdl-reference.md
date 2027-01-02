@@ -6,24 +6,21 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 
 ## Configuration
 
-One application-level key, optional:
+`Sexy.TDL` runs a program, `tdlib_json_cli`. One of two keys of `config :sexy` says where it comes from, and
+[Get TDLib](tdl-quickstart.md#get-tdlib) has the commands:
 
-```elixir
-config :sexy,
-  tdlib_binary: "/usr/local/bin/tdlib_json_cli"  # omit to auto-download a prebuilt binary
-```
+| Key | |
+|---|---|
+| `tdlib: true` | Sexy makes it, with the TDLib of the system or with one that it builds from Telegram's source. That happens while Sexy is compiled, so this key belongs in `config.exs` |
+| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. Leave `tdlib: true` out then. If both are in `config.exs`, this one counts and Sexy makes none, which is good for tests. Without this key the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
 
-(`mix sexy.tdl.setup` also writes `:tdlib_data_root`, the root of the folders below. Sexy
-doesn't read it: it is for your app, and the example that the task prints uses it.)
+If there is no program, or if your path leads to none, `Sexy.TDL` doesn't start, and the error says what to
+do. Sexy starts the program with one argument, TDLib's log level (0, off). A wrapper script has to pass it on
+and to start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
-Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
-`priv/tdlib/manifest.json` at startup into the user cache (sha256-verified at
-each start; `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches
-or brings it [into an image](tdl-quickstart.md#docker) — see `Sexy.TDL.Binary`).
-A configured path is authoritative: if it leads to no program, `Sexy.TDL`
-doesn't start, and nothing is downloaded instead. Sexy starts the binary
-with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
-start the program with `exec`: `exec tdlib_json_cli "$@"`.
+(`mix sexy.tdl.setup` writes `tdlib: true`, unless you name a program of your own, and
+`:tdlib_data_root`, the root of the folders below. Sexy doesn't read that one: it is for your app,
+and the example that the task prints uses it.)
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -108,8 +105,10 @@ longer: it first passes on all that TDLib has said. Many sessions close side by 
 **A session that keeps failing dies for good** with the sixth crash within 30 seconds, and
 its children with it, the receiver of the events too if it is one of them. The log has an error
 that names it, `my_account: the session has stopped by itself`, and if the program can't start,
-another one with what it has said: a library that the system lacks, for example. For your app to
-hear of it, monitor the session's pid from a process outside:
+another one with its path and with what it has said: a library that the system lacks, for example. One
+that ended without a word may be made for another system: run it by hand, and the shell says so. Behind
+a proxy the reason may be in a `{:proxy_event, text}`. For your app to hear of it, monitor the session's
+pid from a process outside:
 
 ```elixir
 {:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
@@ -209,7 +208,11 @@ def handle_info({:system_event, type, details}, state), do: ...
 
 A deserialized TDLib object — a `Sexy.TDL.Object.*` struct, with nested `@type` objects
 recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Message{}}`).
-Unknown `@type`s that have no matching struct are logged and dropped.
+
+If your TDLib is newer than the structs, some of its objects have none. They come as TDLib has
+sent them, a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`, also
+inside of a struct. So a receiver needs a last clause that takes any `{:recv, _other}`. The log
+names each such type once in a session, at the level `info`.
 
 A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: text}`,
 which carries the request's `@extra`. A message that could not be sent comes later, as
@@ -341,7 +344,7 @@ no `{:proxy_event, text}`. If the file is missing, `open/3` fails with `:proxy_c
 
 ## Type generation
 
-`Sexy` ships structs for every TDLib method and object — no generation step is
+`Sexy` ships the structs for TDLib's methods and objects — no generation step is
 needed in your app. To regenerate from a newer TDLib (its `td_api.tl` schema,
 found at `td/generate/scheme/td_api.tl` in the TDLib tree), run **inside the
 sexy repository (or a fork)**:

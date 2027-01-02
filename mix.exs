@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.3"
+  @version "1.1.0"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -10,6 +10,7 @@ defmodule Sexy.MixProject do
       version: @version,
       elixir: "~> 1.17",
       start_permanent: Mix.env() == :prod,
+      compilers: compilers(),
       deps: deps(),
       dialyzer: [
         plt_add_apps: [:mix, :ex_unit, :inets],
@@ -31,6 +32,10 @@ defmodule Sexy.MixProject do
     ]
   end
 
+  # The program for TDLib. Before :app, which marks Sexy as compiled: a build of TDLib that has
+  # failed goes on with the next `mix compile` then.
+  defp compilers, do: List.insert_at(Mix.compilers(), -2, :tdlib_json_cli)
+
   defp description do
     "Telegram framework for Elixir: bots on the Bot API and Telegram clients on TDLib, in one dependency."
   end
@@ -39,7 +44,8 @@ defmodule Sexy.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
+      # No priv: see Mix.Tasks.Compile.TdlibJsonCli.
+      files: ~w(lib c_src guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
                 usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test}
                 examples/stars_shop/.formatter.exs examples/many_bots/.formatter.exs
                 examples/telegram_client/.formatter.exs)

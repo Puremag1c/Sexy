@@ -1,13 +1,13 @@
 defmodule Sexy.TDL.Object do
   @moduledoc """
   This module was generated using Telegram's TDLib documentation. It contains
-  2370 submodules (= structs).
+  2614 submodules (= structs).
   """
 end
 
 defmodule Sexy.TDL.Object.ChatPhotoStickerTypeRegularOrMask do
   @moduledoc """
-  Information about the sticker, which was used to create the chat photo
+  Information about the sticker that was used to create the chat photo
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -49,7 +49,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeBackground do
   @moduledoc """
-  The link is a link to a background. Call searchBackground with the given background name to process the link. If background is found and the user wants to apply it, then call setDefaultBackground
+  The link is a link to a background. Call searchBackground with the given background name to process the link. If the background is found and the user wants to apply it, then call setDefaultBackground
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -68,7 +68,7 @@ defmodule Sexy.TDL.Object.InputPollOption do
   | Name | Type | Description |
   |------|------| ------------|
   | text | formattedText | Option text; 1-100 characters. Only custom emoji entities are allowed to be added and only by Premium users |
-  | media | InputPollMedia | Option media; pass null if none; ignored in addPollOption. Must be one of the following types: inputPollMediaAnimation, inputPollMediaLink, inputPollMediaLocation, inputPollMediaPhoto, inputPollMediaSticker, inputPollMediaVenue, or inputPollMediaVideo without caption |
+  | media | InputPollMedia | Option media; pass null if none. Must be one of the following types: inputPollMediaAnimation, inputPollMediaLink, inputPollMediaLocation, inputPollMediaPhoto, inputPollMediaSticker, inputPollMediaVenue, or inputPollMediaVideo without caption |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_poll_option.html).
   """
@@ -135,7 +135,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageReadDateUnread do
   @moduledoc """
-  The message is unread yet
+  The message is still unread
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_read_date_unread.html).
@@ -166,7 +166,7 @@ defmodule Sexy.TDL.Object.MessageForwardInfo do
   |------|------| ------------|
   | origin | MessageOrigin | Origin of the forwarded message |
   | date | number | Point in time (Unix timestamp) when the message was originally sent |
-  | source | forwardSource | For messages forwarded to the chat with the current user (Saved Messages), to the Replies bot chat, or to the channel's discussion group, information about the source message from which the message was forwarded last time; may be null for other forwards or if unknown |
+  | source | forwardSource | For messages forwarded to the chat with the current user (Saved Messages), to the Replies bot chat, or to the channel's discussion group, information about the source message from which the message was last forwarded; may be null for other forwards or if unknown |
   | public_service_announcement_type | string | The type of public service announcement for the forwarded message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_forward_info.html).
@@ -196,7 +196,7 @@ end
 
 defmodule Sexy.TDL.Object.CallbackQueryPayloadDataWithPassword do
   @moduledoc """
-  The payload for a callback button requiring password
+  The payload for a callback button requiring a password
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -233,7 +233,7 @@ defmodule Sexy.TDL.Object.MessageReplyInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | reply_count | number | Number of times the message was directly or indirectly replied |
+  | reply_count | number | Number of times the message was directly or indirectly replied to |
   | recent_replier_ids | MessageSender[] | Identifiers of at most 3 recent repliers to the message; available in channels with a discussion supergroup. The users and chats are expected to be inaccessible: only their photo and name will be available |
   | last_read_inbox_message_id | number | Identifier of the last read incoming reply to the message |
   | last_read_outbox_message_id | number | Identifier of the last read outgoing reply to the message |
@@ -272,8 +272,8 @@ defmodule Sexy.TDL.Object.PhoneNumberInfo do
   | Name | Type | Description |
   |------|------| ------------|
   | country | countryInfo | Information about the country to which the phone number belongs; may be null |
-  | country_calling_code | string | The part of the phone number denoting country calling code or its part |
-  | formatted_phone_number | string | The phone number without country calling code formatted accordingly to local rules. Expected digits are returned as '-', but even more digits might be entered by the user |
+  | country_calling_code | string | The part of the phone number denoting the country calling code or a part of it |
+  | formatted_phone_number | string | The phone number without the country calling code formatted according to local rules. Expected digits are returned as '-', but even more digits might be entered by the user |
   | is_anonymous | bool | True, if the phone number was bought at https://fragment.com and isn't tied to a SIM card. Information about the phone number can be received using getCollectibleItemInfo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1phone_number_info.html).
@@ -325,7 +325,7 @@ end
 
 defmodule Sexy.TDL.Object.CommunityMemberStatusBanned do
   @moduledoc """
-  The user or the chat was banned in the community; implies ban in all chats in the community
+  The user or the chat was banned in the community; implies a ban in all chats in the community
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_member_status_banned.html).
@@ -348,6 +348,19 @@ defmodule Sexy.TDL.Object.TimeZones do
   defstruct "@type": "timeZones", "@extra": nil, time_zones: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionType do
+  @moduledoc """
+  Describes type of transaction with a TON wallet
+
+  One of: `TonWalletTransactionTypeOnRampDeposit`, `TonWalletTransactionTypeTransfer`, `TonWalletTransactionTypeNftTransfer`, `TonWalletTransactionTypeTelegramGiftTransfer`, `TonWalletTransactionTypeTelegramGiftPurchase`, `TonWalletTransactionTypeTelegramGiftSale`, `TonWalletTransactionTypeTelegramGiftListing`, `TonWalletTransactionTypeTelegramGiftDelisting`, `TonWalletTransactionTypeTelegramGiftOfferCreation`, `TonWalletTransactionTypeTelegramGiftOfferAcceptance`, `TonWalletTransactionTypeTelegramGiftOfferCancellation`, `TonWalletTransactionTypeTelegramGiftOfferDecline`, `TonWalletTransactionTypeTelegramGiftOfferExpiration`, `TonWalletTransactionTypeStakingDeposit`, `TonWalletTransactionTypeStakingWithdrawal`, `TonWalletTransactionTypeStakingWithdrawalRequest`, `TonWalletTransactionTypeKeyChange`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_wallet_transaction_type.html).
+  """
+
+  defstruct "@type": "TonWalletTransactionType", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.UserPrivacySettingRuleRestrictContacts do
   @moduledoc """
   A rule to restrict all contacts of the user from doing something
@@ -365,8 +378,8 @@ defmodule Sexy.TDL.Object.StorePaymentPurposePremiumSubscription do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | is_restore | bool | Pass true if this is a restore of a Telegram Premium purchase; only for App Store |
-  | is_upgrade | bool | Pass true if this is an upgrade from a monthly subscription to early subscription; only for App Store |
+  | is_restore | bool | Pass true if this is a restore of a Telegram Premium purchase; only for the App Store |
+  | is_upgrade | bool | Pass true if this is an upgrade from a monthly subscription to a yearly subscription; only for the App Store |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1store_payment_purpose_premium_subscription.html).
   """
@@ -386,9 +399,9 @@ defmodule Sexy.TDL.Object.UpdateNotificationGroup do
   | notification_group_id | number | Unique notification group identifier |
   | type | NotificationGroupType | New type of the notification group |
   | chat_id | number | Identifier of a chat to which all notifications in the group belong |
-  | notification_settings_chat_id | number | Chat identifier, which notification settings must be applied to the added notifications |
+  | notification_settings_chat_id | number | Identifier of the chat whose notification settings must be applied to the added notifications |
   | notification_sound_id | string | Identifier of the notification sound to be played; 0 if sound is disabled |
-  | total_count | number | Total number of unread notifications in the group, can be bigger than number of active notifications |
+  | total_count | number | Total number of unread notifications in the group; can be greater than the number of active notifications |
   | added_notifications | notification[] | List of added group notifications, sorted by notification identifier |
   | removed_notification_ids | number[] | Identifiers of removed group notifications, sorted by notification identifier |
 
@@ -419,6 +432,28 @@ defmodule Sexy.TDL.Object.InputFileLocal do
   """
 
   defstruct "@type": "inputFileLocal", "@extra": nil, path: nil
+end
+
+defmodule Sexy.TDL.Object.WidgetQueryWallet do
+  @moduledoc """
+  Describes the user's TON wallet used in a widget query
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | address | string | Address of the wallet |
+  | gram_amount | string | Balance of the wallet, in the smallest units of TON Grams |
+  | public_key | bytes | Public key of the wallet; may be empty if unknown |
+  | state_init | bytes | Serialized StateInit of the wallet contract; must be empty if and only if public_key is empty |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_query_wallet.html).
+  """
+
+  defstruct "@type": "widgetQueryWallet",
+            "@extra": nil,
+            address: nil,
+            gram_amount: nil,
+            public_key: nil,
+            state_init: nil
 end
 
 defmodule Sexy.TDL.Object.FixedText do
@@ -485,12 +520,12 @@ end
 
 defmodule Sexy.TDL.Object.NotificationTypeNewPushMessage do
   @moduledoc """
-  New message was received through a push notification
+  A new message was received through a push notification
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | number | The message identifier. The message will not be available in the chat history, but the identifier can be used in viewMessages, or as a message to be replied in the same chat |
-  | sender_id | MessageSender | Identifier of the sender of the message. Corresponding user or chat may be inaccessible |
+  | message_id | number | The message identifier. The message will not be available in the chat history, but the identifier can be used in viewMessages, or as a message to be replied to in the same chat |
+  | sender_id | MessageSender | Identifier of the sender of the message. The corresponding user or chat may be inaccessible |
   | sender_name | string | Name of the sender |
   | is_outgoing | bool | True, if the message is outgoing |
   | content | PushMessageContent | Push message content |
@@ -533,7 +568,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageSourceMessageThreadHistory do
   @moduledoc """
-  The message is from history of a message thread
+  The message is from the history of a message thread
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_message_thread_history.html).
@@ -548,7 +583,7 @@ defmodule Sexy.TDL.Object.BotMediaPreview do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | date | number | Point in time (Unix timestamp) when the preview was added or changed last time |
+  | date | number | Point in time (Unix timestamp) when the preview was last added or changed |
   | content | StoryContent | Content of the preview; may only be of the types storyContentPhoto, storyContentVideo, or storyContentUnsupported |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_media_preview.html).
@@ -630,7 +665,7 @@ defmodule Sexy.TDL.Object.FirebaseAuthenticationSettingsIos do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | device_token | string | Device token from Apple Push Notification service |
+  | device_token | string | Device token from the Apple Push Notification service |
   | is_app_sandbox | bool | True, if App Sandbox is enabled |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1firebase_authentication_settings_ios.html).
@@ -648,8 +683,8 @@ defmodule Sexy.TDL.Object.AuthenticationCodeTypeFirebaseIos do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | receipt | string | Receipt of successful application token validation to compare with receipt from push notification |
-  | push_timeout | number | Time after the next authentication method is expected to be used if verification push notification isn't received, in seconds |
+  | receipt | string | Receipt of successful application token validation to compare with the receipt from a push notification |
+  | push_timeout | number | Time after which the next authentication method is expected to be used if the verification push notification isn't received, in seconds |
   | length | number | Length of the code |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1authentication_code_type_firebase_ios.html).
@@ -671,12 +706,12 @@ defmodule Sexy.TDL.Object.GroupCallParticipant do
   | participant_id | MessageSender | Identifier of the group call participant |
   | audio_source_id | number | User's audio channel synchronization source identifier |
   | screen_sharing_audio_source_id | number | User's screen sharing audio channel synchronization source identifier |
-  | video_info | groupCallParticipantVideoInfo | Information about user's video channel; may be null if there is no active video |
-  | screen_sharing_video_info | groupCallParticipantVideoInfo | Information about user's screen sharing video channel; may be null if there is no active screen sharing video |
+  | video_info | groupCallParticipantVideoInfo | Information about the user's video channel; may be null if there is no active video |
+  | screen_sharing_video_info | groupCallParticipantVideoInfo | Information about the user's screen sharing video channel; may be null if there is no active screen sharing video |
   | bio | string | The participant user's bio or the participant chat's description |
   | is_current_user | bool | True, if the participant is the current user |
   | is_speaking | bool | True, if the participant is speaking as set by setGroupCallParticipantIsSpeaking |
-  | is_hand_raised | bool | True, if the participant hand is raised |
+  | is_hand_raised | bool | True, if the participant's hand is raised |
   | can_be_muted_for_all_users | bool | True, if the current user can mute the participant for all other group call participants |
   | can_be_unmuted_for_all_users | bool | True, if the current user can allow the participant to unmute themselves or unmute the participant (if the participant is the current user) |
   | can_be_muted_for_current_user | bool | True, if the current user can mute the participant only for self |
@@ -684,8 +719,8 @@ defmodule Sexy.TDL.Object.GroupCallParticipant do
   | is_muted_for_all_users | bool | True, if the participant is muted for all users |
   | is_muted_for_current_user | bool | True, if the participant is muted for the current user |
   | can_unmute_self | bool | True, if the participant is muted for all users, but can unmute themselves |
-  | volume_level | number | Participant's volume level; 1-20000 in hundreds of percents |
-  | order | string | User's order in the group call participant list. Orders must be compared lexicographically. The bigger is order, the higher is user in the list. If order is empty, the user must be removed from the participant list |
+  | volume_level | number | Participant's volume level; 1-20000 in hundredths of a percent |
+  | order | string | User's order in the group call participant list. Orders must be compared lexicographically. The greater the order, the higher the user is in the list. If the order is empty, the user must be removed from the participant list |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_participant.html).
   """
@@ -726,9 +761,35 @@ defmodule Sexy.TDL.Object.PassportElementErrorSourceFile do
   defstruct "@type": "passportElementErrorSourceFile", "@extra": nil, file_index: nil
 end
 
+defmodule Sexy.TDL.Object.CommunityAdministrator do
+  @moduledoc """
+  Describes an administrator of a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | user_id | number | Identifier of the user |
+  | status | CommunityMemberStatus | Status of the user in the community; communityMemberStatusCreator or communityMemberStatusAdministrator |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_administrator.html).
+  """
+
+  defstruct "@type": "communityAdministrator", "@extra": nil, user_id: nil, status: nil
+end
+
+defmodule Sexy.TDL.Object.BotCallbackQueryModeAuto do
+  @moduledoc """
+  Callback queries are received in updateNewInlineCallbackQuery instead of updateNewCallbackQuery if the message with the button is inaccessible to the bot. Rarely, the message can still be inaccessible to the bot in updateNewCallbackQuery
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_callback_query_mode_auto.html).
+  """
+
+  defstruct "@type": "botCallbackQueryModeAuto", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.NotificationTypeNewCall do
   @moduledoc """
-  New call was received
+  A new call was received
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -773,18 +834,18 @@ end
 
 defmodule Sexy.TDL.Object.MessageReplyToMessage do
   @moduledoc """
-  Describes a message replied by a given message
+  Describes a message replied to by a given message
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | number | The identifier of the chat to which the message belongs; may be 0 if the replied message is in unknown chat |
-  | message_id | number | The identifier of the message; may be 0 if the replied message is in unknown chat |
-  | quote | textQuote | Chosen quote from the replied message; may be null if none |
-  | checklist_task_id | number | Identifier of the checklist task in the original message that was replied; 0 if none |
-  | poll_option_id | string | Identifier of the poll option in the original message that was replied; empty if none |
-  | origin | MessageOrigin | Information about origin of the message if the message was from another chat or topic; may be null for messages from the same chat |
+  | chat_id | number | The identifier of the chat to which the message belongs; may be 0 if the replied-to message is in an unknown chat |
+  | message_id | number | The identifier of the message; may be 0 if the replied-to message is in an unknown chat |
+  | quote | textQuote | Chosen quote from the replied-to message; may be null if none |
+  | checklist_task_id | number | Identifier of the checklist task in the original message that was replied to; 0 if none |
+  | poll_option_id | string | Identifier of the poll option in the original message that was replied to; empty if none |
+  | origin | MessageOrigin | Information about the origin of the message if the message was from another chat or topic; may be null for messages from the same chat |
   | origin_send_date | number | Point in time (Unix timestamp) when the message was sent if the message was from another chat or topic; 0 for messages from the same chat |
-  | content | MessageContent | Media content of the message if the message was from another chat or topic; may be null for messages from the same chat and messages without media. Can be only one of the following types: messageAnimation, messageAudio, messageChecklist, messageContact, messageDice, messageDocument, messageGame, messageGiveaway, messageGiveawayWinners, messageInvoice, messageLocation, messagePaidMedia, messagePhoto, messagePoll, messageStakeDice, messageSticker, messageStory, messageText (for link preview), messageVenue, messageVideo, messageVideoNote, or messageVoiceNote |
+  | content | MessageContent | Media content of the message if the message was from another chat or topic; may be null for messages from the same chat and messages without media. Can only be one of the following types: messageAnimation, messageAudio, messageChecklist, messageContact, messageDice, messageDocument, messageGame, messageGiveaway, messageGiveawayWinners, messageInvoice, messageLocation, messagePaidMedia, messagePhoto, messagePoll, messageStakeDice, messageSticker, messageStory, messageText (for link preview), messageVenue, messageVideo, messageVideoNote, messageVoiceNote, or messageWidget |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_reply_to_message.html).
   """
@@ -868,6 +929,38 @@ defmodule Sexy.TDL.Object.PageBlockHorizontalAlignmentRight do
   defstruct "@type": "pageBlockHorizontalAlignmentRight", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.InputMessageWidget do
+  @moduledoc """
+  A message with an HTML widget; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | width | number | Width of the widget; 0 if the widget must occupy the whole width of the message bubble |
+  | height | number | Height of the widget; 0 if the height of the widget isn't fixed |
+  | html | string | HTML code of the widget; 1-32768 bytes; must not exceed 4096 bytes when compressed by zlib with the maximal compression level |
+  | public_data | string | Public data of the widget, which will be available in copies and forwards of the message |
+  | chat_data | string | Data of the widget that is specific to the chat |
+  | caption | formattedText | Widget caption; pass null to use an empty caption; 0-getOption("message_caption_length_max") characters |
+  | show_caption_above_media | bool | True, if the caption must be shown above the widget; otherwise, the caption must be shown below the widget |
+  | allow_queries | bool | Pass true to allow the widget to send queries to the bot |
+  | is_shared | bool | Pass true to create a shared widget, which can be sent again by its identifier |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_widget.html).
+  """
+
+  defstruct "@type": "inputMessageWidget",
+            "@extra": nil,
+            width: nil,
+            height: nil,
+            html: nil,
+            public_data: nil,
+            chat_data: nil,
+            caption: nil,
+            show_caption_above_media: nil,
+            allow_queries: nil,
+            is_shared: nil
+end
+
 defmodule Sexy.TDL.Object.ChatSourceMtprotoProxy do
   @moduledoc """
   The chat is sponsored by the user's MTProxy server
@@ -903,7 +996,7 @@ end
 
 defmodule Sexy.TDL.Object.TextEntityTypeMentionName do
   @moduledoc """
-  A text shows instead of a raw mention of the user (e.g., when the user has no username)
+  A text shown instead of a raw mention of the user (e.g., when the user has no username)
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -921,7 +1014,7 @@ defmodule Sexy.TDL.Object.UpdateStoryPostFailed do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story | story | The failed to post story |
+  | story | story | The story that failed to post |
   | error | error | The cause of the story posting failure |
   | error_type | CanPostStoryResult | Type of the error; may be null if unknown |
 
@@ -955,11 +1048,11 @@ defmodule Sexy.TDL.Object.LinkPreviewOptions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | is_disabled | bool | True, if link preview must be disabled |
-  | url | string | URL to use for link preview. If empty, then the first URL found in the message text will be used |
-  | force_small_media | bool | True, if shown media preview must be small; ignored in secret chats or if the URL isn't explicitly specified |
-  | force_large_media | bool | True, if shown media preview must be large; ignored in secret chats or if the URL isn't explicitly specified |
-  | show_above_text | bool | True, if link preview must be shown above message text; otherwise, the link preview will be shown below the message text; ignored in secret chats |
+  | is_disabled | bool | True, if the link preview must be disabled |
+  | url | string | URL to use for the link preview. If empty, then the first URL found in the message text will be used |
+  | force_small_media | bool | True, if the shown media preview must be small; ignored in secret chats or if the URL isn't explicitly specified |
+  | force_large_media | bool | True, if the shown media preview must be large; ignored in secret chats or if the URL isn't explicitly specified |
+  | show_above_text | bool | True, if the link preview must be shown above the message text; otherwise, the link preview will be shown below the message text; ignored in secret chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_options.html).
   """
@@ -991,6 +1084,20 @@ defmodule Sexy.TDL.Object.UpdateGroupCallMessagesDeleted do
             message_ids: nil
 end
 
+defmodule Sexy.TDL.Object.WebProxyCarrierMessageBinary do
+  @moduledoc """
+  A binary message, passed as an ArrayBuffer or a typed array
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | data | bytes | Data of the message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_message_binary.html).
+  """
+
+  defstruct "@type": "webProxyCarrierMessageBinary", "@extra": nil, data: nil
+end
+
 defmodule Sexy.TDL.Object.InputPassportElementBankStatement do
   @moduledoc """
   A Telegram Passport element to be saved containing the user's bank statement
@@ -1005,19 +1112,18 @@ defmodule Sexy.TDL.Object.InputPassportElementBankStatement do
   defstruct "@type": "inputPassportElementBankStatement", "@extra": nil, bank_statement: nil
 end
 
-defmodule Sexy.TDL.Object.InputStoryAreaTypeFoundVenue do
+defmodule Sexy.TDL.Object.OnRampProviders do
   @moduledoc """
-  An area pointing to a venue found by the bot getOption("venue_search_bot_username")
+  Represents a list of on-ramp providers
 
   | Name | Type | Description |
   |------|------| ------------|
-  | query_id | string | Identifier of the inline query, used to found the venue |
-  | result_id | string | Identifier of the inline query result |
+  | providers | onRampProvider[] | A list of providers |
 
-  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_story_area_type_found_venue.html).
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_providers.html).
   """
 
-  defstruct "@type": "inputStoryAreaTypeFoundVenue", "@extra": nil, query_id: nil, result_id: nil
+  defstruct "@type": "onRampProviders", "@extra": nil, providers: nil
 end
 
 defmodule Sexy.TDL.Object.AuthenticationCodeTypeFragment do
@@ -1045,8 +1151,8 @@ defmodule Sexy.TDL.Object.TextCompositionStyle do
   | custom_emoji_id | string | Identifier of the custom emoji corresponding to the style; 0 if none |
   | title | string | Title of the style in the user application's language |
   | is_custom | bool | True, if the style is created by a user |
-  | is_creator | bool | True, if the user is creator of the style |
-  | install_count | number | Number of users that installed the style; for created custom styles only; 0 if unknown |
+  | is_creator | bool | True, if the user is the creator of the style |
+  | install_count | number | Number of users who installed the style; for created custom styles only; 0 if unknown |
   | prompt | string | Prompt of the style; for created custom styles only |
   | creator_user_id | number | User identifier of the creator of the style; 0 if none or unknown |
   | english_example | textCompositionStyleExample | Example of the style usage in English; may be null if unknown |
@@ -1311,6 +1417,64 @@ defmodule Sexy.TDL.Object.JsonValueArray do
   defstruct "@type": "jsonValueArray", "@extra": nil, values: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransaction do
+  @moduledoc """
+  Represents a transaction with the TON wallet of the current user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique identifier of the transaction |
+  | peer_address | string | Address on the TON blockchain of the transaction peer; may be empty if the transaction isn't a wallet transfer |
+  | peer_user_id | number | Identifier of the other user who participated in the transaction; 0 if unknown |
+  | peer_domain | string | Identifier of the domain assigned to the peer address; may be empty if none |
+  | date | number | Point in time (Unix timestamp) when the transaction was completed |
+  | fee_amount | string | The fee amount paid for the transaction, in the smallest units of TON Grams |
+  | is_suspected_spam | bool | True, if the transaction is suspected to be spam |
+  | state | TonWalletTransactionState | State of the transaction |
+  | type | TonWalletTransactionType | Type of the transaction |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction.html).
+  """
+
+  defstruct "@type": "tonWalletTransaction",
+            "@extra": nil,
+            id: nil,
+            peer_address: nil,
+            peer_user_id: nil,
+            peer_domain: nil,
+            date: nil,
+            fee_amount: nil,
+            is_suspected_spam: nil,
+            state: nil,
+            type: nil
+end
+
+defmodule Sexy.TDL.Object.InternalLinkTypeTonConnect do
+  @moduledoc """
+  The link is a universal TON Connect link
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | version | number | TON Connect version |
+  | dapp_client_id | string | Hex-encoded public X25519 key of the dApp |
+  | connect_request | tonConnectConnectRequest | TON Connect connect request |
+  | return_strategy | string | Request return strategy; one of "back", "none", or a URL to open |
+  | rpc_request | string | Embedded RPC request represented as base64url-encoded JSON |
+  | trace_id | string | Identifier to trace the connection request |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_ton_connect.html).
+  """
+
+  defstruct "@type": "internalLinkTypeTonConnect",
+            "@extra": nil,
+            version: nil,
+            dapp_client_id: nil,
+            connect_request: nil,
+            return_strategy: nil,
+            rpc_request: nil,
+            trace_id: nil
+end
+
 defmodule Sexy.TDL.Object.GiftUpgradePreview do
   @moduledoc """
   Contains examples of possible upgraded gifts for the given regular gift
@@ -1346,6 +1510,32 @@ defmodule Sexy.TDL.Object.SecretChatStateReady do
   defstruct "@type": "secretChatStateReady", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.InputProfileShareTheme do
+  @moduledoc """
+  Describes a theme of the screen for sharing a link to a user or a chat to be set
+
+  One of: `InputProfileShareThemeEmoji`, `InputProfileShareThemeUpgradedGift`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_profile_share_theme.html).
+  """
+
+  defstruct "@type": "InputProfileShareTheme", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.GiftOnChainSaleTransaction do
+  @moduledoc """
+  Describes a transaction that must be sent from the TON wallet of the current user
+
+  One of: `GiftOnChainSaleTransactionFragment`, `GiftOnChainSaleTransactionFixedPrice`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_on_chain_sale_transaction.html).
+  """
+
+  defstruct "@type": "GiftOnChainSaleTransaction", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.LinkPreviewTypeGiftAuction do
   @moduledoc """
   The link is a link to a gift auction
@@ -1353,7 +1543,7 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeGiftAuction do
   | Name | Type | Description |
   |------|------| ------------|
   | gift | gift | The gift |
-  | auction_end_date | number | Point in time (Unix timestamp) when the auction will be ended |
+  | auction_end_date | number | Point in time (Unix timestamp) when the auction will end |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_gift_auction.html).
   """
@@ -1416,7 +1606,7 @@ end
 
 defmodule Sexy.TDL.Object.DownloadedFileCounts do
   @moduledoc """
-  Contains number of being downloaded and recently downloaded files found
+  Contains the number of files being downloaded and recently downloaded files found
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -1436,7 +1626,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateActiveNotifications do
   @moduledoc """
-  Contains active notifications that were shown on previous application launches. This update is sent only if the message database is used. In that case it comes once before any updateNotification and updateNotificationGroup update
+  Contains active notifications that were shown on previous application launches. This update is sent only if the message database is used. In that case, it comes once before any updateNotification and updateNotificationGroup updates
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -1450,11 +1640,11 @@ end
 
 defmodule Sexy.TDL.Object.AuthorizationStateWaitRegistration do
   @moduledoc """
-  The user is unregistered and needs to accept terms of service and enter their first name and last name to finish registration. Call registerUser to accept the terms of service and provide the data
+  The user is unregistered and needs to accept the terms of service and enter their first name and last name to finish registration. Call registerUser to accept the terms of service and provide the data
 
   | Name | Type | Description |
   |------|------| ------------|
-  | terms_of_service | termsOfService | Telegram terms of service |
+  | terms_of_service | termsOfService | Telegram terms of service; may be null if there are no terms of service to accept |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1authorization_state_wait_registration.html).
   """
@@ -1479,7 +1669,7 @@ end
 
 defmodule Sexy.TDL.Object.UpgradedGiftOriginBlockchain do
   @moduledoc """
-  The gift was assigned from blockchain and isn't owned by the current user. The gift can't be transferred, resold or withdrawn to blockchain
+  The minted gift was linked to a user or a chat and isn't owned by the current user. The gift can't be transferred or resold
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_origin_blockchain.html).
@@ -1576,7 +1766,7 @@ defmodule Sexy.TDL.Object.ChatRevenueAmount do
   | total_amount | string | Total amount of the cryptocurrency earned, in the smallest units of the cryptocurrency |
   | balance_amount | string | Amount of the cryptocurrency that isn't withdrawn yet, in the smallest units of the cryptocurrency |
   | available_amount | string | Amount of the cryptocurrency available for withdrawal, in the smallest units of the cryptocurrency |
-  | withdrawal_enabled | bool | True, if Telegram Stars can be withdrawn now or later |
+  | withdrawal_enabled | bool | True, if the cryptocurrency can be withdrawn now or later |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_revenue_amount.html).
   """
@@ -1604,6 +1794,28 @@ defmodule Sexy.TDL.Object.CallbackQueryAnswer do
   """
 
   defstruct "@type": "callbackQueryAnswer", "@extra": nil, text: nil, show_alert: nil, url: nil
+end
+
+defmodule Sexy.TDL.Object.TextCompositionParameters do
+  @moduledoc """
+  Describes parameters of text composition with AI
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | translate_to_language_code | string | Language code to which the text will be translated; may be empty if none. See translateText.to_language_code for the list of supported values |
+  | style_name | string | Name of the style of the resulting text; may be empty if none. Handle updateTextCompositionStyles to get the list of supported styles |
+  | add_emojis | bool | True, if emoji will be added to the text |
+  | fix_text | bool | True, if the text will be fixed in the same way as by fixTextWithAi |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_composition_parameters.html).
+  """
+
+  defstruct "@type": "textCompositionParameters",
+            "@extra": nil,
+            translate_to_language_code: nil,
+            style_name: nil,
+            add_emojis: nil,
+            fix_text: nil
 end
 
 defmodule Sexy.TDL.Object.ChatActionChoosingContact do
@@ -1646,6 +1858,22 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRule do
   defstruct "@type": "UserPrivacySettingRule", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.ProfileShareThemeBackdrop do
+  @moduledoc """
+  Describes a backdrop that can be used as a background of a theme of the screen for sharing a link to a user or a chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | number | Unique identifier of the backdrop |
+  | name | string | Name of the backdrop |
+  | colors | upgradedGiftBackdropColors | Colors of the backdrop |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_share_theme_backdrop.html).
+  """
+
+  defstruct "@type": "profileShareThemeBackdrop", "@extra": nil, id: nil, name: nil, colors: nil
+end
+
 defmodule Sexy.TDL.Object.Supergroup do
   @moduledoc """
   Represents a supergroup or channel with zero or more members (subscribers in the case of channels)
@@ -1660,20 +1888,22 @@ defmodule Sexy.TDL.Object.Supergroup do
   | boost_level | number | Approximate boost level for the chat |
   | has_automatic_translation | bool | True, if automatic translation of messages is enabled in the channel |
   | has_linked_chat | bool | True, if the channel has a discussion group, or the supergroup is the designated discussion group for a channel |
-  | has_location | bool | True, if the supergroup is connected to a location, i.e. the supergroup is a location-based supergroup |
-  | sign_messages | bool | True, if messages sent to the channel contains name of the sender. This field is only applicable to channels |
+  | has_location | bool | True, if the supergroup is connected to a location, i.e., the supergroup is a location-based supergroup |
+  | sign_messages | bool | True, if messages sent to the channel contain the name of the sender. This field is only applicable to channels |
   | show_message_sender | bool | True, if messages sent to the channel have information about the sender user. This field is only applicable to channels |
+  | is_hidden_from_chat_lists | bool | True, if the channel isn't shown in chat lists because the current user joined it only for the newsfeed. This field is only applicable to channels |
   | join_to_send_messages | bool | True, if users need to join the supergroup before they can send messages. May be false only for discussion supergroups and channel direct messages groups |
   | join_by_request | bool | True, if all users directly joining the supergroup need to be approved by supergroup administrators |
   | is_slow_mode_enabled | bool | True, if the slow mode is enabled in the supergroup |
   | is_channel | bool | True, if the supergroup is a channel, which can have an unlimited number of subscribers, but only administrators can post there and see the list of subscribers |
-  | is_broadcast_group | bool | True, if the supergroup is a broadcast group, i.e. only administrators can send messages and there is no limit on the number of members |
+  | is_broadcast_group | bool | True, if the supergroup is a broadcast group, i.e., only administrators can send messages and there is no limit on the number of members |
   | is_forum | bool | True, if the supergroup is a forum with topics |
-  | is_direct_messages_group | bool | True, if the supergroup is a direct message group for a channel chat |
+  | is_direct_messages_group | bool | True, if the supergroup is a direct messages group for a channel chat |
   | is_administered_direct_messages_group | bool | True, if the supergroup is a direct messages group for a channel chat that is administered by the current user |
-  | verification_status | verificationStatus | Information about verification status of the supergroup or channel; may be null if none |
-  | has_direct_messages_group | bool | True, if the channel has direct messages group |
-  | has_forum_tabs | bool | True, if the supergroup is a forum, which topics are shown in the same way as in channel direct messages groups |
+  | verification_status | verificationStatus | Information about the verification status of the supergroup or channel; may be null if none |
+  | has_direct_messages_group | bool | True, if the channel has a direct messages group |
+  | has_forum_tabs | bool | True, if the supergroup is a forum whose topics are shown in the same way as in channel direct messages groups |
+  | has_forum_sidebar | bool | True, if the supergroup is a forum whose topics are shown in a sidebar. If true, then has_forum_tabs is false |
   | restriction_info | restrictionInfo | Information about the restrictions that must be applied to the corresponding supergroup or channel chat; may be null if none |
   | paid_message_star_count | number | Number of Telegram Stars that must be paid by non-administrator users of the supergroup chat for each sent message |
   | active_story_state | ActiveStoryState | State of active stories of the supergroup or channel; may be null if there are no active stories |
@@ -1694,6 +1924,7 @@ defmodule Sexy.TDL.Object.Supergroup do
             has_location: nil,
             sign_messages: nil,
             show_message_sender: nil,
+            is_hidden_from_chat_lists: nil,
             join_to_send_messages: nil,
             join_by_request: nil,
             is_slow_mode_enabled: nil,
@@ -1705,6 +1936,7 @@ defmodule Sexy.TDL.Object.Supergroup do
             verification_status: nil,
             has_direct_messages_group: nil,
             has_forum_tabs: nil,
+            has_forum_sidebar: nil,
             restriction_info: nil,
             paid_message_star_count: nil,
             active_story_state: nil
@@ -1719,6 +1951,20 @@ defmodule Sexy.TDL.Object.PremiumFeatureDisabledAds do
   """
 
   defstruct "@type": "premiumFeatureDisabledAds", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingIsGuard do
+  @moduledoc """
+  A setting for managing whether the bot can be set as a guard bot in supergroup chats
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_guard | bool | True, if the bot can be set as a guard bot in supergroup chats |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_is_guard.html).
+  """
+
+  defstruct "@type": "botSettingIsGuard", "@extra": nil, is_guard: nil
 end
 
 defmodule Sexy.TDL.Object.NotificationGroupType do
@@ -1869,6 +2115,37 @@ defmodule Sexy.TDL.Object.PremiumFeatureRichMessages do
   defstruct "@type": "premiumFeatureRichMessages", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.WebProxyCarrierErrorPaused do
+  @moduledoc """
+  The application can't open the carrier now, for example, because it is in the background; TDLib will request it again after the next call to setNetworkType or after a delay
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_error_paused.html).
+  """
+
+  defstruct "@type": "webProxyCarrierErrorPaused", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.InputProfileShareThemeEmoji do
+  @moduledoc """
+  A theme with emoji placed on a background
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | emojis | EmojiType[] | The emoji; 0-6 regular or custom emoji. If empty, then use_default_background must be false |
+  | use_default_background | bool | Pass true to use the default background; otherwise, the backdrop with identifier background_backdrop_id will be used as background |
+  | background_backdrop_id | number | Identifier of the backdrop to be used as background; ignored if use_default_background is true. Use getProfileShareThemeBackdrops to get the list of available backdrops |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_profile_share_theme_emoji.html).
+  """
+
+  defstruct "@type": "inputProfileShareThemeEmoji",
+            "@extra": nil,
+            emojis: nil,
+            use_default_background: nil,
+            background_backdrop_id: nil
+end
+
 defmodule Sexy.TDL.Object.ChatBoostSlot do
   @moduledoc """
   Describes a slot for chat boost
@@ -1909,7 +2186,7 @@ end
 
 defmodule Sexy.TDL.Object.CanPostStoryResultActiveStoryLimitExceeded do
   @moduledoc """
-  The limit for the number of active stories exceeded. The user can buy Telegram Premium, delete an active story, or wait for the oldest story to expire
+  The limit for the number of active stories was exceeded. The user can buy Telegram Premium, delete an active story, or wait for the oldest story to expire
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_post_story_result_active_story_limit_exceeded.html).
@@ -1939,7 +2216,7 @@ defmodule Sexy.TDL.Object.MessageSuggestedPostDeclined do
   | Name | Type | Description |
   |------|------| ------------|
   | suggested_post_message_id | number | Identifier of the message with the suggested post; may be 0 or an identifier of a deleted message |
-  | comment | string | Comment added by administrator of the channel when the post was declined |
+  | comment | string | Comment added by an administrator of the channel when the post was declined |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_suggested_post_declined.html).
   """
@@ -2028,7 +2305,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeBotAddToChannel do
   @moduledoc """
-  The link is a link to a Telegram bot, which is expected to be added to a channel chat as an administrator. Call searchPublicChat with the given bot username and check that the user is a bot, ask the current user to select a channel chat to add the bot to as an administrator. Then, call getChatMember to receive the current bot rights in the chat and if the bot already is an administrator, check that the current user can edit its administrator rights and combine received rights with the requested administrator rights. Then, show confirmation box to the user, and call setChatMemberStatus with the chosen chat and confirmed rights
+  The link is a link to a Telegram bot, which is expected to be added to a channel chat as an administrator. Call searchPublicChat with the given bot username, check that the user is a bot, and ask the current user to select a channel chat to add the bot to as an administrator. Then, call getChatMember to receive the current bot rights in the chat, and if the bot is already an administrator, check that the current user can edit its administrator rights and combine the received rights with the requested administrator rights. Then, show a confirmation box to the user and call setChatMemberStatus with the chosen chat and confirmed rights
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -2091,7 +2368,7 @@ end
 
 defmodule Sexy.TDL.Object.NotificationGroupTypeMessages do
   @moduledoc """
-  A group containing notifications of type notificationTypeNewMessage and notificationTypeNewPushMessage with ordinary unread messages
+  A group containing notifications of the types notificationTypeNewMessage and notificationTypeNewPushMessage with ordinary unread messages
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1notification_group_type_messages.html).
@@ -2177,12 +2454,12 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeChannelPaidReactionSend do
   @moduledoc """
-  The transaction is a sending of a paid reaction to a message in a channel chat by the current user; relevant for regular users only
+  The transaction is the sending of a paid reaction to a message in a channel chat by the current user; relevant for regular users only
 
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Identifier of the channel chat |
-  | message_id | number | Identifier of the reacted message; may be 0 or an identifier of a deleted message |
+  | message_id | number | Identifier of the message that was reacted to; may be 0 or an identifier of a deleted message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_channel_paid_reaction_send.html).
   """
@@ -2217,13 +2494,13 @@ end
 
 defmodule Sexy.TDL.Object.ProxyTypeHttp do
   @moduledoc """
-  A HTTP transparent proxy server
+  An HTTP transparent proxy server
 
   | Name | Type | Description |
   |------|------| ------------|
   | username | string | Username for logging in; may be empty |
   | password | string | Password for logging in; may be empty |
-  | http_only | bool | Pass true if the proxy supports only HTTP requests and doesn't support transparent TCP connections via HTTP CONNECT method |
+  | http_only | bool | Pass true if the proxy supports only HTTP requests and doesn't support transparent TCP connections via the HTTP CONNECT method |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1proxy_type_http.html).
   """
@@ -2244,7 +2521,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatVideoChat do
   @moduledoc """
-  A chat video chat state has changed
+  A chat's video chat state has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -2273,7 +2550,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatRevenueTransactionTypeFragmentRefund do
   @moduledoc """
-  Describes a refund for failed withdrawal of earnings through Fragment
+  Describes a refund for a failed withdrawal of earnings through Fragment
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -2339,15 +2616,29 @@ defmodule Sexy.TDL.Object.ReportChatResultTextRequired do
             is_optional: nil
 end
 
-defmodule Sexy.TDL.Object.StarRevenueStatistics do
+defmodule Sexy.TDL.Object.CommunityAdministrators do
   @moduledoc """
-  A detailed statistics about Telegram Stars earned by a user or a chat
+  Represents a list of administrators of a community
 
   | Name | Type | Description |
   |------|------| ------------|
-  | revenue_by_day_graph | StatisticalGraph | A graph containing amount of revenue in a given day |
+  | administrators | communityAdministrator[] | List of the administrators |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_administrators.html).
+  """
+
+  defstruct "@type": "communityAdministrators", "@extra": nil, administrators: nil
+end
+
+defmodule Sexy.TDL.Object.StarRevenueStatistics do
+  @moduledoc """
+  Detailed statistics about Telegram Stars earned by a user or a chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | revenue_by_day_graph | StatisticalGraph | A graph containing the amount of revenue on a given day |
   | status | starRevenueStatus | Telegram Star revenue status |
-  | usd_rate | double | Current conversion rate of a Telegram Star to USD |
+  | usd_rate | double | Current exchange rate of a Telegram Star to USD |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_revenue_statistics.html).
   """
@@ -2365,19 +2656,23 @@ defmodule Sexy.TDL.Object.OauthLinkInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | number | Identifier of the user for which the link was generated; may be 0 if unknown. The corresponding user may be unknown. If the user is logged in the application, then they must be chosen for authorization by default |
+  | user_id | number | Identifier of the user for whom the link was generated; may be 0 if unknown. The corresponding user may be unknown. If the user is logged in to the application, then they must be chosen for authorization by default |
   | url | string | An HTTP URL where the user authorizes |
   | domain | string | A domain of the URL |
   | from_app | bool | True, if the authorization originates from an application |
   | verified_app_name | string | Verified name of the application; if empty, then "Unverified App" must be shown instead |
   | bot_user_id | number | User identifier of a bot linked with the website |
-  | request_write_access | bool | True, if the user must be asked for the permission to the bot to send them messages |
+  | request_write_access | bool | True, if the user must be asked for the permission for the bot to send them messages |
   | request_phone_number_access | bool | True, if the user must be asked for the permission to share their phone number |
+  | request_ton_wallet_access | bool | True, if access to the user's TON wallet is requested by the app. If true and the user agrees to give access, then use createTonConnectSession with dapp_client_id and ton_connect_manifest_url to create the TON Connect session, then setTonConnectSessionWalletClientId, then create a tonWalletOwnershipProof for the given domain with the payload ton_proof_payload, and then pass all data to acceptOauthRequest in the parameter ton_connect_connect_data |
+  | dapp_client_id | string | Hex-encoded public X25519 key of the dApp; may be empty if TON wallet access wasn't requested |
+  | ton_connect_manifest_url | string | URL of the TON Connect manifest of the dApp; may be empty if TON wallet access wasn't requested |
+  | ton_proof_payload | string | Payload for TON wallet ownership proof; may be empty if TON wallet access wasn't requested |
   | browser | string | The version of a browser used for the authorization |
   | platform | string | Operating system the browser is running on |
   | ip_address | string | IP address from which the authorization is performed, in human-readable format |
   | location | string | Human-readable description of a country and a region from which the authorization is performed, based on the IP address |
-  | match_code_first | bool | True, if code matching dialog must be shown first and checkOauthRequestMatchCode must be called before acceptOauthRequest. Otherwise, checkOauthRequestMatchCode must not be called |
+  | match_code_first | bool | True, if a code matching dialog must be shown first and checkOauthRequestMatchCode must be called before acceptOauthRequest. Otherwise, checkOauthRequestMatchCode must not be called |
   | match_codes | string[] | The list of codes to match; may be empty if irrelevant |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1oauth_link_info.html).
@@ -2393,6 +2688,10 @@ defmodule Sexy.TDL.Object.OauthLinkInfo do
             bot_user_id: nil,
             request_write_access: nil,
             request_phone_number_access: nil,
+            request_ton_wallet_access: nil,
+            dapp_client_id: nil,
+            ton_connect_manifest_url: nil,
+            ton_proof_payload: nil,
             browser: nil,
             platform: nil,
             ip_address: nil,
@@ -2457,7 +2756,7 @@ end
 
 defmodule Sexy.TDL.Object.LinkPreviewTypeStory do
   @moduledoc """
-  The link is a link to a story. Link preview description is unavailable
+  The link is a link to a story. The link preview description is unavailable
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -2471,6 +2770,21 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeStory do
             "@extra": nil,
             story_poster_chat_id: nil,
             story_id: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateChatWelcomeMessages do
+  @moduledoc """
+  The list of welcome messages of a chat has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | The identifier of the chat |
+  | messages | welcomeMessage[] | The new list of welcome messages of the chat in the order from the first to the last sent |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_welcome_messages.html).
+  """
+
+  defstruct "@type": "updateChatWelcomeMessages", "@extra": nil, chat_id: nil, messages: nil
 end
 
 defmodule Sexy.TDL.Object.BuiltInThemeClassic do
@@ -2502,7 +2816,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumGiveawayPaymentOptions do
   @moduledoc """
-  Contains a list of options for creating of Telegram Premium giveaway or manual distribution of Telegram Premium among chat members
+  Contains a list of options for creating a Telegram Premium giveaway or manual distribution of Telegram Premium among chat members
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -2516,7 +2830,7 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageReplyTo do
   @moduledoc """
-  Contains information about the message or the story to be replied
+  Contains information about the message or the story to be replied to
 
   One of: `InputMessageReplyToMessage`, `InputMessageReplyToExternalMessage`, `InputMessageReplyToStory`, `InputMessageReplyToEphemeralMessage`
 
@@ -2558,7 +2872,7 @@ defmodule Sexy.TDL.Object.StoryInteractionTypeForward do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message | message | The message with story forward |
+  | message | message | The message with the story forward |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_interaction_type_forward.html).
   """
@@ -2732,7 +3046,7 @@ defmodule Sexy.TDL.Object.InputPageBlock do
   @moduledoc """
   Describes a block of a rich message to send
 
-  One of: `InputPageBlockSectionHeading`, `InputPageBlockParagraph`, `InputPageBlockPreformatted`, `InputPageBlockFooter`, `InputPageBlockThinking`, `InputPageBlockDivider`, `InputPageBlockMathematicalExpression`, `InputPageBlockAnchor`, `InputPageBlockList`, `InputPageBlockBlockQuote`, `InputPageBlockPullQuote`, `InputPageBlockAnimation`, `InputPageBlockAudio`, `InputPageBlockPhoto`, `InputPageBlockVideo`, `InputPageBlockVoiceNote`, `InputPageBlockCollage`, `InputPageBlockSlideshow`, `InputPageBlockTable`, `InputPageBlockDetails`, `InputPageBlockMap`
+  One of: `InputPageBlockSectionHeading`, `InputPageBlockParagraph`, `InputPageBlockPreformatted`, `InputPageBlockFooter`, `InputPageBlockThinking`, `InputPageBlockDivider`, `InputPageBlockMathematicalExpression`, `InputPageBlockAnchor`, `InputPageBlockList`, `InputPageBlockBlockQuote`, `InputPageBlockExpandableBlockQuote`, `InputPageBlockPullQuote`, `InputPageBlockAnimation`, `InputPageBlockAudio`, `InputPageBlockDocument`, `InputPageBlockPhoto`, `InputPageBlockVideo`, `InputPageBlockVoiceNote`, `InputPageBlockCollage`, `InputPageBlockSlideshow`, `InputPageBlockTable`, `InputPageBlockDetails`, `InputPageBlockMap`, `InputPageBlockButtonRow`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_page_block.html).
@@ -2757,7 +3071,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryContentUnsupported do
   @moduledoc """
-  A story content that is not supported in the current TDLib version
+  Story content that is not supported in the current TDLib version
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_content_unsupported.html).
@@ -2773,8 +3087,8 @@ defmodule Sexy.TDL.Object.MaskPosition do
   | Name | Type | Description |
   |------|------| ------------|
   | point | MaskPoint | Part of the face, relative to which the mask is placed |
-  | x_shift | double | Shift by X-axis measured in widths of the mask scaled to the face size, from left to right. (For example, -1.0 will place the mask just to the left of the default mask position) |
-  | y_shift | double | Shift by Y-axis measured in heights of the mask scaled to the face size, from top to bottom. (For example, 1.0 will place the mask just below the default mask position) |
+  | x_shift | double | Shift along the X-axis measured in widths of the mask scaled to the face size, from left to right. (For example, -1.0 will place the mask just to the left of the default mask position) |
+  | y_shift | double | Shift along the Y-axis measured in heights of the mask scaled to the face size, from top to bottom. (For example, 1.0 will place the mask just below the default mask position) |
   | scale | double | Mask scaling coefficient. (For example, 2.0 means a doubled size) |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1mask_position.html).
@@ -2818,7 +3132,7 @@ defmodule Sexy.TDL.Object.Location do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | latitude | double | Latitude of the location in degrees; as defined by the sender |
+  | latitude | double | Latitude of the location, in degrees; as defined by the sender |
   | longitude | double | Longitude of the location, in degrees; as defined by the sender |
   | horizontal_accuracy | double | The estimated horizontal accuracy of the location, in meters; as defined by the sender. 0 if unknown |
 
@@ -2838,7 +3152,7 @@ defmodule Sexy.TDL.Object.MessagePaymentSuccessful do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | invoice_chat_id | number | Identifier of the chat, containing the corresponding invoice message |
+  | invoice_chat_id | number | Identifier of the chat containing the corresponding invoice message |
   | invoice_message_id | number | Identifier of the message with the corresponding invoice; may be 0 or an identifier of a deleted message |
   | currency | string | Currency for the price of the product |
   | total_amount | number | Total price for the product, in the smallest units of the currency |
@@ -2898,6 +3212,30 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRuleRestrictBots do
   defstruct "@type": "userPrivacySettingRuleRestrictBots", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftOfferExpiration do
+  @moduledoc """
+  An offer to buy a Telegram gift has expired on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT for which the offer was created; may be null if unknown |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; the same for all transactions related to the offer |
+  | counterparty_address | string | Address of the seller on the TON blockchain; may be empty if unknown |
+  | price | string | The offered price for the NFT without the service fee and blockchain fees, in the smallest units of TON Grams; 0 if unknown |
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_offer_expiration.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftOfferExpiration",
+            "@extra": nil,
+            nft: nil,
+            offer_address: nil,
+            counterparty_address: nil,
+            price: nil,
+            refund_amount: nil
+end
+
 defmodule Sexy.TDL.Object.FileTypeUnknown do
   @moduledoc """
   The file type is not yet known
@@ -2907,6 +3245,20 @@ defmodule Sexy.TDL.Object.FileTypeUnknown do
   """
 
   defstruct "@type": "fileTypeUnknown", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedActionOpenLink do
+  @moduledoc """
+  A link from the message was opened
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_in_app | bool | Pass true if the link was opened in the in-app browser; pass false if the link was opened in an external browser |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_open_link.html).
+  """
+
+  defstruct "@type": "newsfeedActionOpenLink", "@extra": nil, is_in_app: nil
 end
 
 defmodule Sexy.TDL.Object.GroupCallMessageLevel do
@@ -2921,7 +3273,7 @@ defmodule Sexy.TDL.Object.GroupCallMessageLevel do
   | max_custom_emoji_count | number | The maximum allowed number of custom emoji in the message text |
   | first_color | number | The first color used to show the message text in the RGB format |
   | second_color | number | The second color used to show the message text in the RGB format |
-  | background_color | number | Background color for the message the RGB format |
+  | background_color | number | Background color for the message in the RGB format |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_message_level.html).
   """
@@ -2944,7 +3296,7 @@ defmodule Sexy.TDL.Object.ChatPosition do
   | Name | Type | Description |
   |------|------| ------------|
   | list | ChatList | The chat list |
-  | order | string | A parameter used to determine order of the chat in the chat list. Chats must be sorted by the pair (order, chat.id) in descending order |
+  | order | string | A parameter used to determine the order of the chat in the chat list. Chats must be sorted by the pair (order, chat.id) in descending order |
   | is_pinned | bool | True, if the chat is pinned in the chat list |
   | source | ChatSource | Source of the chat in the chat list; may be null |
 
@@ -3069,6 +3421,34 @@ defmodule Sexy.TDL.Object.PasswordState do
             pending_reset_date: nil
 end
 
+defmodule Sexy.TDL.Object.RichTextButton do
+  @moduledoc """
+  A button
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | button | inlineButton | The button |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1rich_text_button.html).
+  """
+
+  defstruct "@type": "richTextButton", "@extra": nil, button: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateTonWalletTonConnectSession do
+  @moduledoc """
+  A TON Connect session has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session | tonConnectSession | The new state of the session |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_ton_wallet_ton_connect_session.html).
+  """
+
+  defstruct "@type": "updateTonWalletTonConnectSession", "@extra": nil, session: nil
+end
+
 defmodule Sexy.TDL.Object.InputBusinessStartPage do
   @moduledoc """
   Describes settings for a business account start page to set
@@ -3093,7 +3473,7 @@ defmodule Sexy.TDL.Object.MessageSource do
   @moduledoc """
   Describes source of a message
 
-  One of: `MessageSourceChatHistory`, `MessageSourceMessageThreadHistory`, `MessageSourceForumTopicHistory`, `MessageSourceDirectMessagesChatTopicHistory`, `MessageSourceHistoryPreview`, `MessageSourceChatList`, `MessageSourceSearch`, `MessageSourceChatEventLog`, `MessageSourceNotification`, `MessageSourceScreenshot`, `MessageSourceOther`
+  One of: `MessageSourceChatHistory`, `MessageSourceMessageThreadHistory`, `MessageSourceForumTopicHistory`, `MessageSourceDirectMessagesChatTopicHistory`, `MessageSourceHistoryPreview`, `MessageSourceChatList`, `MessageSourceSearch`, `MessageSourceChatEventLog`, `MessageSourceNotification`, `MessageSourceScreenshot`, `MessageSourceNewsfeed`, `MessageSourceStory`, `MessageSourceOther`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_source.html).
@@ -3135,6 +3515,24 @@ defmodule Sexy.TDL.Object.ChatActionTyping do
   """
 
   defstruct "@type": "chatActionTyping", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.UpdateChatTextCompositionParameters do
+  @moduledoc """
+  Default parameters for text composition with AI in a chat have changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Chat identifier |
+  | text_composition_parameters | textCompositionParameters | The new default parameters; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_text_composition_parameters.html).
+  """
+
+  defstruct "@type": "updateChatTextCompositionParameters",
+            "@extra": nil,
+            chat_id: nil,
+            text_composition_parameters: nil
 end
 
 defmodule Sexy.TDL.Object.PhoneNumberCodeTypeVerify do
@@ -3189,7 +3587,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthenticationCodeTypeSmsPhrase do
   @moduledoc """
-  An authentication code is a phrase from multiple words delivered via an SMS message to the specified phone number; non-official applications may not receive this type of code
+  An authentication code is a phrase of multiple words delivered via an SMS message to the specified phone number; unofficial applications may not receive this type of code
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -3238,7 +3636,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeGiftOriginalDetailsDrop do
   @moduledoc """
-  The transaction is a drop of original details of an upgraded gift; relevant for regular users only
+  The transaction is a drop of the original details of an upgraded gift; relevant for regular users only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -3352,7 +3750,7 @@ defmodule Sexy.TDL.Object.InputMessageRichMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | message | inputRichMessage | The rich message to send |
-  | clear_draft | bool | Pass true to delete message draft in the chat |
+  | clear_draft | bool | Pass true to delete the message draft in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_rich_message.html).
   """
@@ -3432,15 +3830,15 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypePassportDataRequest do
   @moduledoc """
-  The link contains a request of Telegram passport data. Call getPassportAuthorizationForm with the given parameters to process the link if the link was received from outside of the application; otherwise, ignore it
+  The link contains a request for Telegram Passport data. Call getPassportAuthorizationForm with the given parameters to process the link if the link was received from outside of the application; otherwise, ignore it
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | number | User identifier of the service's bot; the corresponding user may be unknown yet |
+  | bot_user_id | number | User identifier of the service's bot; the corresponding user may not be known yet |
   | scope | string | Telegram Passport element types requested by the service |
   | public_key | string | Service's public key |
   | nonce | string | Unique request identifier provided by the service |
-  | callback_url | string | An HTTP URL to open once the request is finished, canceled, or failed with the parameters tg_passport=success, tg_passport=cancel, or tg_passport=error&error=... respectively. If empty, then onActivityResult method must be used to return response on Android, or the link tgbot{bot_user_id}://passport/success or tgbot{bot_user_id}://passport/cancel must be opened otherwise |
+  | callback_url | string | An HTTP URL to open once the request is finished, canceled, or failed with the parameters tg_passport=success, tg_passport=cancel, or tg_passport=error&error=..., respectively. If empty, then the onActivityResult method must be used to return the response on Android, or the link tgbot{bot_user_id}://passport/success or tgbot{bot_user_id}://passport/cancel must be opened otherwise |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_passport_data_request.html).
   """
@@ -3456,12 +3854,12 @@ end
 
 defmodule Sexy.TDL.Object.UpgradedGift do
   @moduledoc """
-  Describes an upgraded gift that can be transferred to another owner or transferred to the TON blockchain as an NFT
+  Describes an upgraded gift that can be transferred to another owner or minted as an NFT on the TON blockchain
 
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique identifier of the gift |
-  | regular_gift_id | string | Unique identifier of the regular gift from which the gift was upgraded; may be 0 for short period of time for old gifts from database |
+  | regular_gift_id | string | Unique identifier of the regular gift from which the gift was upgraded; may be 0 for a short period of time for old gifts from the database |
   | publisher_chat_id | number | Identifier of the chat that published the gift; 0 if none |
   | title | string | The title of the upgraded gift |
   | name | string | Unique name of the upgraded gift that can be used with internalLinkTypeUpgradedGift or sendResoldGift |
@@ -3473,21 +3871,25 @@ defmodule Sexy.TDL.Object.UpgradedGift do
   | is_premium | bool | True, if the original gift could have been bought only by Telegram Premium subscribers |
   | is_theme_available | bool | True, if the gift can be used to set a theme in a chat |
   | used_theme_chat_id | number | Identifier of the chat for which the gift is used to set a theme; 0 if none or the gift isn't owned by the current user |
-  | host_id | MessageSender | Identifier of the user or the chat to which the upgraded gift was assigned from blockchain; may be null if none or unknown |
+  | host_id | MessageSender | Identifier of the user or the chat to which the minted gift is linked; may be null if none or unknown |
   | owner_id | MessageSender | Identifier of the user or the chat that owns the upgraded gift; may be null if none or unknown |
-  | owner_address | string | Address of the gift NFT owner in TON blockchain; may be empty if none. Append the address to getOption("ton_blockchain_explorer_url") to get a link with information about the address |
-  | owner_name | string | Name of the owner for the case when owner identifier and address aren't known |
-  | gift_address | string | Address of the gift NFT in TON blockchain; may be empty if none. Append the address to getOption("ton_blockchain_explorer_url") to get a link with information about the address |
+  | owner_address | string | Address of the gift NFT owner on the TON blockchain; may be empty if none. Append the address to getOption("ton_blockchain_explorer_url") to get a link with information about the address |
+  | owner_name | string | Name of the owner for the case when the owner identifier and address aren't known |
+  | gift_address | string | Address of the gift NFT on the TON blockchain; empty if the gift isn't minted. Append the address to getOption("ton_blockchain_explorer_url") to get a link with information about the address |
+  | can_be_ton_wallet_card_background | bool | True, if the gift NFT can be used as background_nft_address in setTonWalletCardStickers |
   | model | upgradedGiftModel | Model of the upgraded gift |
   | symbol | upgradedGiftSymbol | Symbol of the upgraded gift |
   | backdrop | upgradedGiftBackdrop | Backdrop of the upgraded gift |
   | original_details | upgradedGiftOriginalDetails | Information about the originally sent gift; may be null if unknown |
-  | colors | upgradedGiftColors | Colors that can be set for user's name, background of empty chat photo, replies to messages and link previews; may be null if none or unknown |
+  | colors | upgradedGiftColors | Colors that can be set for user's name, background of empty chat photo, replies to messages, and link previews; may be null if none or unknown |
+  | uses_on_chain_resale | bool | True, if the gift must be bought, put up for sale, and delisted using getGiftOnChainPurchaseTransaction, getGiftOnChainListingTransaction, and getGiftOnChainDelistingTransaction; otherwise, sendResoldGift and setGiftResalePrice must be used |
   | resale_parameters | giftResaleParameters | Resale parameters of the gift; may be null if resale isn't possible |
+  | fee_basis_points | number | The fee for the sale of the gift, in basis points; 1 basis point is 0.01%; 0 if unknown. The fee is deducted from the price received by the seller |
   | can_send_purchase_offer | bool | True, if an offer to purchase the gift can be sent using sendGiftPurchaseOffer |
+  | min_on_chain_purchase_offer_gram_amount | string | The minimum price for an on-chain offer to purchase the gift, in the smallest units of TON Grams; 0 if on-chain purchase offers can't be sent for the gift |
   | craft_probability_per_mille | number | Probability that the gift adds to the chance of successful crafting of a new gift; 0 if the gift can't be used for crafting |
-  | value_currency | string | ISO 4217 currency code of the currency in which value of the gift is represented; may be empty if unavailable |
-  | value_amount | number | Estimated value of the gift; in the smallest units of the currency; 0 if unavailable |
+  | value_currency | string | ISO 4217 currency code of the currency in which the value of the gift is represented; may be empty if unavailable |
+  | value_amount | number | Estimated value of the gift, in the smallest units of the currency; 0 if unavailable |
   | value_usd_amount | number | Estimated value of the gift in USD; in USD cents; 0 if unavailable |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift.html).
@@ -3513,13 +3915,17 @@ defmodule Sexy.TDL.Object.UpgradedGift do
             owner_address: nil,
             owner_name: nil,
             gift_address: nil,
+            can_be_ton_wallet_card_background: nil,
             model: nil,
             symbol: nil,
             backdrop: nil,
             original_details: nil,
             colors: nil,
+            uses_on_chain_resale: nil,
             resale_parameters: nil,
+            fee_basis_points: nil,
             can_send_purchase_offer: nil,
+            min_on_chain_purchase_offer_gram_amount: nil,
             craft_probability_per_mille: nil,
             value_currency: nil,
             value_amount: nil,
@@ -3537,7 +3943,7 @@ defmodule Sexy.TDL.Object.AvailableReactions do
   | popular_reactions | availableReaction[] | List of popular reactions |
   | allow_custom_emoji | bool | True, if any custom emoji reaction can be added by Telegram Premium subscribers |
   | are_tags | bool | True, if the reactions will be tags and the message can be found by them |
-  | unavailability_reason | ReactionUnavailabilityReason | The reason why the current user can't add reactions to the message, despite some other users can; may be null if none |
+  | unavailability_reason | ReactionUnavailabilityReason | The reason why the current user can't add reactions to the message, even though some other users can; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1available_reactions.html).
   """
@@ -3550,6 +3956,49 @@ defmodule Sexy.TDL.Object.AvailableReactions do
             allow_custom_emoji: nil,
             are_tags: nil,
             unavailability_reason: nil
+end
+
+defmodule Sexy.TDL.Object.PageBlockExpandableBlockQuote do
+  @moduledoc """
+  An expandable block quote
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | blocks | PageBlock[] | Quote blocks |
+  | credit | RichText | Quote credit; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_expandable_block_quote.html).
+  """
+
+  defstruct "@type": "pageBlockExpandableBlockQuote", "@extra": nil, blocks: nil, credit: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftOfferCreation do
+  @moduledoc """
+  An offer to buy a Telegram gift was created on the TON blockchain and the funds were placed in escrow
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT for which the offer was created; may be null if unknown |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; the same for all transactions related to the offer |
+  | counterparty_address | string | Address of the seller on the TON blockchain; may be empty if unknown |
+  | price | string | The offered price for the NFT without the service fee and blockchain fees, in the smallest units of TON Grams |
+  | amount | string | The total amount placed in escrow, including the price, the service fee, and the rent and execution fees, in the smallest units of TON Grams |
+  | service_fee_amount | string | The service fee for the offer, in the smallest units of TON Grams; included in amount |
+  | expiration_date | number | Point in time (Unix timestamp) when the offer expires; 0 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_offer_creation.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftOfferCreation",
+            "@extra": nil,
+            nft: nil,
+            offer_address: nil,
+            counterparty_address: nil,
+            price: nil,
+            amount: nil,
+            service_fee_amount: nil,
+            expiration_date: nil
 end
 
 defmodule Sexy.TDL.Object.LinkPreviewTypeStickerSet do
@@ -3684,8 +4133,8 @@ defmodule Sexy.TDL.Object.AuthorizationStateWaitPremiumPurchase do
   | Name | Type | Description |
   |------|------| ------------|
   | store_product_id | string | Identifier of the store product that must be bought |
-  | premium_day_count | number | Duration of the Telegram Premium subscription after the purchase; may be 0 if Telegram Premium subscription will not be granted |
-  | support_email_address | string | Email address to use for support if the user has issues with Telegram Premium purchase |
+  | premium_day_count | number | Duration of the Telegram Premium subscription after the purchase; may be 0 if a Telegram Premium subscription will not be granted |
+  | support_email_address | string | Email address to use for support if the user has issues with the Telegram Premium purchase |
   | support_email_subject | string | Subject for the email sent to the support email address |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1authorization_state_wait_premium_purchase.html).
@@ -3741,7 +4190,7 @@ defmodule Sexy.TDL.Object.StoryAreaTypeWeather do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | temperature | double | Temperature, in degree Celsius |
+  | temperature | double | Temperature, in degrees Celsius |
   | emoji | string | Emoji representing the weather |
   | background_color | number | A color of the area background in the ARGB format |
 
@@ -3775,8 +4224,8 @@ defmodule Sexy.TDL.Object.UserAuctionBid do
   | star_count | number | The number of Telegram Stars that were put in the bid |
   | bid_date | number | Point in time (Unix timestamp) when the bid was made |
   | next_bid_star_count | number | The minimum number of Telegram Stars that can be put for the next bid |
-  | owner_id | MessageSender | Identifier of the user or the chat that will receive the auctioned item. If the auction is opened in context of another user or chat, then a warning is supposed to be shown to the current user |
-  | was_returned | bool | True, if the bid was returned to the user, because it was outbid and can't win anymore |
+  | owner_id | MessageSender | Identifier of the user or the chat that will receive the auctioned item. If the auction is opened in the context of another user or chat, then a warning is supposed to be shown to the current user |
+  | was_returned | bool | True, if the bid was returned to the user because it was outbid and can't win anymore |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_auction_bid.html).
   """
@@ -3788,6 +4237,19 @@ defmodule Sexy.TDL.Object.UserAuctionBid do
             next_bid_star_count: nil,
             owner_id: nil,
             was_returned: nil
+end
+
+defmodule Sexy.TDL.Object.ProfileShareTheme do
+  @moduledoc """
+  Describes a theme of the screen for sharing a link to a user or a chat
+
+  One of: `ProfileShareThemeEmoji`, `ProfileShareThemeUpgradedGift`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_profile_share_theme.html).
+  """
+
+  defstruct "@type": "ProfileShareTheme", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.UpdateFileGenerationStop do
@@ -3821,7 +4283,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageForumTopicIsHiddenToggled do
   @moduledoc """
-  A General forum topic has been hidden or unhidden
+  The General forum topic has been hidden or unhidden
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -3868,14 +4330,14 @@ end
 
 defmodule Sexy.TDL.Object.UpdateFileDownload do
   @moduledoc """
-  A file download was changed. This update is sent only after file download list is loaded for the first time
+  A file download was changed. This update is sent only after the file download list is loaded for the first time
 
   | Name | Type | Description |
   |------|------| ------------|
   | file_id | number | File identifier |
   | complete_date | number | Point in time (Unix timestamp) when the file downloading was completed; 0 if the file downloading isn't completed |
   | is_paused | bool | True, if downloading of the file is paused |
-  | counts | downloadedFileCounts | New number of being downloaded and recently downloaded files found |
+  | counts | downloadedFileCounts | New number of files being downloaded and recently downloaded files found |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_file_download.html).
   """
@@ -3906,7 +4368,7 @@ defmodule Sexy.TDL.Object.UpdateChatReadOutbox do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | last_read_outbox_message_id | number | Identifier of last read outgoing message |
+  | last_read_outbox_message_id | number | Identifier of the last read outgoing message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_read_outbox.html).
   """
@@ -3992,7 +4454,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatPhotoStickerType do
   @moduledoc """
-  Describes type of sticker, which was used to create a chat photo
+  Describes type of sticker that was used to create a chat photo
 
   One of: `ChatPhotoStickerTypeRegularOrMask`, `ChatPhotoStickerTypeCustomEmoji`
 
@@ -4003,9 +4465,39 @@ defmodule Sexy.TDL.Object.ChatPhotoStickerType do
   defstruct "@type": "ChatPhotoStickerType", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.MessageUpgradedGiftOnChainPurchaseOffer do
+  @moduledoc """
+  An on-chain offer to purchase an upgraded gift was sent or received
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gift | upgradedGift | The gift |
+  | is_buyer | bool | True, if the offer was sent by the current user; otherwise, the offer was received by the current user as the owner of the gift |
+  | state | GiftOnChainPurchaseOfferState | State of the offer |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; can be used to match TON wallet transactions related to the offer |
+  | gram_amount | string | The price offered for the gift, in the smallest units of TON Grams; the owner of the gift receives the full price if the offer is accepted |
+  | fee_basis_points | number | The fee paid by the buyer in addition to the price, in basis points; 1 basis point is 0.01% |
+  | expiration_date | number | Point in time (Unix timestamp) when the offer will expire or has expired |
+  | offer_message_id | number | Identifier of the message with the offer if this message was received after the offer has ended; otherwise, 0. May be an identifier of a deleted message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_upgraded_gift_on_chain_purchase_offer.html).
+  """
+
+  defstruct "@type": "messageUpgradedGiftOnChainPurchaseOffer",
+            "@extra": nil,
+            gift: nil,
+            is_buyer: nil,
+            state: nil,
+            offer_address: nil,
+            gram_amount: nil,
+            fee_basis_points: nil,
+            expiration_date: nil,
+            offer_message_id: nil
+end
+
 defmodule Sexy.TDL.Object.UpdateChatEmojiStatus do
   @moduledoc """
-  Chat emoji status has changed
+  The emoji status of a chat has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -4071,11 +4563,11 @@ end
 
 defmodule Sexy.TDL.Object.ChatStatisticsChannel do
   @moduledoc """
-  A detailed statistics about a channel chat
+  Detailed statistics about a channel chat
 
   | Name | Type | Description |
   |------|------| ------------|
-  | period | dateRange | A period to which the statistics applies |
+  | period | dateRange | A period to which the statistics apply |
   | member_count | statisticalValue | Number of members in the chat |
   | mean_message_view_count | statisticalValue | Mean number of times the recently sent messages were viewed |
   | mean_message_share_count | statisticalValue | Mean number of times the recently sent messages were shared |
@@ -4084,19 +4576,19 @@ defmodule Sexy.TDL.Object.ChatStatisticsChannel do
   | mean_story_share_count | statisticalValue | Mean number of times the recently posted stories were shared |
   | mean_story_reaction_count | statisticalValue | Mean number of times reactions were added to the recently posted stories |
   | enabled_notifications_percentage | double | A percentage of users with enabled notifications for the chat; 0-100 |
-  | member_count_graph | StatisticalGraph | A graph containing number of members in the chat |
-  | join_graph | StatisticalGraph | A graph containing number of members joined and left the chat |
-  | mute_graph | StatisticalGraph | A graph containing number of members muted and unmuted the chat |
-  | view_count_by_hour_graph | StatisticalGraph | A graph containing number of message views in a given hour in the last two weeks |
-  | view_count_by_source_graph | StatisticalGraph | A graph containing number of message views per source |
-  | join_by_source_graph | StatisticalGraph | A graph containing number of new member joins per source |
-  | language_graph | StatisticalGraph | A graph containing number of users viewed chat messages per language |
-  | message_interaction_graph | StatisticalGraph | A graph containing number of chat message views and shares |
-  | message_reaction_graph | StatisticalGraph | A graph containing number of reactions on messages |
-  | story_interaction_graph | StatisticalGraph | A graph containing number of story views and shares |
-  | story_reaction_graph | StatisticalGraph | A graph containing number of reactions on stories |
-  | instant_view_interaction_graph | StatisticalGraph | A graph containing number of views of associated with the chat instant views |
-  | recent_interactions | chatStatisticsInteractionInfo[] | Detailed statistics about number of views and shares of recently sent messages and posted stories |
+  | member_count_graph | StatisticalGraph | A graph containing the number of members in the chat |
+  | join_graph | StatisticalGraph | A graph containing the number of members who joined and left the chat |
+  | mute_graph | StatisticalGraph | A graph containing the number of members who muted and unmuted the chat |
+  | view_count_by_hour_graph | StatisticalGraph | A graph containing the number of message views in a given hour in the last two weeks |
+  | view_count_by_source_graph | StatisticalGraph | A graph containing the number of message views per source |
+  | join_by_source_graph | StatisticalGraph | A graph containing the number of new member joins per source |
+  | language_graph | StatisticalGraph | A graph containing the number of users who viewed chat messages per language |
+  | message_interaction_graph | StatisticalGraph | A graph containing the number of chat message views and shares |
+  | message_reaction_graph | StatisticalGraph | A graph containing the number of reactions on messages |
+  | story_interaction_graph | StatisticalGraph | A graph containing the number of story views and shares |
+  | story_reaction_graph | StatisticalGraph | A graph containing the number of reactions on stories |
+  | instant_view_interaction_graph | StatisticalGraph | A graph containing the number of views of instant views associated with the chat |
+  | recent_interactions | chatStatisticsInteractionInfo[] | Detailed statistics about the number of views and shares of recently sent messages and posted stories |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_statistics_channel.html).
   """
@@ -4129,12 +4621,12 @@ end
 
 defmodule Sexy.TDL.Object.GiftUpgradePrice do
   @moduledoc """
-  Describes a price required to pay to upgrade a gift
+  Describes a price that must be paid to upgrade a gift
 
   | Name | Type | Description |
   |------|------| ------------|
   | date | number | Point in time (Unix timestamp) when the price will be in effect |
-  | star_count | number | The Telegram Star amount required to pay to upgrade the gift |
+  | star_count | number | The Telegram Star amount that must be paid to upgrade the gift |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_upgrade_price.html).
   """
@@ -4149,7 +4641,7 @@ defmodule Sexy.TDL.Object.UpgradedGiftBackdropCount do
   | Name | Type | Description |
   |------|------| ------------|
   | backdrop | upgradedGiftBackdrop | The backdrop |
-  | total_count | number | Total number of gifts with the symbol |
+  | total_count | number | Total number of gifts with the backdrop |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_backdrop_count.html).
   """
@@ -4291,7 +4783,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateUserSubscription do
   @moduledoc """
-  Subscription of a user to the bot was changed; for bots only
+  The subscription of a user to the bot was changed; for bots only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -4341,7 +4833,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageSourceDirectMessagesChatTopicHistory do
   @moduledoc """
-  The message is from history of a topic in a channel direct messages chat administered by the current user
+  The message is from the history of a topic in a channel direct messages chat administered by the current user
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_direct_messages_chat_topic_history.html).
@@ -4467,7 +4959,7 @@ defmodule Sexy.TDL.Object.UpdateMessageFactCheck do
   |------|------| ------------|
   | chat_id | number | Chat identifier |
   | message_id | number | Message identifier |
-  | fact_check | factCheck | The new fact-check |
+  | fact_check | factCheck | The new fact-check; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_message_fact_check.html).
   """
@@ -4505,9 +4997,27 @@ defmodule Sexy.TDL.Object.BusinessFeatureAwayMessage do
   defstruct "@type": "businessFeatureAwayMessage", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.UpdateNewsfeedReadPosition do
+  @moduledoc """
+  The position of the last read message in the newsfeed has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_folder_id | number | Identifier of the chat folder to which the newsfeed belongs; 0 for the newsfeed of all joined channels |
+  | read_position | newsfeedPosition | The new position of the last read message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_newsfeed_read_position.html).
+  """
+
+  defstruct "@type": "updateNewsfeedReadPosition",
+            "@extra": nil,
+            chat_folder_id: nil,
+            read_position: nil
+end
+
 defmodule Sexy.TDL.Object.MaskPointForehead do
   @moduledoc """
-  The mask is placed relatively to the forehead
+  The mask is placed relative to the forehead
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1mask_point_forehead.html).
@@ -4581,11 +5091,11 @@ defmodule Sexy.TDL.Object.ConnectedAffiliateProgram do
   | Name | Type | Description |
   |------|------| ------------|
   | url | string | The link that can be used to refer users if the program is still active |
-  | bot_user_id | number | User identifier of the bot created the program |
+  | bot_user_id | number | User identifier of the bot that created the program |
   | parameters | affiliateProgramParameters | The parameters of the affiliate program |
   | connection_date | number | Point in time (Unix timestamp) when the affiliate program was connected |
   | is_disconnected | bool | True, if the program was canceled by the bot, or disconnected by the chat owner and isn't available anymore |
-  | user_count | string | The number of users that used the affiliate program |
+  | user_count | string | The number of users who used the affiliate program |
   | revenue_star_count | number | The number of Telegram Stars that were earned by the affiliate program |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1connected_affiliate_program.html).
@@ -4678,7 +5188,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatMessageSenders do
   @moduledoc """
-  Represents a list of message senders, which can be used to send messages in a chat
+  Represents a list of message senders that can be used to send messages in a chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -4706,7 +5216,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatureAppIcons do
   @moduledoc """
-  Allowed to set a premium application icons
+  Allowed to set premium application icons
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_feature_app_icons.html).
@@ -4728,7 +5238,7 @@ end
 
 defmodule Sexy.TDL.Object.PollVoteRestrictionReasonCountryRestricted do
   @moduledoc """
-  The user is from a country, users from which aren't allowed to vote
+  The user is from a country whose users aren't allowed to vote
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -4748,7 +5258,7 @@ defmodule Sexy.TDL.Object.MessageWebAppDataReceived do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | button_text | string | Text of the keyboardButtonTypeWebApp button, which opened the Web App |
+  | button_text | string | Text of the keyboardButtonTypeWebApp button that opened the Web App |
   | data | string | The data |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_web_app_data_received.html).
@@ -4788,7 +5298,7 @@ defmodule Sexy.TDL.Object.UpdateWebAppMessageSent do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | web_app_launch_id | string | Identifier of Web App launch |
+  | web_app_launch_id | string | Identifier of the Web App launch |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_web_app_message_sent.html).
   """
@@ -4798,7 +5308,7 @@ end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterFailedToSend do
   @moduledoc """
-  Returns only failed to send messages. This filter can be used only if the message database is used
+  Returns only messages that failed to send. This filter can be used only if the message database is used
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_filter_failed_to_send.html).
@@ -4828,8 +5338,8 @@ defmodule Sexy.TDL.Object.PollOptionProperties do
   | Name | Type | Description |
   |------|------| ------------|
   | can_be_deleted | bool | True, if the option can be deleted using deletePollOption |
-  | can_be_replied | bool | True, if the poll option can be replied in the same chat and forum topic using inputMessageReplyToMessage |
-  | can_be_replied_in_another_chat | bool | True, if the poll option can be replied in another chat or forum topic using inputMessageReplyToExternalMessage |
+  | can_be_replied | bool | True, if the poll option can be replied to in the same chat and forum topic using inputMessageReplyToMessage |
+  | can_be_replied_in_another_chat | bool | True, if the poll option can be replied to in another chat or forum topic using inputMessageReplyToExternalMessage |
   | can_get_link | bool | True, if a link can be generated for the poll option using getMessageLink |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_option_properties.html).
@@ -4946,7 +5456,7 @@ defmodule Sexy.TDL.Object.MessageGiveaway do
   | Name | Type | Description |
   |------|------| ------------|
   | parameters | giveawayParameters | Giveaway parameters |
-  | winner_count | number | Number of users which will receive Telegram Premium subscription gift codes |
+  | winner_count | number | Number of users who will receive Telegram Premium subscription gift codes |
   | prize | GiveawayPrize | Prize of the giveaway |
   | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
 
@@ -4969,7 +5479,7 @@ defmodule Sexy.TDL.Object.ForumTopic do
   |------|------| ------------|
   | info | forumTopicInfo | Basic information about the topic |
   | last_message | message | Last message in the topic; may be null if unknown |
-  | order | string | A parameter used to determine order of the topic in the topic list. Topics must be sorted by the order in descending order |
+  | order | string | A parameter used to determine the order of the topic in the topic list. Topics must be sorted by the order in descending order |
   | is_pinned | bool | True, if the topic is pinned in the topic list |
   | unread_count | number | Number of unread messages in the topic |
   | last_read_inbox_message_id | number | Identifier of the last read incoming message |
@@ -5049,7 +5559,7 @@ defmodule Sexy.TDL.Object.PageBlockEmbedded do
   | Name | Type | Description |
   |------|------| ------------|
   | url | string | URL of the embedded page, if available |
-  | html | string | HTML-markup of the embedded page |
+  | html | string | HTML markup of the embedded page |
   | poster_photo | photo | Poster photo, if available; may be null |
   | width | number | Block width; 0 if unknown |
   | height | number | Block height; 0 if unknown |
@@ -5078,7 +5588,7 @@ defmodule Sexy.TDL.Object.EmojiStatuses do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | emoji_statuses | emojiStatus[] | The list of emoji statuses identifiers |
+  | emoji_statuses | emojiStatus[] | The list of emoji status identifiers |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1emoji_statuses.html).
   """
@@ -5094,7 +5604,7 @@ defmodule Sexy.TDL.Object.GiftsForCrafting do
   |------|------| ------------|
   | total_count | number | The total number of received gifts |
   | gifts | receivedGift[] | The list of gifts |
-  | attribute_persistence_probabilities | attributeCraftPersistenceProbability[] | The 4 objects that describe probabilities of the crafted gift to have the backdrop or symbol of one of the original gifts for the cases when 1, 2, 3 or 4 gifts are used in the craft correspondingly |
+  | attribute_persistence_probabilities | attributeCraftPersistenceProbability[] | The 4 objects that describe probabilities of the crafted gift to have the backdrop or symbol of one of the original gifts for the cases when 1-4 gifts are used in the craft respectively |
   | next_offset | string | The offset for the next request. If empty, then there are no more results |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gifts_for_crafting.html).
@@ -5115,7 +5625,7 @@ defmodule Sexy.TDL.Object.MessageSchedulingStateSendAtDate do
   | Name | Type | Description |
   |------|------| ------------|
   | send_date | number | Point in time (Unix timestamp) when the message will be sent. The date must be within 367 days in the future |
-  | repeat_period | number | Period after which the message will be sent again; in seconds; 0 if never; for Telegram Premium users only; may be non-zero only in sendMessage and forwardMessages with one message requests; must be one of 0, 86400, 7 * 86400, 14 * 86400, 30 * 86400, 91 * 86400, 182 * 86400, 365 * 86400, or additionally 60, or 300 in the Test DC |
+  | repeat_period | number | Period after which the message will be sent again; in seconds; 0 if never; for Telegram Premium users only; may be non-zero only in sendMessage and forwardMessages with one message requests; must be one of 0, 86400, 7 * 86400, 14 * 86400, 30 * 86400, 91 * 86400, 182 * 86400, 365 * 86400, or additionally 60 or 300 in the Test DC |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_scheduling_state_send_at_date.html).
   """
@@ -5139,13 +5649,13 @@ end
 
 defmodule Sexy.TDL.Object.UpdateSpeechRecognitionTrial do
   @moduledoc """
-  The parameters of speech recognition without Telegram Premium subscription have changed
+  The parameters of speech recognition without a Telegram Premium subscription have changed
 
   | Name | Type | Description |
   |------|------| ------------|
-  | max_media_duration | number | The maximum allowed duration of media for speech recognition without Telegram Premium subscription, in seconds |
+  | max_media_duration | number | The maximum allowed duration of media for speech recognition without a Telegram Premium subscription, in seconds |
   | weekly_count | number | The total number of allowed speech recognitions per week; 0 if none |
-  | left_count | number | Number of left speech recognition attempts this week |
+  | left_count | number | Number of remaining speech recognition attempts this week |
   | next_reset_date | number | Point in time (Unix timestamp) when the weekly number of tries will reset; 0 if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_speech_recognition_trial.html).
@@ -5179,6 +5689,20 @@ defmodule Sexy.TDL.Object.DateTimeFormattingTypeRelative do
   """
 
   defstruct "@type": "dateTimeFormattingTypeRelative", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletSecretPhrase do
+  @moduledoc """
+  Contains the secret phrase of a TON wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | secret_phrase | string | The secret phrase as a space-separated list of words |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_secret_phrase.html).
+  """
+
+  defstruct "@type": "tonWalletSecretPhrase", "@extra": nil, secret_phrase: nil
 end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeGiftUpgradePurchase do
@@ -5228,7 +5752,7 @@ end
 
 defmodule Sexy.TDL.Object.ProfileAccentColor do
   @moduledoc """
-  Contains information about supported accent color for user profile photo background
+  Contains information about a supported accent color for user profile photo background
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -5398,9 +5922,9 @@ defmodule Sexy.TDL.Object.AutoDownloadSettingsPresets do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | low | autoDownloadSettings | Preset with lowest settings; expected to be used by default when roaming |
+  | low | autoDownloadSettings | Preset with the lowest settings; expected to be used by default when roaming |
   | medium | autoDownloadSettings | Preset with medium settings; expected to be used by default when using mobile data |
-  | high | autoDownloadSettings | Preset with highest settings; expected to be used by default when connected on Wi-Fi |
+  | high | autoDownloadSettings | Preset with the highest settings; expected to be used by default when connected on Wi-Fi |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1auto_download_settings_presets.html).
   """
@@ -5418,7 +5942,7 @@ defmodule Sexy.TDL.Object.MessagePinMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | number | Identifier of the pinned message, can be an identifier of a deleted message or 0 |
+  | message_id | number | Identifier of the pinned message; can be an identifier of a deleted message or 0 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_pin_message.html).
   """
@@ -5448,12 +5972,12 @@ end
 
 defmodule Sexy.TDL.Object.StoryStatistics do
   @moduledoc """
-  A detailed statistics about a story
+  Detailed statistics about a story
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_interaction_graph | StatisticalGraph | A graph containing number of story views and shares |
-  | story_reaction_graph | StatisticalGraph | A graph containing number of story reactions |
+  | story_interaction_graph | StatisticalGraph | A graph containing the number of story views and shares |
+  | story_reaction_graph | StatisticalGraph | A graph containing the number of story reactions |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_statistics.html).
   """
@@ -5501,6 +6025,24 @@ defmodule Sexy.TDL.Object.PageBlockRelatedArticles do
   defstruct "@type": "pageBlockRelatedArticles", "@extra": nil, header: nil, articles: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftPurchase do
+  @moduledoc """
+  A Telegram gift was bought on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The bought NFT; may be null if unknown |
+  | amount | string | The amount paid for the gift, in the smallest units of TON Grams; always negative |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_purchase.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftPurchase",
+            "@extra": nil,
+            nft: nil,
+            amount: nil
+end
+
 defmodule Sexy.TDL.Object.InputStoryAreaTypePreviousVenue do
   @moduledoc """
   An area pointing to a venue already added to the story
@@ -5521,7 +6063,7 @@ end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterUnreadPollVote do
   @moduledoc """
-  Returns only messages with unread poll votes for the current user. When using this filter the results can't be additionally filtered by a query or by the sending user
+  Returns only messages with unread poll votes for the current user. When using this filter, the results can't be additionally filtered by a query or by the sending user
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_filter_unread_poll_vote.html).
@@ -5551,7 +6093,7 @@ defmodule Sexy.TDL.Object.FoundWebApp do
   | Name | Type | Description |
   |------|------| ------------|
   | web_app | webApp | The Web App |
-  | request_write_access | bool | True, if the user must be asked for the permission to the bot to send them messages |
+  | request_write_access | bool | True, if the user must be asked for the permission for the bot to send them messages |
   | skip_confirmation | bool | True, if there is no need to show an ordinary open URL confirmation before opening the Web App. The field must be ignored and confirmation must be shown anyway if the Web App link was hidden |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1found_web_app.html).
@@ -5564,9 +6106,29 @@ defmodule Sexy.TDL.Object.FoundWebApp do
             skip_confirmation: nil
 end
 
+defmodule Sexy.TDL.Object.ProfileShareThemeEmoji do
+  @moduledoc """
+  A theme with emoji placed on a background
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | emojis | EmojiType[] | The emoji; 0-6 regular or custom emoji. If empty, then use_default_background is false |
+  | use_default_background | bool | True, if the default background is used; otherwise, the backdrop with identifier background_backdrop_id is used as background |
+  | background_backdrop_id | number | Identifier of the backdrop used as background; must be ignored if use_default_background is true. Use getProfileShareThemeBackdrops to get details about the backdrop |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_share_theme_emoji.html).
+  """
+
+  defstruct "@type": "profileShareThemeEmoji",
+            "@extra": nil,
+            emojis: nil,
+            use_default_background: nil,
+            background_backdrop_id: nil
+end
+
 defmodule Sexy.TDL.Object.StarTransactionTypeSuggestedPostPaymentReceive do
   @moduledoc """
-  The transaction is a receiving of a payment for a suggested post by the channel chat; relevant for channel chats only
+  The transaction is the receiving of a payment for a suggested post by the channel chat; relevant for channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -5616,11 +6178,15 @@ defmodule Sexy.TDL.Object.MessageManagedBotCreated do
   | Name | Type | Description |
   |------|------| ------------|
   | bot_user_id | number | User identifier of the created bot |
+  | manager_bot_user_id | number | Identifier of the bot that will manage the new bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_managed_bot_created.html).
   """
 
-  defstruct "@type": "messageManagedBotCreated", "@extra": nil, bot_user_id: nil
+  defstruct "@type": "messageManagedBotCreated",
+            "@extra": nil,
+            bot_user_id: nil,
+            manager_bot_user_id: nil
 end
 
 defmodule Sexy.TDL.Object.PaidMediaVideo do
@@ -5651,6 +6217,17 @@ defmodule Sexy.TDL.Object.TMeUrlTypeSupergroup do
   """
 
   defstruct "@type": "tMeUrlTypeSupergroup", "@extra": nil, supergroup_id: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectSessionStateClosed do
+  @moduledoc """
+  The session is closed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session_state_closed.html).
+  """
+
+  defstruct "@type": "tonConnectSessionStateClosed", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.InlineQueryResultVoiceNote do
@@ -5691,7 +6268,7 @@ end
 
 defmodule Sexy.TDL.Object.StoreTransactionAppStore do
   @moduledoc """
-  A purchase through App Store
+  A purchase through the App Store
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -5793,7 +6370,7 @@ end
 
 defmodule Sexy.TDL.Object.FileDownload do
   @moduledoc """
-  Describes a file added to file download list
+  Describes a file added to the file download list
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -5886,7 +6463,7 @@ end
 
 defmodule Sexy.TDL.Object.GiveawayParticipantStatusDisallowedCountry do
   @moduledoc """
-  The user can't participate in the giveaway, because their phone number is from a disallowed country
+  The user can't participate in the giveaway because their phone number is from a disallowed country
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -6020,21 +6597,21 @@ defmodule Sexy.TDL.Object.ChatNotificationSettings do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | use_default_mute_for | bool | If true, the value for the relevant type of chat or the forum chat is used instead of mute_for |
+  | use_default_mute_for | bool | If true, the value for the topic's chat, the chat's community, or the relevant type of chat is used instead of mute_for |
   | mute_for | number | Time left before notifications will be unmuted, in seconds |
-  | use_default_sound | bool | If true, the value for the relevant type of chat or the forum chat is used instead of sound_id |
+  | use_default_sound | bool | If true, the value for the topic's chat, the chat's community, or the relevant type of chat is used instead of sound_id |
   | sound_id | string | Identifier of the notification sound to be played for messages; 0 if sound is disabled |
-  | use_default_show_preview | bool | If true, the value for the relevant type of chat or the forum chat is used instead of show_preview |
+  | use_default_show_preview | bool | If true, the value for the topic's chat, the chat's community, or the relevant type of chat is used instead of show_preview |
   | show_preview | bool | True, if message content must be displayed in notifications |
-  | use_default_mute_stories | bool | If true, the value for the relevant type of chat is used instead of mute_stories |
+  | use_default_mute_stories | bool | If true, the value for the chat's community or the relevant type of chat is used instead of mute_stories |
   | mute_stories | bool | True, if story notifications are disabled for the chat |
-  | use_default_story_sound | bool | If true, the value for the relevant type of chat is used instead of story_sound_id |
+  | use_default_story_sound | bool | If true, the value for the chat's community or the relevant type of chat is used instead of story_sound_id |
   | story_sound_id | string | Identifier of the notification sound to be played for stories; 0 if sound is disabled |
-  | use_default_show_story_poster | bool | If true, the value for the relevant type of chat is used instead of show_story_poster |
+  | use_default_show_story_poster | bool | If true, the value for the chat's community or the relevant type of chat is used instead of show_story_poster |
   | show_story_poster | bool | True, if the chat that posted a story must be displayed in notifications |
-  | use_default_disable_pinned_message_notifications | bool | If true, the value for the relevant type of chat or the forum chat is used instead of disable_pinned_message_notifications |
+  | use_default_disable_pinned_message_notifications | bool | If true, the value for the topic's chat, the chat's community, or the relevant type of chat is used instead of disable_pinned_message_notifications |
   | disable_pinned_message_notifications | bool | If true, notifications for incoming pinned messages will be created as for an ordinary unread message |
-  | use_default_disable_mention_notifications | bool | If true, the value for the relevant type of chat or the forum chat is used instead of disable_mention_notifications |
+  | use_default_disable_mention_notifications | bool | If true, the value for the topic's chat, the chat's community, or the relevant type of chat is used instead of disable_mention_notifications |
   | disable_mention_notifications | bool | If true, notifications for messages with mentions will be created as for an ordinary unread message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_notification_settings.html).
@@ -6069,7 +6646,7 @@ defmodule Sexy.TDL.Object.TelegramPaymentPurposeStars do
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
   | star_count | number | Number of bought Telegram Stars |
-  | chat_id | number | Identifier of the chat that is supposed to receive the Telegram Stars; pass 0 if none |
+  | chat_id | number | Identifier of the chat that is supposed to receive the Telegram Stars; pass 0 if none. If non-zero and getOption("star_top_up_disabled"), then the payment isn't allowed and the user can't buy Telegram Stars in this place |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1telegram_payment_purpose_stars.html).
   """
@@ -6090,17 +6667,17 @@ defmodule Sexy.TDL.Object.ChatInviteLink do
   |------|------| ------------|
   | invite_link | string | Chat invite link |
   | name | string | Name of the link |
-  | creator_user_id | number | User identifier of an administrator created the link |
+  | creator_user_id | number | User identifier of an administrator who created the link |
   | date | number | Point in time (Unix timestamp) when the link was created |
   | edit_date | number | Point in time (Unix timestamp) when the link was last edited; 0 if never or unknown |
   | expiration_date | number | Point in time (Unix timestamp) when the link will expire; 0 if never |
-  | subscription_pricing | starSubscriptionPricing | Information about subscription plan that is applied to the users joining the chat by the link; may be null if the link doesn't require subscription |
-  | member_limit | number | The maximum number of members, which can join the chat using the link simultaneously; 0 if not limited. Always 0 if the link requires approval |
-  | member_count | number | Number of chat members, which joined the chat using the link |
-  | expired_member_count | number | Number of chat members, which joined the chat using the link, but have already left because of expired subscription; for subscription links only |
+  | subscription_pricing | starSubscriptionPricing | Information about the subscription plan that is applied to the users joining the chat by the link; may be null if the link doesn't require a subscription |
+  | member_limit | number | The maximum number of members who can join the chat using the link simultaneously; 0 if not limited. Always 0 if the link requires approval |
+  | member_count | number | Number of chat members who joined the chat using the link |
+  | expired_member_count | number | Number of chat members who joined the chat using the link, but have already left because of an expired subscription; for subscription links only |
   | pending_join_request_count | number | Number of pending join requests created using this link |
-  | creates_join_request | bool | True, if the link only creates join request. If true, total number of joining members will be unlimited |
-  | is_primary | bool | True, if the link is primary. Primary invite link can't have name, expiration date, or usage limit. There is exactly one primary invite link for each administrator with can_invite_users right at a given time |
+  | creates_join_request | bool | True, if the link only creates a join request. If true, the total number of joining members will be unlimited |
+  | is_primary | bool | True, if the link is primary. A primary invite link can't have a name, expiration date, or usage limit. A primary link can create join requests only if this is set up using toggleSupergroupJoinByRequest. There is exactly one primary invite link for each administrator with can_invite_users right at a given time |
   | is_revoked | bool | True, if the link was revoked |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_invite_link.html).
@@ -6155,7 +6732,7 @@ end
 
 defmodule Sexy.TDL.Object.InviteGroupCallParticipantResultSuccess do
   @moduledoc """
-  The user was invited and a service message of the type messageGroupCall was sent which can be used in declineGroupCallInvitation to cancel the invitation
+  The user was invited and a service message of the type messageGroupCall was sent; the message can be used in declineGroupCallInvitation to cancel the invitation
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -6213,7 +6790,7 @@ defmodule Sexy.TDL.Object.EncryptedPassportElement do
   |------|------| ------------|
   | type | PassportElementType | Type of Telegram Passport element |
   | data | bytes | Encrypted JSON-encoded data about the user |
-  | front_side | datedFile | The front side of an identity document |
+  | front_side | datedFile | The front side of an identity document; may be null if the element isn't an identity document |
   | reverse_side | datedFile | The reverse side of an identity document; may be null |
   | selfie | datedFile | Selfie with the document; may be null |
   | translation | datedFile[] | List of files containing a certified English translation of the document |
@@ -6235,6 +6812,28 @@ defmodule Sexy.TDL.Object.EncryptedPassportElement do
             files: nil,
             value: nil,
             hash: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeNftTransfer do
+  @moduledoc """
+  A transfer of a TON NFT to or from the wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The transferred NFT |
+  | is_outgoing | bool | True, if the transfer is outgoing |
+  | comment | string | Comment added to the transaction |
+  | is_comment_encrypted | bool | True, if the comment is encrypted and must be decrypted using the user's private key |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_nft_transfer.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeNftTransfer",
+            "@extra": nil,
+            nft: nil,
+            is_outgoing: nil,
+            comment: nil,
+            is_comment_encrypted: nil
 end
 
 defmodule Sexy.TDL.Object.UpdateNewGroupCallPaidReaction do
@@ -6264,7 +6863,7 @@ defmodule Sexy.TDL.Object.UpdateAutosaveSettings do
   | Name | Type | Description |
   |------|------| ------------|
   | scope | AutosaveSettingsScope | Type of chats for which autosave settings were updated |
-  | settings | scopeAutosaveSettings | The new autosave settings; may be null if the settings are reset to default |
+  | settings | scopeAutosaveSettings | The new autosave settings; may be null if the settings are reset to the default |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_autosave_settings.html).
   """
@@ -6286,6 +6885,20 @@ defmodule Sexy.TDL.Object.LanguagePackStringValueOrdinary do
   defstruct "@type": "languagePackStringValueOrdinary", "@extra": nil, value: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingInlineFeedback do
+  @moduledoc """
+  A setting for managing the share of chosen inline query results that are received by the bot in updateNewChosenInlineResult
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | share_denominator | number | Denominator of the share of chosen inline query results that are received by the bot; the bot receives 1 out of share_denominator chosen results. Must be one of 1, 10, 100, or 1000; pass 0 to stop receiving chosen inline query results |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_inline_feedback.html).
+  """
+
+  defstruct "@type": "botSettingInlineFeedback", "@extra": nil, share_denominator: nil
+end
+
 defmodule Sexy.TDL.Object.PageBlockSubtitle do
   @moduledoc """
   The subtitle of a page; instant view only
@@ -6300,14 +6913,34 @@ defmodule Sexy.TDL.Object.PageBlockSubtitle do
   defstruct "@type": "pageBlockSubtitle", "@extra": nil, subtitle: nil
 end
 
+defmodule Sexy.TDL.Object.CommunityBannedMember do
+  @moduledoc """
+  Describes a member banned in a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | member_id | MessageSender | Identifier of the banned member |
+  | banned_by_user_id | number | Identifier of the user who banned the member |
+  | ban_date | number | Point in time (Unix timestamp) when the member was banned |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_banned_member.html).
+  """
+
+  defstruct "@type": "communityBannedMember",
+            "@extra": nil,
+            member_id: nil,
+            banned_by_user_id: nil,
+            ban_date: nil
+end
+
 defmodule Sexy.TDL.Object.MessageGroupCall do
   @moduledoc """
-  A message with information about a group call not bound to a chat. If the message is incoming, the call isn't active, isn't missed, and has no duration, and getOption("can_accept_calls") is true, then incoming call screen must be shown to the user. Use getGroupCallParticipants to show current group call participants on the screen. Use joinGroupCall to accept the call or declineGroupCallInvitation to decline it. If the call become active or missed, then the call screen must be hidden
+  A message with information about a group call not bound to a chat. If the message is incoming, the call isn't active, isn't missed, and has no duration, and getOption("can_accept_calls") is true, then the incoming call screen must be shown to the user. Use getGroupCallParticipants to show current group call participants on the screen. Use joinGroupCall to accept the call or declineGroupCallInvitation to decline it. If the call becomes active or missed, then the call screen must be hidden
 
   | Name | Type | Description |
   |------|------| ------------|
   | unique_id | string | Persistent unique group call identifier |
-  | is_active | bool | True, if the call is active, i.e. the called user joined the call |
+  | is_active | bool | True, if the call is active, i.e., the called user joined the call |
   | was_missed | bool | True, if the called user missed or declined the call |
   | is_video | bool | True, if the call is a video call |
   | duration | number | Call duration, in seconds; for left calls only |
@@ -6379,7 +7012,7 @@ defmodule Sexy.TDL.Object.UserStatusLastMonth do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | by_my_privacy_settings | bool | Exact user's status is hidden because the current user enabled userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
+  | by_my_privacy_settings | bool | The user's exact status is hidden because the current user enabled the userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_status_last_month.html).
   """
@@ -6393,7 +7026,7 @@ defmodule Sexy.TDL.Object.PageBlockVoiceNote do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | voice_note | voiceNote | Voice note; may be null |
+  | voice_note | voiceNote | Voice note |
   | caption | pageBlockCaption | Voice note caption; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_voice_note.html).
@@ -6437,7 +7070,7 @@ defmodule Sexy.TDL.Object.StickerSetInfo do
   | is_allowed_as_chat_emoji_status | bool | True, if stickers in the sticker set are custom emoji that can be used as chat emoji status; for custom emoji sticker sets only |
   | is_viewed | bool | True for already viewed trending sticker sets |
   | size | number | Total number of stickers in the set |
-  | covers | sticker[] | Up to the first 5 stickers from the set, depending on the context. If the application needs more stickers the full sticker set needs to be requested |
+  | covers | sticker[] | Up to the first 5 stickers from the set, depending on the context. If the application needs more stickers, the full sticker set needs to be requested |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1sticker_set_info.html).
   """
@@ -6463,7 +7096,7 @@ end
 
 defmodule Sexy.TDL.Object.UpgradedGiftOriginUpgrade do
   @moduledoc """
-  The gift was obtained by upgrading of a previously received gift
+  The gift was obtained by upgrading a previously received gift
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -6475,14 +7108,34 @@ defmodule Sexy.TDL.Object.UpgradedGiftOriginUpgrade do
   defstruct "@type": "upgradedGiftOriginUpgrade", "@extra": nil, gift_message_id: nil
 end
 
-defmodule Sexy.TDL.Object.Minithumbnail do
+defmodule Sexy.TDL.Object.ChatActionBarBotInvite do
   @moduledoc """
-  Thumbnail image of a very poor quality and low resolution
+  The chat is a private chat with a bot to which the current user was invited by another user. The chat can be reported as spam using the method reportChat with an empty option_id and message_ids; the user who sent the invitation will be reported. The bot can be blocked using the method setMessageSenderBlockList
 
   | Name | Type | Description |
   |------|------| ------------|
-  | width | number | Thumbnail width, usually doesn't exceed 40 |
-  | height | number | Thumbnail height, usually doesn't exceed 40 |
+  | can_unarchive | bool | If true, the chat was automatically archived and can be moved back to the main chat list using addChatToList simultaneously with setting chat notification settings to default using setChatNotificationSettings |
+  | inviter_user_id | number | Identifier of the user who invited the current user to the bot |
+  | owner_user_id | number | Identifier of the current owner of the bot; 0 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_action_bar_bot_invite.html).
+  """
+
+  defstruct "@type": "chatActionBarBotInvite",
+            "@extra": nil,
+            can_unarchive: nil,
+            inviter_user_id: nil,
+            owner_user_id: nil
+end
+
+defmodule Sexy.TDL.Object.Minithumbnail do
+  @moduledoc """
+  Thumbnail image of very poor quality and low resolution
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | width | number | Thumbnail width; usually doesn't exceed 40 |
+  | height | number | Thumbnail height; usually doesn't exceed 40 |
   | data | bytes | The thumbnail in JPEG format |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1minithumbnail.html).
@@ -6506,7 +7159,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionSubscribeToAnnualPremium do
   @moduledoc """
-  Suggests the user to subscribe to the Premium subscription with annual payments
+  Suggests that the user subscribe to the Premium subscription with annual payments
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_subscribe_to_annual_premium.html).
@@ -6570,9 +7223,23 @@ defmodule Sexy.TDL.Object.CallServer do
             type: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateWebProxyCarrierOpened do
+  @moduledoc """
+  A web proxy carrier must be opened as described in webProxyCarrier. Messages passed by the page to the bridge object must be passed to processWebProxyCarrierMessage. Failures of the carrier must be reported with reportWebProxyCarrierError
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | carrier | webProxyCarrier | The carrier |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_web_proxy_carrier_opened.html).
+  """
+
+  defstruct "@type": "updateWebProxyCarrierOpened", "@extra": nil, carrier: nil
+end
+
 defmodule Sexy.TDL.Object.TextParseModeHTML do
   @moduledoc """
-  The text uses HTML-style formatting. The same as Telegram Bot API "HTML" parse mode
+  The text uses HTML-style formatting. The same as the Telegram Bot API "HTML" parse mode
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_parse_mode_h_t_m_l.html).
@@ -6594,9 +7261,23 @@ defmodule Sexy.TDL.Object.InviteGroupCallParticipantResult do
   defstruct "@type": "InviteGroupCallParticipantResult", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingInlineQueryPlaceholder do
+  @moduledoc """
+  A setting for managing the placeholder for inline queries to the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | placeholder | string | Placeholder for inline queries (displayed in the application input field); pass an empty string to use the default placeholder |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_inline_query_placeholder.html).
+  """
+
+  defstruct "@type": "botSettingInlineQueryPlaceholder", "@extra": nil, placeholder: nil
+end
+
 defmodule Sexy.TDL.Object.SearchMessagesFilterUnreadMention do
   @moduledoc """
-  Returns only messages with unread mentions of the current user, or messages that are replies to their messages. When using this filter the results can't be additionally filtered by a query or by the sending user
+  Returns only messages with unread mentions of the current user, or messages that are replies to their messages. When using this filter, the results can't be additionally filtered by a query or by the sending user
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_filter_unread_mention.html).
@@ -6647,7 +7328,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageSourceHistoryPreview do
   @moduledoc """
-  The message is from chat, message thread or forum topic history preview
+  The message is from a chat, message thread or forum topic history preview
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_history_preview.html).
@@ -6665,6 +7346,46 @@ defmodule Sexy.TDL.Object.PremiumLimitTypePinnedArchivedChatCount do
   """
 
   defstruct "@type": "premiumLimitTypePinnedArchivedChatCount", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftDelisting do
+  @moduledoc """
+  A Telegram gift was removed from sale on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT removed from sale; may be null if unknown |
+  | amount | string | The cost of the action including refunds, in the smallest units of TON Grams; negative for outgoing transactions |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_delisting.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftDelisting",
+            "@extra": nil,
+            nft: nil,
+            amount: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletCard do
+  @moduledoc """
+  Describes a TON wallet card, which is shown on the profile page of a user to everyone
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | address | string | Address of the wallet |
+  | gram_amount | string | Balance of the wallet, in the smallest units of TON Grams; may be slightly outdated |
+  | stickers | tonWalletCardSticker[] | Stickers placed on the card |
+  | background_nft_address | string | Address of the NFT of one of the stickers, whose colors must be used for the card background; may be empty if the default background must be used |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_card.html).
+  """
+
+  defstruct "@type": "tonWalletCard",
+            "@extra": nil,
+            address: nil,
+            gram_amount: nil,
+            stickers: nil,
+            background_nft_address: nil
 end
 
 defmodule Sexy.TDL.Object.PageBlockAuthorDate do
@@ -6726,7 +7447,7 @@ defmodule Sexy.TDL.Object.UpdateChatAvailableReactions do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | available_reactions | ChatAvailableReactions | The new reactions, available in the chat |
+  | available_reactions | ChatAvailableReactions | The new reactions available in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_available_reactions.html).
   """
@@ -6784,7 +7505,7 @@ defmodule Sexy.TDL.Object.TelegramPaymentPurposeGiftedStars do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | number | Identifier of the user to which Telegram Stars are gifted |
+  | user_id | number | Identifier of the user to whom Telegram Stars are gifted |
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
   | star_count | number | Number of bought Telegram Stars |
@@ -6806,7 +7527,7 @@ defmodule Sexy.TDL.Object.UpdateDefaultBackground do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | for_dark_theme | bool | True, if default background for dark theme has changed |
+  | for_dark_theme | bool | True, if the default background for a dark theme has changed |
   | background | background | The new default background; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_default_background.html).
@@ -6872,6 +7593,7 @@ defmodule Sexy.TDL.Object.ReplyMarkupShowKeyboard do
   | resize_keyboard | bool | True, if the application needs to resize the keyboard vertically |
   | one_time | bool | True, if the application needs to hide the keyboard after use |
   | is_personal | bool | True, if the keyboard must automatically be shown to the current user. For outgoing messages, specify true to show the keyboard only for the mentioned users and for the target user of a reply |
+  | force_reply | bool | True, if the keyboard must force a reply to the message with the keyboard |
   | input_field_placeholder | string | If non-empty, the placeholder to be shown in the input field when the keyboard is active; 0-64 characters |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reply_markup_show_keyboard.html).
@@ -6884,17 +7606,18 @@ defmodule Sexy.TDL.Object.ReplyMarkupShowKeyboard do
             resize_keyboard: nil,
             one_time: nil,
             is_personal: nil,
+            force_reply: nil,
             input_field_placeholder: nil
 end
 
 defmodule Sexy.TDL.Object.BotAccessSettings do
   @moduledoc """
-  Describes users that have access to a bot
+  Describes users who have access to a bot
 
   | Name | Type | Description |
   |------|------| ------------|
   | is_restricted | bool | True, if access to the bot is restricted to its owner and selected users |
-  | added_user_ids | number[] | Identifiers of the users who can use the bot additionally to the owner of the bot |
+  | added_user_ids | number[] | Identifiers of the users who can use the bot in addition to the owner of the bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_access_settings.html).
   """
@@ -6908,7 +7631,7 @@ defmodule Sexy.TDL.Object.TextEntityTypeMediaTimestamp do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | media_timestamp | number | Timestamp from which a video/audio/video note/voice note/story playing must start, in seconds. The media can be in the content or the link preview of the current message, or in the same places in the replied message |
+  | media_timestamp | number | Timestamp from which a video/audio/video note/voice note/story playing must start, in seconds. The media can be in the content or the link preview of the current message, or in the same places in the replied-to message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_entity_type_media_timestamp.html).
   """
@@ -7012,7 +7735,7 @@ defmodule Sexy.TDL.Object.GroupCallRecentSpeaker do
   | Name | Type | Description |
   |------|------| ------------|
   | participant_id | MessageSender | Group call participant identifier |
-  | is_speaking | bool | True, is the user has spoken recently |
+  | is_speaking | bool | True, if the user has spoken recently |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_recent_speaker.html).
   """
@@ -7153,7 +7876,7 @@ end
 
 defmodule Sexy.TDL.Object.TextEntityTypePreCode do
   @moduledoc """
-  Text that must be formatted as if inside pre, and code HTML tags
+  Text that must be formatted as if inside pre and code HTML tags
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -7224,7 +7947,7 @@ defmodule Sexy.TDL.Object.MessageSuggestedPostRefunded do
   | Name | Type | Description |
   |------|------| ------------|
   | suggested_post_message_id | number | Identifier of the message with the suggested post; may be 0 or an identifier of a deleted message |
-  | reason | SuggestedPostRefundReason | Reason of the refund |
+  | reason | SuggestedPostRefundReason | Reason for the refund |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_suggested_post_refunded.html).
   """
@@ -7271,6 +7994,26 @@ defmodule Sexy.TDL.Object.CallProblemInterruptions do
   """
 
   defstruct "@type": "callProblemInterruptions", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.PushMessageContentTonWalletTransfer do
+  @moduledoc """
+  A message with a TON wallet transfer
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | sender_user_id | number | Sender of the transfer; 0 if unknown |
+  | amount | string | String representation of the received amount |
+  | comment | string | Comment added to the transaction if it is public |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_ton_wallet_transfer.html).
+  """
+
+  defstruct "@type": "pushMessageContentTonWalletTransfer",
+            "@extra": nil,
+            sender_user_id: nil,
+            amount: nil,
+            comment: nil
 end
 
 defmodule Sexy.TDL.Object.InputPersonalDocument do
@@ -7376,7 +8119,7 @@ defmodule Sexy.TDL.Object.RichText do
   @moduledoc """
   Describes a formatted text object
 
-  One of: `RichTextPlain`, `RichTextBold`, `RichTextItalic`, `RichTextUnderline`, `RichTextStrikethrough`, `RichTextSpoiler`, `RichTextSubscript`, `RichTextSuperscript`, `RichTextMarked`, `RichTextDateTime`, `RichTextMention`, `RichTextHashtag`, `RichTextCashtag`, `RichTextBankCardNumber`, `RichTextBotCommand`, `RichTextFixed`, `RichTextMentionName`, `RichTextUrl`, `RichTextEmailAddress`, `RichTextPhoneNumber`, `RichTextCustomEmoji`, `RichTextIcon`, `RichTextMathematicalExpression`, `RichTextDiff`, `RichTextReference`, `RichTextReferenceLink`, `RichTextAnchor`, `RichTextAnchorLink`, `RichTexts`
+  One of: `RichTextPlain`, `RichTextBold`, `RichTextItalic`, `RichTextUnderline`, `RichTextStrikethrough`, `RichTextSpoiler`, `RichTextSubscript`, `RichTextSuperscript`, `RichTextMarked`, `RichTextDateTime`, `RichTextMention`, `RichTextHashtag`, `RichTextCashtag`, `RichTextBankCardNumber`, `RichTextTonAddress`, `RichTextBotCommand`, `RichTextFixed`, `RichTextMentionName`, `RichTextUrl`, `RichTextEmailAddress`, `RichTextPhoneNumber`, `RichTextCustomEmoji`, `RichTextIcon`, `RichTextMathematicalExpression`, `RichTextButton`, `RichTextDiff`, `RichTextReference`, `RichTextReferenceLink`, `RichTextAnchor`, `RichTextAnchorLink`, `RichTexts`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_rich_text.html).
@@ -7436,6 +8179,19 @@ defmodule Sexy.TDL.Object.InlineQueryResultAnimation do
             title: nil
 end
 
+defmodule Sexy.TDL.Object.TonCenterApiRequestType do
+  @moduledoc """
+  Describes a type of request to the TON Center API
+
+  One of: `TonCenterApiRequestTypeGet`, `TonCenterApiRequestTypePost`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_center_api_request_type.html).
+  """
+
+  defstruct "@type": "TonCenterApiRequestType", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.PremiumGiftPaymentOption do
   @moduledoc """
   Describes an option for gifting Telegram Premium to a user. Use telegramPaymentPurposePremiumGift for out-of-store payments or payments in Telegram Stars
@@ -7464,6 +8220,30 @@ defmodule Sexy.TDL.Object.PremiumGiftPaymentOption do
             sticker: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletMessage do
+  @moduledoc """
+  Describes an internal message that must be sent from the TON wallet of the current user. The message must be signed and sent without any changes
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | destination_address | string | Address on the TON blockchain to which the message must be sent |
+  | gram_amount | string | The amount that must be attached to the message, in the smallest units of TON Grams; already includes all the required amounts |
+  | send_mode | number | Send mode of the message |
+  | body | bytes | Body of the message |
+  | initial_state | tonSmartContractInitialState | Initial state of the smart contract that must be deployed with the message; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_message.html).
+  """
+
+  defstruct "@type": "tonWalletMessage",
+            "@extra": nil,
+            destination_address: nil,
+            gram_amount: nil,
+            send_mode: nil,
+            body: nil,
+            initial_state: nil
+end
+
 defmodule Sexy.TDL.Object.PageBlockAnchor do
   @moduledoc """
   An invisible anchor on a page, which can be used in a URL to open the page from the specified anchor
@@ -7476,6 +8256,32 @@ defmodule Sexy.TDL.Object.PageBlockAnchor do
   """
 
   defstruct "@type": "pageBlockAnchor", "@extra": nil, name: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftOfferCancellation do
+  @moduledoc """
+  An offer to buy a Telegram gift was canceled by the buyer on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT for which the offer was created; may be null if unknown |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; the same for all transactions related to the offer |
+  | counterparty_address | string | Address of the seller on the TON blockchain; may be empty if unknown |
+  | price | string | The offered price for the NFT without the service fee and blockchain fees, in the smallest units of TON Grams; 0 if unknown |
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams |
+  | fine_amount | string | The fine for the cancellation of the offer, in the smallest units of TON Grams; -1 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_offer_cancellation.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftOfferCancellation",
+            "@extra": nil,
+            nft: nil,
+            offer_address: nil,
+            counterparty_address: nil,
+            price: nil,
+            refund_amount: nil,
+            fine_amount: nil
 end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeTextCompositionStyle do
@@ -7514,8 +8320,8 @@ defmodule Sexy.TDL.Object.ChatPhotoInfo do
   | small | file | A small (160x160) chat photo variant in JPEG format. The file can be downloaded only before the photo is changed |
   | big | file | A big (640x640) chat photo variant in JPEG format. The file can be downloaded only before the photo is changed |
   | minithumbnail | minithumbnail | Chat photo minithumbnail; may be null |
-  | has_animation | bool | True, if the photo has animated variant |
-  | is_personal | bool | True, if the photo is visible only for the current user |
+  | has_animation | bool | True, if the photo has an animated variant |
+  | is_personal | bool | True, if the photo is visible only to the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_photo_info.html).
   """
@@ -7546,7 +8352,7 @@ defmodule Sexy.TDL.Object.InputStoryAreaTypeWeather do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | temperature | double | Temperature, in degree Celsius |
+  | temperature | double | Temperature, in degrees Celsius |
   | emoji | string | Emoji representing the weather |
   | background_color | number | A color of the area background in the ARGB format |
 
@@ -7620,7 +8426,7 @@ defmodule Sexy.TDL.Object.RichTextUrl do
   |------|------| ------------|
   | text | RichText | Text |
   | url | string | URL |
-  | is_cached | bool | True, if the URL has cached instant view server-side; instant view only |
+  | is_cached | bool | True, if the URL has a cached instant view server-side; instant view only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1rich_text_url.html).
   """
@@ -7685,7 +8491,7 @@ end
 
 defmodule Sexy.TDL.Object.BusinessAwayMessageSchedule do
   @moduledoc """
-  Describes conditions for sending of away messages by a Telegram Business account
+  Describes conditions for sending away messages by a Telegram Business account
 
   One of: `BusinessAwayMessageScheduleAlways`, `BusinessAwayMessageScheduleOutsideOfOpeningHours`, `BusinessAwayMessageScheduleCustom`
 
@@ -7790,10 +8596,10 @@ defmodule Sexy.TDL.Object.SponsoredMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | number | Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages |
+  | message_id | number | Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages, or unique among all sponsored messages from the newsfeed |
   | is_recommended | bool | True, if the message needs to be labeled as "recommended" instead of "sponsored" |
-  | can_be_reported | bool | True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage |
-  | content | MessageContent | Content of the message. Currently, can be only of the types messageText, messageAnimation, messagePhoto, or messageVideo. Video messages can be viewed fullscreen. The content must be fully downloaded before the message is shown |
+  | can_be_reported | bool | True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage or reportNewsfeedSponsoredMessage |
+  | content | MessageContent | Content of the message. Currently, can only be of the types messageText, messageAnimation, messagePhoto, or messageVideo. Video messages can be viewed fullscreen. The content must be fully downloaded before the message is shown |
   | sponsor | advertisementSponsor | Information about the sponsor of the message |
   | title | string | Title of the sponsored message |
   | button_text | string | Text for the message action button |
@@ -7876,6 +8682,20 @@ defmodule Sexy.TDL.Object.MessageChecklistTasksAdded do
             tasks: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateTonWalletState do
+  @moduledoc """
+  The state of the TON wallet of the current user has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | state | tonWalletState | The new state of the wallet |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_ton_wallet_state.html).
+  """
+
+  defstruct "@type": "updateTonWalletState", "@extra": nil, state: nil
+end
+
 defmodule Sexy.TDL.Object.BusinessFeatureBots do
   @moduledoc """
   The ability to connect a bot to the account
@@ -7904,7 +8724,7 @@ end
 
 defmodule Sexy.TDL.Object.OptionValueEmpty do
   @moduledoc """
-  Represents an unknown option or an option which has a default value
+  Represents an unknown option or an option that has a default value
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1option_value_empty.html).
@@ -7992,7 +8812,7 @@ defmodule Sexy.TDL.Object.ChatJoinRequestsInfo do
   | Name | Type | Description |
   |------|------| ------------|
   | total_count | number | Total number of pending join requests |
-  | user_ids | number[] | Identifiers of at most 3 users sent the newest pending join requests |
+  | user_ids | number[] | Identifiers of at most 3 users who sent the newest pending join requests |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_join_requests_info.html).
   """
@@ -8002,7 +8822,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeFragmentWithdrawal do
   @moduledoc """
-  The transaction is a withdrawal of earned Telegram Stars to Fragment; relevant for regular users, bots, supergroup and channel chats only
+  The transaction is a withdrawal of earned Telegram Stars to Fragment; relevant for regular users, bots, and supergroup and channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -8048,7 +8868,7 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageAnimation do
   @moduledoc """
-  An animation message (GIF-style).
+  An animation message (GIF-style)
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -8122,13 +8942,24 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotPaidMediaPurchase do
             media: nil
 end
 
+defmodule Sexy.TDL.Object.InlineKeyboardButtonTypeDisabled do
+  @moduledoc """
+  A disabled button
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1inline_keyboard_button_type_disabled.html).
+  """
+
+  defstruct "@type": "inlineKeyboardButtonTypeDisabled", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ChatMember do
   @moduledoc """
   Describes a user or a chat as a member of another chat
 
   | Name | Type | Description |
   |------|------| ------------|
-  | member_id | MessageSender | Identifier of the chat member. Currently, other chats can be only Left or Banned. Only supergroups and channels can have other chats as Left or Banned members and these chats must be supergroups or channels |
+  | member_id | MessageSender | Identifier of the chat member. Currently, other chats can only be Left or Banned. Only supergroups and channels can have other chats as Left or Banned members and these chats must be supergroups or channels |
   | tag | string | Tag of the chat member or its custom title if the member is an administrator of the chat; 0-16 characters without emoji; applicable to basic groups and supergroups only |
   | inviter_user_id | number | Identifier of a user who invited/promoted/banned this member in the chat; 0 if unknown |
   | joined_chat_date | number | Point in time (Unix timestamp) when the user joined/was promoted/was banned in the chat |
@@ -8148,7 +8979,7 @@ end
 
 defmodule Sexy.TDL.Object.ProfileTabPosts do
   @moduledoc """
-  A tab with stories posted by the user or the channel chat and saved to profile
+  A tab with stories posted by the user or the channel chat and saved to the profile
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_tab_posts.html).
@@ -8185,15 +9016,15 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedPostInfo do
   @moduledoc """
-  Contains information about a suggested post. If the post can be approved or declined, then changes to the post can be also suggested. Use sendMessage with reply to the message and suggested post information to suggest message changes. Use addOffer to suggest price or time changes
+  Contains information about a suggested post. If the post can be approved or declined, then changes to the post can also be suggested. Use sendMessage with a reply to the message and suggested post information to suggest message changes. Use addOffer to suggest price or time changes
 
   | Name | Type | Description |
   |------|------| ------------|
   | price | SuggestedPostPrice | Price of the suggested post; may be null if the post is non-paid |
   | send_date | number | Point in time (Unix timestamp) when the post is expected to be published; 0 if the specific date isn't set yet |
   | state | SuggestedPostState | State of the post |
-  | can_be_approved | bool | True, if the suggested post can be approved by the current user using approveSuggestedPost; updates aren't sent when value of this field changes |
-  | can_be_declined | bool | True, if the suggested post can be declined by the current user using declineSuggestedPost; updates aren't sent when value of this field changes |
+  | can_be_approved | bool | True, if the suggested post can be approved by the current user using approveSuggestedPost; updates aren't sent when the value of this field changes |
+  | can_be_declined | bool | True, if the suggested post can be declined by the current user using declineSuggestedPost; updates aren't sent when the value of this field changes |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_post_info.html).
   """
@@ -8227,7 +9058,7 @@ end
 
 defmodule Sexy.TDL.Object.SupergroupMembersFilterMention do
   @moduledoc """
-  Returns users which can be mentioned in the supergroup
+  Returns users who can be mentioned in the supergroup
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -8248,7 +9079,7 @@ defmodule Sexy.TDL.Object.GroupCallJoinParameters do
   |------|------| ------------|
   | audio_source_id | number | Audio channel synchronization source identifier; received from tgcalls |
   | payload | string | Group call join payload; received from tgcalls |
-  | is_muted | bool | Pass true to join the call with muted microphone |
+  | is_muted | bool | Pass true to join the call with a muted microphone |
   | is_my_video_enabled | bool | Pass true if the user's video is enabled |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_join_parameters.html).
@@ -8260,6 +9091,17 @@ defmodule Sexy.TDL.Object.GroupCallJoinParameters do
             payload: nil,
             is_muted: nil,
             is_my_video_enabled: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedActionOpenInstantView do
+  @moduledoc """
+  An Instant View of a link from the message was opened
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_open_instant_view.html).
+  """
+
+  defstruct "@type": "newsfeedActionOpenInstantView", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.UpgradedGiftModelCount do
@@ -8292,14 +9134,14 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageReplyToMessage do
   @moduledoc """
-  Describes a message to be replied in the same chat and forum topic
+  Describes a message to be replied to in the same chat and forum topic
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_id | number | The identifier of the message to be replied in the same chat and forum topic. A message can be replied in the same chat and forum topic only if messageProperties.can_be_replied |
-  | quote | inputTextQuote | Quote from the message to be replied; pass null if none. Must always be null for replies in secret chats |
-  | checklist_task_id | number | Identifier of the checklist task in the message to be replied; pass 0 to reply to the whole message |
-  | poll_option_id | string | Identifier of the poll option in the message to be replied; pass an empty string if none |
+  | message_id | number | The identifier of the message to be replied to in the same chat and forum topic. A message can be replied to in the same chat and forum topic only if messageProperties.can_be_replied |
+  | quote | inputTextQuote | Quote from the message to be replied to; pass null if none. Must always be null for replies in secret chats |
+  | checklist_task_id | number | Identifier of the checklist task in the message to be replied to; pass 0 to reply to the whole message |
+  | poll_option_id | string | Identifier of the poll option in the message to be replied to; pass an empty string if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_reply_to_message.html).
   """
@@ -8310,6 +9152,21 @@ defmodule Sexy.TDL.Object.InputMessageReplyToMessage do
             quote: nil,
             checklist_task_id: nil,
             poll_option_id: nil
+end
+
+defmodule Sexy.TDL.Object.PageBlockDocument do
+  @moduledoc """
+  A general file
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | document | document | The file |
+  | caption | pageBlockCaption | File caption; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_document.html).
+  """
+
+  defstruct "@type": "pageBlockDocument", "@extra": nil, document: nil, caption: nil
 end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeVideoChat do
@@ -8383,11 +9240,11 @@ end
 
 defmodule Sexy.TDL.Object.PollVoteRestrictionReasonMembershipRequired do
   @moduledoc """
-  The user must be a member of the chat for at least a day to vote
+  The user must have been a member of the chat for at least a day to vote
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | number | Identifier of the chat which must be joined for at least a day before the user can vote |
+  | chat_id | number | Identifier of the chat that must be joined for at least a day before the user can vote |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_vote_restriction_reason_membership_required.html).
   """
@@ -8424,7 +9281,7 @@ end
 
 defmodule Sexy.TDL.Object.CanSendMessageToUserResultUserIsDeleted do
   @moduledoc """
-  The user can't be messaged, because they are deleted or unknown
+  The user can't be messaged because they are deleted or unknown
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_send_message_to_user_result_user_is_deleted.html).
@@ -8447,6 +9304,36 @@ defmodule Sexy.TDL.Object.MessageChatChangePhoto do
   defstruct "@type": "messageChatChangePhoto", "@extra": nil, photo: nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferTransaction do
+  @moduledoc """
+  Contains information about a transaction that must be sent from the TON wallet of the current user to send, accept, or cancel an on-chain gift purchase offer. Use sendTonWalletTransaction with regular_transaction_data and gasless_transaction_data created from message and gasless_message respectively to send the transaction. Successful sending of the transaction doesn't mean that the operation was completed; the result of the operation must be checked in the corresponding messageUpgradedGiftOnChainPurchaseOffer message in the chat 777000
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain |
+  | expiration_date | number | Point in time (Unix timestamp) when the offer will expire |
+  | message | tonWalletMessage | The message that must be sent for a regular transfer |
+  | gasless_message | tonWalletMessage | The message that must be sent for a gasless transfer; may be null if gasless transfer isn't available |
+  | rent_budget_amount | string | The amount included in the message for rent of the offer smart contract, in the smallest units of TON Grams; 0 if none |
+  | execution_allowance_amount | string | The amount included in the message for execution of the offer smart contract, in the smallest units of TON Grams; 0 if none |
+  | forward_amount | string | The amount forwarded with the gift transfer on acceptance of the offer, in the smallest units of TON Grams; 0 if none |
+  | fine_amount | string | The expected fine for cancellation of the offer, in the smallest units of TON Grams; 0 if none. The final fine will be known after the cancellation is executed on the TON blockchain |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_transaction.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferTransaction",
+            "@extra": nil,
+            offer_address: nil,
+            expiration_date: nil,
+            message: nil,
+            gasless_message: nil,
+            rent_budget_amount: nil,
+            execution_allowance_amount: nil,
+            forward_amount: nil,
+            fine_amount: nil
+end
+
 defmodule Sexy.TDL.Object.PollMediaPhoto do
   @moduledoc """
   A photo
@@ -8462,13 +9349,33 @@ defmodule Sexy.TDL.Object.PollMediaPhoto do
   defstruct "@type": "pollMediaPhoto", "@extra": nil, photo: nil, video: nil
 end
 
+defmodule Sexy.TDL.Object.UpgradedGiftDepositInfo do
+  @moduledoc """
+  Contains information needed to deposit an upgraded gift from the TON wallet of the current user to a Telegram account. The gift must be transferred by an internal message from the wallet to nft_address with gram_amount attached and with payload as the message body. Use sendTonWalletTransaction to send the message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft_address | string | Address on the TON blockchain to which the message must be sent |
+  | payload | bytes | Body of the NFT transfer message |
+  | gram_amount | string | The amount that must be attached to the message to cover fees, in the smallest units of TON Grams; the excess amount will be returned to the wallet |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_deposit_info.html).
+  """
+
+  defstruct "@type": "upgradedGiftDepositInfo",
+            "@extra": nil,
+            nft_address: nil,
+            payload: nil,
+            gram_amount: nil
+end
+
 defmodule Sexy.TDL.Object.MessageWebAppDataSent do
   @moduledoc """
   Data from a Web App has been sent to a bot
 
   | Name | Type | Description |
   |------|------| ------------|
-  | button_text | string | Text of the keyboardButtonTypeWebApp button, which opened the Web App |
+  | button_text | string | Text of the keyboardButtonTypeWebApp button that opened the Web App |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_web_app_data_sent.html).
   """
@@ -8485,6 +9392,34 @@ defmodule Sexy.TDL.Object.SessionDeviceTypeChrome do
   """
 
   defstruct "@type": "sessionDeviceTypeChrome", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrier do
+  @moduledoc """
+  Describes a web proxy carrier: an HTTPS relay page, which carries traffic of a web proxy and must be loaded by the application as the top-level document of a hidden web view. Before loading the page, the application must arrange for an object named carrier.bridge_object_name to be defined in the top-level document whenever its origin is exactly carrier.origin, and in no other document or frame. The object must be read-only and must have two members: a method postMessage(value), which passes an ArrayBuffer or a typed array to processWebProxyCarrierMessage as webProxyCarrierMessageBinary, passes a string as webProxyCarrierMessageText, and rejects any other value; and a property onmessage, which the page sets to a function. The application delivers data to the page by calling that function with an object {data: value}, where value is an ArrayBuffer for binary data and a string for text. Each carrier needs its own web view
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | number | Unique identifier of the carrier |
+  | proxy_id | number | Identifier of the added proxy that uses the carrier; 0 if the carrier is used by pingProxy or testProxy |
+  | url | string | The HTTPS URL to load. The URL contains the capability for the proxy and a fragment, which must be kept; the URL must never be logged or shown to the user |
+  | origin | string | Origin of the relay page, for example, "https://proxy.example.com". The web view must not be allowed to navigate to another origin |
+  | path_prefix | string | The only path prefix on carrier.origin from which the page may load resources or to which it may send requests, for example, "/" or "/relay/" |
+  | bridge_object_name | string | Name of the object to define in the top-level document; currently, always "TelegramWebProxy" |
+  | is_temporary | bool | True, if the carrier is needed only to test the proxy and will be closed after the test. The application may refuse to open such carriers, for example, to avoid creating a web view for every saved proxy |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier.html).
+  """
+
+  defstruct "@type": "webProxyCarrier",
+            "@extra": nil,
+            id: nil,
+            proxy_id: nil,
+            url: nil,
+            origin: nil,
+            path_prefix: nil,
+            bridge_object_name: nil,
+            is_temporary: nil
 end
 
 defmodule Sexy.TDL.Object.Passkeys do
@@ -8508,8 +9443,8 @@ defmodule Sexy.TDL.Object.AgeVerificationParameters do
   | Name | Type | Description |
   |------|------| ------------|
   | min_age | number | The minimum age required to view restricted content |
-  | verification_bot_username | string | Username of the bot which main Web App may be used to verify age of the user |
-  | country | string | Unique name for the country or region, which legislation required age verification. May be used to get the corresponding localization key |
+  | verification_bot_username | string | Username of the bot whose main Web App may be used to verify the age of the user |
+  | country | string | Unique name for the country or region whose legislation required age verification. May be used to get the corresponding localization key |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1age_verification_parameters.html).
   """
@@ -8521,17 +9456,37 @@ defmodule Sexy.TDL.Object.AgeVerificationParameters do
             country: nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedSponsoredMessages do
+  @moduledoc """
+  Contains a list of sponsored messages to be shown in the newsfeed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | messages | sponsoredMessage[] | List of sponsored messages |
+  | messages_before_first | number | The minimum number of messages from the newsfeed to be shown before the first sponsored message |
+  | messages_between | number | The minimum number of messages from the newsfeed to be shown between sponsored messages. Sponsored messages must be shown at least two screens apart |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_sponsored_messages.html).
+  """
+
+  defstruct "@type": "newsfeedSponsoredMessages",
+            "@extra": nil,
+            messages: nil,
+            messages_before_first: nil,
+            messages_between: nil
+end
+
 defmodule Sexy.TDL.Object.MessageStakeDice do
   @moduledoc """
   A stake dice message. The dice value is randomly generated by the server
 
   | Name | Type | Description |
   |------|------| ------------|
-  | initial_state | DiceStickers | The animated stickers with the initial dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker became known |
-  | final_state | DiceStickers | The animated stickers with the final dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker became known |
-  | value | number | The dice value. If the value is 0, then the dice don't have final state yet |
-  | stake_gram_amount | number | The TON Gram amount that was staked; in the smallest units of the currency |
-  | prize_gram_amount | number | The TON Gram amount that was gained from the roll; in the smallest units of the currency; -1 if the dice don't have final state yet |
+  | initial_state | DiceStickers | The animated stickers with the initial dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker becomes known |
+  | final_state | DiceStickers | The animated stickers with the final dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker becomes known |
+  | value | number | The dice value. If the value is 0, then the dice don't have a final state yet |
+  | stake_gram_amount | number | The TON Gram amount that was staked, in the smallest units of the currency |
+  | prize_gram_amount | number | The TON Gram amount that was gained from the roll, in the smallest units of the currency; -1 if the dice don't have a final state yet |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_stake_dice.html).
   """
@@ -8561,7 +9516,7 @@ end
 
 defmodule Sexy.TDL.Object.QuickReplyMessage do
   @moduledoc """
-  Describes a message that can be used for quick reply
+  Describes a message that can be used for a quick reply
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -8653,7 +9608,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateGramRevenueStatus do
   @moduledoc """
-  The TON Gram revenue earned by the current user has changed. If Gram transaction screen of the chat is opened, then getTonTransactions may be called to fetch new transactions
+  The TON Gram revenue earned by the current user has changed. If the Gram transaction screen of the chat is opened, then getTonTransactions may be called to fetch new transactions
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -8727,7 +9682,7 @@ defmodule Sexy.TDL.Object.StorePaymentPurposeGiftedStars do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | number | Identifier of the user to which Telegram Stars are gifted |
+  | user_id | number | Identifier of the user to whom Telegram Stars are gifted |
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
   | star_count | number | Number of bought Telegram Stars |
@@ -8786,14 +9741,20 @@ defmodule Sexy.TDL.Object.TextQuote do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | text | formattedText | Text of the quote. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities can be present in the text |
-  | position | number | Approximate quote position in the original message in UTF-16 code units as specified by the message sender |
+  | text | formattedText | Text of the quote. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities can be present in the text. May be empty if the quote was chosen from a rich message |
+  | rich_texts | RichText[] | Rich text of the quote if it was chosen from a rich message; empty if the quote wasn't chosen from a rich message. Only richTextPlain, richTextBold, richTextItalic, richTextUnderline, richTextStrikethrough, richTextSpoiler, richTextSubscript, richTextSuperscript, richTextDateTime, richTextCustomEmoji, richTextMathematicalExpression, and richTexts can be present in the texts |
+  | position | number | Approximate quote position in the original message in UTF-16 code units as specified by the message sender. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds |
   | is_manual | bool | True, if the quote was manually chosen by the message sender |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_quote.html).
   """
 
-  defstruct "@type": "textQuote", "@extra": nil, text: nil, position: nil, is_manual: nil
+  defstruct "@type": "textQuote",
+            "@extra": nil,
+            text: nil,
+            rich_texts: nil,
+            position: nil,
+            is_manual: nil
 end
 
 defmodule Sexy.TDL.Object.ValidatedOrderInfo do
@@ -8827,7 +9788,7 @@ defmodule Sexy.TDL.Object.PaymentFormTypeRegular do
   | saved_order_info | orderInfo | Saved server-side order information; may be null |
   | saved_credentials | savedCredentials[] | The list of saved payment credentials |
   | can_save_credentials | bool | True, if the user can choose to save credentials |
-  | need_password | bool | True, if the user will be able to save credentials, if sets up a 2-step verification password |
+  | need_password | bool | True, if the user will be able to save credentials if they set up a 2-step verification password |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1payment_form_type_regular.html).
   """
@@ -8866,12 +9827,12 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultVideo do
   | description | string | Represents a link to a page containing an embedded video player or a video file |
   | thumbnail_url | string | The URL of the video thumbnail (JPEG), if it exists |
   | video_url | string | URL of the embedded video player or video file |
-  | mime_type | string | MIME type of the content of the video URL, only "text/html" or "video/mp4" are currently supported |
+  | mime_type | string | MIME type of the content of the video URL; only "text/html" or "video/mp4" are currently supported |
   | video_width | number | Width of the video |
   | video_height | number | Height of the video |
   | video_duration | number | Video duration, in seconds |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageVideo, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageVideo, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_video.html).
   """
@@ -8906,7 +9867,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionCheckPassword do
   @moduledoc """
-  Suggests the user to check whether they still remember their 2-step verification password
+  Suggests that the user check whether they still remember their 2-step verification password
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_check_password.html).
@@ -8936,7 +9897,7 @@ defmodule Sexy.TDL.Object.ChatRevenueTransactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gram_amount | number | The amount of owned TON Grams; in the smallest units of the cryptocurrency |
+  | gram_amount | number | The owned amount, in the smallest units of TON Grams |
   | transactions | chatRevenueTransaction[] | List of transactions |
   | next_offset | string | The offset for the next request. If empty, then there are no more results |
 
@@ -8967,11 +9928,11 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionExtendPremium do
   @moduledoc """
-  Suggests the user to extend their expiring Telegram Premium subscription
+  Suggests that the user extend their expiring Telegram Premium subscription
 
   | Name | Type | Description |
   |------|------| ------------|
-  | manage_premium_subscription_url | string | A URL for managing Telegram Premium subscription |
+  | manage_premium_subscription_url | string | A URL for managing the Telegram Premium subscription |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_extend_premium.html).
   """
@@ -9042,7 +10003,7 @@ end
 
 defmodule Sexy.TDL.Object.SavedMessagesTopicTypeMyNotes do
   @moduledoc """
-  Topic containing messages sent by the current user of forwarded from an unknown chat
+  Topic containing messages sent by the current user or forwarded from an unknown chat
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1saved_messages_topic_type_my_notes.html).
@@ -9105,7 +10066,7 @@ end
 
 defmodule Sexy.TDL.Object.PublicChatTypeIsLocationBased do
   @moduledoc """
-  The chat is public, because it is a location-based supergroup
+  The chat is public because it is a location-based supergroup
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1public_chat_type_is_location_based.html).
@@ -9142,13 +10103,14 @@ defmodule Sexy.TDL.Object.InputTextQuote do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | text | formattedText | Text of the quote; 0-getOption("message_reply_quote_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed to be kept and must be kept in the quote |
-  | position | number | Quote position in the original message in UTF-16 code units |
+  | text | formattedText | Text of the quote; 0-getOption("message_reply_quote_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed to be kept and must be kept in the quote. Ignored if rich_texts are non-empty |
+  | rich_texts | RichText[] | Quote from a rich message; pass an empty array if the quote isn't chosen from a rich message. Must contain one element for each quoted text of the message in the order of their appearance. The first and the last elements can contain only a part of the corresponding text; all other elements must contain the whole text. Formatting of the quoted parts must be kept. Mathematical expressions must be quoted entirely. Buttons in pageBlockButtonRow, anchors and dividers can't be quoted. There can be up to 32 quoted texts with total length up to getOption("message_reply_quote_length_max") characters |
+  | position | number | Quote position in the original message in UTF-16 code units. For quotes from rich messages, it is the position in the text formed by joining plain texts of all quotable texts of the message, separated by line feeds |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_text_quote.html).
   """
 
-  defstruct "@type": "inputTextQuote", "@extra": nil, text: nil, position: nil
+  defstruct "@type": "inputTextQuote", "@extra": nil, text: nil, rich_texts: nil, position: nil
 end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterMention do
@@ -9164,7 +10126,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumStoryFeatureCustomExpirationDuration do
   @moduledoc """
-  The ability to set custom expiration duration for stories
+  The ability to set a custom expiration duration for stories
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_story_feature_custom_expiration_duration.html).
@@ -9218,6 +10180,21 @@ defmodule Sexy.TDL.Object.PhoneNumberCodeTypeConfirmOwnership do
   defstruct "@type": "phoneNumberCodeTypeConfirmOwnership", "@extra": nil, hash: nil
 end
 
+defmodule Sexy.TDL.Object.WelcomeMessage do
+  @moduledoc """
+  Describes a set up welcome message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | number | Welcome message identifier; unique for the chat to which the welcome message belongs |
+  | content | MessageContent | Content of the welcome message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1welcome_message.html).
+  """
+
+  defstruct "@type": "welcomeMessage", "@extra": nil, id: nil, content: nil
+end
+
 defmodule Sexy.TDL.Object.PremiumLimitTypeSimilarChatCount do
   @moduledoc """
   The maximum number of received similar chats
@@ -9243,8 +10220,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultDocument do
   | thumbnail_url | string | The URL of the file thumbnail, if it exists |
   | thumbnail_width | number | Width of the thumbnail |
   | thumbnail_height | number | Height of the thumbnail |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageDocument, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageDocument, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_document.html).
   """
@@ -9265,7 +10242,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthorizationStateWaitOtherDeviceConfirmation do
   @moduledoc """
-  The user needs to confirm authorization on another logged in device by scanning a QR code with the provided link
+  The user needs to confirm authorization on another logged-in device by scanning a QR code with the provided link
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9297,11 +10274,11 @@ defmodule Sexy.TDL.Object.MessageDice do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | initial_state | DiceStickers | The animated stickers with the initial dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker became known |
-  | final_state | DiceStickers | The animated stickers with the final dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker became known |
+  | initial_state | DiceStickers | The animated stickers with the initial dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker becomes known |
+  | final_state | DiceStickers | The animated stickers with the final dice animation; may be null if unknown. The update updateMessageContent will be sent when the sticker becomes known |
   | emoji | string | Emoji on which the dice throw animation is based |
-  | value | number | The dice value. If the value is 0, then the dice don't have final state yet |
-  | success_animation_frame_number | number | Number of frame after which a success animation like a shower of confetti needs to be shown on updateMessageSendSucceeded |
+  | value | number | The dice value. If the value is 0, then the dice don't have a final state yet |
+  | success_animation_frame_number | number | Number of the frame after which a success animation like a shower of confetti needs to be shown on updateMessageSendSucceeded |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_dice.html).
   """
@@ -9331,7 +10308,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateLiveStoryTopDonors do
   @moduledoc """
-  The list of top donors in live story group call has changed
+  The list of top donors in the live story group call has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9346,7 +10323,7 @@ end
 
 defmodule Sexy.TDL.Object.VideoChat do
   @moduledoc """
-  Describes a video chat, i.e. a group call bound to a chat
+  Describes a video chat, i.e., a group call bound to a chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9366,7 +10343,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumPaymentOption do
   @moduledoc """
-  Describes an option for buying Telegram Premium to a user
+  Describes an option for buying Telegram Premium for a user
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9375,7 +10352,7 @@ defmodule Sexy.TDL.Object.PremiumPaymentOption do
   | discount_percentage | number | The discount associated with this option, as a percentage |
   | month_count | number | Number of months the Telegram Premium subscription will be active. Use getPremiumInfoSticker to get the sticker to be used as representation of the Telegram Premium subscription |
   | store_product_id | string | Identifier of the store product associated with the option |
-  | payment_link | InternalLinkType | An internal link to be opened for buying Telegram Premium to the user if store payment isn't possible; may be null if direct payment isn't available |
+  | payment_link | InternalLinkType | An internal link to be opened for buying Telegram Premium for the user if store payment isn't possible; may be null if direct payment isn't available |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_payment_option.html).
   """
@@ -9392,7 +10369,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatureAccentColor do
   @moduledoc """
-  The ability to choose accent color for replies and user profile
+  The ability to choose an accent color for replies and the user profile
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_feature_accent_color.html).
@@ -9403,7 +10380,7 @@ end
 
 defmodule Sexy.TDL.Object.BotMenuButton do
   @moduledoc """
-  Describes a button to be shown instead of bot commands menu button
+  Describes a button to be shown instead of the bot commands menu button
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9429,7 +10406,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageSuggestedPostApprovalFailed do
   @moduledoc """
-  Approval of suggested post has failed, because the user who proposed the post didn't have enough funds
+  Approval of the suggested post has failed because the user who proposed the post didn't have enough funds
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -9469,7 +10446,7 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRuleRestrictUsers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_ids | number[] | The user identifiers, total number of users in all rules must not exceed 1000 |
+  | user_ids | number[] | The user identifiers; the total number of users in all rules must not exceed 1000 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_privacy_setting_rule_restrict_users.html).
   """
@@ -9499,7 +10476,7 @@ defmodule Sexy.TDL.Object.SavedMessagesTag do
   |------|------| ------------|
   | tag | ReactionType | The tag |
   | label | string | Label of the tag; 0-12 characters. Always empty if the tag is returned for a Saved Messages topic |
-  | count | number | Number of times the tag was used; may be 0 if the tag has non-empty label |
+  | count | number | Number of times the tag was used; may be 0 if the tag has a non-empty label |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1saved_messages_tag.html).
   """
@@ -9587,7 +10564,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryListArchive do
   @moduledoc """
-  The list of stories, shown in the Archive chat list
+  The list of stories shown in the Archive chat list
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_list_archive.html).
@@ -9625,6 +10602,20 @@ defmodule Sexy.TDL.Object.UpgradedGiftSymbolCount do
   defstruct "@type": "upgradedGiftSymbolCount", "@extra": nil, symbol: nil, total_count: nil
 end
 
+defmodule Sexy.TDL.Object.WebProxyCarrierErrorLoadFailed do
+  @moduledoc """
+  The page failed to load: a network, TLS, or HTTP error, or a forbidden navigation
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | message | string | The error to be logged; must not contain the URL |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_error_load_failed.html).
+  """
+
+  defstruct "@type": "webProxyCarrierErrorLoadFailed", "@extra": nil, message: nil
+end
+
 defmodule Sexy.TDL.Object.VideoNote do
   @moduledoc """
   Describes a video note. The video must be equal in width and height, cropped to a circle, and stored in MPEG4 format
@@ -9651,6 +10642,19 @@ defmodule Sexy.TDL.Object.VideoNote do
             thumbnail: nil,
             speech_recognition_result: nil,
             video: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionState do
+  @moduledoc """
+  Describes state of a transaction with a TON wallet
+
+  One of: `TonWalletTransactionStateSucceeded`, `TonWalletTransactionStateFailed`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_wallet_transaction_state.html).
+  """
+
+  defstruct "@type": "TonWalletTransactionState", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.UpdateSupergroupFullInfo do
@@ -9714,21 +10718,21 @@ defmodule Sexy.TDL.Object.Poll do
   | id | string | Unique poll identifier |
   | question | formattedText | Poll question; 1-300 characters; may contain only custom emoji entities |
   | options | pollOption[] | List of poll answer options |
-  | total_voter_count | number | Total number of voters, participating in the poll |
+  | total_voter_count | number | Total number of voters participating in the poll |
   | recent_voter_ids | MessageSender[] | Identifiers of recent voters, if the poll is non-anonymous and poll results are available |
   | can_get_voters | bool | True, if the current user can get voters in the poll using getPollVoters |
-  | can_see_results | bool | True, if the current user can see results of the poll |
+  | can_see_results | bool | True, if the current user can see the results of the poll |
   | is_anonymous | bool | True, if the poll is anonymous |
   | allows_multiple_answers | bool | True, if multiple answer options can be chosen simultaneously |
   | allows_revoting | bool | True, if the poll can be answered multiple times |
-  | members_only | bool | True, if only the users that are members of the chat for more than a day will be able to vote |
-  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries, users from which will be able to vote. If empty, then all users can participate in the poll |
-  | option_order | number[] | The list of 0-based poll identifiers in which the options of the poll must be shown; empty if the order of options must not be changed |
+  | members_only | bool | True, if only the users who have been members of the chat for more than a day will be able to vote |
+  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries whose users will be able to vote. If empty, then all users can participate in the poll |
+  | option_order | number[] | The list of 0-based poll option identifiers in the order in which the options of the poll must be shown; empty if the order of options must not be changed |
   | type | PollType | Type of the poll |
   | open_period | number | Amount of time the poll will be active after creation, in seconds |
   | close_date | number | Point in time (Unix timestamp) when the poll will automatically be closed |
   | is_closed | bool | True, if the poll is closed |
-  | vote_restriction_reason | PollVoteRestrictionReason | The reason describing, why the current user can't vote in the poll; may be null if the user can vote in the poll |
+  | vote_restriction_reason | PollVoteRestrictionReason | The reason describing why the current user can't vote in the poll; may be null if the user can vote in the poll |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll.html).
   """
@@ -9800,7 +10804,7 @@ defmodule Sexy.TDL.Object.InputMessageText do
   |------|------| ------------|
   | text | formattedText | Formatted text to be sent; 0-getOption("message_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, BlockQuote, ExpandableBlockQuote, Code, Pre, PreCode, TextUrl, MentionName, and DateTime entities are allowed to be specified manually |
   | link_preview_options | linkPreviewOptions | Options to be used for generation of a link preview; may be null if none; pass null to use default link preview options |
-  | clear_draft | bool | Pass true to delete message draft in the chat |
+  | clear_draft | bool | Pass true to delete the message draft in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_text.html).
   """
@@ -9904,7 +10908,7 @@ defmodule Sexy.TDL.Object.AddedReaction do
   | Name | Type | Description |
   |------|------| ------------|
   | type | ReactionType | Type of the reaction |
-  | sender_id | MessageSender | Identifier of the chat member, applied the reaction |
+  | sender_id | MessageSender | Identifier of the chat member who applied the reaction |
   | is_outgoing | bool | True, if the reaction was added by the current user |
   | date | number | Point in time (Unix timestamp) when the reaction was added |
 
@@ -9937,6 +10941,20 @@ defmodule Sexy.TDL.Object.AffiliateProgramInfo do
             parameters: nil,
             end_date: nil,
             daily_revenue_per_user_amount: nil
+end
+
+defmodule Sexy.TDL.Object.Currencies do
+  @moduledoc """
+  Represents a list of currencies
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | currencies | string[] | A list of ISO 4217 currency codes |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1currencies.html).
+  """
+
+  defstruct "@type": "currencies", "@extra": nil, currencies: nil
 end
 
 defmodule Sexy.TDL.Object.DateTimePartPrecisionNone do
@@ -9975,12 +10993,12 @@ defmodule Sexy.TDL.Object.AuctionStateFinished do
   | Name | Type | Description |
   |------|------| ------------|
   | start_date | number | Point in time (Unix timestamp) when the auction started |
-  | end_date | number | Point in time (Unix timestamp) when the auction will be ended |
+  | end_date | number | Point in time (Unix timestamp) when the auction will end |
   | average_price | number | Average price of bought items in Telegram Stars |
-  | acquired_item_count | number | The number of items that were purchased by the current user on the auction |
+  | acquired_item_count | number | The number of items that were purchased by the current user at the auction |
   | telegram_listed_item_count | number | Number of items from the auction being resold on Telegram |
   | fragment_listed_item_count | number | Number of items from the auction being resold on Fragment |
-  | fragment_url | string | The HTTPS link to the Fragment for the resold items; may be empty if there are no such items being sold on Fragment |
+  | fragment_url | string | The HTTPS link to Fragment for the resold items; may be empty if there are no such items being sold on Fragment |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1auction_state_finished.html).
   """
@@ -9998,7 +11016,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatOnlineMemberCount do
   @moduledoc """
-  The number of online group members has changed. This update with non-zero number of online group members is sent only for currently opened chats. There is no guarantee that it is sent just after the number of online users has changed
+  The number of online group members has changed. This update with a non-zero number of online group members is sent only for currently opened chats. There is no guarantee that it is sent just after the number of online users has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -10020,7 +11038,7 @@ defmodule Sexy.TDL.Object.MessageDirectMessagePriceChanged do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | is_enabled | bool | True, if direct messages group was enabled for the channel; false otherwise |
+  | is_enabled | bool | True, if the direct messages group was enabled for the channel; false otherwise |
   | paid_message_star_count | number | The new number of Telegram Stars that must be paid by non-administrator users of the channel chat for each message sent to the direct messages group; 0 if the direct messages group was disabled or the messages are free |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_direct_message_price_changed.html).
@@ -10032,13 +11050,27 @@ defmodule Sexy.TDL.Object.MessageDirectMessagePriceChanged do
             paid_message_star_count: nil
 end
 
+defmodule Sexy.TDL.Object.WidgetQueryAnswer do
+  @moduledoc """
+  Contains an answer to a widget query
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | data | string | Data returned by the bot |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_query_answer.html).
+  """
+
+  defstruct "@type": "widgetQueryAnswer", "@extra": nil, data: nil
+end
+
 defmodule Sexy.TDL.Object.StarGiveawayWinnerOption do
   @moduledoc """
   Describes an option for the number of winners of a Telegram Star giveaway
 
   | Name | Type | Description |
   |------|------| ------------|
-  | winner_count | number | The number of users that will be chosen as winners |
+  | winner_count | number | The number of users who will be chosen as winners |
   | won_star_count | number | The number of Telegram Stars that will be won by the winners of the giveaway |
   | is_default | bool | True, if the option must be chosen by default |
 
@@ -10050,6 +11082,21 @@ defmodule Sexy.TDL.Object.StarGiveawayWinnerOption do
             winner_count: nil,
             won_star_count: nil,
             is_default: nil
+end
+
+defmodule Sexy.TDL.Object.OnRampPaymentMethod do
+  @moduledoc """
+  Describes a payment method of an on-ramp provider
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | name | string | Name of the method |
+  | is_available | bool | True, if the method is available to the user |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_payment_method.html).
+  """
+
+  defstruct "@type": "onRampPaymentMethod", "@extra": nil, name: nil, is_available: nil
 end
 
 defmodule Sexy.TDL.Object.NotificationSettingsScopeGroupChats do
@@ -10107,6 +11154,21 @@ defmodule Sexy.TDL.Object.StoryContentPhoto do
   defstruct "@type": "storyContentPhoto", "@extra": nil, photo: nil
 end
 
+defmodule Sexy.TDL.Object.CurrencyExchangeRate do
+  @moduledoc """
+  Describes exchange rate of a currency to USD
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | currency | string | ISO 4217 currency code of the payment currency |
+  | rate | double | Exchange rate of the currency to USD |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1currency_exchange_rate.html).
+  """
+
+  defstruct "@type": "currencyExchangeRate", "@extra": nil, currency: nil, rate: nil
+end
+
 defmodule Sexy.TDL.Object.StarTransactionTypeChannelSubscriptionSale do
   @moduledoc """
   The transaction is a sale of a subscription by the channel chat; relevant for channel chats only
@@ -10114,7 +11176,7 @@ defmodule Sexy.TDL.Object.StarTransactionTypeChannelSubscriptionSale do
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | Identifier of the user who bought the subscription |
-  | subscription_period | number | The number of seconds between consecutive Telegram Star debitings |
+  | subscription_period | number | The number of seconds between consecutive Telegram Star debits |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_channel_subscription_sale.html).
   """
@@ -10242,7 +11304,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionConvertToBroadcastGroup do
   @moduledoc """
-  Suggests the user to convert specified supergroup to a broadcast group
+  Suggests that the user convert the specified supergroup to a broadcast group
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -10267,7 +11329,7 @@ end
 
 defmodule Sexy.TDL.Object.InputInlineQueryResultVoiceNote do
   @moduledoc """
-  Represents a link to an opus-encoded audio file within an OGG container, single channel audio
+  Represents a link to an Opus-encoded audio file within an OGG container, single-channel audio
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -10275,8 +11337,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultVoiceNote do
   | title | string | Title of the voice note |
   | voice_note_url | string | The URL of the voice note file |
   | voice_note_duration | number | Duration of the voice note, in seconds |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageVoiceNote, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageVoiceNote, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_voice_note.html).
   """
@@ -10298,9 +11360,9 @@ defmodule Sexy.TDL.Object.WebBrowserSettings do
   | Name | Type | Description |
   |------|------| ------------|
   | open_external_browser | bool | True, if links are opened in an external browser by default |
-  | external_exceptions | webDomainException[] | The list of websites which must always be opened in an external browser |
-  | in_app_exceptions | webDomainException[] | The list of websites which must always be opened in the in-app browser |
-  | display_close_button | bool | True, if a close button must be shown in the in-app browser; for Android app only |
+  | external_exceptions | webDomainException[] | The list of websites that must always be opened in an external browser |
+  | in_app_exceptions | webDomainException[] | The list of websites that must always be opened in the in-app browser |
+  | display_close_button | bool | True, if a close button must be shown in the in-app browser; for the Android app only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_browser_settings.html).
   """
@@ -10319,7 +11381,7 @@ defmodule Sexy.TDL.Object.SpeechRecognitionResultError do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | error | error | Recognition error. An error with a message "MSG_VOICE_TOO_LONG" is returned when media duration is too big to be recognized |
+  | error | error | Recognition error. An error with a message "MSG_VOICE_TOO_LONG" is returned when the media duration is too long to be recognized |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1speech_recognition_result_error.html).
   """
@@ -10346,7 +11408,7 @@ defmodule Sexy.TDL.Object.SettingsSectionLanguage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | subsection | string | Subsection of the section; may be one of "", "show-button" for Show Translate Button toggle, "translate-chats" for Translate Entire Chats toggle, "do-not-translate" - for Do Not Translate language list |
+  | subsection | string | Subsection of the section; may be one of "", "show-button" for the Show Translate Button toggle, "translate-chats" for the Translate Entire Chats toggle, "do-not-translate" for the Do Not Translate language list |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1settings_section_language.html).
   """
@@ -10415,7 +11477,7 @@ defmodule Sexy.TDL.Object.InputChatThemeGift do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | name | string | Name of the upgraded gift. A gift can be used only in one chat in a time. When the same gift is used in another chat, theme in the previous chat is reset to default |
+  | name | string | Name of the upgraded gift. A gift can be used only in one chat at a time. When the same gift is used in another chat, the theme in the previous chat is reset to the default |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_chat_theme_gift.html).
   """
@@ -10484,7 +11546,7 @@ defmodule Sexy.TDL.Object.UpdateFileGenerationStart do
   | generation_id | string | Unique identifier for the generation process |
   | original_path | string | The original path specified by the application in inputFileGenerated |
   | destination_path | string | The path to a file that must be created and where the new file must be generated by the application. If the application has no access to the path, it can use writeGeneratedFilePart to generate the file |
-  | conversion | string | If the conversion is "#url#" than original_path contains an HTTP/HTTPS URL of a file that must be downloaded by the application. Otherwise, this is the conversion specified by the application in inputFileGenerated |
+  | conversion | string | If the conversion is "#url#", then original_path contains an HTTP/HTTPS URL of a file that must be downloaded by the application. Otherwise, this is the conversion specified by the application in inputFileGenerated |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_file_generation_start.html).
   """
@@ -10520,7 +11582,7 @@ defmodule Sexy.TDL.Object.MessageThreadInfo do
   | message_thread_id | number | Message thread identifier, unique within the chat |
   | reply_info | messageReplyInfo | Information about the message thread; may be null for forum topic threads |
   | unread_message_count | number | Approximate number of unread messages in the message thread |
-  | messages | message[] | The messages from which the thread starts. The messages are returned in reverse chronological order (i.e., in order of decreasing message_id) |
+  | messages | message[] | The messages from which the thread starts. The messages are returned in reverse chronological order (i.e., in order of decreasing message.id) |
   | draft_message | draftMessage | A draft of a message in the message thread; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_thread_info.html).
@@ -10534,6 +11596,32 @@ defmodule Sexy.TDL.Object.MessageThreadInfo do
             unread_message_count: nil,
             messages: nil,
             draft_message: nil
+end
+
+defmodule Sexy.TDL.Object.BotProfileWidget do
+  @moduledoc """
+  Describes a widget that must be shown instead of the bot's profile
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | html | string | HTML code of the widget |
+  | public_data | string | Public data of the widget |
+  | chat_data | string | Data of the widget that is specific to the current user |
+  | is_bot_started | bool | True, if the current user has started the bot. If false, then the widget must be initialized without information about the current user and their TON wallet, and can_send_queries is always false |
+  | can_send_queries | bool | True, if the widget can send queries to the bot |
+  | can_send_background_queries | bool | True, if the widget can send queries to the bot in the background |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_profile_widget.html).
+  """
+
+  defstruct "@type": "botProfileWidget",
+            "@extra": nil,
+            html: nil,
+            public_data: nil,
+            chat_data: nil,
+            is_bot_started: nil,
+            can_send_queries: nil,
+            can_send_background_queries: nil
 end
 
 defmodule Sexy.TDL.Object.MessageOriginChat do
@@ -10574,7 +11662,7 @@ defmodule Sexy.TDL.Object.InputMessageDice do
   | Name | Type | Description |
   |------|------| ------------|
   | emoji | string | Emoji on which the dice throw animation is based |
-  | clear_draft | bool | Pass true to delete message draft in the chat |
+  | clear_draft | bool | Pass true to delete the message draft in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_dice.html).
   """
@@ -10598,11 +11686,11 @@ end
 
 defmodule Sexy.TDL.Object.UpdateContactCloseBirthdays do
   @moduledoc """
-  The list of contacts that had birthdays recently or will have birthday soon has changed
+  The list of contacts who had birthdays recently or will have a birthday soon has changed
 
   | Name | Type | Description |
   |------|------| ------------|
-  | close_birthday_users | closeBirthdayUser[] | List of contact users with close birthday |
+  | close_birthday_users | closeBirthdayUser[] | List of contact users with close birthdays |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_contact_close_birthdays.html).
   """
@@ -10759,7 +11847,7 @@ defmodule Sexy.TDL.Object.MessageReaction do
   | total_count | number | Number of times the reaction was added |
   | is_chosen | bool | True, if the reaction is chosen by the current user |
   | used_sender_id | MessageSender | Identifier of the message sender used by the current user to add the reaction; may be null if unknown or the reaction isn't chosen |
-  | recent_sender_ids | MessageSender[] | Identifiers of at most 3 recent message senders, added the reaction; available in private, basic group and supergroup chats |
+  | recent_sender_ids | MessageSender[] | Identifiers of at most 3 recent message senders who added the reaction; available in private, basic group and supergroup chats |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_reaction.html).
   """
@@ -10780,12 +11868,23 @@ defmodule Sexy.TDL.Object.PageBlockSectionHeading do
   | Name | Type | Description |
   |------|------| ------------|
   | text | RichText | Text of the section heading |
-  | size | number | Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest |
+  | size | number | Relative size of the text font; 1-6; 1 is the largest, 6 is the smallest |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_section_heading.html).
   """
 
   defstruct "@type": "pageBlockSectionHeading", "@extra": nil, text: nil, size: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectSessionStateClosing do
+  @moduledoc """
+  The session is being closed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session_state_closing.html).
+  """
+
+  defstruct "@type": "tonConnectSessionStateClosing", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.StorageStatisticsByChat do
@@ -10818,18 +11917,18 @@ defmodule Sexy.TDL.Object.Message do
   |------|------| ------------|
   | id | number | Message identifier; unique for the chat to which the message belongs |
   | sender_id | MessageSender | Identifier of the sender of the message |
-  | receiver_id | MessageSender | Identifier of the user or the chat which received the ephemeral message; may be null. Always null for non-ephemeral messages |
+  | receiver_id | MessageSender | Identifier of the user or the chat that received the ephemeral message; may be null. Always null for non-ephemeral messages |
   | chat_id | number | Chat identifier |
   | sending_state | MessageSendingState | The sending state of the message; may be null if the message isn't being sent and didn't fail to be sent |
   | scheduling_state | MessageSchedulingState | The scheduling state of the message; may be null if the message isn't scheduled |
   | is_outgoing | bool | True, if the message is outgoing |
   | is_pinned | bool | True, if the message is pinned |
-  | is_from_offline | bool | True, if the message was sent because of a scheduled action by the message sender, for example, as away, or greeting service message |
-  | can_be_saved | bool | True, if content of the message can be saved locally |
-  | has_timestamped_media | bool | True, if media timestamp entities refers to a media in this message as opposed to a media in the replied message |
-  | is_channel_post | bool | True, if the message is a channel post. All messages to channels are channel posts, all other messages are not channel posts |
-  | is_paid_star_suggested_post | bool | True, if the message is a suggested channel post which was paid in Telegram Stars; a warning must be shown if the message is deleted in less than getOption("suggested_post_lifetime_min") seconds after sending |
-  | is_paid_gram_suggested_post | bool | True, if the message is a suggested channel post which was paid in TON Grams; a warning must be shown if the message is deleted in less than getOption("suggested_post_lifetime_min") seconds after sending |
+  | is_from_offline | bool | True, if the message was sent because of a scheduled action by the message sender, for example, as an away or greeting service message |
+  | can_be_saved | bool | True, if the content of the message can be saved locally |
+  | has_timestamped_media | bool | True, if media timestamp entities refer to media in this message as opposed to media in the replied-to message |
+  | is_channel_post | bool | True, if the message is a channel post. All messages to channels are channel posts; all other messages are not channel posts |
+  | is_paid_star_suggested_post | bool | True, if the message is a suggested channel post that was paid for in Telegram Stars; a warning must be shown if the message is deleted in less than getOption("suggested_post_lifetime_min") seconds after sending |
+  | is_paid_gram_suggested_post | bool | True, if the message is a suggested channel post that was paid for in TON Grams; a warning must be shown if the message is deleted in less than getOption("suggested_post_lifetime_min") seconds after sending |
   | contains_unread_mention | bool | True, if the message contains an unread mention for the current user |
   | contains_unread_poll_votes | bool | True, if the message is a poll message with unread votes |
   | date | number | Point in time (Unix timestamp) when the message was sent; 0 for scheduled messages |
@@ -10838,27 +11937,29 @@ defmodule Sexy.TDL.Object.Message do
   | import_info | messageImportInfo | Information about the initial message for messages created with importMessages; may be null if the message isn't imported |
   | interaction_info | messageInteractionInfo | Information about interactions with the message; may be null if none |
   | unread_reactions | unreadReaction[] | Information about unread reactions added to the message |
-  | fact_check | factCheck | Information about fact-check added to the message; may be null if none |
+  | fact_check | factCheck | Information about the fact-check added to the message; may be null if none |
   | suggested_post_info | suggestedPostInfo | Information about the suggested post; may be null if the message isn't a suggested post |
   | reply_to | MessageReplyTo | Information about the message or the story this message is replying to; may be null if none |
   | topic_id | MessageTopic | Identifier of the topic within the chat to which the message belongs; may be null if none; may change when the chat is converted to a forum or back |
   | self_destruct_type | MessageSelfDestructType | The message's self-destruct type; may be null if none |
   | self_destruct_in | double | Time left before the message self-destruct timer expires, in seconds; 0 if self-destruction isn't scheduled yet |
-  | auto_delete_in | double | Time left before the message will be automatically deleted by message_auto_delete_time setting of the chat, in seconds; 0 if never |
+  | auto_delete_in | double | Time left before the message will be automatically deleted by the message_auto_delete_time setting of the chat, in seconds; 0 if never |
   | via_bot_user_id | number | If non-zero, the user identifier of the inline bot through which this message was sent |
-  | guest_bot_caller_id | MessageSender | The identifier of the user or chat which used a guest bot to send the message; may be null if none |
+  | guest_bot_caller_id | MessageSender | The identifier of the user or chat that used a guest bot to send the message; may be null if none |
   | sender_business_bot_user_id | number | If non-zero, the user identifier of the business bot that sent this message |
   | sender_boost_count | number | Number of times the sender of the message boosted the supergroup at the time the message was sent; 0 if none or unknown. For messages sent by the current user, supergroupFullInfo.my_boost_count must be used instead |
-  | sender_tag | string | Tag of the sender of the message in the supergroup at the time the message was sent; may be empty if none or unknown. For messages sent in basic groups or supergroup administrators, the current custom title or tag must be used instead |
+  | sender_tag | string | Tag of the sender of the message in the supergroup at the time the message was sent; may be empty if none or unknown. For messages sent in basic groups or by supergroup administrators, the current custom title or tag must be used instead |
   | paid_message_star_count | number | The number of Telegram Stars the sender paid to send the message |
   | author_signature | string | For channel posts and anonymous group messages, optional author signature |
   | media_album_id | string | Unique identifier of an album this message belongs to; 0 if none. Only audios, documents, photos and videos can be grouped together in albums |
   | effect_id | string | Unique identifier of the effect added to the message; 0 if none |
   | restriction_info | restrictionInfo | Information about the restrictions that must be applied to the message content; may be null if none |
-  | summary_language_code | string | IETF language tag of the message language on which it can be summarized; empty if summary isn't available for the message |
+  | summary_language_code | string | IETF language tag of the message language in which it can be summarized; empty if a summary isn't available for the message |
   | content | MessageContent | Content of the message |
+  | ephemeral_content | ephemeralMessageContent | Content of the message, which is visible only to the current user and must be shown instead of the regular content; may be null if none |
   | reply_markup | ReplyMarkup | Reply markup for the message; may be null if none |
   | ephemeral_message_id | number | Unique identifier of the ephemeral message if the message is ephemeral; for bots only |
+  | chat_instance | string | Identifier that uniquely corresponds to the chat to which the message was sent; for bots only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message.html).
   """
@@ -10906,8 +12007,10 @@ defmodule Sexy.TDL.Object.Message do
             restriction_info: nil,
             summary_language_code: nil,
             content: nil,
+            ephemeral_content: nil,
             reply_markup: nil,
-            ephemeral_message_id: nil
+            ephemeral_message_id: nil,
+            chat_instance: nil
 end
 
 defmodule Sexy.TDL.Object.InlineKeyboardButtonTypeCallback do
@@ -10952,7 +12055,7 @@ defmodule Sexy.TDL.Object.Audio do
   | file_name | string | Original name of the file; as defined by the sender |
   | mime_type | string | The MIME type of the file; as defined by the sender |
   | album_cover_minithumbnail | minithumbnail | The minithumbnail of the album cover; may be null |
-  | album_cover_thumbnail | thumbnail | The thumbnail of the album cover in JPEG format; as defined by the sender. The full size thumbnail is expected to be extracted from the downloaded audio file; may be null |
+  | album_cover_thumbnail | thumbnail | The thumbnail of the album cover in JPEG format; as defined by the sender. The full-size thumbnail is expected to be extracted from the downloaded audio file; may be null |
   | external_album_covers | thumbnail[] | Album cover variants to use if the downloaded audio file contains no album cover. Provided thumbnail dimensions are approximate |
   | audio | file | File containing the audio |
 
@@ -10970,6 +12073,21 @@ defmodule Sexy.TDL.Object.Audio do
             album_cover_thumbnail: nil,
             external_album_covers: nil,
             audio: nil
+end
+
+defmodule Sexy.TDL.Object.TextRange do
+  @moduledoc """
+  Describes a part of a text
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | offset | number | Offset of the part, in UTF-16 code units |
+  | length | number | Length of the part, in UTF-16 code units |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_range.html).
+  """
+
+  defstruct "@type": "textRange", "@extra": nil, offset: nil, length: nil
 end
 
 defmodule Sexy.TDL.Object.ReportSponsoredResultPremiumRequired do
@@ -11003,15 +12121,15 @@ defmodule Sexy.TDL.Object.ChatBoostStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boost_url | string | An HTTP URL, which can be used to boost the chat |
+  | boost_url | string | An HTTP URL that can be used to boost the chat |
   | applied_slot_ids | number[] | Identifiers of boost slots of the current user applied to the chat |
   | level | number | Current boost level of the chat |
   | gift_code_boost_count | number | The number of boosts received by the chat from created Telegram Premium gift codes and giveaways; always 0 if the current user isn't an administrator in the chat |
   | boost_count | number | The number of boosts received by the chat |
   | current_level_boost_count | number | The number of boosts added to reach the current level |
   | next_level_boost_count | number | The number of boosts needed to reach the next level; 0 if the next level isn't available |
-  | premium_member_count | number | Approximate number of Telegram Premium subscribers joined the chat; always 0 if the current user isn't an administrator in the chat |
-  | premium_member_percentage | double | A percentage of Telegram Premium subscribers joined the chat; always 0 if the current user isn't an administrator in the chat |
+  | premium_member_count | number | Approximate number of Telegram Premium subscribers who joined the chat; always 0 if the current user isn't an administrator in the chat |
+  | premium_member_percentage | double | A percentage of Telegram Premium subscribers who joined the chat; always 0 if the current user isn't an administrator in the chat |
   | prepaid_giveaways | prepaidGiveaway[] | The list of prepaid giveaways available for the chat; only for chat administrators |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_boost_status.html).
@@ -11033,13 +12151,13 @@ end
 
 defmodule Sexy.TDL.Object.ChatInviteLinkSubscriptionInfo do
   @moduledoc """
-  Contains information about subscription plan that must be paid by the user to use a chat invite link
+  Contains information about the subscription plan that must be paid for by the user to use a chat invite link
 
   | Name | Type | Description |
   |------|------| ------------|
-  | pricing | starSubscriptionPricing | Information about subscription plan that must be paid by the user to use the link |
+  | pricing | starSubscriptionPricing | Information about the subscription plan that must be paid for by the user to use the link |
   | can_reuse | bool | True, if the user has already paid for the subscription and can use joinChatByInviteLink to join the subscribed chat again |
-  | form_id | string | Identifier of the payment form to use for subscription payment; 0 if the subscription can't be paid |
+  | form_id | string | Identifier of the payment form to use for subscription payment; 0 if the subscription can't be paid for |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_invite_link_subscription_info.html).
   """
@@ -11065,17 +12183,17 @@ defmodule Sexy.TDL.Object.Story do
   | is_being_edited | bool | True, if the story is being edited by the current user |
   | is_edited | bool | True, if the story was edited |
   | is_posted_to_chat_page | bool | True, if the story is saved in the profile of the chat that posted it and will be available there after expiration |
-  | is_visible_only_for_self | bool | True, if the story is visible only for the current user |
+  | is_visible_only_for_self | bool | True, if the story is visible only to the current user |
   | can_be_added_to_album | bool | True, if the story can be added to an album using createStoryAlbum and addStoryAlbumStories |
   | can_be_deleted | bool | True, if the story can be deleted |
   | can_be_edited | bool | True, if the story can be edited |
-  | can_be_forwarded | bool | True, if the story can be forwarded as a message or reposted as a story. Otherwise, screenshotting and saving of the story content must be also forbidden |
-  | can_be_replied | bool | True, if the story can be replied in the chat with the user who posted the story |
+  | can_be_forwarded | bool | True, if the story can be forwarded as a message or reposted as a story. Otherwise, screenshotting and saving of the story content must also be forbidden |
+  | can_be_replied | bool | True, if the story can be replied to in the chat with the user who posted the story |
   | can_set_privacy_settings | bool | True, if the story privacy settings can be changed |
   | can_toggle_is_posted_to_chat_page | bool | True, if the story's is_posted_to_chat_page value can be changed |
   | can_get_statistics | bool | True, if the story statistics are available through getStoryStatistics |
   | can_get_interactions | bool | True, if interactions with the story can be received through getStoryInteractions |
-  | has_expired_viewers | bool | True, if users who viewed the story can't be received, because the story has expired more than getOption("story_viewers_expiration_delay") seconds ago |
+  | has_expired_viewers | bool | True, if users who viewed the story can't be received because the story expired more than getOption("story_viewers_expiration_delay") seconds ago |
   | repost_info | storyRepostInfo | Information about the original story; may be null if the story wasn't reposted |
   | interaction_info | storyInteractionInfo | Information about interactions with the story; may be null if the story isn't owned or there were no interactions |
   | chosen_reaction_type | ReactionType | Type of the chosen reaction; may be null if none |
@@ -11083,6 +12201,7 @@ defmodule Sexy.TDL.Object.Story do
   | content | StoryContent | Content of the story |
   | areas | storyArea[] | Clickable areas to be shown on the story content |
   | caption | formattedText | Caption of the story |
+  | music | audio | Music attached to the story; may be null if none |
   | album_ids | number[] | Identifiers of story albums to which the story is added; only for manageable stories |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story.html).
@@ -11116,14 +12235,33 @@ defmodule Sexy.TDL.Object.Story do
             content: nil,
             areas: nil,
             caption: nil,
+            music: nil,
             album_ids: nil
+end
+
+defmodule Sexy.TDL.Object.CommunityMemberChats do
+  @moduledoc """
+  Contains information about chats in a community that are joined or owned by a member of the community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | owned_chat_ids | number[] | Identifiers of the chats owned by the member. The chats will be removed from the community if the member is banned in the community |
+  | joined_chat_ids | number[] | Identifiers of the non-owned chats joined by the member |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_member_chats.html).
+  """
+
+  defstruct "@type": "communityMemberChats",
+            "@extra": nil,
+            owned_chat_ids: nil,
+            joined_chat_ids: nil
 end
 
 defmodule Sexy.TDL.Object.ProxyType do
   @moduledoc """
   Describes the type of proxy server
 
-  One of: `ProxyTypeSocks5`, `ProxyTypeHttp`, `ProxyTypeMtproto`
+  One of: `ProxyTypeSocks5`, `ProxyTypeHttp`, `ProxyTypeMtproto`, `ProxyTypeWeb`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_proxy_type.html).
@@ -11182,7 +12320,7 @@ defmodule Sexy.TDL.Object.UpdateMessageSendSucceeded do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message | message | The sent message. Almost any field of the new message can be different from the corresponding field of the original message. For example, the field scheduling_state may change, making the message scheduled, or non-scheduled |
+  | message | message | The sent message. Almost any field of the new message can be different from the corresponding field of the original message. For example, the field scheduling_state may change, making the message scheduled or non-scheduled |
   | old_message_id | number | The previous temporary message identifier |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_message_send_succeeded.html).
@@ -11210,6 +12348,21 @@ defmodule Sexy.TDL.Object.InputPassportElementTemporaryRegistration do
             temporary_registration: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletCardSticker do
+  @moduledoc """
+  Describes a sticker on a TON wallet card
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | position | areaPosition | Position of the sticker on the card |
+  | nft | tonNft | The NFT shown as the sticker. If nft.gift is non-null, then it is enough to draw the sticker and there is no need to download the media of the NFT |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_card_sticker.html).
+  """
+
+  defstruct "@type": "tonWalletCardSticker", "@extra": nil, position: nil, nft: nil
+end
+
 defmodule Sexy.TDL.Object.UpdateForumTopicInfo do
   @moduledoc """
   Basic information about a topic in a forum chat was changed
@@ -11230,10 +12383,10 @@ defmodule Sexy.TDL.Object.VideoStoryboard do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | storyboard_file | file | A JPEG file that contains tiled previews of video |
+  | storyboard_file | file | A JPEG file that contains tiled previews of the video |
   | width | number | Width of a tile |
   | height | number | Height of a tile |
-  | map_file | file | File that describes mapping of position in the video to a tile in the JPEG file |
+  | map_file | file | File that describes the mapping of a position in the video to a tile in the JPEG file |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1video_storyboard.html).
   """
@@ -11388,7 +12541,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumStoryFeatureLinksAndFormatting do
   @moduledoc """
-  The ability to use links and formatting in story caption, and use inputStoryAreaTypeLink areas
+  The ability to use links and formatting in story captions and to use inputStoryAreaTypeLink areas
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_story_feature_links_and_formatting.html).
@@ -11405,7 +12558,7 @@ defmodule Sexy.TDL.Object.GiveawayInfoOngoing do
   |------|------| ------------|
   | creation_date | number | Point in time (Unix timestamp) when the giveaway was created |
   | status | GiveawayParticipantStatus | Status of the current user in the giveaway |
-  | is_ended | bool | True, if the giveaway has ended and results are being prepared |
+  | is_ended | bool | True, if the giveaway has ended and the results are being prepared |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1giveaway_info_ongoing.html).
   """
@@ -11461,9 +12614,9 @@ defmodule Sexy.TDL.Object.ChatFolderInviteLinkInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_folder_info | chatFolderInfo | Basic information about the chat folder; chat folder identifier will be 0 if the user didn't have the chat folder yet |
-  | missing_chat_ids | number[] | Identifiers of the chats from the link, which aren't added to the folder yet |
-  | added_chat_ids | number[] | Identifiers of the chats from the link, which are added to the folder already |
+  | chat_folder_info | chatFolderInfo | Basic information about the chat folder; the chat folder identifier will be 0 if the user doesn't have the chat folder yet |
+  | missing_chat_ids | number[] | Identifiers of the chats from the link that aren't added to the folder yet |
+  | added_chat_ids | number[] | Identifiers of the chats from the link that are added to the folder already |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_folder_invite_link_info.html).
   """
@@ -11484,7 +12637,7 @@ defmodule Sexy.TDL.Object.BackgroundTypePattern do
   | fill | BackgroundFill | Fill of the background |
   | intensity | number | Intensity of the pattern when it is shown above the filled background; 0-100 |
   | is_inverted | bool | True, if the background fill must be applied only to the pattern itself. All other pixels are black in this case. For dark themes only |
-  | is_moving | bool | True, if the background needs to be slightly moved when device is tilted |
+  | is_moving | bool | True, if the background needs to be slightly moved when the device is tilted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1background_type_pattern.html).
   """
@@ -11495,6 +12648,26 @@ defmodule Sexy.TDL.Object.BackgroundTypePattern do
             intensity: nil,
             is_inverted: nil,
             is_moving: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateMessageEphemeralContent do
+  @moduledoc """
+  The message ephemeral content has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Chat identifier |
+  | message_id | number | Message identifier |
+  | ephemeral_content | ephemeralMessageContent | New ephemeral content of the message; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_message_ephemeral_content.html).
+  """
+
+  defstruct "@type": "updateMessageEphemeralContent",
+            "@extra": nil,
+            chat_id: nil,
+            message_id: nil,
+            ephemeral_content: nil
 end
 
 defmodule Sexy.TDL.Object.MessageExpiredPhoto do
@@ -11526,7 +12699,7 @@ defmodule Sexy.TDL.Object.CreatedBasicGroupChat do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | failed_to_add_members | failedToAddMembers | Information about failed to add members |
+  | failed_to_add_members | failedToAddMembers | Information about members who failed to be added |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1created_basic_group_chat.html).
   """
@@ -11539,7 +12712,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateAnimationSearchParameters do
   @moduledoc """
-  The parameters of animation search through getOption("animation_search_bot_username") bot have changed
+  The parameters of animation search through the getOption("animation_search_bot_username") bot have changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -11562,8 +12735,8 @@ defmodule Sexy.TDL.Object.ProfilePhoto do
   | small | file | A small (160x160) user profile photo. The file can be downloaded only before the photo is changed |
   | big | file | A big (640x640) user profile photo. The file can be downloaded only before the photo is changed |
   | minithumbnail | minithumbnail | User profile photo minithumbnail; may be null |
-  | has_animation | bool | True, if the photo has animated variant |
-  | is_personal | bool | True, if the photo is visible only for the current user |
+  | has_animation | bool | True, if the photo has an animated variant |
+  | is_personal | bool | True, if the photo is visible only to the current user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_photo.html).
   """
@@ -11584,7 +12757,7 @@ defmodule Sexy.TDL.Object.InputSuggestedPostInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | price | SuggestedPostPrice | Price of the suggested post; pass null to suggest a post without payment. If the current user isn't an administrator of the channel direct messages chat and doesn't have enough funds to pay for the post, then the error "BALANCE_TOO_LOW" will be returned immediately |
+  | price | SuggestedPostPrice | Price of the suggested post; pass null to suggest a post without payment; suggestedPostPriceGram isn't supported. If the current user isn't an administrator of the channel direct messages chat and doesn't have enough funds to pay for the post, then the error "BALANCE_TOO_LOW" will be returned immediately |
   | send_date | number | Point in time (Unix timestamp) when the post is expected to be published; pass 0 if the date isn't restricted. If specified, then the date must be getOption("suggested_post_send_delay_min")-getOption("suggested_post_send_delay_max") seconds in the future |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_suggested_post_info.html).
@@ -11629,8 +12802,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultContact do
   | thumbnail_url | string | URL of the result thumbnail, if it exists |
   | thumbnail_width | number | Thumbnail width, if known |
   | thumbnail_height | number | Thumbnail height, if known |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_contact.html).
   """
@@ -11648,7 +12821,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeRestorePurchases do
   @moduledoc """
-  The link forces restore of App Store purchases when opened. For official iOS application only
+  The link forces a restore of App Store purchases when opened. For the official iOS application only
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_restore_purchases.html).
@@ -11665,7 +12838,7 @@ defmodule Sexy.TDL.Object.MessageSuggestedPostPaid do
   |------|------| ------------|
   | suggested_post_message_id | number | Identifier of the message with the suggested post; may be 0 or an identifier of a deleted message |
   | star_amount | starAmount | The amount of received Telegram Stars |
-  | gram_amount | number | The amount of received TON Grams; in the smallest units of the cryptocurrency |
+  | gram_amount | number | The received amount, in the smallest units of TON Grams |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_suggested_post_paid.html).
   """
@@ -11695,7 +12868,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceTokenWebPush do
   @moduledoc """
-  A token for web Push API
+  A token for the web Push API
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -11742,6 +12915,32 @@ defmodule Sexy.TDL.Object.ChatActionBarReportAddBlock do
             "@extra": nil,
             can_unarchive: nil,
             account_info: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateNewWidgetCopyQuery do
+  @moduledoc """
+  A new incoming widget query from a copy of a shared widget; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique query identifier |
+  | sender_user_id | number | Identifier of the user who sent the query |
+  | query_type | WidgetQueryType | Type of the query |
+  | data | bytes | Data of the query |
+  | widget_id | string | Identifier of the shared widget from which the query originated |
+  | wallet_card | tonWalletCard | TON wallet card of the user who sent the query; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_new_widget_copy_query.html).
+  """
+
+  defstruct "@type": "updateNewWidgetCopyQuery",
+            "@extra": nil,
+            id: nil,
+            sender_user_id: nil,
+            query_type: nil,
+            data: nil,
+            widget_id: nil,
+            wallet_card: nil
 end
 
 defmodule Sexy.TDL.Object.UpgradedGiftOriginOffer do
@@ -11794,12 +12993,12 @@ defmodule Sexy.TDL.Object.BusinessInfo do
   |------|------| ------------|
   | location | businessLocation | Location of the business; may be null if none |
   | opening_hours | businessOpeningHours | Opening hours of the business; may be null if none. The hours are guaranteed to be valid and have already been split by week days |
-  | local_opening_hours | businessOpeningHours | Opening hours of the business in the local time; may be null if none. The hours are guaranteed to be valid and have already been split by week days. Local time zone identifier will be empty. An updateUserFullInfo update is not triggered when value of this field changes |
-  | next_open_in | number | Time left before the business will open the next time, in seconds; 0 if unknown. An updateUserFullInfo update is not triggered when value of this field changes |
-  | next_close_in | number | Time left before the business will close the next time, in seconds; 0 if unknown. An updateUserFullInfo update is not triggered when value of this field changes |
-  | greeting_message_settings | businessGreetingMessageSettings | The greeting message; may be null if none or the Business account is not of the current user |
-  | away_message_settings | businessAwayMessageSettings | The away message; may be null if none or the Business account is not of the current user |
-  | start_page | businessStartPage | Information about start page of the account; may be null if none |
+  | local_opening_hours | businessOpeningHours | Opening hours of the business in the local time; may be null if none. The hours are guaranteed to be valid and have already been split by week days. The local time zone identifier will be empty. An updateUserFullInfo update is not triggered when the value of this field changes |
+  | next_open_in | number | Time left before the business will open the next time, in seconds; 0 if unknown. An updateUserFullInfo update is not triggered when the value of this field changes |
+  | next_close_in | number | Time left before the business will close the next time, in seconds; 0 if unknown. An updateUserFullInfo update is not triggered when the value of this field changes |
+  | greeting_message_settings | businessGreetingMessageSettings | The greeting message; may be null if none or the business account doesn't belong to the current user |
+  | away_message_settings | businessAwayMessageSettings | The away message; may be null if none or the business account doesn't belong to the current user |
+  | start_page | businessStartPage | Information about the start page of the account; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_info.html).
   """
@@ -11876,14 +13075,28 @@ defmodule Sexy.TDL.Object.StoryContent do
   defstruct "@type": "StoryContent", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeStakingWithdrawal do
+  @moduledoc """
+  Staked TON Grams were withdrawn to the wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | amount | string | The received amount including staking rewards, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_staking_withdrawal.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeStakingWithdrawal", "@extra": nil, amount: nil
+end
+
 defmodule Sexy.TDL.Object.StarTransactionTypePaidGroupCallReactionReceive do
   @moduledoc """
-  The transaction is a receiving of a paid group call reaction; relevant for regular users and channel chats only
+  The transaction is the receiving of a paid group call reaction; relevant for regular users and channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
   | sender_id | MessageSender | Identifier of the sender of the reaction |
-  | commission_per_mille | number | The number of Telegram Stars received by the Telegram for each 1000 Telegram Stars paid for reaction sending |
+  | commission_per_mille | number | The number of Telegram Stars received by Telegram for each 1000 Telegram Stars paid for reaction sending |
   | commission_star_amount | starAmount | The Telegram Star amount that was received by Telegram; can be negative for refunds |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_paid_group_call_reaction_receive.html).
@@ -11931,7 +13144,7 @@ end
 
 defmodule Sexy.TDL.Object.GiftAuction do
   @moduledoc """
-  Describes an auction on which a gift can be purchased
+  Describes an auction at which a gift can be purchased
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -11960,16 +13173,16 @@ end
 
 defmodule Sexy.TDL.Object.ForwardSource do
   @moduledoc """
-  Contains information about the last message from which a new message was forwarded last time
+  Contains information about the last message from which a new message was last forwarded
 
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Identifier of the chat to which the message that was forwarded belonged; may be 0 if unknown |
   | message_id | number | Identifier of the message; may be 0 if unknown |
-  | sender_id | MessageSender | Identifier of the sender of the message; may be null if unknown or the new message was forwarded not to Saved Messages |
+  | sender_id | MessageSender | Identifier of the sender of the message; may be null if unknown or the new message wasn't forwarded to Saved Messages |
   | sender_name | string | Name of the sender of the message if the sender is hidden by their privacy settings |
-  | date | number | Point in time (Unix timestamp) when the message is sent; 0 if unknown |
-  | is_outgoing | bool | True, if the message that was forwarded is outgoing; always false if sender is unknown |
+  | date | number | Point in time (Unix timestamp) when the message was sent; 0 if unknown |
+  | is_outgoing | bool | True, if the message that was forwarded is outgoing; always false if the sender is unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1forward_source.html).
   """
@@ -11988,7 +13201,7 @@ defmodule Sexy.TDL.Object.PushMessageContent do
   @moduledoc """
   Contains content of a push message notification
 
-  One of: `PushMessageContentHidden`, `PushMessageContentAnimation`, `PushMessageContentAudio`, `PushMessageContentContact`, `PushMessageContentContactRegistered`, `PushMessageContentDocument`, `PushMessageContentGame`, `PushMessageContentGameScore`, `PushMessageContentInvoice`, `PushMessageContentLocation`, `PushMessageContentPaidMedia`, `PushMessageContentPhoto`, `PushMessageContentPoll`, `PushMessageContentPremiumGiftCode`, `PushMessageContentGiveaway`, `PushMessageContentGift`, `PushMessageContentUpgradedGift`, `PushMessageContentScreenshotTaken`, `PushMessageContentSticker`, `PushMessageContentStory`, `PushMessageContentText`, `PushMessageContentChecklist`, `PushMessageContentVideo`, `PushMessageContentVideoNote`, `PushMessageContentVoiceNote`, `PushMessageContentBasicGroupChatCreate`, `PushMessageContentVideoChatStarted`, `PushMessageContentVideoChatEnded`, `PushMessageContentInviteVideoChatParticipants`, `PushMessageContentChatAddMembers`, `PushMessageContentChatChangePhoto`, `PushMessageContentChatChangeTitle`, `PushMessageContentChatSetBackground`, `PushMessageContentChatSetTheme`, `PushMessageContentChatDeleteMember`, `PushMessageContentChatJoinByLink`, `PushMessageContentChatJoinByRequest`, `PushMessageContentRecurringPayment`, `PushMessageContentSuggestProfilePhoto`, `PushMessageContentSuggestBirthdate`, `PushMessageContentProximityAlertTriggered`, `PushMessageContentChecklistTasksAdded`, `PushMessageContentChecklistTasksDone`, `PushMessageContentPollOptionAdded`, `PushMessageContentMessageForwards`, `PushMessageContentMediaAlbum`
+  One of: `PushMessageContentHidden`, `PushMessageContentAnimation`, `PushMessageContentAudio`, `PushMessageContentContact`, `PushMessageContentContactRegistered`, `PushMessageContentDocument`, `PushMessageContentGame`, `PushMessageContentGameScore`, `PushMessageContentInvoice`, `PushMessageContentLocation`, `PushMessageContentPaidMedia`, `PushMessageContentPhoto`, `PushMessageContentPoll`, `PushMessageContentPremiumGiftCode`, `PushMessageContentGiveaway`, `PushMessageContentTonWalletTransfer`, `PushMessageContentTonConnectRequest`, `PushMessageContentGift`, `PushMessageContentUpgradedGift`, `PushMessageContentScreenshotTaken`, `PushMessageContentSticker`, `PushMessageContentStory`, `PushMessageContentText`, `PushMessageContentChecklist`, `PushMessageContentVideo`, `PushMessageContentVideoNote`, `PushMessageContentVoiceNote`, `PushMessageContentBasicGroupChatCreate`, `PushMessageContentVideoChatStarted`, `PushMessageContentVideoChatEnded`, `PushMessageContentInviteVideoChatParticipants`, `PushMessageContentChatAddMembers`, `PushMessageContentChatChangePhoto`, `PushMessageContentChatChangeTitle`, `PushMessageContentChatSetBackground`, `PushMessageContentChatSetTheme`, `PushMessageContentChatDeleteMember`, `PushMessageContentChatJoinByLink`, `PushMessageContentChatJoinByRequest`, `PushMessageContentRecurringPayment`, `PushMessageContentSuggestProfilePhoto`, `PushMessageContentSuggestBirthdate`, `PushMessageContentProximityAlertTriggered`, `PushMessageContentChecklistTasksAdded`, `PushMessageContentChecklistTasksDone`, `PushMessageContentPollOptionAdded`, `PushMessageContentMessageForwards`, `PushMessageContentMediaAlbum`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_push_message_content.html).
@@ -12012,7 +13225,7 @@ defmodule Sexy.TDL.Object.Update do
   @moduledoc """
   Contains notifications about data changes
 
-  One of: `UpdateAuthorizationState`, `UpdateNewMessage`, `UpdateMessageSendAcknowledged`, `UpdateMessageSendSucceeded`, `UpdateMessageSendFailed`, `UpdateMessageContent`, `UpdateMessageEdited`, `UpdateMessageIsPinned`, `UpdateMessageInteractionInfo`, `UpdateMessageContentOpened`, `UpdateMessageMentionRead`, `UpdateMessageUnreadReactions`, `UpdateMessageContainsUnreadPollVotes`, `UpdateMessageFactCheck`, `UpdateMessageSuggestedPostInfo`, `UpdateMessageLiveLocationViewed`, `UpdateVideoPublished`, `UpdateNewChat`, `UpdateChatTitle`, `UpdateChatPhoto`, `UpdateChatAccentColors`, `UpdateChatPermissions`, `UpdateChatLastMessage`, `UpdateChatPosition`, `UpdateChatAddedToList`, `UpdateChatRemovedFromList`, `UpdateChatReadInbox`, `UpdateChatReadOutbox`, `UpdateChatActionBar`, `UpdateChatBusinessBotManageBar`, `UpdateChatAvailableReactions`, `UpdateChatDraftMessage`, `UpdateChatEmojiStatus`, `UpdateChatMessageSender`, `UpdateChatMessageAutoDeleteTime`, `UpdateChatNotificationSettings`, `UpdateChatPendingJoinRequests`, `UpdateChatReplyMarkup`, `UpdateChatBackground`, `UpdateChatTheme`, `UpdateChatUnreadMentionCount`, `UpdateChatUnreadReactionCount`, `UpdateChatUnreadPollVoteCount`, `UpdateChatVideoChat`, `UpdateChatDefaultDisableNotification`, `UpdateChatHasProtectedContent`, `UpdateChatIsTranslatable`, `UpdateChatIsMarkedAsUnread`, `UpdateChatViewAsTopics`, `UpdateChatBlockList`, `UpdateChatHasScheduledMessages`, `UpdateChatFolders`, `UpdateChatOnlineMemberCount`, `UpdateSavedMessagesTopic`, `UpdateSavedMessagesTopicCount`, `UpdateDirectMessagesChatTopic`, `UpdateTopicMessageCount`, `UpdateQuickReplyShortcut`, `UpdateQuickReplyShortcutDeleted`, `UpdateQuickReplyShortcuts`, `UpdateQuickReplyShortcutMessages`, `UpdateForumTopicInfo`, `UpdateForumTopic`, `UpdateScopeNotificationSettings`, `UpdateReactionNotificationSettings`, `UpdateNotification`, `UpdateNotificationGroup`, `UpdateActiveNotifications`, `UpdateHavePendingNotifications`, `UpdateDeleteMessages`, `UpdateChatAction`, `UpdatePendingMessage`, `UpdateCommunity`, `UpdateUserStatus`, `UpdateUser`, `UpdateBasicGroup`, `UpdateSupergroup`, `UpdateSecretChat`, `UpdateUserFullInfo`, `UpdateBasicGroupFullInfo`, `UpdateSupergroupFullInfo`, `UpdateServiceNotification`, `UpdateNewOauthRequest`, `UpdateFile`, `UpdateFileGenerationStart`, `UpdateFileGenerationStop`, `UpdateFileDownloads`, `UpdateFileAddedToDownloads`, `UpdateFileDownload`, `UpdateFileRemovedFromDownloads`, `UpdateApplicationVerificationRequired`, `UpdateApplicationRecaptchaVerificationRequired`, `UpdateCall`, `UpdateGroupCall`, `UpdateGroupCallParticipant`, `UpdateGroupCallParticipants`, `UpdateGroupCallVerificationState`, `UpdateNewGroupCallMessage`, `UpdateNewGroupCallPaidReaction`, `UpdateGroupCallMessageSendFailed`, `UpdateGroupCallMessagesDeleted`, `UpdateLiveStoryTopDonors`, `UpdateNewCallSignalingData`, `UpdateGiftAuctionState`, `UpdateActiveGiftAuctions`, `UpdateUserPrivacySettingRules`, `UpdateUnreadMessageCount`, `UpdateUnreadChatCount`, `UpdateChatJoinResult`, `UpdateStory`, `UpdateStoryDeleted`, `UpdateStoryPostSucceeded`, `UpdateStoryPostFailed`, `UpdateChatActiveStories`, `UpdateStoryListChatCount`, `UpdateStoryStealthMode`, `UpdateTrustedMiniAppBots`, `UpdateOption`, `UpdateStickerSet`, `UpdateInstalledStickerSets`, `UpdateTrendingStickerSets`, `UpdateRecentStickers`, `UpdateFavoriteStickers`, `UpdateSavedAnimations`, `UpdateSavedNotificationSounds`, `UpdateDefaultBackground`, `UpdateEmojiChatThemes`, `UpdateAccentColors`, `UpdateProfileAccentColors`, `UpdateWebBrowserSettings`, `UpdateLanguagePackStrings`, `UpdateConnectionState`, `UpdateFreezeState`, `UpdateAgeVerificationParameters`, `UpdateTermsOfService`, `UpdateUnconfirmedSession`, `UpdateAttachmentMenuBots`, `UpdateWebAppMessageSent`, `UpdateActiveEmojiReactions`, `UpdateAvailableMessageEffects`, `UpdateDefaultReactionType`, `UpdateDefaultPaidReactionType`, `UpdateSavedMessagesTags`, `UpdateActiveLiveLocationMessages`, `UpdateOwnedStarCount`, `UpdateOwnedGramCount`, `UpdateChatRevenueAmount`, `UpdateStarRevenueStatus`, `UpdateGramRevenueStatus`, `UpdateSpeechRecognitionTrial`, `UpdateGroupCallMessageLevels`, `UpdateDiceEmojis`, `UpdateStakeDiceState`, `UpdateAnimatedEmojiMessageClicked`, `UpdateAnimationSearchParameters`, `UpdateTextCompositionStyles`, `UpdateSuggestedActions`, `UpdateSpeedLimitNotification`, `UpdateContactCloseBirthdays`, `UpdateAutosaveSettings`, `UpdateBusinessConnection`, `UpdateNewBusinessMessage`, `UpdateBusinessMessageEdited`, `UpdateBusinessMessagesDeleted`, `UpdateNewInlineQuery`, `UpdateNewChosenInlineResult`, `UpdateNewGuestQuery`, `UpdateNewCallbackQuery`, `UpdateNewInlineCallbackQuery`, `UpdateNewBusinessCallbackQuery`, `UpdateNewShippingQuery`, `UpdateNewPreCheckoutQuery`, `UpdateNewCustomEvent`, `UpdateNewCustomQuery`, `UpdateUserSubscription`, `UpdatePoll`, `UpdatePollAnswer`, `UpdateManagedBot`, `UpdateChatMember`, `UpdateNewChatJoinRequest`, `UpdateChatBoost`, `UpdateMessageReaction`, `UpdateMessageReactions`, `UpdatePaidMediaPurchased`
+  One of: `UpdateAuthorizationState`, `UpdateNewMessage`, `UpdateMessageSendAcknowledged`, `UpdateMessageSendSucceeded`, `UpdateMessageSendFailed`, `UpdateMessageContent`, `UpdateMessageEphemeralContent`, `UpdateMessageEdited`, `UpdateMessageIsPinned`, `UpdateMessageInteractionInfo`, `UpdateMessageContentOpened`, `UpdateMessageMentionRead`, `UpdateMessageUnreadReactions`, `UpdateMessageContainsUnreadPollVotes`, `UpdateMessageFactCheck`, `UpdateMessageSuggestedPostInfo`, `UpdateMessageLiveLocationViewed`, `UpdateVideoPublished`, `UpdateNewChat`, `UpdateChatTitle`, `UpdateChatPhoto`, `UpdateChatAccentColors`, `UpdateChatPermissions`, `UpdateChatLastMessage`, `UpdateChatPosition`, `UpdateChatAddedToList`, `UpdateChatRemovedFromList`, `UpdateChatReadInbox`, `UpdateChatReadOutbox`, `UpdateChatActionBar`, `UpdateChatBusinessBotManageBar`, `UpdateChatAvailableReactions`, `UpdateChatDraftMessage`, `UpdateChatTextCompositionParameters`, `UpdateChatEmojiStatus`, `UpdateChatMessageSender`, `UpdateChatMessageAutoDeleteTime`, `UpdateChatNotificationSettings`, `UpdateChatPendingJoinRequests`, `UpdateChatReplyMarkup`, `UpdateChatBackground`, `UpdateChatTheme`, `UpdateChatUnreadMentionCount`, `UpdateChatUnreadReactionCount`, `UpdateChatUnreadPollVoteCount`, `UpdateChatVideoChat`, `UpdateChatDefaultDisableNotification`, `UpdateChatHasProtectedContent`, `UpdateChatIsTranslatable`, `UpdateChatIsMarkedAsUnread`, `UpdateChatIsMarkedAsSpam`, `UpdateChatViewAsTopics`, `UpdateChatBlockList`, `UpdateChatHasScheduledMessages`, `UpdateChatHasWelcomeMessages`, `UpdateChatFolders`, `UpdateNewsfeedReadPosition`, `UpdateChatOnlineMemberCount`, `UpdateSavedMessagesTopic`, `UpdateSavedMessagesTopicCount`, `UpdateDirectMessagesChatTopic`, `UpdateTopicMessageCount`, `UpdateQuickReplyShortcut`, `UpdateQuickReplyShortcutDeleted`, `UpdateQuickReplyShortcuts`, `UpdateQuickReplyShortcutMessages`, `UpdateChatWelcomeMessages`, `UpdateForumTopicInfo`, `UpdateForumTopic`, `UpdateScopeNotificationSettings`, `UpdateReactionNotificationSettings`, `UpdateNotification`, `UpdateNotificationGroup`, `UpdateActiveNotifications`, `UpdateHavePendingNotifications`, `UpdateDeleteMessages`, `UpdateChatAction`, `UpdatePendingMessage`, `UpdateStopMessageDraft`, `UpdateCommunity`, `UpdateUserStatus`, `UpdateUser`, `UpdateBasicGroup`, `UpdateSupergroup`, `UpdateSecretChat`, `UpdateUserFullInfo`, `UpdateBasicGroupFullInfo`, `UpdateSupergroupFullInfo`, `UpdateCommunityFullInfo`, `UpdateServiceNotification`, `UpdateNewOauthRequest`, `UpdateFile`, `UpdateFileGenerationStart`, `UpdateFileGenerationStop`, `UpdateFileDownloads`, `UpdateFileAddedToDownloads`, `UpdateFileDownload`, `UpdateFileRemovedFromDownloads`, `UpdateApplicationVerificationRequired`, `UpdateApplicationRecaptchaVerificationRequired`, `UpdateCall`, `UpdateGroupCall`, `UpdateGroupCallParticipant`, `UpdateGroupCallParticipants`, `UpdateGroupCallVerificationState`, `UpdateNewGroupCallMessage`, `UpdateNewGroupCallPaidReaction`, `UpdateGroupCallMessageSendFailed`, `UpdateGroupCallMessagesDeleted`, `UpdateLiveStoryTopDonors`, `UpdateNewCallSignalingData`, `UpdateGiftAuctionState`, `UpdateActiveGiftAuctions`, `UpdateUserPrivacySettingRules`, `UpdateUnreadMessageCount`, `UpdateUnreadChatCount`, `UpdateChatJoinResult`, `UpdateStory`, `UpdateStoryDeleted`, `UpdateStoryPostSucceeded`, `UpdateStoryPostFailed`, `UpdateChatActiveStories`, `UpdateStoryListChatCount`, `UpdateStoryStealthMode`, `UpdateAllowedBotUsernamePremiumSuffixes`, `UpdateTrustedMiniAppBots`, `UpdateOption`, `UpdateStickerSet`, `UpdateInstalledStickerSets`, `UpdateTrendingStickerSets`, `UpdateRecentStickers`, `UpdateFavoriteStickers`, `UpdateSavedAnimations`, `UpdateSavedNotificationSounds`, `UpdateDefaultBackground`, `UpdateEmojiChatThemes`, `UpdateAccentColors`, `UpdateProfileAccentColors`, `UpdateWebBrowserSettings`, `UpdateLanguagePackStrings`, `UpdateConnectionState`, `UpdateWebProxyCarrierOpened`, `UpdateWebProxyCarrierData`, `UpdateWebProxyCarrierClosed`, `UpdateFreezeState`, `UpdateAgeVerificationParameters`, `UpdateTermsOfService`, `UpdateUnconfirmedSession`, `UpdateAttachmentMenuBots`, `UpdateWebAppMessageSent`, `UpdateActiveEmojiReactions`, `UpdateAvailableMessageEffects`, `UpdateDefaultReactionType`, `UpdateDefaultPaidReactionType`, `UpdateSavedMessagesTags`, `UpdateActiveLiveLocationMessages`, `UpdateOwnedStarCount`, `UpdateOwnedGramCount`, `UpdateTonWalletState`, `UpdateTonWalletGaslessTransfersInfo`, `UpdateTonWalletTonConnectSession`, `UpdateTonWalletTonConnectSessionDisconnectRequired`, `UpdateChatRevenueAmount`, `UpdateStarRevenueStatus`, `UpdateGramRevenueStatus`, `UpdateSpeechRecognitionTrial`, `UpdateSpeechRecognitionInFile`, `UpdateGroupCallMessageLevels`, `UpdateDiceEmojis`, `UpdateStakeDiceState`, `UpdateAnimatedEmojiMessageClicked`, `UpdateAnimationSearchParameters`, `UpdateTextCompositionStyles`, `UpdateSuggestedActions`, `UpdateSpeedLimitNotification`, `UpdateContactCloseBirthdays`, `UpdateAutosaveSettings`, `UpdateBusinessConnection`, `UpdateNewBusinessMessage`, `UpdateBusinessMessageEdited`, `UpdateBusinessMessagesDeleted`, `UpdateNewInlineQuery`, `UpdateNewChosenInlineResult`, `UpdateNewGuestQuery`, `UpdateNewCallbackQuery`, `UpdateNewInlineCallbackQuery`, `UpdateNewBusinessCallbackQuery`, `UpdateNewWidgetQuery`, `UpdateNewInlineWidgetQuery`, `UpdateNewWidgetCopyQuery`, `UpdateNewBotProfileWidgetQuery`, `UpdateNewShippingQuery`, `UpdateNewPreCheckoutQuery`, `UpdateNewCustomEvent`, `UpdateNewCustomQuery`, `UpdateUserSubscription`, `UpdatePoll`, `UpdatePollAnswer`, `UpdateManagedBot`, `UpdateChatMember`, `UpdateNewChatJoinRequest`, `UpdateChatBoost`, `UpdateMessageReaction`, `UpdateMessageReactions`, `UpdatePaidMediaPurchased`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_update.html).
@@ -12029,11 +13242,11 @@ defmodule Sexy.TDL.Object.Invoice do
   |------|------| ------------|
   | currency | string | ISO 4217 currency code |
   | price_parts | labeledPricePart[] | A list of objects used to calculate the total price of the product |
-  | subscription_period | number | The number of seconds between consecutive Telegram Star debiting for subscription invoices; 0 if the invoice doesn't create subscription |
+  | subscription_period | number | The number of seconds between consecutive Telegram Star debits for subscription invoices; 0 if the invoice doesn't create a subscription |
   | max_tip_amount | number | The maximum allowed amount of tip in the smallest units of the currency |
   | suggested_tip_amounts | number[] | Suggested amounts of tip in the smallest units of the currency |
-  | recurring_payment_terms_of_service_url | string | An HTTP URL with terms of service for recurring payments. If non-empty, the invoice payment will result in recurring payments and the user must accept the terms of service before allowed to pay |
-  | terms_of_service_url | string | An HTTP URL with terms of service for non-recurring payments. If non-empty, then the user must accept the terms of service before allowed to pay |
+  | recurring_payment_terms_of_service_url | string | An HTTP URL with terms of service for recurring payments. If non-empty, the invoice payment will result in recurring payments and the user must accept the terms of service before being allowed to pay |
+  | terms_of_service_url | string | An HTTP URL with terms of service for non-recurring payments. If non-empty, then the user must accept the terms of service before being allowed to pay |
   | is_test | bool | True, if the payment is a test payment |
   | need_name | bool | True, if the user's name is needed for payment |
   | need_phone_number | bool | True, if the user's phone number is needed for payment |
@@ -12130,7 +13343,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatureAdvancedChatManagement do
   @moduledoc """
-  Ability to change position of the main chat list, archive and mute all new chats from non-contacts, and completely disable notifications about the user's contacts joined Telegram
+  Ability to change the position of the main chat list, archive and mute all new chats from non-contacts, and completely disable notifications about the user's contacts joining Telegram
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_feature_advanced_chat_management.html).
@@ -12141,13 +13354,27 @@ end
 
 defmodule Sexy.TDL.Object.MessageUnsupported do
   @moduledoc """
-  A message content that is not supported in the current TDLib version
+  Message content that is not supported in the current TDLib version
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_unsupported.html).
   """
 
   defstruct "@type": "messageUnsupported", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.PushMessageContentTonConnectRequest do
+  @moduledoc """
+  A message with a request from a dApp was received through TON Connect
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | dapp_name | string | Name of the dApp; may be empty if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_ton_connect_request.html).
+  """
+
+  defstruct "@type": "pushMessageContentTonConnectRequest", "@extra": nil, dapp_name: nil
 end
 
 defmodule Sexy.TDL.Object.InputInlineQueryResultSticker do
@@ -12158,11 +13385,11 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultSticker do
   |------|------| ------------|
   | id | string | Unique identifier of the query result |
   | thumbnail_url | string | URL of the sticker thumbnail, if it exists |
-  | sticker_url | string | The URL of the WEBP, TGS, or WEBM sticker (sticker file size must not exceed 5MB) |
+  | sticker_url | string | The URL of the WEBP, TGS, or WEBM sticker (sticker file size must not exceed 5 MB) |
   | sticker_width | number | Width of the sticker |
   | sticker_height | number | Height of the sticker |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageSticker, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageSticker, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_sticker.html).
   """
@@ -12205,12 +13432,12 @@ end
 
 defmodule Sexy.TDL.Object.MessageStatistics do
   @moduledoc """
-  A detailed statistics about a message
+  Detailed statistics about a message
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_interaction_graph | StatisticalGraph | A graph containing number of message views and shares |
-  | message_reaction_graph | StatisticalGraph | A graph containing number of message reactions |
+  | message_interaction_graph | StatisticalGraph | A graph containing the number of message views and shares |
+  | message_reaction_graph | StatisticalGraph | A graph containing the number of message reactions |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_statistics.html).
   """
@@ -12227,12 +13454,12 @@ defmodule Sexy.TDL.Object.GiveawayParameters do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which will be automatically boosted by the winners of the giveaway for duration of the Telegram Premium subscription, or for the specified time. If the chat is a channel, then can_post_messages administrator right is required in the channel, otherwise, the user must be an administrator in the supergroup |
-  | additional_chat_ids | number[] | Identifiers of other supergroup or channel chats that must be subscribed by the users to be eligible for the giveaway. There can be up to getOption("giveaway_additional_chat_count_max") additional chats |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat that will be automatically boosted by the winners of the giveaway for the duration of the Telegram Premium subscription, or for the specified time. If the chat is a channel, then can_post_messages administrator right is required in the channel; otherwise, the user must be an administrator in the supergroup |
+  | additional_chat_ids | number[] | Identifiers of other supergroup or channel chats to which the users must be subscribed to be eligible for the giveaway. There can be up to getOption("giveaway_additional_chat_count_max") additional chats |
   | winners_selection_date | number | Point in time (Unix timestamp) when the giveaway is expected to be performed; must be 60-getOption("giveaway_duration_max") seconds in the future in scheduled giveaways |
   | only_new_members | bool | True, if only new members of the chats will be eligible for the giveaway |
   | has_public_winners | bool | True, if the list of winners of the giveaway will be available to everyone |
-  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries, users from which will be eligible for the giveaway. If empty, then all users can participate in the giveaway. There can be up to getOption("giveaway_country_count_max") chosen countries. Users with phone number that was bought at https://fragment.com can participate in any giveaway and the country code "FT" must not be specified in the list |
+  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries whose users will be eligible for the giveaway. If empty, then all users can participate in the giveaway. There can be up to getOption("giveaway_country_count_max") chosen countries. Users with a phone number that was bought at https://fragment.com can participate in any giveaway and the country code "FT" must not be specified in the list |
   | prize_description | string | Additional description of the giveaway prize; 0-128 characters |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1giveaway_parameters.html).
@@ -12247,6 +13474,21 @@ defmodule Sexy.TDL.Object.GiveawayParameters do
             has_public_winners: nil,
             country_codes: nil,
             prize_description: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedItemMessage do
+  @moduledoc """
+  A message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | message | message | The message |
+  | recommendation_rank | number | 1-based rank of the message in the list of recommended messages |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_item_message.html).
+  """
+
+  defstruct "@type": "newsfeedItemMessage", "@extra": nil, message: nil, recommendation_rank: nil
 end
 
 defmodule Sexy.TDL.Object.ChatActionRecordingVideo do
@@ -12266,7 +13508,7 @@ defmodule Sexy.TDL.Object.StoryPrivacySettingsEveryone do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | except_user_ids | number[] | Identifiers of the users that can't see the story; always unknown and empty for non-owned stories |
+  | except_user_ids | number[] | Identifiers of the users who can't see the story; always unknown and empty for non-owned stories |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_privacy_settings_everyone.html).
   """
@@ -12276,11 +13518,11 @@ end
 
 defmodule Sexy.TDL.Object.ReadDatePrivacySettings do
   @moduledoc """
-  Contains privacy settings for message read date in private chats. Read dates are always shown to the users that can see online status of the current user regardless of this setting
+  Contains privacy settings for message read date in private chats. Read dates are always shown to the users who can see the online status of the current user regardless of this setting
 
   | Name | Type | Description |
   |------|------| ------------|
-  | show_read_date | bool | True, if message read date is shown to other users in private chats. If false and the current user isn't a Telegram Premium user, then they will not be able to see other's message read date |
+  | show_read_date | bool | True, if the message read date is shown to other users in private chats. If false and the current user isn't a Telegram Premium user, then they will not be able to see others' message read date |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1read_date_privacy_settings.html).
   """
@@ -12304,7 +13546,7 @@ end
 
 defmodule Sexy.TDL.Object.PublicChatTypeHasUsername do
   @moduledoc """
-  The chat is public, because it has an active username
+  The chat is public because it has an active username
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1public_chat_type_has_username.html).
@@ -12315,7 +13557,7 @@ end
 
 defmodule Sexy.TDL.Object.NotificationGroupTypeMentions do
   @moduledoc """
-  A group containing notifications of type notificationTypeNewMessage and notificationTypeNewPushMessage with unread mentions of the current user, replies to their messages, or a pinned message
+  A group containing notifications of the types notificationTypeNewMessage and notificationTypeNewPushMessage with unread mentions of the current user, replies to their messages, or a pinned message
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1notification_group_type_mentions.html).
@@ -12348,8 +13590,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultArticle do
   | thumbnail_url | string | URL of the result thumbnail, if it exists |
   | thumbnail_width | number | Thumbnail width, if known |
   | thumbnail_height | number | Thumbnail height, if known |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_article.html).
   """
@@ -12369,7 +13611,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateGroupCallParticipants do
   @moduledoc """
-  The list of group call participants that can send and receive encrypted call data has changed; for group calls not bound to a chat only
+  The list of group call participants who can send and receive encrypted call data has changed; for group calls not bound to a chat only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -12412,7 +13654,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryAreaTypeLink do
   @moduledoc """
-  An area pointing to a HTTP or tg:// link
+  An area pointing to an HTTP or tg:// link
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -12469,6 +13711,20 @@ defmodule Sexy.TDL.Object.ChatActionRecordingVoiceNote do
   defstruct "@type": "chatActionRecordingVoiceNote", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.ProfileShareThemeUpgradedGift do
+  @moduledoc """
+  A theme based on an upgraded gift owned by the user or the chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gift | upgradedGift | The upgraded gift |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_share_theme_upgraded_gift.html).
+  """
+
+  defstruct "@type": "profileShareThemeUpgradedGift", "@extra": nil, gift: nil
+end
+
 defmodule Sexy.TDL.Object.PreparedInlineMessageId do
   @moduledoc """
   Represents an inline message that can be sent via the bot
@@ -12486,7 +13742,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatureRealTimeChatTranslation do
   @moduledoc """
-  Allowed to translate chat messages real-time
+  Allowed to translate chat messages in real time
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_feature_real_time_chat_translation.html).
@@ -12497,7 +13753,7 @@ end
 
 defmodule Sexy.TDL.Object.LogStream do
   @moduledoc """
-  Describes a stream to which TDLib internal log is written
+  Describes a stream to which the TDLib internal log is written
 
   One of: `LogStreamDefault`, `LogStreamFile`, `LogStreamEmpty`
 
@@ -12561,7 +13817,7 @@ end
 
 defmodule Sexy.TDL.Object.LanguagePackStringValueDeleted do
   @moduledoc """
-  A deleted language pack string, the value must be taken from the built-in English language pack
+  A deleted language pack string; the value must be taken from the built-in English language pack
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1language_pack_string_value_deleted.html).
@@ -12601,7 +13857,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageSourceForumTopicHistory do
   @moduledoc """
-  The message is from history of a forum topic
+  The message is from the history of a forum topic
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_forum_topic_history.html).
@@ -12650,11 +13906,11 @@ end
 
 defmodule Sexy.TDL.Object.InlineKeyboardButtonTypeCopyText do
   @moduledoc """
-  A button that copies specified text to clipboard
+  A button that copies the specified text to the clipboard
 
   | Name | Type | Description |
   |------|------| ------------|
-  | text | string | The text to copy to clipboard |
+  | text | string | The text to copy to the clipboard |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1inline_keyboard_button_type_copy_text.html).
   """
@@ -12664,19 +13920,19 @@ end
 
 defmodule Sexy.TDL.Object.InputInlineQueryResultPhoto do
   @moduledoc """
-  Represents link to a JPEG image
+  Represents a link to a JPEG image
 
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique identifier of the query result |
   | title | string | Title of the result, if known@param_description A short description of the result, if known  |
-  | description | string | Represents link to a JPEG image |
+  | description | string | Represents a link to a JPEG image |
   | thumbnail_url | string | URL of the photo thumbnail, if it exists |
-  | photo_url | string | The URL of the JPEG photo (photo size must not exceed 5MB) |
+  | photo_url | string | The URL of the JPEG photo (photo size must not exceed 5 MB) |
   | photo_width | number | Width of the photo |
   | photo_height | number | Height of the photo |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessagePhoto, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessagePhoto, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_photo.html).
   """
@@ -12692,6 +13948,20 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultPhoto do
             photo_height: nil,
             reply_markup: nil,
             input_message_content: nil
+end
+
+defmodule Sexy.TDL.Object.TextRanges do
+  @moduledoc """
+  Contains a list of text parts
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | ranges | textRange[] | List of text parts |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_ranges.html).
+  """
+
+  defstruct "@type": "textRanges", "@extra": nil, ranges: nil
 end
 
 defmodule Sexy.TDL.Object.SettingsSectionSendGift do
@@ -12739,7 +14009,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageReadDateMyPrivacyRestricted do
   @moduledoc """
-  The read date is unknown due to privacy settings of the current user, but will be known if the user subscribes to Telegram Premium
+  The read date is unknown due to the privacy settings of the current user, but will be known if the user subscribes to Telegram Premium
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_read_date_my_privacy_restricted.html).
@@ -12754,10 +14024,10 @@ defmodule Sexy.TDL.Object.StorePaymentPurposePremiumGiftCodes do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which will be automatically boosted by the users for duration of the Premium subscription and which is administered by the user |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat that will be automatically boosted by the users for the duration of the Premium subscription and that is administered by the user |
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
-  | user_ids | number[] | Identifiers of the users which can activate the gift codes |
+  | user_ids | number[] | Identifiers of the users who can activate the gift codes |
   | text | formattedText | Text to show along with the gift codes; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1store_payment_purpose_premium_gift_codes.html).
@@ -12774,12 +14044,12 @@ end
 
 defmodule Sexy.TDL.Object.StatisticalGraphData do
   @moduledoc """
-  A graph data
+  Graph data
 
   | Name | Type | Description |
   |------|------| ------------|
   | json_data | string | Graph data in JSON format |
-  | zoom_token | string | If non-empty, a token which can be used to receive a zoomed in graph |
+  | zoom_token | string | If non-empty, a token that can be used to receive a zoomed-in graph |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1statistical_graph_data.html).
   """
@@ -12800,13 +14070,28 @@ end
 
 defmodule Sexy.TDL.Object.MessageReadDateTooOld do
   @moduledoc """
-  The message is too old to get read date
+  The message is too old to get the read date
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_read_date_too_old.html).
   """
 
   defstruct "@type": "messageReadDateTooOld", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonNfts do
+  @moduledoc """
+  Represents a list of TON NFTs
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nfts | tonNft[] | List of NFTs |
+  | next_offset | string | The offset for the next request. If empty, then there are no more results |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_nfts.html).
+  """
+
+  defstruct "@type": "tonNfts", "@extra": nil, nfts: nil, next_offset: nil
 end
 
 defmodule Sexy.TDL.Object.MessageLink do
@@ -12826,7 +14111,7 @@ end
 
 defmodule Sexy.TDL.Object.CheckChatUsernameResultPublicChatsTooMany do
   @moduledoc """
-  The user has too many chats with username, one of them must be made private first
+  The user has too many chats with a username; one of them must be made private first
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1check_chat_username_result_public_chats_too_many.html).
@@ -12877,7 +14162,7 @@ defmodule Sexy.TDL.Object.MessageContent do
   @moduledoc """
   Contains the content of a message
 
-  One of: `MessageText`, `MessageRichMessage`, `MessageAnimation`, `MessageAudio`, `MessageDocument`, `MessagePaidMedia`, `MessagePhoto`, `MessageSticker`, `MessageVideo`, `MessageVideoNote`, `MessageVoiceNote`, `MessageExpiredPhoto`, `MessageExpiredVideo`, `MessageExpiredVideoNote`, `MessageExpiredVoiceNote`, `MessageLiveLocation`, `MessageLocation`, `MessageVenue`, `MessageContact`, `MessageAnimatedEmoji`, `MessageDice`, `MessageGame`, `MessagePoll`, `MessageStakeDice`, `MessageStory`, `MessageChecklist`, `MessageInvoice`, `MessageCall`, `MessageGroupCall`, `MessageVideoChatScheduled`, `MessageVideoChatStarted`, `MessageVideoChatEnded`, `MessageInviteVideoChatParticipants`, `MessagePollOptionAdded`, `MessagePollOptionDeleted`, `MessageBasicGroupChatCreate`, `MessageSupergroupChatCreate`, `MessageChatChangeTitle`, `MessageChatChangePhoto`, `MessageChatDeletePhoto`, `MessageChatOwnerLeft`, `MessageChatOwnerChanged`, `MessageChatHasProtectedContentToggled`, `MessageChatHasProtectedContentDisableRequested`, `MessageChatAddMembers`, `MessageChatJoinByLink`, `MessageChatJoinByRequest`, `MessageChatDeleteMember`, `MessageChatAddedToCommunity`, `MessageChatRemovedFromCommunity`, `MessageChatUpgradeTo`, `MessageChatUpgradeFrom`, `MessagePinMessage`, `MessageScreenshotTaken`, `MessageChatSetBackground`, `MessageChatSetTheme`, `MessageChatSetMessageAutoDeleteTime`, `MessageChatBoost`, `MessageForumTopicCreated`, `MessageForumTopicEdited`, `MessageForumTopicIsClosedToggled`, `MessageForumTopicIsHiddenToggled`, `MessageSuggestProfilePhoto`, `MessageSuggestBirthdate`, `MessageCustomServiceAction`, `MessageGameScore`, `MessageManagedBotCreated`, `MessagePaymentSuccessful`, `MessagePaymentSuccessfulBot`, `MessagePaymentRefunded`, `MessageGiftedPremium`, `MessagePremiumGiftCode`, `MessageGiveawayCreated`, `MessageGiveaway`, `MessageGiveawayCompleted`, `MessageGiveawayWinners`, `MessageGiftedStars`, `MessageGiftedTon`, `MessageGiveawayPrizeStars`, `MessageGift`, `MessageUpgradedGift`, `MessageRefundedUpgradedGift`, `MessageUpgradedGiftPurchaseOffer`, `MessageUpgradedGiftPurchaseOfferRejected`, `MessagePaidMessagesRefunded`, `MessagePaidMessagePriceChanged`, `MessageDirectMessagePriceChanged`, `MessageChecklistTasksDone`, `MessageChecklistTasksAdded`, `MessageSuggestedPostApprovalFailed`, `MessageSuggestedPostApproved`, `MessageSuggestedPostDeclined`, `MessageSuggestedPostPaid`, `MessageSuggestedPostRefunded`, `MessageContactRegistered`, `MessageUsersShared`, `MessageChatShared`, `MessageBotWriteAccessAllowed`, `MessageWebAppDataSent`, `MessageWebAppDataReceived`, `MessagePassportDataSent`, `MessagePassportDataReceived`, `MessageProximityAlertTriggered`, `MessageUnsupported`
+  One of: `MessageText`, `MessageRichMessage`, `MessageAnimation`, `MessageAudio`, `MessageDocument`, `MessagePaidMedia`, `MessagePhoto`, `MessageSticker`, `MessageVideo`, `MessageVideoNote`, `MessageVoiceNote`, `MessageExpiredPhoto`, `MessageExpiredVideo`, `MessageExpiredVideoNote`, `MessageExpiredVoiceNote`, `MessageLiveLocation`, `MessageLocation`, `MessageVenue`, `MessageContact`, `MessageAnimatedEmoji`, `MessageDice`, `MessageGame`, `MessagePoll`, `MessageStakeDice`, `MessageStory`, `MessageWidget`, `MessageChecklist`, `MessageInvoice`, `MessageCall`, `MessageGroupCall`, `MessageVideoChatScheduled`, `MessageVideoChatStarted`, `MessageVideoChatEnded`, `MessageInviteVideoChatParticipants`, `MessagePollOptionAdded`, `MessagePollOptionDeleted`, `MessageBasicGroupChatCreate`, `MessageSupergroupChatCreate`, `MessageChatChangeTitle`, `MessageChatChangePhoto`, `MessageChatDeletePhoto`, `MessageChatOwnerLeft`, `MessageChatOwnerChanged`, `MessageChatHasProtectedContentToggled`, `MessageChatHasProtectedContentDisableRequested`, `MessageChatAddMembers`, `MessageChatJoinByLink`, `MessageChatJoinByRequest`, `MessageChatJoinFromCommunity`, `MessageChatDeleteMember`, `MessageChatAddedToCommunity`, `MessageChatRemovedFromCommunity`, `MessageChatUpgradeTo`, `MessageChatUpgradeFrom`, `MessagePinMessage`, `MessageScreenshotTaken`, `MessageChatSetBackground`, `MessageChatSetTheme`, `MessageChatSetMessageAutoDeleteTime`, `MessageChatBoost`, `MessageForumTopicCreated`, `MessageForumTopicEdited`, `MessageForumTopicIsClosedToggled`, `MessageForumTopicIsHiddenToggled`, `MessageSuggestProfilePhoto`, `MessageSuggestBirthdate`, `MessageCustomServiceAction`, `MessageGameScore`, `MessageManagedBotCreated`, `MessageBotInvite`, `MessagePaymentSuccessful`, `MessagePaymentSuccessfulBot`, `MessagePaymentRefunded`, `MessageGiftedPremium`, `MessagePremiumGiftCode`, `MessageGiveawayCreated`, `MessageGiveaway`, `MessageGiveawayCompleted`, `MessageGiveawayWinners`, `MessageGiftedStars`, `MessageGiftedGrams`, `MessageGiveawayPrizeStars`, `MessageTonWalletTransfer`, `MessageTonConnectRequest`, `MessageGift`, `MessageUpgradedGift`, `MessageRefundedUpgradedGift`, `MessageUpgradedGiftPurchaseOffer`, `MessageUpgradedGiftPurchaseOfferRejected`, `MessageUpgradedGiftOnChainPurchaseOffer`, `MessagePaidMessagesRefunded`, `MessagePaidMessagePriceChanged`, `MessageDirectMessagePriceChanged`, `MessageUnpaidMessagesAllowedByLink`, `MessageChecklistTasksDone`, `MessageChecklistTasksAdded`, `MessageSuggestedPostApprovalFailed`, `MessageSuggestedPostApproved`, `MessageSuggestedPostDeclined`, `MessageSuggestedPostPaid`, `MessageSuggestedPostRefunded`, `MessageContactRegistered`, `MessageUsersShared`, `MessageChatShared`, `MessageBotWriteAccessAllowed`, `MessageWebAppDataSent`, `MessageWebAppDataReceived`, `MessagePassportDataSent`, `MessagePassportDataReceived`, `MessageProximityAlertTriggered`, `MessageUnsupported`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_message_content.html).
@@ -12888,7 +14173,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionUpgradePremium do
   @moduledoc """
-  Suggests the user to upgrade the Premium subscription from monthly payments to annual payments
+  Suggests that the user upgrade the Premium subscription from monthly payments to annual payments
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_upgrade_premium.html).
@@ -12908,6 +14193,20 @@ defmodule Sexy.TDL.Object.InputChatTheme do
   """
 
   defstruct "@type": "InputChatTheme", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.ChatMessageCounts do
+  @moduledoc """
+  Contains approximate numbers of messages in a chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | counts | number[] | Approximate number of messages for each of the requested filters in the same order; -1 for the numbers of messages, which are unknown locally, if only local data was requested |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_message_counts.html).
+  """
+
+  defstruct "@type": "chatMessageCounts", "@extra": nil, counts: nil
 end
 
 defmodule Sexy.TDL.Object.GroupCallDataChannelMain do
@@ -13037,15 +14336,15 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageReplyToExternalMessage do
   @moduledoc """
-  Describes a message to be replied that is from a different chat or a forum topic; not supported in secret chats
+  Describes a message to be replied to that is from a different chat or a forum topic; not supported in secret chats
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | number | The identifier of the chat to which the message to be replied belongs |
-  | message_id | number | The identifier of the message to be replied in the specified chat. A message can be replied in another chat or forum topic only if messageProperties.can_be_replied_in_another_chat |
-  | quote | inputTextQuote | Quote from the message to be replied; pass null if none |
-  | checklist_task_id | number | Identifier of the checklist task in the message to be replied; pass 0 to reply to the whole message |
-  | poll_option_id | string | Identifier of the poll option in the message to be replied; pass an empty string if none |
+  | chat_id | number | The identifier of the chat to which the message to be replied to belongs |
+  | message_id | number | The identifier of the message to be replied to in the specified chat. A message can be replied to in another chat or forum topic only if messageProperties.can_be_replied_in_another_chat |
+  | quote | inputTextQuote | Quote from the message to be replied to; pass null if none |
+  | checklist_task_id | number | Identifier of the checklist task in the message to be replied to; pass 0 to reply to the whole message |
+  | poll_option_id | string | Identifier of the poll option in the message to be replied to; pass an empty string if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_reply_to_external_message.html).
   """
@@ -13072,16 +14371,29 @@ end
 
 defmodule Sexy.TDL.Object.UpdateAttachmentMenuBots do
   @moduledoc """
-  The list of bots added to attachment or side menu has changed
+  The list of bots added to the attachment or side menu has changed
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bots | attachmentMenuBot[] | The new list of bots. The bots must not be shown on scheduled messages screen |
+  | bots | attachmentMenuBot[] | The new list of bots. The bots must not be shown on the scheduled messages screen |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_attachment_menu_bots.html).
   """
 
   defstruct "@type": "updateAttachmentMenuBots", "@extra": nil, bots: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectManifest do
+  @moduledoc """
+  Describes manifest of the dApp that is being connected using TON Connect
+
+  One of: `TonConnectManifestPending`, `TonConnectManifestInfo`, `TonConnectManifestFailed`, `TonConnectManifestInvalid`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_connect_manifest.html).
+  """
+
+  defstruct "@type": "TonConnectManifest", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.ChatAdministratorRights do
@@ -13090,7 +14402,7 @@ defmodule Sexy.TDL.Object.ChatAdministratorRights do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | can_manage_chat | bool | True, if the administrator can access the chat event log, get boost list, see hidden supergroup and channel members, report supergroup spam messages, ignore slow mode, and send messages to the chat without paying Telegram Stars. Implied by any other privilege; applicable to supergroups and channels only |
+  | can_manage_chat | bool | True, if the administrator can access the chat event log, get the boost list, see hidden supergroup and channel members, report supergroup spam messages, ignore slow mode, and send messages to the chat without paying Telegram Stars. Implied by any other privilege; applicable to supergroups and channels only |
   | can_change_info | bool | True, if the administrator can change the chat title, photo, and other settings |
   | can_post_messages | bool | True, if the administrator can create channel posts, approve suggested channel posts, or view channel statistics; applicable to channels only |
   | can_edit_messages | bool | True, if the administrator can edit messages of other users and pin messages; applicable to channels only |
@@ -13099,13 +14411,14 @@ defmodule Sexy.TDL.Object.ChatAdministratorRights do
   | can_restrict_members | bool | True, if the administrator can restrict, ban, or unban chat members or view supergroup statistics |
   | can_pin_messages | bool | True, if the administrator can pin messages; applicable to basic groups and supergroups only |
   | can_manage_topics | bool | True, if the administrator can create, rename, close, reopen, hide, and unhide forum topics; applicable to forum supergroups only |
-  | can_promote_members | bool | True, if the administrator can add new administrators with a subset of their own privileges or demote administrators that were directly or indirectly promoted by them; applicable to supergroups and channels only |
+  | can_promote_members | bool | True, if the administrator can add new administrators with a subset of their own privileges or demote administrators who were directly or indirectly promoted by them; applicable to supergroups and channels only |
   | can_manage_video_chats | bool | True, if the administrator can manage video chats |
   | can_post_stories | bool | True, if the administrator can create new chat stories, or edit and delete posted stories; applicable to supergroups and channels only |
-  | can_edit_stories | bool | True, if the administrator can edit stories posted by other users, post stories to the chat page, pin chat stories, and access story archive; applicable to supergroups and channels only |
+  | can_edit_stories | bool | True, if the administrator can edit stories posted by other users, post stories to the chat page, pin chat stories, and access the story archive; applicable to supergroups and channels only |
   | can_delete_stories | bool | True, if the administrator can delete stories posted by other users; applicable to supergroups and channels only |
-  | can_manage_direct_messages | bool | True, if the administrator can answer to channel direct messages; applicable to channels only |
+  | can_manage_direct_messages | bool | True, if the administrator can answer channel direct messages; applicable to channels only |
   | can_manage_tags | bool | True, if the administrator can change tags of other users; applicable to basic groups and supergroups only |
+  | can_send_welcome_messages | bool | True, if the administrator can manage and send welcome messages |
   | is_anonymous | bool | True, if the administrator isn't shown in the chat member list and sends messages anonymously; applicable to supergroups only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_administrator_rights.html).
@@ -13129,6 +14442,7 @@ defmodule Sexy.TDL.Object.ChatAdministratorRights do
             can_delete_stories: nil,
             can_manage_direct_messages: nil,
             can_manage_tags: nil,
+            can_send_welcome_messages: nil,
             is_anonymous: nil
 end
 
@@ -13180,7 +14494,7 @@ defmodule Sexy.TDL.Object.InlineKeyboardButtonType do
   @moduledoc """
   Describes the type of inline keyboard button
 
-  One of: `InlineKeyboardButtonTypeUrl`, `InlineKeyboardButtonTypeLoginUrl`, `InlineKeyboardButtonTypeWebApp`, `InlineKeyboardButtonTypeCallback`, `InlineKeyboardButtonTypeCallbackWithPassword`, `InlineKeyboardButtonTypeCallbackGame`, `InlineKeyboardButtonTypeSwitchInline`, `InlineKeyboardButtonTypeBuy`, `InlineKeyboardButtonTypeUser`, `InlineKeyboardButtonTypeCopyText`
+  One of: `InlineKeyboardButtonTypeUrl`, `InlineKeyboardButtonTypeLoginUrl`, `InlineKeyboardButtonTypeWebApp`, `InlineKeyboardButtonTypeCallback`, `InlineKeyboardButtonTypeCallbackWithPassword`, `InlineKeyboardButtonTypeCallbackGame`, `InlineKeyboardButtonTypeSwitchInline`, `InlineKeyboardButtonTypeBuy`, `InlineKeyboardButtonTypeUser`, `InlineKeyboardButtonTypeCopyText`, `InlineKeyboardButtonTypeDisabled`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_inline_keyboard_button_type.html).
@@ -13239,7 +14553,7 @@ defmodule Sexy.TDL.Object.PageBlockListItem do
   | has_checkbox | bool | True, if the item has a checkbox |
   | is_checked | bool | True, if the item is checked |
   | value | number | Value of the item; 0 for unordered lists |
-  | type | string | Type of the item numbering type; must be one of "a" for lowercase letters, "A" for uppercase letters, "i" for lowercase Roman numerals, "I" for uppercase Roman numerals, "1" for decimal numbers, or empty for unordered lists |
+  | type | string | Type of item numbering; must be one of "a" for lowercase letters, "A" for uppercase letters, "i" for lowercase Roman numerals, "I" for uppercase Roman numerals, "1" for decimal numbers, or an empty string for unordered lists |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_list_item.html).
   """
@@ -13302,7 +14616,7 @@ defmodule Sexy.TDL.Object.ImportedContacts do
   | Name | Type | Description |
   |------|------| ------------|
   | user_ids | number[] | User identifiers of the imported contacts in the same order as they were specified in the request; 0 if the contact is not yet a registered user |
-  | importer_count | number[] | The number of users that imported the corresponding contact; 0 for already registered users or if unavailable |
+  | importer_count | number[] | The number of users who imported the corresponding contact; 0 for already registered users or if unavailable |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1imported_contacts.html).
   """
@@ -13317,8 +14631,8 @@ defmodule Sexy.TDL.Object.ChatFolder do
   | Name | Type | Description |
   |------|------| ------------|
   | name | chatFolderName | The name of the folder |
-  | icon | chatFolderIcon | The chosen icon for the chat folder; may be null. If null, use getChatFolderDefaultIconName to get default icon name for the folder |
-  | color_id | number | The identifier of the chosen color for the chat folder icon; from -1 to 6. If -1, then color is disabled. Can't be changed if folder tags are disabled or the current user doesn't have Telegram Premium subscription |
+  | icon | chatFolderIcon | The chosen icon for the chat folder; may be null. If null, use getChatFolderDefaultIconName to get the default icon name for the folder |
+  | color_id | number | The identifier of the chosen color for the chat folder icon; from -1 to 6. If -1, then the color is disabled. Can't be changed if folder tags are disabled or the current user doesn't have a Telegram Premium subscription |
   | is_shareable | bool | True, if at least one link has been created for the folder |
   | pinned_chat_ids | number[] | The chat identifiers of pinned chats in the folder. There can be up to getOption("chat_folder_chosen_chat_count_max") pinned and always included non-secret chats and the same number of secret chats, but the limit can be increased with Telegram Premium |
   | included_chat_ids | number[] | The chat identifiers of always included chats in the folder. There can be up to getOption("chat_folder_chosen_chat_count_max") pinned and always included non-secret chats and the same number of secret chats, but the limit can be increased with Telegram Premium |
@@ -13367,12 +14681,12 @@ end
 
 defmodule Sexy.TDL.Object.InputChatPhotoAnimation do
   @moduledoc """
-  An animation in MPEG4 format; must be square, at most 10 seconds long, have width between 160 and 1280 and be at most 2MB in size
+  An animation in MPEG4 format; must be square, at most 10 seconds long, have a width between 160 and 1280 and be at most 2 MB in size
 
   | Name | Type | Description |
   |------|------| ------------|
   | animation | InputFile | Animation to be set as profile photo. Only inputFileLocal and inputFileGenerated are allowed |
-  | main_frame_timestamp | double | Timestamp of the frame, which will be used as static chat photo |
+  | main_frame_timestamp | double | Timestamp of the frame that will be used as a static chat photo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_chat_photo_animation.html).
   """
@@ -13385,13 +14699,13 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePaidMessageReceive do
   @moduledoc """
-  The transaction is a receiving of a paid message; relevant for regular users, supergroup and channel chats only
+  The transaction is the receiving of a paid message; relevant for regular users and supergroup and channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
   | sender_id | MessageSender | Identifier of the sender of the message |
   | message_count | number | Number of received paid messages |
-  | commission_per_mille | number | The number of Telegram Stars received by the Telegram for each 1000 Telegram Stars paid for message sending |
+  | commission_per_mille | number | The number of Telegram Stars received by Telegram for each 1000 Telegram Stars paid for message sending |
   | commission_star_amount | starAmount | The Telegram Star amount that was received by Telegram; can be negative for refunds |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_paid_message_receive.html).
@@ -13403,6 +14717,22 @@ defmodule Sexy.TDL.Object.StarTransactionTypePaidMessageReceive do
             message_count: nil,
             commission_per_mille: nil,
             commission_star_amount: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateTonWalletTonConnectSessionDisconnectRequired do
+  @moduledoc """
+  TON Connect sessions must be disconnected in a regular way
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session_ids | string[] | Identifiers of the sessions |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_ton_wallet_ton_connect_session_disconnect_required.html).
+  """
+
+  defstruct "@type": "updateTonWalletTonConnectSessionDisconnectRequired",
+            "@extra": nil,
+            session_ids: nil
 end
 
 defmodule Sexy.TDL.Object.PassportElementInternalPassport do
@@ -13467,15 +14797,16 @@ defmodule Sexy.TDL.Object.UserTypeBot do
   | can_read_all_group_messages | bool | True, if the bot can read all messages in basic group or supergroup chats and not just those addressed to the bot. In private and channel chats a bot can always read all messages |
   | has_main_web_app | bool | True, if the bot has the main Web App |
   | has_topics | bool | True, if the bot has topics |
+  | has_topic_sidebar | bool | True, if the bot has topics, which are shown in a sidebar |
   | allows_users_to_create_topics | bool | True, if users can create and delete topics in the chat with the bot |
   | can_manage_bots | bool | True, if the bot can manage other bots |
   | is_inline | bool | True, if the bot supports inline queries |
-  | inline_query_placeholder | string | Placeholder for inline queries (displayed on the application input field) |
+  | inline_query_placeholder | string | Placeholder for inline queries (displayed in the application input field) |
   | supports_guest_queries | bool | True, if the bot can be queried by username from any non-secret chat |
   | is_guard | bool | True, if the bot can be set as a guard bot in supergroup chats |
   | need_location | bool | True, if the location of the user is expected to be sent with every inline query to this bot |
   | can_connect_to_business | bool | True, if the bot supports connection to user accounts for chat automation |
-  | can_be_added_to_attachment_menu | bool | True, if the bot can be added to attachment or side menu |
+  | can_be_added_to_attachment_menu | bool | True, if the bot can be added to the attachment or side menu |
   | active_user_count | number | The number of recently active users of the bot |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_type_bot.html).
@@ -13488,6 +14819,7 @@ defmodule Sexy.TDL.Object.UserTypeBot do
             can_read_all_group_messages: nil,
             has_main_web_app: nil,
             has_topics: nil,
+            has_topic_sidebar: nil,
             allows_users_to_create_topics: nil,
             can_manage_bots: nil,
             is_inline: nil,
@@ -13498,6 +14830,26 @@ defmodule Sexy.TDL.Object.UserTypeBot do
             can_connect_to_business: nil,
             can_be_added_to_attachment_menu: nil,
             active_user_count: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftTransfer do
+  @moduledoc """
+  A Telegram gift was minted as a TON NFT directly to the wallet, or a minted gift was linked to or unlinked from a Telegram account. Information about the other user isn't available
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The minted or transferred NFT |
+  | is_outgoing | bool | True, if the transfer is from the wallet to Telegram |
+  | is_saved | bool | True, if the gift was displayed on the current user's profile page before or after the transfer |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_transfer.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftTransfer",
+            "@extra": nil,
+            nft: nil,
+            is_outgoing: nil,
+            is_saved: nil
 end
 
 defmodule Sexy.TDL.Object.GroupCallDataChannel do
@@ -13523,10 +14875,10 @@ defmodule Sexy.TDL.Object.BotInfo do
   | description | string | Contains information about a bot |
   | photo | photo | Photo shown in the chat with the bot if the chat is empty; may be null |
   | animation | animation | Animation shown in the chat with the bot if the chat is empty; may be null |
-  | manager_bot_user_id | number | Identifier of the bot, which manages the bot; 0 if none or unknown; for owner of the bot only |
-  | menu_button | botMenuButton | Information about a button to show instead of the bot commands menu button; may be null if ordinary bot commands menu must be shown |
+  | manager_bot_user_id | number | Identifier of the bot that manages the bot; 0 if none or unknown; for the owner of the bot only |
+  | menu_button | botMenuButton | Information about a button to show instead of the bot commands menu button; may be null if the ordinary bot commands menu must be shown |
   | commands | botCommand[] | List of the bot commands |
-  | privacy_policy_url | string | The HTTP link to the privacy policy of the bot. If empty, then /privacy command must be used if supported by the bot. If the command isn't supported, then https://telegram.org/privacy-tpa must be opened |
+  | privacy_policy_url | string | The HTTP link to the privacy policy of the bot. If empty, then the /privacy command must be used if supported by the bot. If the command isn't supported, then https://telegram.org/privacy-tpa must be opened |
   | default_group_administrator_rights | chatAdministratorRights | Default administrator rights for adding the bot to basic group and supergroup chats; may be null |
   | default_channel_administrator_rights | chatAdministratorRights | Default administrator rights for adding the bot to channels; may be null |
   | affiliate_program | affiliateProgramInfo | Information about the affiliate program of the bot; may be null if none |
@@ -13536,12 +14888,13 @@ defmodule Sexy.TDL.Object.BotInfo do
   | web_app_header_dark_color | number | Default dark header color for bot Web Apps; -1 if not specified |
   | verification_parameters | botVerificationParameters | Parameters of the verification that can be provided by the bot; may be null if none or the current user isn't the owner of the bot |
   | can_get_revenue_statistics | bool | True, if the bot's revenue statistics are available to the current user |
-  | can_manage_emoji_status | bool | True, if the bot can manage emoji status of the current user |
+  | can_manage_emoji_status | bool | True, if the bot can manage the emoji status of the current user |
   | has_media_previews | bool | True, if the bot has media previews |
-  | edit_commands_link | InternalLinkType | The internal link, which can be used to edit bot commands; may be null |
-  | edit_description_link | InternalLinkType | The internal link, which can be used to edit bot description; may be null |
-  | edit_description_media_link | InternalLinkType | The internal link, which can be used to edit the photo or animation shown in the chat with the bot if the chat is empty; may be null |
-  | edit_settings_link | InternalLinkType | The internal link, which can be used to edit bot settings; may be null |
+  | profile_widget | botProfileWidget | Widget that must be shown instead of the bot's profile; may be null if none |
+  | edit_commands_link | InternalLinkType | The internal link that can be used to edit bot commands; may be null |
+  | edit_description_link | InternalLinkType | The internal link that can be used to edit the bot description; may be null |
+  | edit_description_media_link | InternalLinkType | The internal link that can be used to edit the photo or animation shown in the chat with the bot if the chat is empty; may be null |
+  | edit_settings_link | InternalLinkType | The internal link that can be used to edit bot settings; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_info.html).
   """
@@ -13567,6 +14920,7 @@ defmodule Sexy.TDL.Object.BotInfo do
             can_get_revenue_statistics: nil,
             can_manage_emoji_status: nil,
             has_media_previews: nil,
+            profile_widget: nil,
             edit_commands_link: nil,
             edit_description_link: nil,
             edit_description_media_link: nil,
@@ -13575,7 +14929,7 @@ end
 
 defmodule Sexy.TDL.Object.InputPollMedia do
   @moduledoc """
-  The content of a poll media to send
+  The content of poll media to send
 
   One of: `InputPollMediaAnimation`, `InputPollMediaAudio`, `InputPollMediaDocument`, `InputPollMediaLink`, `InputPollMediaLocation`, `InputPollMediaPhoto`, `InputPollMediaSticker`, `InputPollMediaVenue`, `InputPollMediaVideo`
 
@@ -13695,11 +15049,11 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageReplyToEphemeralMessage do
   @moduledoc """
-  Describes an ephemeral message to be replied; for bots only
+  Describes an ephemeral message to be replied to; for bots only
 
   | Name | Type | Description |
   |------|------| ------------|
-  | ephemeral_message_id | number | The identifier of the ephemeral message to be replied |
+  | ephemeral_message_id | number | The identifier of the ephemeral message to be replied to |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_reply_to_ephemeral_message.html).
   """
@@ -13759,6 +15113,17 @@ defmodule Sexy.TDL.Object.UpdateAnimatedEmojiMessageClicked do
             chat_id: nil,
             message_id: nil,
             sticker: nil
+end
+
+defmodule Sexy.TDL.Object.MessageUnpaidMessagesAllowedByLink do
+  @moduledoc """
+  The sender of the message used the other user's link that allows sending unpaid messages to them
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_unpaid_messages_allowed_by_link.html).
+  """
+
+  defstruct "@type": "messageUnpaidMessagesAllowedByLink", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.ChatEventForumTopicPinned do
@@ -13828,9 +15193,9 @@ defmodule Sexy.TDL.Object.UpdateChatMember do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | actor_user_id | number | Identifier of the user, changing the rights |
+  | actor_user_id | number | Identifier of the user changing the rights |
   | date | number | Point in time (Unix timestamp) when the user rights were changed |
-  | invite_link | chatInviteLink | If user has joined the chat using an invite link, the invite link; may be null |
+  | invite_link | chatInviteLink | If the user has joined the chat using an invite link, the invite link; may be null |
   | via_join_request | bool | True, if the user has joined the chat after sending a join request and being approved by an administrator |
   | via_chat_folder_invite_link | bool | True, if the user has joined the chat using an invite link for a chat folder |
   | old_chat_member | chatMember | Previous chat member |
@@ -13885,7 +15250,7 @@ defmodule Sexy.TDL.Object.GiftsForResale do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | total_count | number | Total number of gifts found |
+  | total_count | number | Approximate total number of gifts found |
   | gifts | giftForResale[] | The gifts |
   | models | upgradedGiftModelCount[] | Available models; for searchGiftsForResale requests without offset and attributes only |
   | symbols | upgradedGiftSymbolCount[] | Available symbols; for searchGiftsForResale requests without offset and attributes only |
@@ -13907,7 +15272,7 @@ end
 
 defmodule Sexy.TDL.Object.InputRichMessageMedia do
   @moduledoc """
-  Describes a media to be used in a sent rich message
+  Describes media to be used in a sent rich message
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -13946,6 +15311,17 @@ defmodule Sexy.TDL.Object.ProxyTypeMtproto do
   """
 
   defstruct "@type": "proxyTypeMtproto", "@extra": nil, secret: nil
+end
+
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateAccepted do
+  @moduledoc """
+  The offer was accepted and the gift was transferred to the TON wallet of the buyer
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_accepted.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateAccepted", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PaidMediaPhoto do
@@ -14000,6 +15376,30 @@ defmodule Sexy.TDL.Object.UserPrivacySettingAllowChatInvites do
   defstruct "@type": "userPrivacySettingAllowChatInvites", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.OnRampPaymentLimits do
+  @moduledoc """
+  Describes limits for an on-ramp purchase
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | payment_method | string | The payment method to be used |
+  | base_currency_min_amount | string | The minimum allowed amount of the base currency |
+  | base_currency_max_amount | string | The maximum allowed amount of the base currency |
+  | cryptocurrency_min_amount | string | The minimum allowed amount of the bought cryptocurrency |
+  | cryptocurrency_max_amount | string | The maximum allowed amount of the bought cryptocurrency |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_payment_limits.html).
+  """
+
+  defstruct "@type": "onRampPaymentLimits",
+            "@extra": nil,
+            payment_method: nil,
+            base_currency_min_amount: nil,
+            base_currency_max_amount: nil,
+            cryptocurrency_min_amount: nil,
+            cryptocurrency_max_amount: nil
+end
+
 defmodule Sexy.TDL.Object.IdentityDocument do
   @moduledoc """
   An identity document
@@ -14032,11 +15432,11 @@ defmodule Sexy.TDL.Object.NewSticker do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sticker | InputFile | File with the sticker; must fit in a 512x512 square. For WEBP stickers the file must be in WEBP or PNG format, which will be converted to WEBP server-side. See https://core.telegram.org/animated_stickers#technical-requirements for technical requirements |
+  | sticker | InputFile | File with the sticker; must fit in a 512x512 square. For WEBP stickers, the file must be in WEBP or PNG format, which will be converted to WEBP server-side. See https://core.telegram.org/animated_stickers#technical-requirements for technical requirements |
   | format | StickerFormat | Format of the sticker |
   | emojis | string | String with 1-20 emoji corresponding to the sticker |
   | mask_position | maskPosition | Position where the mask is placed; pass null if not specified |
-  | keywords | string[] | List of up to 20 keywords with total length up to 64 characters, which can be used to find the sticker |
+  | keywords | string[] | List of up to 20 keywords with a total length of up to 64 characters, which can be used to find the sticker |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1new_sticker.html).
   """
@@ -14052,7 +15452,7 @@ end
 
 defmodule Sexy.TDL.Object.PushMessageContentAnimation do
   @moduledoc """
-  An animation message (GIF-style).
+  An animation message (GIF-style)
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14072,18 +15472,32 @@ end
 
 defmodule Sexy.TDL.Object.ProductInfo do
   @moduledoc """
-  Contains information about a product that can be paid with invoice
+  Contains information about a product that can be paid for with an invoice
 
   | Name | Type | Description |
   |------|------| ------------|
   | title | string | Product title@param_description Product description  |
-  | description | formattedText | Contains information about a product that can be paid with invoice |
+  | description | formattedText | Contains information about a product that can be paid for with an invoice |
   | photo | photo | Product photo; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1product_info.html).
   """
 
   defstruct "@type": "productInfo", "@extra": nil, title: nil, description: nil, photo: nil
+end
+
+defmodule Sexy.TDL.Object.TonCenterApiRequestTypeGet do
+  @moduledoc """
+  A GET request
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | query | string | URL-encoded query of the request |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_center_api_request_type_get.html).
+  """
+
+  defstruct "@type": "tonCenterApiRequestTypeGet", "@extra": nil, query: nil
 end
 
 defmodule Sexy.TDL.Object.DiffText do
@@ -14140,7 +15554,7 @@ defmodule Sexy.TDL.Object.InputPassportElementErrorSourceFile do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | file_hash | bytes | Current hash of the file which has the error |
+  | file_hash | bytes | Current hash of the file that has the error |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_passport_element_error_source_file.html).
   """
@@ -14192,7 +15606,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionViewChecksHint do
   @moduledoc """
-  Suggests the user to view a hint about the meaning of one and two check marks on sent messages
+  Suggests that the user view a hint about the meaning of one and two check marks on sent messages
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_view_checks_hint.html).
@@ -14270,6 +15684,17 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeTextCompositionStyle do
   defstruct "@type": "linkPreviewTypeTextCompositionStyle", "@extra": nil, custom_emoji_id: nil
 end
 
+defmodule Sexy.TDL.Object.MessageSourceNewsfeed do
+  @moduledoc """
+  The message is from the newsfeed, including recommended messages
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_newsfeed.html).
+  """
+
+  defstruct "@type": "messageSourceNewsfeed", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ChatEventMessagePinned do
   @moduledoc """
   A message was pinned
@@ -14282,6 +15707,19 @@ defmodule Sexy.TDL.Object.ChatEventMessagePinned do
   """
 
   defstruct "@type": "chatEventMessagePinned", "@extra": nil, message: nil
+end
+
+defmodule Sexy.TDL.Object.WidgetQueryType do
+  @moduledoc """
+  Describes type of widget query
+
+  One of: `WidgetQueryTypeData`, `WidgetQueryTypeSignData`, `WidgetQueryTypeSentTransaction`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_widget_query_type.html).
+  """
+
+  defstruct "@type": "WidgetQueryType", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterPinned do
@@ -14361,6 +15799,26 @@ defmodule Sexy.TDL.Object.MessagePassportDataSent do
   defstruct "@type": "messagePassportDataSent", "@extra": nil, types: nil
 end
 
+defmodule Sexy.TDL.Object.UserTonWalletAddress do
+  @moduledoc """
+  Contains TON wallet address of a user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | user_id | number | Identifier of the user; 0 if unknown |
+  | wallet_address | string | Address of the user's wallet on the TON blockchain |
+  | public_key | bytes | Public key of the user |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_ton_wallet_address.html).
+  """
+
+  defstruct "@type": "userTonWalletAddress",
+            "@extra": nil,
+            user_id: nil,
+            wallet_address: nil,
+            public_key: nil
+end
+
 defmodule Sexy.TDL.Object.UserPrivacySettingAutosaveGifts do
   @moduledoc """
   A privacy setting for managing whether received gifts are automatically shown on the user's profile page
@@ -14378,10 +15836,10 @@ defmodule Sexy.TDL.Object.MessageGiveawayWinners do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which was automatically boosted by the winners of the giveaway |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat that was automatically boosted by the winners of the giveaway |
   | giveaway_message_id | number | Identifier of the message with the giveaway in the boosted chat |
   | additional_chat_count | number | Number of other chats that participated in the giveaway |
-  | actual_winners_selection_date | number | Point in time (Unix timestamp) when the winners were selected. May be bigger than winners selection date specified in parameters of the giveaway |
+  | actual_winners_selection_date | number | Point in time (Unix timestamp) when the winners were selected. May be later than the winners selection date specified in the parameters of the giveaway |
   | only_new_members | bool | True, if only new members of the chats were eligible for the giveaway |
   | was_refunded | bool | True, if the giveaway was canceled and was fully refunded |
   | prize | GiveawayPrize | Prize of the giveaway |
@@ -14410,7 +15868,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatHasProtectedContent do
   @moduledoc """
-  A chat content was allowed or restricted for saving
+  Chat content was allowed or restricted for saving
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14483,7 +15941,7 @@ end
 
 defmodule Sexy.TDL.Object.GiveawayParticipantStatusAdministrator do
   @moduledoc """
-  The user can't participate in the giveaway, because they are an administrator in one of the chats that created the giveaway
+  The user can't participate in the giveaway because they are an administrator in one of the chats that created the giveaway
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14508,7 +15966,7 @@ end
 
 defmodule Sexy.TDL.Object.InlineKeyboardButtonTypeLoginUrl do
   @moduledoc """
-  A button that opens a specified URL and automatically authorize the current user by calling getLoginUrlInfo
+  A button that opens a specified URL and automatically authorizes the current user by calling getLoginUrlInfo; not supported in ephemeral messages
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14549,7 +16007,7 @@ defmodule Sexy.TDL.Object.FoundPublicPosts do
   | messages | message[] | List of found public posts |
   | next_offset | string | The offset for the next request. If empty, then there are no more results |
   | search_limits | publicPostSearchLimits | Updated public post search limits after the query; repeated requests with the same query will be free; may be null if they didn't change |
-  | are_limits_exceeded | bool | True, if the query has failed because search limits are exceeded. In this case search_limits.daily_free_query_count will be equal to 0 |
+  | are_limits_exceeded | bool | True, if the query has failed because search limits are exceeded. In this case, search_limits.daily_free_query_count will be equal to 0 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1found_public_posts.html).
   """
@@ -14564,7 +16022,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateHavePendingNotifications do
   @moduledoc """
-  Describes whether there are some pending notification updates. Can be used to prevent application from killing, while there are some pending notifications
+  Describes whether there are some pending notification updates. Can be used to prevent the application from being killed while there are some pending notifications
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14608,7 +16066,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeMessageDraft do
   @moduledoc """
-  The link contains a message draft text. A share screen needs to be shown to the user, then the chosen chat must be opened and the text is added to the input field
+  The link contains a message draft text. A share screen needs to be shown to the user; then the chosen chat must be opened and the text must be added to the input field
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14641,23 +16099,23 @@ end
 
 defmodule Sexy.TDL.Object.AttachmentMenuBot do
   @moduledoc """
-  Represents a bot, which can be added to attachment or side menu
+  Represents a bot that can be added to the attachment or side menu
 
   | Name | Type | Description |
   |------|------| ------------|
   | bot_user_id | number | User identifier of the bot |
-  | supports_self_chat | bool | True, if the bot supports opening from attachment menu in the chat with the bot |
-  | supports_user_chats | bool | True, if the bot supports opening from attachment menu in private chats with ordinary users |
-  | supports_bot_chats | bool | True, if the bot supports opening from attachment menu in private chats with other bots |
-  | supports_group_chats | bool | True, if the bot supports opening from attachment menu in basic group and supergroup chats |
-  | supports_channel_chats | bool | True, if the bot supports opening from attachment menu in channel chats |
+  | supports_self_chat | bool | True, if the bot supports opening from the attachment menu in the chat with the bot |
+  | supports_user_chats | bool | True, if the bot supports opening from the attachment menu in private chats with ordinary users |
+  | supports_bot_chats | bool | True, if the bot supports opening from the attachment menu in private chats with other bots |
+  | supports_group_chats | bool | True, if the bot supports opening from the attachment menu in basic group and supergroup chats |
+  | supports_channel_chats | bool | True, if the bot supports opening from the attachment menu in channel chats |
   | request_write_access | bool | True, if the user must be asked for the permission to send messages to the bot |
-  | is_added | bool | True, if the bot was explicitly added by the user. If the bot isn't added, then on the first bot launch toggleBotIsAddedToAttachmentMenu must be called and the bot must be added or removed |
+  | is_added | bool | True, if the bot was explicitly added by the user. If the bot isn't added, then, on the first bot launch, toggleBotIsAddedToAttachmentMenu must be called and the bot must be added or removed |
   | show_in_attachment_menu | bool | True, if the bot must be shown in the attachment menu |
   | show_in_side_menu | bool | True, if the bot must be shown in the side menu |
-  | show_disclaimer_in_side_menu | bool | True, if a disclaimer, why the bot is shown in the side menu, is needed |
-  | name | string | Name for the bot in attachment menu |
-  | name_color | attachmentMenuBotColor | Color to highlight selected name of the bot if appropriate; may be null |
+  | show_disclaimer_in_side_menu | bool | True, if a disclaimer explaining why the bot is shown in the side menu is needed |
+  | name | string | Name for the bot in the attachment menu |
+  | name_color | attachmentMenuBotColor | Color to highlight the selected name of the bot if appropriate; may be null |
   | default_icon | file | Default icon for the bot in SVG format; may be null |
   | ios_static_icon | file | Icon for the bot in SVG format for the official iOS app; may be null |
   | ios_animated_icon | file | Icon for the bot in TGS format for the official iOS app; may be null |
@@ -14666,7 +16124,7 @@ defmodule Sexy.TDL.Object.AttachmentMenuBot do
   | android_side_menu_icon | file | Icon for the bot in SVG format for the official Android app side menu; may be null |
   | macos_icon | file | Icon for the bot in TGS format for the official native macOS app; may be null |
   | macos_side_menu_icon | file | Icon for the bot in PNG format for the official macOS app side menu; may be null |
-  | icon_color | attachmentMenuBotColor | Color to highlight selected icon of the bot if appropriate; may be null |
+  | icon_color | attachmentMenuBotColor | Color to highlight the selected icon of the bot if appropriate; may be null |
   | web_app_placeholder | file | Default placeholder for opened Web Apps in SVG format; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1attachment_menu_bot.html).
@@ -14699,6 +16157,17 @@ defmodule Sexy.TDL.Object.AttachmentMenuBot do
             web_app_placeholder: nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedActionShareMessage do
+  @moduledoc """
+  The message was shared outside of the app
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_share_message.html).
+  """
+
+  defstruct "@type": "newsfeedActionShareMessage", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.DeviceTokenMicrosoftPushVoIP do
   @moduledoc """
   A token for Microsoft Push Notification Service VoIP channel
@@ -14713,13 +16182,31 @@ defmodule Sexy.TDL.Object.DeviceTokenMicrosoftPushVoIP do
   defstruct "@type": "deviceTokenMicrosoftPushVoIP", "@extra": nil, channel_uri: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeOnRampDeposit do
+  @moduledoc """
+  The transaction is a deposit from an on-ramp provider
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | amount | string | The received amount, in the smallest units of TON Grams |
+  | provider_name | string | Name of the on-ramp provider |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_on_ramp_deposit.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeOnRampDeposit",
+            "@extra": nil,
+            amount: nil,
+            provider_name: nil
+end
+
 defmodule Sexy.TDL.Object.UpdateMessageSendFailed do
   @moduledoc """
   A message failed to send. Be aware that some messages being sent can be irrecoverably deleted, in which case updateDeleteMessages will be received instead of this update
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message | message | The failed to send message |
+  | message | message | The message that failed to send |
   | old_message_id | number | The previous temporary message identifier |
   | error | error | The cause of the message sending failure |
 
@@ -14760,7 +16247,7 @@ end
 
 defmodule Sexy.TDL.Object.StarGiveawayPaymentOptions do
   @moduledoc """
-  Contains a list of options for creating of Telegram Star giveaway
+  Contains a list of options for creating a Telegram Star giveaway
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14876,7 +16363,7 @@ defmodule Sexy.TDL.Object.DateTimeFormattingTypeAbsolute do
   |------|------| ------------|
   | time_precision | DateTimePartPrecision | The precision with which hours, minutes and seconds are shown |
   | date_precision | DateTimePartPrecision | The precision with which the date is shown |
-  | show_day_of_week | bool | True, if the day of week must be shown |
+  | show_day_of_week | bool | True, if the day of the week must be shown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1date_time_formatting_type_absolute.html).
   """
@@ -14909,7 +16396,7 @@ defmodule Sexy.TDL.Object.LiveLocation do
   | Name | Type | Description |
   |------|------| ------------|
   | location | location | The current location |
-  | live_period | number | Time relative to the message send date, for which the location can be updated, in seconds; if 0x7FFFFFFF, then location can be updated forever |
+  | live_period | number | Time relative to the message send date, for which the location can be updated, in seconds; if 0x7FFFFFFF, then the location can be updated forever |
   | heading | number | The direction in which the location moves, in degrees; 1-360; 0 if unknown |
   | proximity_alert_radius | number | The maximum distance to another chat member for proximity alerts, in meters (0-100000). 0 if the notification is disabled. Can't be enabled in direct messages chats, channels and Saved Messages. Available only to the message sender |
 
@@ -14926,7 +16413,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePaidMessageSend do
   @moduledoc """
-  The transaction is a sending of a paid message; relevant for regular users only
+  The transaction is the sending of a paid message; relevant for regular users only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -14940,6 +16427,21 @@ defmodule Sexy.TDL.Object.StarTransactionTypePaidMessageSend do
             "@extra": nil,
             chat_id: nil,
             message_count: nil
+end
+
+defmodule Sexy.TDL.Object.WidgetPublicData do
+  @moduledoc """
+  Contains public data of a widget
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | data | string | Public data of the widget |
+  | poll_period | number | The number of seconds after which the public data can be polled again |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_public_data.html).
+  """
+
+  defstruct "@type": "widgetPublicData", "@extra": nil, data: nil, poll_period: nil
 end
 
 defmodule Sexy.TDL.Object.InputCallFromMessage do
@@ -14959,7 +16461,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePaidGroupCallMessageSend do
   @moduledoc """
-  The transaction is a sending of a paid group call message; relevant for regular users only
+  The transaction is the sending of a paid group call message; relevant for regular users only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -15016,7 +16518,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypePhoneNumberConfirmation do
   @moduledoc """
-  The link can be used to confirm ownership of a phone number to prevent account deletion. Call sendPhoneNumberCode with the given phone number and with phoneNumberCodeTypeConfirmOwnership with the given hash to process the link. If succeeded, call checkPhoneNumberCode to check entered by the user code, or resendPhoneNumberCode to resend it
+  The link can be used to confirm ownership of a phone number to prevent account deletion. Call sendPhoneNumberCode with the given phone number and with phoneNumberCodeTypeConfirmOwnership with the given hash to process the link. If succeeded, call checkPhoneNumberCode to check the code entered by the user, or resendPhoneNumberCode to resend it
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -15059,13 +16561,13 @@ end
 
 defmodule Sexy.TDL.Object.ArchiveChatListSettings do
   @moduledoc """
-  Contains settings for automatic moving of chats to and from the Archive chat lists
+  Contains settings for automatic moving of chats to and from the Archive chat list
 
   | Name | Type | Description |
   |------|------| ------------|
   | archive_and_mute_new_chats_from_unknown_users | bool | True, if new chats from non-contacts will be automatically archived and muted. Can be set to true only if the option "can_archive_and_mute_new_chats_from_unknown_users" is true |
   | keep_unmuted_chats_archived | bool | True, if unmuted chats will be kept in the Archive chat list when they get a new message |
-  | keep_chats_from_folders_archived | bool | True, if unmuted chats, that are always included or pinned in a folder, will be kept in the Archive chat list when they get a new message. Ignored if keep_unmuted_chats_archived == true |
+  | keep_chats_from_folders_archived | bool | True, if unmuted chats that are always included or pinned in a folder will be kept in the Archive chat list when they get a new message. Ignored if keep_unmuted_chats_archived == true |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1archive_chat_list_settings.html).
   """
@@ -15125,6 +16627,20 @@ defmodule Sexy.TDL.Object.StarTransactions do
             next_offset: nil
 end
 
+defmodule Sexy.TDL.Object.Communities do
+  @moduledoc """
+  Represents a list of communities
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | community_ids | number[] | List of community identifiers |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1communities.html).
+  """
+
+  defstruct "@type": "communities", "@extra": nil, community_ids: nil
+end
+
 defmodule Sexy.TDL.Object.MessageProperties do
   @moduledoc """
   Contains properties of a message and describes actions that can be done with the message right now
@@ -15132,44 +16648,45 @@ defmodule Sexy.TDL.Object.MessageProperties do
   | Name | Type | Description |
   |------|------| ------------|
   | can_add_offer | bool | True, if an offer can be added to the message using addOffer |
-  | can_add_tasks | bool | True, if tasks can be added to the message's checklist using addChecklistTasks if the current user has Telegram Premium subscription |
+  | can_add_tasks | bool | True, if tasks can be added to the message's checklist using addChecklistTasks if the current user has a Telegram Premium subscription |
   | can_be_approved | bool | True, if the message is a suggested post that can be approved by the user using approveSuggestedPost |
-  | can_be_copied | bool | True, if content of the message can be copied using inputMessageForwarded or forwardMessages with copy options |
-  | can_be_copied_to_secret_chat | bool | True, if content of the message can be copied to a secret chat using inputMessageForwarded or forwardMessages with copy options |
+  | can_be_copied | bool | True, if the content of the message can be copied using inputMessageForwarded or forwardMessages with copy options |
+  | can_be_copied_to_secret_chat | bool | True, if the content of the message can be copied to a secret chat using inputMessageForwarded or forwardMessages with copy options |
   | can_be_declined | bool | True, if the message is a suggested post that can be declined by the user using declineSuggestedPost |
   | can_be_deleted_only_for_self | bool | True, if the message can be deleted only for the current user while other users will continue to see it using the method deleteMessages with revoke == false |
   | can_be_deleted_for_all_users | bool | True, if the message can be deleted for all users using the method deleteMessages with revoke == true |
-  | can_be_edited | bool | True, if the message can be edited using the methods editMessageText, editMessageCaption, or editMessageReplyMarkup. For live location, poll, and checklist messages this fields shows whether editMessageLiveLocation, stopPoll, or editMessageChecklist respectively can be used with this message |
+  | can_be_edited | bool | True, if the message can be edited using the methods editMessageText, editMessageCaption, or editMessageReplyMarkup. For live location, poll, and checklist messages, this field shows whether editMessageLiveLocation, stopPoll, or editMessageChecklist respectively can be used with this message |
   | can_be_forwarded | bool | True, if the message can be forwarded using inputMessageForwarded or forwardMessages without copy options |
-  | can_be_paid | bool | True, if the message can be paid using inputInvoiceMessage |
+  | can_be_paid | bool | True, if the message can be paid for using inputInvoiceMessage |
   | can_be_pinned | bool | True, if the message can be pinned or unpinned in the chat using pinChatMessage or unpinChatMessage |
-  | can_be_replied | bool | True, if the message can be replied in the same chat and forum topic using inputMessageReplyToMessage. Ephemeral messages can be replied only by other ephemeral messages |
-  | can_be_replied_in_another_chat | bool | True, if the message can be replied in another chat or forum topic using inputMessageReplyToExternalMessage |
-  | can_be_saved | bool | True, if content of the message can be saved locally |
+  | can_be_replied | bool | True, if the message can be replied to in the same chat and forum topic using inputMessageReplyToMessage. Ephemeral messages can be replied to only by other ephemeral messages |
+  | can_be_replied_in_another_chat | bool | True, if the message can be replied to in another chat or forum topic using inputMessageReplyToExternalMessage |
+  | can_be_saved | bool | True, if the content of the message can be saved locally |
   | can_be_shared_in_story | bool | True, if the message can be shared in a story using inputStoryAreaTypeMessage |
   | can_delete_reactions | bool | True, if the user can delete reactions of other users in the message using the method deleteMessageReactionsFromSender |
   | can_edit_media | bool | True, if the message can be edited using the method editMessageMedia |
-  | can_edit_scheduling_state | bool | True, if scheduling state of the message can be edited |
+  | can_edit_scheduling_state | bool | True, if the scheduling state of the message can be edited |
   | can_edit_suggested_post_info | bool | True, if another price or post send time can be suggested using addOffer |
-  | can_get_author | bool | True, if author of the message sent on behalf of a chat can be received through getMessageAuthor |
+  | can_get_author | bool | True, if the author of the message sent on behalf of a chat can be received through getMessageAuthor |
   | can_get_embedding_code | bool | True, if code for message embedding can be received using getMessageEmbeddingCode |
   | can_get_link | bool | True, if a link can be generated for the message using getMessageLink |
-  | can_get_media_timestamp_links | bool | True, if media timestamp links can be generated for media timestamp entities in the message text, caption or link preview description using getMessageLink |
+  | can_get_media_timestamp_links | bool | True, if media timestamp links can be generated for media timestamp entities in the message text, caption, or link preview description using getMessageLink |
   | can_get_message_thread | bool | True, if information about the message thread is available through getMessageThread and getMessageThreadHistory |
   | can_get_poll_vote_statistics | bool | True, if the message is a poll and vote statistics are available through getPollVoteStatistics |
-  | can_get_read_date | bool | True, if read date of the message can be received through getMessageReadDate |
+  | can_get_read_date | bool | True, if the read date of the message can be received through getMessageReadDate |
   | can_get_statistics | bool | True, if message statistics are available through getMessageStatistics and message forwards can be received using getMessagePublicForwards |
-  | can_get_video_advertisements | bool | True, if advertisements for video of the message can be received through getVideoMessageAdvertisements |
-  | can_get_viewers | bool | True, if chat members already viewed the message can be received through getMessageViewers |
-  | can_mark_tasks_as_done | bool | True, if tasks can be marked as done or not done in the message's checklist using markChecklistTasksAsDone if the current user has Telegram Premium subscription |
+  | can_get_video_advertisements | bool | True, if advertisements for the video of the message can be received through getVideoMessageAdvertisements |
+  | can_get_viewers | bool | True, if chat members who already viewed the message can be received through getMessageViewers |
+  | can_mark_tasks_as_done | bool | True, if tasks can be marked as done or not done in the message's checklist using markChecklistTasksAsDone if the current user has a Telegram Premium subscription |
   | can_recognize_speech | bool | True, if speech can be recognized for the message through recognizeSpeech |
   | can_report_chat | bool | True, if the message can be reported using reportChat |
   | can_report_reactions | bool | True, if reactions on the message can be reported through reportMessageReactions |
   | can_report_supergroup_spam | bool | True, if the message can be reported using reportSupergroupSpam |
-  | can_set_fact_check | bool | True, if fact check for the message can be changed through setMessageFactCheck |
-  | has_protected_content_by_current_user | bool | True, if content of the message can't be saved locally, because it is protected by the current user; if true, then can_be_saved is false |
-  | has_protected_content_by_other_user | bool | True, if content of the message can't be saved locally, because it is protected by the other user; if true, then can_be_saved is false |
-  | need_show_statistics | bool | True, if message statistics must be available from context menu of the message |
+  | can_set_fact_check | bool | True, if the fact-check for the message can be changed through setMessageFactCheck |
+  | custom_emoji_ids | string[] | Identifiers of custom emoji used in the message |
+  | has_protected_content_by_current_user | bool | True, if the content of the message can't be saved locally because it is protected by the current user; if true, then can_be_saved is false |
+  | has_protected_content_by_other_user | bool | True, if the content of the message can't be saved locally because it is protected by the other user; if true, then can_be_saved is false |
+  | need_show_statistics | bool | True, if message statistics must be available from the context menu of the message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_properties.html).
   """
@@ -15212,6 +16729,7 @@ defmodule Sexy.TDL.Object.MessageProperties do
             can_report_reactions: nil,
             can_report_supergroup_spam: nil,
             can_set_fact_check: nil,
+            custom_emoji_ids: nil,
             has_protected_content_by_current_user: nil,
             has_protected_content_by_other_user: nil,
             need_show_statistics: nil
@@ -15244,8 +16762,8 @@ defmodule Sexy.TDL.Object.InputMessageStakeDice do
   | Name | Type | Description |
   |------|------| ------------|
   | state_hash | string | Hash of the stake dice state. The state hash can be used only if it was received recently enough. Otherwise, a new state must be requested using getStakeDiceState |
-  | stake_gram_amount | number | The TON Gram amount that will be staked; in the smallest units of the currency. Must be in the range getOption("stake_dice_stake_amount_min")-getOption("stake_dice_stake_amount_max") |
-  | clear_draft | bool | Pass true to delete message draft in the chat |
+  | stake_gram_amount | number | The TON Gram amount that will be staked, in the smallest units of the currency. Must be in the range getOption("stake_dice_stake_amount_min")-getOption("stake_dice_stake_amount_max") |
+  | clear_draft | bool | Pass true to delete the message draft in the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_stake_dice.html).
   """
@@ -15347,13 +16865,27 @@ defmodule Sexy.TDL.Object.UpdateOption do
   defstruct "@type": "updateOption", "@extra": nil, name: nil, value: nil
 end
 
+defmodule Sexy.TDL.Object.MessageBotInvite do
+  @moduledoc """
+  A user was invited to the private chat with a bot by the owner of the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | inviter_user_id | number | Identifier of the user who sent the invitation |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_bot_invite.html).
+  """
+
+  defstruct "@type": "messageBotInvite", "@extra": nil, inviter_user_id: nil
+end
+
 defmodule Sexy.TDL.Object.AttributeCraftPersistenceProbability do
   @moduledoc """
   Describes chance of the crafted gift to have the backdrop or symbol of one of the original gifts
 
   | Name | Type | Description |
   |------|------| ------------|
-  | persistence_chance_per_mille | number[] | The 4 numbers that describe probability of the craft result to have the same attribute as one of the original gifts if 1, 2, 3, or 4 gifts with the attribute are used in the craft. Each number represents the number of crafted gifts with the original attribute per 1000 successful craftings |
+  | persistence_chance_per_mille | number[] | The 4 numbers that describe probability of the craft result to have the same attribute as one of the original gifts if 1, 2, 3, or 4 gifts with the attribute are used in the craft. Each number represents the number of crafted gifts with the original attribute per 1000 successful crafts |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1attribute_craft_persistence_probability.html).
   """
@@ -15404,7 +16936,7 @@ end
 
 defmodule Sexy.TDL.Object.PassportElementsWithErrors do
   @moduledoc """
-  Contains information about a Telegram Passport elements and corresponding errors
+  Contains information about Telegram Passport elements and corresponding errors
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -15441,6 +16973,19 @@ defmodule Sexy.TDL.Object.ChatBoost do
             expiration_date: nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectSessionState do
+  @moduledoc """
+  Describes state of a TON Connect session
+
+  One of: `TonConnectSessionStatePending`, `TonConnectSessionStateReady`, `TonConnectSessionStateClosing`, `TonConnectSessionStateClosed`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_connect_session_state.html).
+  """
+
+  defstruct "@type": "TonConnectSessionState", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.InputSticker do
   @moduledoc """
   A sticker to be sent
@@ -15475,6 +17020,24 @@ defmodule Sexy.TDL.Object.MessageChatBoost do
   """
 
   defstruct "@type": "messageChatBoost", "@extra": nil, boost_count: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedItemMessageAlbum do
+  @moduledoc """
+  An album of messages
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | messages | message[] | The messages in the album in the order of increasing message identifiers |
+  | first_recommendation_rank | number | 1-based rank of the first message of the album in the list of recommended messages; the other messages of the album have consecutive ranks |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_item_message_album.html).
+  """
+
+  defstruct "@type": "newsfeedItemMessageAlbum",
+            "@extra": nil,
+            messages: nil,
+            first_recommendation_rank: nil
 end
 
 defmodule Sexy.TDL.Object.InputInvoiceTelegram do
@@ -15517,6 +17080,28 @@ defmodule Sexy.TDL.Object.SearchMessagesFilterPhoto do
   defstruct "@type": "searchMessagesFilterPhoto", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.EphemeralMessageContent do
+  @moduledoc """
+  Describes ephemeral content of a regular message, which must be shown instead of the regular content
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_be_saved | bool | True, if the content of the message can be saved locally |
+  | has_timestamped_media | bool | True, if media timestamp entities refer to media in this message as opposed to media in the replied-to message |
+  | content | MessageContent | Content of the message |
+  | reply_markup | ReplyMarkup | Reply markup for the message; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ephemeral_message_content.html).
+  """
+
+  defstruct "@type": "ephemeralMessageContent",
+            "@extra": nil,
+            can_be_saved: nil,
+            has_timestamped_media: nil,
+            content: nil,
+            reply_markup: nil
+end
+
 defmodule Sexy.TDL.Object.RichTextHashtag do
   @moduledoc """
   A hashtag
@@ -15534,7 +17119,7 @@ end
 
 defmodule Sexy.TDL.Object.RevenueWithdrawalStatePending do
   @moduledoc """
-  Withdrawal is pending
+  The withdrawal is pending
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1revenue_withdrawal_state_pending.html).
@@ -15558,7 +17143,7 @@ end
 
 defmodule Sexy.TDL.Object.CanTransferOwnershipResult do
   @moduledoc """
-  Represents result of checking whether the current session can be used to transfer a chat ownership to another user
+  Represents result of checking whether the current session can be used to transfer chat ownership to another user
 
   One of: `CanTransferOwnershipResultOk`, `CanTransferOwnershipResultPasswordNeeded`, `CanTransferOwnershipResultPasswordTooFresh`, `CanTransferOwnershipResultSessionTooFresh`
 
@@ -15646,12 +17231,12 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeChannelPaidReactionReceive do
   @moduledoc """
-  The transaction is a receiving of a paid reaction to a message by the channel chat; relevant for channel chats only
+  The transaction is the receiving of a paid reaction to a message by the channel chat; relevant for channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | Identifier of the user who added the paid reaction |
-  | message_id | number | Identifier of the reacted message; may be 0 or an identifier of a deleted message |
+  | message_id | number | Identifier of the message that was reacted to; may be 0 or an identifier of a deleted message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_channel_paid_reaction_receive.html).
   """
@@ -15660,6 +17245,21 @@ defmodule Sexy.TDL.Object.StarTransactionTypeChannelPaidReactionReceive do
             "@extra": nil,
             user_id: nil,
             message_id: nil
+end
+
+defmodule Sexy.TDL.Object.TonSmartContractInitialState do
+  @moduledoc """
+  Describes initial state of a smart contract on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | code | bytes | Code of the smart contract |
+  | data | bytes | Initial data of the smart contract |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_smart_contract_initial_state.html).
+  """
+
+  defstruct "@type": "tonSmartContractInitialState", "@extra": nil, code: nil, data: nil
 end
 
 defmodule Sexy.TDL.Object.InviteGroupCallParticipantResultUserWasBanned do
@@ -15798,10 +17398,10 @@ defmodule Sexy.TDL.Object.StakeDiceState do
   | Name | Type | Description |
   |------|------| ------------|
   | state_hash | string | Hash of the state to use for sending the next dice; may be empty if the stake dice can't be sent by the current user |
-  | stake_gram_amount | number | The amount of TON Grams staked in the previous roll; in the smallest units of the currency |
-  | suggested_stake_gram_amounts | number[] | The amounts of Grams that are suggested to be staked; in the smallest units of the currency |
+  | stake_gram_amount | number | The amount of TON Grams staked in the previous roll, in the smallest units of the currency |
+  | suggested_stake_gram_amounts | number[] | The amounts of Grams that are suggested to be staked, in the smallest units of the currency |
   | current_streak | number | The number of rolled sixes towards the streak; 0-2 |
-  | prize_per_mille | number[] | The number of Grams received by the user for each 1000 Grams staked if the dice outcome is 1-6 correspondingly; may be empty if the stake dice can't be sent by the current user |
+  | prize_per_mille | number[] | The number of Grams received by the user for each 1000 Grams staked if the dice outcome is 1-6 respectively; may be empty if the stake dice can't be sent by the current user |
   | streak_prize_per_mille | number | The number of Grams received by the user for each 1000 Grams staked if the dice outcome is 6 three times in a row with the same stake |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1stake_dice_state.html).
@@ -15864,10 +17464,11 @@ defmodule Sexy.TDL.Object.Usernames do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | active_usernames | string[] | List of active usernames; the first one must be shown as the primary username. The order of active usernames can be changed with reorderActiveUsernames, reorderBotActiveUsernames or reorderSupergroupActiveUsernames |
+  | active_usernames | string[] | List of active usernames; the first one must be shown as the primary username. The order of active usernames can be changed with reorderActiveUsernames, reorderBotActiveUsernames, or reorderSupergroupActiveUsernames |
   | disabled_usernames | string[] | List of currently disabled usernames; the username can be activated with toggleUsernameIsActive, toggleBotUsernameIsActive, or toggleSupergroupUsernameIsActive |
   | editable_username | string | Active or disabled username, which may be changed with setUsername or setSupergroupUsername |
   | collectible_usernames | string[] | Collectible usernames that were purchased at https://fragment.com and can be passed to getCollectibleItemInfo for more details |
+  | secondary_username | string | Secondary non-collectible username. Currently, must be non-empty only for bot accounts. Can't be used in toggleBotUsernameIsActive; use addBotSecondaryUsername or deleteBotSecondaryUsername to edit it. If the username is disabled, then a Telegram Premium subscription is required to re-enable it |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1usernames.html).
   """
@@ -15877,7 +17478,8 @@ defmodule Sexy.TDL.Object.Usernames do
             active_usernames: nil,
             disabled_usernames: nil,
             editable_username: nil,
-            collectible_usernames: nil
+            collectible_usernames: nil,
+            secondary_username: nil
 end
 
 defmodule Sexy.TDL.Object.TestVectorIntObject do
@@ -15907,7 +17509,7 @@ end
 
 defmodule Sexy.TDL.Object.InputFileRemote do
   @moduledoc """
-  A file defined by its remote identifier. The remote identifier is guaranteed to be usable only if the corresponding file is still accessible to the user and known to TDLib. For example, if the file is from a message, then the message must be not deleted and accessible to the user. If the file database is disabled, then the corresponding object with the file must be preloaded by the application
+  A file defined by its remote identifier. The remote identifier is guaranteed to be usable only if the corresponding file is still accessible to the user and known to TDLib. For example, if the file is from a message, then the message must not be deleted and must be accessible to the user. If the file database is disabled, then the corresponding object with the file must be preloaded by the application
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -15917,6 +17519,32 @@ defmodule Sexy.TDL.Object.InputFileRemote do
   """
 
   defstruct "@type": "inputFileRemote", "@extra": nil, id: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftOfferAcceptance do
+  @moduledoc """
+  An offer to buy a Telegram gift was accepted on the TON blockchain. The buyer received the NFT and the seller received the price
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT for which the offer was created; may be null if unknown |
+  | is_buyer | bool | True, if the current user is the buyer of the NFT; otherwise, the current user is the seller of the NFT |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; the same for all transactions related to the offer |
+  | counterparty_address | string | Address of the other party on the TON blockchain: the seller for the buyer and the buyer for the seller |
+  | price | string | The price of the NFT without the service fee and blockchain fees, in the smallest units of TON Grams |
+  | service_fee_amount | string | The service fee for the offer, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_offer_acceptance.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftOfferAcceptance",
+            "@extra": nil,
+            nft: nil,
+            is_buyer: nil,
+            offer_address: nil,
+            counterparty_address: nil,
+            price: nil,
+            service_fee_amount: nil
 end
 
 defmodule Sexy.TDL.Object.MessagePollOptionAdded do
@@ -15937,6 +17565,42 @@ defmodule Sexy.TDL.Object.MessagePollOptionAdded do
             poll_message_id: nil,
             option_id: nil,
             text: nil
+end
+
+defmodule Sexy.TDL.Object.MessageWidget do
+  @moduledoc """
+  A message with an HTML widget
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | width | number | Width of the widget; 0 if the widget must occupy the whole width of the message bubble |
+  | height | number | Height of the widget; 0 if the height of the widget isn't fixed |
+  | html | string | HTML code of the widget |
+  | public_data | string | Public data of the widget |
+  | chat_data | string | Data of the widget that is specific to the chat |
+  | widget_id | string | Identifier of the shared widget; 0 if the widget isn't shared |
+  | caption | formattedText | Widget caption |
+  | show_caption_above_media | bool | True, if the caption must be shown above the widget; otherwise, the caption must be shown below the widget |
+  | is_copy | bool | True, if the message is a copy of the widget |
+  | can_send_queries | bool | True, if the widget can send queries to the bot |
+  | can_send_background_queries | bool | True, if the widget can send queries to the bot in the background |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_widget.html).
+  """
+
+  defstruct "@type": "messageWidget",
+            "@extra": nil,
+            width: nil,
+            height: nil,
+            html: nil,
+            public_data: nil,
+            chat_data: nil,
+            widget_id: nil,
+            caption: nil,
+            show_caption_above_media: nil,
+            is_copy: nil,
+            can_send_queries: nil,
+            can_send_background_queries: nil
 end
 
 defmodule Sexy.TDL.Object.InlineQueryResultPhoto do
@@ -15967,8 +17631,8 @@ defmodule Sexy.TDL.Object.RemoteFile do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | id | string | Remote file identifier; may be empty. Can be used by the current user across application restarts or even from other devices. Uniquely identifies a file, but a file can have a lot of different valid identifiers. If the identifier starts with "http://" or "https://", it represents the HTTP URL of the file. TDLib is currently unable to download files if only their URL is known. If downloadFile/addFileToDownloads is called on such a file or if it is sent to a secret chat, TDLib starts a file generation process by sending updateFileGenerationStart to the application with the HTTP URL in the original_path and "#url#" as the conversion string. Application must generate the file by downloading it to the specified location |
-  | unique_id | string | Unique file identifier; may be empty if unknown. The unique file identifier which is the same for the same file even for different users and is persistent over time |
+  | id | string | Remote file identifier; may be empty. Can be used by the current user across application restarts or even from other devices. Uniquely identifies a file, but a file can have a lot of different valid identifiers. If the identifier starts with "http://" or "https://", it represents the HTTP URL of the file. TDLib is currently unable to download files if only their URL is known. If downloadFile/addFileToDownloads is called on such a file or if it is sent to a secret chat, TDLib starts a file generation process by sending updateFileGenerationStart to the application with the HTTP URL in the original_path and "#url#" as the conversion string. The application must generate the file by downloading it to the specified location |
+  | unique_id | string | Unique file identifier; may be empty if unknown. The identifier is the same for the same file even for different users and is persistent over time |
   | is_uploading_active | bool | True, if the file is currently being uploaded (or a remote copy is being generated by some other means) |
   | is_uploading_completed | bool | True, if a remote copy is fully available |
   | uploaded_size | number | Size of the remote available part of the file, in bytes; 0 if unknown |
@@ -16016,7 +17680,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateMessageReaction do
   @moduledoc """
-  User changed its reactions on a message with public reactions; for bots only
+  A user changed their reactions on a message with public reactions; for bots only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16040,6 +17704,17 @@ defmodule Sexy.TDL.Object.UpdateMessageReaction do
             new_reaction_types: nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedActionHideChat do
+  @moduledoc """
+  The chat was hidden in the newsfeed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_hide_chat.html).
+  """
+
+  defstruct "@type": "newsfeedActionHideChat", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.InputInvoiceName do
   @moduledoc """
   An invoice from a link of the type internalLinkTypeInvoice
@@ -16060,7 +17735,7 @@ defmodule Sexy.TDL.Object.SuggestedPostPriceGram do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gram_cent_count | number | The amount of 1/100 of Gram expected to be paid for the post; getOption("suggested_post_gram_cent_count_min")-getOption("suggested_post_gram_cent_count_max") |
+  | gram_cent_count | number | The amount of 1/100 of a Gram expected to be paid for the post |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_post_price_gram.html).
   """
@@ -16070,7 +17745,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumStoryFeatureSaveStories do
   @moduledoc """
-  The ability to save other's unprotected stories
+  The ability to save others' unprotected stories
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_story_feature_save_stories.html).
@@ -16111,8 +17786,8 @@ defmodule Sexy.TDL.Object.FailedToAddMember do
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | User identifier |
-  | premium_would_allow_invite | bool | True, if subscription to Telegram Premium would have allowed to add the user to the chat |
-  | premium_required_to_send_messages | bool | True, if subscription to Telegram Premium is required to send the user chat invite link |
+  | premium_would_allow_invite | bool | True, if a subscription to Telegram Premium would have allowed adding the user to the chat |
+  | premium_required_to_send_messages | bool | True, if a subscription to Telegram Premium is required to send the user a chat invite link |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1failed_to_add_member.html).
   """
@@ -16130,7 +17805,7 @@ defmodule Sexy.TDL.Object.ChatBoostSourceGiftCode do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_id | number | Identifier of a user, for which the gift code was created |
+  | user_id | number | Identifier of a user for whom the gift code was created |
   | gift_code | string | The created Telegram Premium gift code, which is known only if this is a gift code for the current user, or it has already been claimed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_boost_source_gift_code.html).
@@ -16190,16 +17865,27 @@ defmodule Sexy.TDL.Object.PageBlockMap do
             caption: nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateCanceling do
+  @moduledoc """
+  The offer is being canceled and the buyer is being refunded
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_canceling.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateCanceling", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.MessageCopyOptions do
   @moduledoc """
-  Options to be used when a message content is copied without reference to the original sender. Service messages, messages with messageInvoice, messagePaidMedia, messageGiveaway, or messageGiveawayWinners content can't be copied
+  Options to be used when message content is copied without reference to the original sender. Service messages, messages with messageInvoice, messagePaidMedia, messageGiveaway, or messageGiveawayWinners content can't be copied
 
   | Name | Type | Description |
   |------|------| ------------|
-  | send_copy | bool | True, if content of the message needs to be copied without reference to the original sender. Always true if the message is forwarded to a secret chat or is local. Use messageProperties.can_be_copied and messageProperties.can_be_copied_to_secret_chat to check whether the message is suitable |
-  | replace_caption | bool | True, if media caption of the message copy needs to be replaced. Ignored if send_copy is false |
-  | new_caption | formattedText | New message caption; pass null to copy message without caption. Ignored if replace_caption is false |
-  | new_show_caption_above_media | bool | True, if new caption must be shown above the media; otherwise, new caption must be shown below the media; not supported in secret chats. Ignored if replace_caption is false |
+  | send_copy | bool | True, if the content of the message needs to be copied without reference to the original sender. Always true if the message is forwarded to a secret chat or is local. Use messageProperties.can_be_copied and messageProperties.can_be_copied_to_secret_chat to check whether the message is suitable |
+  | replace_caption | bool | True, if the media caption of the message copy needs to be replaced. Ignored if send_copy is false |
+  | new_caption | formattedText | New message caption; pass null to copy the message without caption. Ignored if replace_caption is false |
+  | new_show_caption_above_media | bool | True, if the new caption must be shown above the media; otherwise, the new caption must be shown below the media; not supported in secret chats. Ignored if replace_caption is false |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_copy_options.html).
   """
@@ -16214,7 +17900,7 @@ end
 
 defmodule Sexy.TDL.Object.RevenueWithdrawalStateSucceeded do
   @moduledoc """
-  Withdrawal succeeded
+  The withdrawal succeeded
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16368,9 +18054,37 @@ defmodule Sexy.TDL.Object.PublicPostSearchLimits do
             is_current_query_free: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingCanManageBots do
+  @moduledoc """
+  A setting for managing whether the bot can manage other bots
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_manage_bots | bool | True, if the bot can manage other bots |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_can_manage_bots.html).
+  """
+
+  defstruct "@type": "botSettingCanManageBots", "@extra": nil, can_manage_bots: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectConnectItemProof do
+  @moduledoc """
+  Proof of the wallet ownership
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | payload | string | Payload to be used for the proof (e.g., nonce + expiration timestamp) |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_connect_item_proof.html).
+  """
+
+  defstruct "@type": "tonConnectConnectItemProof", "@extra": nil, payload: nil
+end
+
 defmodule Sexy.TDL.Object.ReportStoryResultOptionRequired do
   @moduledoc """
-  The user must choose an option to report the story and repeat request with the chosen option
+  The user must choose an option to report the story and repeat the request with the chosen option
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16396,11 +18110,11 @@ end
 
 defmodule Sexy.TDL.Object.PollVoteStatistics do
   @moduledoc """
-  A detailed statistics about poll votes
+  Detailed statistics about poll votes
 
   | Name | Type | Description |
   |------|------| ------------|
-  | vote_graph | StatisticalGraph | A graph containing distribution of votes in the poll |
+  | vote_graph | StatisticalGraph | A graph containing the distribution of votes in the poll |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_vote_statistics.html).
   """
@@ -16469,7 +18183,7 @@ end
 
 defmodule Sexy.TDL.Object.PollVoteRestrictionReasonOther do
   @moduledoc """
-  The poll can't be voted by the user due to some other reason
+  The user can't vote in the poll due to some other reason
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_vote_restriction_reason_other.html).
@@ -16491,6 +18205,19 @@ defmodule Sexy.TDL.Object.PaymentResult do
   """
 
   defstruct "@type": "paymentResult", "@extra": nil, success: nil, verification_url: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedAction do
+  @moduledoc """
+  Describes an action with a message or a chat from the newsfeed that can't be observed by the server
+
+  One of: `NewsfeedActionShareMessage`, `NewsfeedActionCopyMessageLink`, `NewsfeedActionOpenLink`, `NewsfeedActionOpenMedia`, `NewsfeedActionHideChat`, `NewsfeedActionOpenChat`, `NewsfeedActionOpenMessage`, `NewsfeedActionOpenInstantView`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_newsfeed_action.html).
+  """
+
+  defstruct "@type": "NewsfeedAction", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PremiumFeatureImprovedDownloadSpeed do
@@ -16526,7 +18253,7 @@ defmodule Sexy.TDL.Object.MessageSticker do
   | Name | Type | Description |
   |------|------| ------------|
   | sticker | sticker | The sticker description |
-  | is_premium | bool | True, if premium animation of the sticker must be played |
+  | is_premium | bool | True, if the premium animation of the sticker must be played |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_sticker.html).
   """
@@ -16587,6 +18314,24 @@ defmodule Sexy.TDL.Object.UpdateChatAccentColors do
             profile_background_custom_emoji_id: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateChatIsMarkedAsSpam do
+  @moduledoc """
+  A chat was automatically marked as spam or the mark was removed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Chat identifier |
+  | is_marked_as_spam | bool | New value of is_marked_as_spam |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_is_marked_as_spam.html).
+  """
+
+  defstruct "@type": "updateChatIsMarkedAsSpam",
+            "@extra": nil,
+            chat_id: nil,
+            is_marked_as_spam: nil
+end
+
 defmodule Sexy.TDL.Object.CanPostStoryResultLiveStoryIsActive do
   @moduledoc """
   The user or the chat has an active live story. The live story must be deleted first
@@ -16639,6 +18384,17 @@ defmodule Sexy.TDL.Object.PollMediaLink do
   """
 
   defstruct "@type": "pollMediaLink", "@extra": nil, url: nil, link_preview: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectRequestStateRejected do
+  @moduledoc """
+  The request was rejected
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_request_state_rejected.html).
+  """
+
+  defstruct "@type": "tonConnectRequestStateRejected", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PremiumFeatureBusiness do
@@ -16762,7 +18518,7 @@ defmodule Sexy.TDL.Object.StarSubscriptionTypeBot do
   |------|------| ------------|
   | is_canceled_by_bot | bool | True, if the subscription was canceled by the bot and can't be extended |
   | title | string | Subscription invoice title |
-  | photo | photo | Subscription invoice photo |
+  | photo | photo | Subscription invoice photo; may be null |
   | invoice_link | string | The link to the subscription invoice |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_subscription_type_bot.html).
@@ -16793,7 +18549,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageAnimation do
   @moduledoc """
-  An animation message (GIF-style).
+  An animation message (GIF-style)
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16828,9 +18584,23 @@ defmodule Sexy.TDL.Object.CommunityMemberStatus do
   defstruct "@type": "CommunityMemberStatus", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedActionOpenMedia do
+  @moduledoc """
+  A media file from the message was opened
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | file_type | FileType | Type of the opened file; must be one of fileTypeAnimation, fileTypeAudio, fileTypeDocument, fileTypePhoto, fileTypeVideo, fileTypeVideoNote, or fileTypeVoiceNote |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_open_media.html).
+  """
+
+  defstruct "@type": "newsfeedActionOpenMedia", "@extra": nil, file_type: nil
+end
+
 defmodule Sexy.TDL.Object.GiftAuctionAcquiredGifts do
   @moduledoc """
-  Represents a list of gifts that were acquired by the current user on an auction
+  Represents a list of gifts that were acquired by the current user at an auction
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16871,12 +18641,12 @@ end
 
 defmodule Sexy.TDL.Object.PreparedInlineMessage do
   @moduledoc """
-  Represents a ready to send inline message. Use sendInlineQueryResultMessage to send the message
+  Represents a ready-to-send inline message. Use sendInlineQueryResultMessage to send the message
 
   | Name | Type | Description |
   |------|------| ------------|
   | inline_query_id | string | Unique identifier of the inline query to pass to sendInlineQueryResultMessage |
-  | result | InlineQueryResult | Resulted inline message of the query |
+  | result | InlineQueryResult | Resulting inline message of the query |
   | chat_types | targetChatTypes | Types of the chats to which the message can be sent |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1prepared_inline_message.html).
@@ -16907,7 +18677,7 @@ defmodule Sexy.TDL.Object.UpdateChatLastMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | last_message | message | The new last message in the chat; may be null if the last message became unknown. While the last message is unknown, new messages can be added to the chat without corresponding updateNewMessage update |
+  | last_message | message | The new last message in the chat; may be null if the last message became unknown. While the last message is unknown, new messages can be added to the chat without the corresponding updateNewMessage update |
   | positions | chatPosition[] | The new chat positions in the chat lists |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_last_message.html).
@@ -16922,7 +18692,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatViewAsTopics do
   @moduledoc """
-  A chat default appearance has changed
+  A chat's default appearance has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -16962,8 +18732,8 @@ defmodule Sexy.TDL.Object.StoryVideo do
   | is_animation | bool | True, if the video has no sound |
   | minithumbnail | minithumbnail | Video minithumbnail; may be null |
   | thumbnail | thumbnail | Video thumbnail in JPEG or MPEG4 format; may be null |
-  | preload_prefix_size | number | Size of file prefix, which is expected to be preloaded, in bytes |
-  | cover_frame_timestamp | double | Timestamp of the frame used as video thumbnail |
+  | preload_prefix_size | number | Size of the file prefix, which is expected to be preloaded, in bytes |
+  | cover_frame_timestamp | double | Timestamp of the frame used as the video thumbnail |
   | video | file | File containing the video |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_video.html).
@@ -16998,12 +18768,12 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeRequestManagedBot do
   @moduledoc """
-  The link is a link to a dialog for creating of a managed bot. Call searchPublicChat with the given manager bot username. If the chat is found, the chat is a chat with a bot and the bot has can_manage_bots == true, then show bot creation confirmation dialog with the given suggested_bot_username and suggested_bot_name. If user agrees, call createBot with via_link == true to create the bot
+  The link is a link to create a managed bot. Call searchPublicChat with the given manager bot username. If the chat is found, the chat is a chat with a bot, and the bot has can_manage_bots == true, then show a bot creation confirmation dialog with the given suggested_bot_username and suggested_bot_name. If the user agrees, call createBot with via_link == true to create the bot
 
   | Name | Type | Description |
   |------|------| ------------|
-  | manager_bot_username | string | Username of the bot which will manage the new bot |
-  | suggested_bot_username | string | Suggested username for the bot; always ends with "bot" case-insensitive |
+  | manager_bot_username | string | Username of the bot that will manage the new bot |
+  | suggested_bot_username | string | Suggested username for the bot; always ends with "bot" or a string from updateAllowedBotUsernamePremiumSuffixes, case-insensitive |
   | suggested_bot_name | string | Suggested name for the bot; may be empty if not specified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_request_managed_bot.html).
@@ -17022,12 +18792,27 @@ defmodule Sexy.TDL.Object.UserStatusRecently do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | by_my_privacy_settings | bool | Exact user's status is hidden because the current user enabled userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
+  | by_my_privacy_settings | bool | The user's exact status is hidden because the current user enabled the userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_status_recently.html).
   """
 
   defstruct "@type": "userStatusRecently", "@extra": nil, by_my_privacy_settings: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedRecommendations do
+  @moduledoc """
+  Contains a list of recommended messages from the newsfeed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | recommendation_id | string | Unique identifier of the list of recommendations |
+  | items | NewsfeedItem[] | The list of recommended items |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_recommendations.html).
+  """
+
+  defstruct "@type": "newsfeedRecommendations", "@extra": nil, recommendation_id: nil, items: nil
 end
 
 defmodule Sexy.TDL.Object.PremiumFeatureUniqueReactions do
@@ -17120,6 +18905,17 @@ defmodule Sexy.TDL.Object.PageBlockVerticalAlignmentBottom do
   defstruct "@type": "pageBlockVerticalAlignmentBottom", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateSettled do
+  @moduledoc """
+  The offer was accepted and executed on the TON blockchain; the gift is being transferred to the buyer
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_settled.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateSettled", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ChatBoostFeatures do
   @moduledoc """
   Contains a list of features available on the first chat boost levels
@@ -17129,13 +18925,13 @@ defmodule Sexy.TDL.Object.ChatBoostFeatures do
   | features | chatBoostLevelFeatures[] | The list of features |
   | min_profile_background_custom_emoji_boost_level | number | The minimum boost level required to set custom emoji for profile background |
   | min_background_custom_emoji_boost_level | number | The minimum boost level required to set custom emoji for reply header and link preview background; for channel chats only |
-  | min_emoji_status_boost_level | number | The minimum boost level required to set emoji status |
+  | min_emoji_status_boost_level | number | The minimum boost level required to set an emoji status |
   | min_chat_theme_background_boost_level | number | The minimum boost level required to set a chat theme background as chat background |
-  | min_custom_background_boost_level | number | The minimum boost level required to set custom chat background |
-  | min_custom_emoji_sticker_set_boost_level | number | The minimum boost level required to set custom emoji sticker set for the chat; for supergroup chats only |
-  | min_automatic_translation_boost_level | number | The minimum boost level allowing to enable automatic translation of messages for non-Premium users; for channel chats only |
-  | min_speech_recognition_boost_level | number | The minimum boost level allowing to recognize speech in video note and voice note messages for non-Premium users; for supergroup chats only |
-  | min_sponsored_message_disable_boost_level | number | The minimum boost level allowing to disable sponsored messages in the chat; for channel chats only |
+  | min_custom_background_boost_level | number | The minimum boost level required to set a custom chat background |
+  | min_custom_emoji_sticker_set_boost_level | number | The minimum boost level required to set a custom emoji sticker set for the chat; for supergroup chats only |
+  | min_automatic_translation_boost_level | number | The minimum boost level required to enable automatic translation of messages for non-Premium users; for channel chats only |
+  | min_speech_recognition_boost_level | number | The minimum boost level required to recognize speech in video note and voice note messages for non-Premium users; for supergroup chats only |
+  | min_sponsored_message_disable_boost_level | number | The minimum boost level required to disable sponsored messages in the chat; for channel chats only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_boost_features.html).
   """
@@ -17202,8 +18998,8 @@ defmodule Sexy.TDL.Object.AccountInfo do
   | registration_month | number | Month when the user was registered in Telegram; 0-12; may be 0 if unknown |
   | registration_year | number | Year when the user was registered in Telegram; 0-9999; may be 0 if unknown |
   | phone_number_country_code | string | A two-letter ISO 3166-1 alpha-2 country code based on the phone number of the user; may be empty if unknown |
-  | last_name_change_date | number | Point in time (Unix timestamp) when the user changed name last time; 0 if unknown |
-  | last_photo_change_date | number | Point in time (Unix timestamp) when the user changed photo last time; 0 if unknown |
+  | last_name_change_date | number | Point in time (Unix timestamp) when the user last changed their name; 0 if unknown |
+  | last_photo_change_date | number | Point in time (Unix timestamp) when the user last changed their photo; 0 if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1account_info.html).
   """
@@ -17269,6 +19065,20 @@ defmodule Sexy.TDL.Object.MessageFileTypePrivate do
   defstruct "@type": "messageFileTypePrivate", "@extra": nil, name: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingIsInline do
+  @moduledoc """
+  A setting for managing whether the bot supports inline queries
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_inline | bool | True, if the bot supports inline queries |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_is_inline.html).
+  """
+
+  defstruct "@type": "botSettingIsInline", "@extra": nil, is_inline: nil
+end
+
 defmodule Sexy.TDL.Object.BusinessConnection do
   @moduledoc """
   Describes a connection of the bot with a business account
@@ -17311,13 +19121,35 @@ end
 
 defmodule Sexy.TDL.Object.RevenueWithdrawalStateFailed do
   @moduledoc """
-  Withdrawal failed
+  The withdrawal failed
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1revenue_withdrawal_state_failed.html).
   """
 
   defstruct "@type": "revenueWithdrawalStateFailed", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTransfer do
+  @moduledoc """
+  A transfer of TON Grams to or from the wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | amount | string | The received amount, in the smallest units of TON Grams; negative for outgoing transactions |
+  | is_gasless | bool | True, if the fee was paid by Telegram |
+  | comment | string | Comment added to the transaction |
+  | is_comment_encrypted | bool | True, if the comment is encrypted and must be decrypted using the user's private key |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_transfer.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTransfer",
+            "@extra": nil,
+            amount: nil,
+            is_gasless: nil,
+            comment: nil,
+            is_comment_encrypted: nil
 end
 
 defmodule Sexy.TDL.Object.InputMessageContact do
@@ -17341,7 +19173,7 @@ defmodule Sexy.TDL.Object.UpdateChatBackground do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | background | chatBackground | The new chat background; may be null if background was reset to default |
+  | background | chatBackground | The new chat background; may be null if the background was reset to the default |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_background.html).
   """
@@ -17387,7 +19219,7 @@ end
 
 defmodule Sexy.TDL.Object.TopChatCategoryGuestBots do
   @moduledoc """
-  A category containing frequently used chats with bots, which were used as guest bots
+  A category containing frequently used chats with bots that were used as guest bots
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1top_chat_category_guest_bots.html).
@@ -17398,7 +19230,7 @@ end
 
 defmodule Sexy.TDL.Object.LinkPreviewAlbumMedia do
   @moduledoc """
-  Describes a media from a link preview album
+  Describes media from a link preview album
 
   One of: `LinkPreviewAlbumMediaPhoto`, `LinkPreviewAlbumMediaVideo`
 
@@ -17427,9 +19259,23 @@ defmodule Sexy.TDL.Object.ChatMemberStatusAdministrator do
             rights: nil
 end
 
+defmodule Sexy.TDL.Object.UserTonWalletAddresses do
+  @moduledoc """
+  Represents a list of TON wallet addresses of users
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | addresses | userTonWalletAddress[] | A list of TON wallet addresses |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_ton_wallet_addresses.html).
+  """
+
+  defstruct "@type": "userTonWalletAddresses", "@extra": nil, addresses: nil
+end
+
 defmodule Sexy.TDL.Object.SuggestedActionRestorePremium do
   @moduledoc """
-  Suggests the user to restore a recently expired Premium subscription
+  Suggests that the user restore a recently expired Premium subscription
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_restore_premium.html).
@@ -17501,8 +19347,8 @@ defmodule Sexy.TDL.Object.TonTransactionTypeUpgradedGiftSale do
   |------|------| ------------|
   | user_id | number | Identifier of the user who bought the gift |
   | gift | upgradedGift | The gift |
-  | commission_per_mille | number | The number of Grams received by the Telegram for each 1000 Grams received by the seller of the gift |
-  | commission_gram_amount | number | The Gram amount that was received by the Telegram; in the smallest units of the currency |
+  | commission_per_mille | number | The number of Grams received by Telegram for each 1000 Grams received by the seller of the gift |
+  | commission_gram_amount | number | The Gram amount that was received by Telegram, in the smallest units of the currency |
   | via_offer | bool | True, if the gift was sold through a purchase offer |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_transaction_type_upgraded_gift_sale.html).
@@ -17576,9 +19422,9 @@ end
 
 defmodule Sexy.TDL.Object.ChatActionBar do
   @moduledoc """
-  Describes actions which must be possible to do through a chat action bar
+  Describes actions that must be possible to do through a chat action bar
 
-  One of: `ChatActionBarReportSpam`, `ChatActionBarInviteMembers`, `ChatActionBarReportAddBlock`, `ChatActionBarAddContact`, `ChatActionBarSharePhoneNumber`, `ChatActionBarJoinRequest`
+  One of: `ChatActionBarReportSpam`, `ChatActionBarInviteMembers`, `ChatActionBarReportAddBlock`, `ChatActionBarAddContact`, `ChatActionBarSharePhoneNumber`, `ChatActionBarJoinRequest`, `ChatActionBarBotInvite`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_chat_action_bar.html).
@@ -17609,8 +19455,9 @@ defmodule Sexy.TDL.Object.InputPageBlockTable do
   |------|------| ------------|
   | caption | RichText | Table caption |
   | cells | pageBlockTableCell[][] | Table cells |
-  | is_bordered | bool | True, if the table is bordered |
-  | is_striped | bool | True, if the table is striped |
+  | is_bordered | bool | Pass true if the table is bordered |
+  | is_striped | bool | Pass true if the table is striped |
+  | is_compact | bool | Pass true if table cells must have smaller indents |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_table.html).
   """
@@ -17620,7 +19467,8 @@ defmodule Sexy.TDL.Object.InputPageBlockTable do
             caption: nil,
             cells: nil,
             is_bordered: nil,
-            is_striped: nil
+            is_striped: nil,
+            is_compact: nil
 end
 
 defmodule Sexy.TDL.Object.InputMessageSticker do
@@ -17636,6 +19484,33 @@ defmodule Sexy.TDL.Object.InputMessageSticker do
   """
 
   defstruct "@type": "inputMessageSticker", "@extra": nil, sticker: nil, emoji: nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrierErrorUnsupported do
+  @moduledoc """
+  The application can't open the carrier because the platform can't create hidden web views or define the bridge object; TDLib will not retry until the proxy is enabled again
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_error_unsupported.html).
+  """
+
+  defstruct "@type": "webProxyCarrierErrorUnsupported", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingCanReadAllGroupMessages do
+  @moduledoc """
+  A setting for managing whether the bot can read all messages in basic group or supergroup chats and not just those addressed to the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_read_all_group_messages | bool | True, if the bot can read all messages in basic group or supergroup chats and not just those addressed to the bot |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_can_read_all_group_messages.html).
+  """
+
+  defstruct "@type": "botSettingCanReadAllGroupMessages",
+            "@extra": nil,
+            can_read_all_group_messages: nil
 end
 
 defmodule Sexy.TDL.Object.MessageExpiredVoiceNote do
@@ -17680,6 +19555,17 @@ defmodule Sexy.TDL.Object.InputChecklist do
             tasks: nil,
             others_can_add_tasks: nil,
             others_can_mark_tasks_as_done: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectSessionStatePending do
+  @moduledoc """
+  The session is pending
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session_state_pending.html).
+  """
+
+  defstruct "@type": "tonConnectSessionStatePending", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.DiffEntityType do
@@ -17832,7 +19718,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateMessageContainsUnreadPollVotes do
   @moduledoc """
-  Unread votes were added or removed from a poll message
+  Unread votes were added to or removed from a poll message
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -17914,7 +19800,7 @@ end
 
 defmodule Sexy.TDL.Object.UpgradedGiftColors do
   @moduledoc """
-  Contains information about color scheme for user's name, background of empty chat photo, replies to messages and link previews
+  Contains information about color scheme for user's name, background of empty chat photo, replies to messages, and link previews
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -17951,9 +19837,23 @@ defmodule Sexy.TDL.Object.GiveawayParticipantStatusEligible do
   defstruct "@type": "giveawayParticipantStatusEligible", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.UpgradedGiftCollectionNames do
+  @moduledoc """
+  Contains a list of names of upgraded gift collections. The name of the collection of an upgraded gift is the part of upgradedGift.name before the last "-"
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | names | string[] | The names |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_collection_names.html).
+  """
+
+  defstruct "@type": "upgradedGiftCollectionNames", "@extra": nil, names: nil
+end
+
 defmodule Sexy.TDL.Object.MessageReadDateUserPrivacyRestricted do
   @moduledoc """
-  The read date is unknown due to privacy settings of the other user
+  The read date is unknown due to the privacy settings of the other user
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_read_date_user_privacy_restricted.html).
@@ -17980,7 +19880,7 @@ end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterUnreadReaction do
   @moduledoc """
-  Returns only messages with unread reactions for the current user. When using this filter the results can't be additionally filtered by a query or by the sending user
+  Returns only messages with unread reactions for the current user. When using this filter, the results can't be additionally filtered by a query or by the sending user
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_filter_unread_reaction.html).
@@ -18040,9 +19940,35 @@ defmodule Sexy.TDL.Object.ChatSource do
   defstruct "@type": "ChatSource", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.AreaPosition do
+  @moduledoc """
+  Describes position of a rectangular area on story media or a TON wallet card
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | x_percentage | double | The abscissa of the rectangle's center, as a percentage of the media or the card width |
+  | y_percentage | double | The ordinate of the rectangle's center, as a percentage of the media or the card height |
+  | width_percentage | double | The width of the rectangle, as a percentage of the media or the card width |
+  | height_percentage | double | The height of the rectangle, as a percentage of the media or the card height |
+  | rotation_angle | double | Clockwise rotation angle of the rectangle, in degrees; 0-360 |
+  | corner_radius_percentage | double | The radius of the rectangle corner rounding, as a percentage of the media or the card width |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1area_position.html).
+  """
+
+  defstruct "@type": "areaPosition",
+            "@extra": nil,
+            x_percentage: nil,
+            y_percentage: nil,
+            width_percentage: nil,
+            height_percentage: nil,
+            rotation_angle: nil,
+            corner_radius_percentage: nil
+end
+
 defmodule Sexy.TDL.Object.BotWriteAccessAllowReasonAcceptedRequest do
   @moduledoc """
-  The user accepted bot's request to send messages with allowBotToSendMessages
+  The user accepted the bot's request to send messages with allowBotToSendMessages
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_write_access_allow_reason_accepted_request.html).
@@ -18071,11 +19997,12 @@ defmodule Sexy.TDL.Object.AnimatedEmoji do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sticker | sticker | Sticker for the emoji; may be null if yet unknown for a custom emoji. If the sticker is a custom emoji, then it can have arbitrary format |
+  | sticker | sticker | Sticker for the emoji; may be null if yet unknown for a custom emoji. If the sticker is a custom emoji, then it can have an arbitrary format |
   | sticker_width | number | Expected width of the sticker, which can be used if the sticker is null |
   | sticker_height | number | Expected height of the sticker, which can be used if the sticker is null |
-  | fitzpatrick_type | number | Emoji modifier fitzpatrick type; 0-6; 0 if none |
-  | sound | file | File containing the sound to be played when the sticker is clicked; may be null. The sound is encoded with the Opus codec, and stored inside an OGG container |
+  | fitzpatrick_type | number | Emoji modifier Fitzpatrick type; 0-6; 0 if none |
+  | sound | file | File containing the sound to be played when the sticker is clicked; may be null. The sound is encoded with the Opus codec and stored inside an OGG container |
+  | is_regular_emoji | bool | True, if the emoji is a regular emoji |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1animated_emoji.html).
   """
@@ -18086,7 +20013,8 @@ defmodule Sexy.TDL.Object.AnimatedEmoji do
             sticker_width: nil,
             sticker_height: nil,
             fitzpatrick_type: nil,
-            sound: nil
+            sound: nil,
+            is_regular_emoji: nil
 end
 
 defmodule Sexy.TDL.Object.SettingsSectionEditProfile do
@@ -18113,7 +20041,7 @@ defmodule Sexy.TDL.Object.AcceptedGiftTypes do
   | limited_gifts | bool | True, if limited regular gifts are accepted |
   | upgraded_gifts | bool | True, if upgraded gifts and regular gifts that can be upgraded for free are accepted |
   | gifts_from_channels | bool | True, if gifts from channels are accepted subject to other restrictions |
-  | premium_subscription | bool | True, if Telegram Premium subscription is accepted |
+  | premium_subscription | bool | True, if a Telegram Premium subscription is accepted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1accepted_gift_types.html).
   """
@@ -18153,9 +20081,9 @@ defmodule Sexy.TDL.Object.KeyboardButtonTypeRequestUsers do
   | restrict_user_is_premium | bool | True, if the shared users must or must not be Telegram Premium users |
   | user_is_premium | bool | True, if the shared users must be Telegram Premium users; otherwise, the shared users must not be Telegram Premium users. Ignored if restrict_user_is_premium is false |
   | max_quantity | number | The maximum number of users to share |
-  | request_name | bool | Pass true to request name of the users; bots only |
-  | request_username | bool | Pass true to request username of the users; bots only |
-  | request_photo | bool | Pass true to request photo of the users; bots only |
+  | request_name | bool | Pass true to request the names of the users; bots only |
+  | request_username | bool | Pass true to request the usernames of the users; bots only |
+  | request_photo | bool | Pass true to request the photos of the users; bots only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1keyboard_button_type_request_users.html).
   """
@@ -18194,7 +20122,7 @@ defmodule Sexy.TDL.Object.MessageGiveawayPrizeStars do
   |------|------| ------------|
   | star_count | number | Number of Telegram Stars that were received |
   | transaction_id | string | Identifier of the transaction for Telegram Stars credit |
-  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which was automatically boosted by the winners of the giveaway |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat that was automatically boosted by the winners of the giveaway |
   | giveaway_message_id | number | Identifier of the message with the giveaway in the boosted chat; may be 0 or an identifier of a deleted message |
   | is_unclaimed | bool | True, if the corresponding winner wasn't chosen and the Telegram Stars were received by the owner of the boosted chat |
   | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
@@ -18268,7 +20196,7 @@ end
 
 defmodule Sexy.TDL.Object.FoundFileDownloads do
   @moduledoc """
-  Contains a list of downloaded files, found by a search
+  Contains a list of downloaded files found by a search
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -18328,7 +20256,7 @@ defmodule Sexy.TDL.Object.UpdateStoryStealthMode do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | active_until_date | number | Point in time (Unix timestamp) until stealth mode is active; 0 if it is disabled |
+  | active_until_date | number | Point in time (Unix timestamp) until which stealth mode is active; 0 if it is disabled |
   | cooldown_until_date | number | Point in time (Unix timestamp) when stealth mode can be enabled again; 0 if there is no active cooldown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_story_stealth_mode.html).
@@ -18386,7 +20314,7 @@ defmodule Sexy.TDL.Object.MessageChatOwnerLeft do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | new_owner_user_id | number | Identifier of the user who will become the new owner of the chat if the previous owner isn't return; 0 if none |
+  | new_owner_user_id | number | Identifier of the user who will become the new owner of the chat if the previous owner doesn't return; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_chat_owner_left.html).
   """
@@ -18428,7 +20356,7 @@ defmodule Sexy.TDL.Object.MessageGameScore do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | game_message_id | number | Identifier of the message with the game, can be an identifier of a deleted message |
+  | game_message_id | number | Identifier of the message with the game; can be an identifier of a deleted message |
   | game_id | string | Identifier of the game; may be different from the games presented in the message with the game |
   | score | number | New score |
 
@@ -18444,7 +20372,7 @@ end
 
 defmodule Sexy.TDL.Object.GiftResaleResultOk do
   @moduledoc """
-  Operation was successfully completed
+  The operation was successfully completed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -18484,6 +20412,21 @@ defmodule Sexy.TDL.Object.PageBlockParagraph do
   defstruct "@type": "pageBlockParagraph", "@extra": nil, text: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateWebProxyCarrierData do
+  @moduledoc """
+  Data must be delivered as an ArrayBuffer to the page of a web proxy carrier through the onmessage function of the bridge object, in the order of the updates
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | carrier_id | number | Identifier of the carrier |
+  | data | bytes | The data to deliver |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_web_proxy_carrier_data.html).
+  """
+
+  defstruct "@type": "updateWebProxyCarrierData", "@extra": nil, carrier_id: nil, data: nil
+end
+
 defmodule Sexy.TDL.Object.Date do
   @moduledoc """
   Represents a date according to the Gregorian calendar
@@ -18500,9 +20443,33 @@ defmodule Sexy.TDL.Object.Date do
   defstruct "@type": "date", "@extra": nil, day: nil, month: nil, year: nil
 end
 
+defmodule Sexy.TDL.Object.MessageGiftedGrams do
+  @moduledoc """
+  TON Grams were gifted to a user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gifter_user_id | number | The identifier of a user who gifted Grams; 0 if the gift was anonymous or is outgoing |
+  | receiver_user_id | number | The identifier of a user who received Grams; 0 if the gift is incoming |
+  | gram_amount | number | The received amount, in the smallest units of TON Grams |
+  | transaction_id | string | Identifier of the transaction for Gram credit; for the receiver only |
+  | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_gifted_grams.html).
+  """
+
+  defstruct "@type": "messageGiftedGrams",
+            "@extra": nil,
+            gifter_user_id: nil,
+            receiver_user_id: nil,
+            gram_amount: nil,
+            transaction_id: nil,
+            sticker: nil
+end
+
 defmodule Sexy.TDL.Object.StarSubscription do
   @moduledoc """
-  Contains information about subscription to a channel chat, a bot, or a business account that was paid in Telegram Stars
+  Contains information about a subscription to a channel chat, a bot, or a business account that was paid in Telegram Stars
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -18530,7 +20497,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateMessageContentOpened do
   @moduledoc """
-  The message content was opened. Updates voice note messages to "listened", video note messages to "viewed" and starts the self-destruct timer
+  The message content was opened. Updates voice note messages to "listened", video note messages to "viewed", and starts the self-destruct timer
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -18543,6 +20510,19 @@ defmodule Sexy.TDL.Object.UpdateMessageContentOpened do
   defstruct "@type": "updateMessageContentOpened", "@extra": nil, chat_id: nil, message_id: nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferState do
+  @moduledoc """
+  Describes state of an on-chain gift purchase offer
+
+  One of: `GiftOnChainPurchaseOfferStatePending`, `GiftOnChainPurchaseOfferStateSettled`, `GiftOnChainPurchaseOfferStateAccepted`, `GiftOnChainPurchaseOfferStateCanceling`, `GiftOnChainPurchaseOfferStateDeclined`, `GiftOnChainPurchaseOfferStateCanceled`, `GiftOnChainPurchaseOfferStateExpired`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_gift_on_chain_purchase_offer_state.html).
+  """
+
+  defstruct "@type": "GiftOnChainPurchaseOfferState", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.StoryContentTypeVideo do
   @moduledoc """
   A video story
@@ -18552,6 +20532,32 @@ defmodule Sexy.TDL.Object.StoryContentTypeVideo do
   """
 
   defstruct "@type": "storyContentTypeVideo", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionStateFailed do
+  @moduledoc """
+  The transaction failed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_state_failed.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionStateFailed", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.RichTextTonAddress do
+  @moduledoc """
+  An address on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | text | RichText | Text |
+  | address | string | The address |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1rich_text_ton_address.html).
+  """
+
+  defstruct "@type": "richTextTonAddress", "@extra": nil, text: nil, address: nil
 end
 
 defmodule Sexy.TDL.Object.PushMessageContentVideoNote do
@@ -18567,6 +20573,41 @@ defmodule Sexy.TDL.Object.PushMessageContentVideoNote do
   """
 
   defstruct "@type": "pushMessageContentVideoNote", "@extra": nil, video_note: nil, is_pinned: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectRequestState do
+  @moduledoc """
+  Describes state of a request received from a dApp through TON Connect
+
+  One of: `TonConnectRequestStatePending`, `TonConnectRequestStateAccepted`, `TonConnectRequestStateRejected`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_connect_request_state.html).
+  """
+
+  defstruct "@type": "TonConnectRequestState", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.InputMessageSharedWidget do
+  @moduledoc """
+  A message with an existing shared widget; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | widget_id | string | Identifier of the shared widget |
+  | chat_data | string | Data of the widget that is specific to the chat |
+  | caption | formattedText | Widget caption; pass null to use an empty caption; 0-getOption("message_caption_length_max") characters |
+  | show_caption_above_media | bool | True, if the caption must be shown above the widget; otherwise, the caption must be shown below the widget |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_shared_widget.html).
+  """
+
+  defstruct "@type": "inputMessageSharedWidget",
+            "@extra": nil,
+            widget_id: nil,
+            chat_data: nil,
+            caption: nil,
+            show_caption_above_media: nil
 end
 
 defmodule Sexy.TDL.Object.PremiumFeatureMessageEffects do
@@ -18605,6 +20646,17 @@ defmodule Sexy.TDL.Object.CheckStickerSetNameResultNameInvalid do
   defstruct "@type": "checkStickerSetNameResultNameInvalid", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectSessionStateReady do
+  @moduledoc """
+  The session is ready
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session_state_ready.html).
+  """
+
+  defstruct "@type": "tonConnectSessionStateReady", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.AnimatedChatPhoto do
   @moduledoc """
   Animated variant of a chat photo in MPEG4 format
@@ -18613,7 +20665,7 @@ defmodule Sexy.TDL.Object.AnimatedChatPhoto do
   |------|------| ------------|
   | length | number | Animation width and height |
   | file | file | Information about the animation file |
-  | main_frame_timestamp | double | Timestamp of the frame, used as a static chat photo |
+  | main_frame_timestamp | double | Timestamp of the frame used as a static chat photo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1animated_chat_photo.html).
   """
@@ -18678,6 +20730,21 @@ defmodule Sexy.TDL.Object.PageBlockRelatedArticle do
             publish_date: nil
 end
 
+defmodule Sexy.TDL.Object.ProxyTypeWeb do
+  @moduledoc """
+  A web proxy server. MTProto traffic goes through an HTTPS relay page hosted by the application in a hidden web view; see updateWebProxyCarrierOpened. The proxy server must be a domain name and the port must be 443
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | path | string | Base path of the relay on the server, without leading and trailing slashes; may be empty. Consists of 0-128 characters; each "/"-separated segment must match [A-Za-z0-9][A-Za-z0-9_-]* |
+  | secret | string | The MTProto proxy secret in hexadecimal encoding; must be 16 bytes long, optionally prefixed with the byte 0xdd |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1proxy_type_web.html).
+  """
+
+  defstruct "@type": "proxyTypeWeb", "@extra": nil, path: nil, secret: nil
+end
+
 defmodule Sexy.TDL.Object.ChatFolderInviteLinks do
   @moduledoc """
   Represents a list of chat folder invite links
@@ -18705,6 +20772,26 @@ defmodule Sexy.TDL.Object.MessageAudio do
   """
 
   defstruct "@type": "messageAudio", "@extra": nil, audio: nil, caption: nil
+end
+
+defmodule Sexy.TDL.Object.CommunityAddChatRequests do
+  @moduledoc """
+  Contains a list of requests to add chats to a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | total_count | number | Approximate total number of requests found |
+  | requests | communityAddChatRequest[] | List of the requests |
+  | next_offset | string | The offset for the next getCommunityAddChatRequests request. If empty, then there are no more results |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_add_chat_requests.html).
+  """
+
+  defstruct "@type": "communityAddChatRequests",
+            "@extra": nil,
+            total_count: nil,
+            requests: nil,
+            next_offset: nil
 end
 
 defmodule Sexy.TDL.Object.MessageChatUpgradeFrom do
@@ -18740,13 +20827,45 @@ defmodule Sexy.TDL.Object.PremiumFeaturePromotionAnimation do
             animation: nil
 end
 
-defmodule Sexy.TDL.Object.StoryArea do
+defmodule Sexy.TDL.Object.UpdateCommunityFullInfo do
   @moduledoc """
-  Describes a clickable rectangle area on a story media
+  Some data in communityFullInfo has been changed
 
   | Name | Type | Description |
   |------|------| ------------|
-  | position | storyAreaPosition | Position of the area |
+  | community_id | number | Identifier of the community |
+  | community_full_info | communityFullInfo | New full information about the community |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_community_full_info.html).
+  """
+
+  defstruct "@type": "updateCommunityFullInfo",
+            "@extra": nil,
+            community_id: nil,
+            community_full_info: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransferReceiverUser do
+  @moduledoc """
+  The receiver is specified by its username
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | username | string | Username of the user. Use searchPublicChat to find the user, check that it is a regular user, and then use createUserTonWallet to get information about the user's TON wallet |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transfer_receiver_user.html).
+  """
+
+  defstruct "@type": "tonWalletTransferReceiverUser", "@extra": nil, username: nil
+end
+
+defmodule Sexy.TDL.Object.StoryArea do
+  @moduledoc """
+  Describes a clickable rectangular area on story media
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | position | areaPosition | Position of the area |
   | type | StoryAreaType | Type of the area |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_area.html).
@@ -18814,13 +20933,35 @@ defmodule Sexy.TDL.Object.CraftGiftResultTooEarly do
   defstruct "@type": "craftGiftResultTooEarly", "@extra": nil, retry_after: nil
 end
 
-defmodule Sexy.TDL.Object.UserPrivacySettingRuleAllowChatMembers do
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftListing do
   @moduledoc """
-  A rule to allow all members of certain specified basic groups and supergroups to doing something
+  A Telegram gift was put up for sale on the TON blockchain or its price was changed
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_ids | number[] | The chat identifiers, total number of chats in all rules must not exceed 20 |
+  | nft | tonNft | The NFT put up for sale; may be null if unknown |
+  | old_price | string | The previous price of the gift, in the smallest units of TON Grams; 0 if the gift wasn't on sale before |
+  | price | string | The new price of the gift, in the smallest units of TON Grams |
+  | amount | string | The cost of the action including refunds, in the smallest units of TON Grams; negative for outgoing transactions |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_listing.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftListing",
+            "@extra": nil,
+            nft: nil,
+            old_price: nil,
+            price: nil,
+            amount: nil
+end
+
+defmodule Sexy.TDL.Object.UserPrivacySettingRuleAllowChatMembers do
+  @moduledoc """
+  A rule to allow all members of certain specified basic groups and supergroups to do something
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_ids | number[] | The chat identifiers; the total number of chats in all rules must not exceed 20 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_privacy_setting_rule_allow_chat_members.html).
   """
@@ -18867,7 +21008,7 @@ end
 
 defmodule Sexy.TDL.Object.BusinessFeatureLocation do
   @moduledoc """
-  The ability to set location
+  The ability to set the location
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_feature_location.html).
@@ -18910,7 +21051,7 @@ defmodule Sexy.TDL.Object.ChatFolderInviteLink do
   |------|------| ------------|
   | invite_link | string | The chat folder invite link |
   | name | string | Name of the link |
-  | chat_ids | number[] | Identifiers of chats, included in the link |
+  | chat_ids | number[] | Identifiers of chats included in the link |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_folder_invite_link.html).
   """
@@ -18975,7 +21116,7 @@ end
 
 defmodule Sexy.TDL.Object.PersonalDocument do
   @moduledoc """
-  A personal document, containing some information about a user
+  A personal document containing some information about a user
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -18990,7 +21131,7 @@ end
 
 defmodule Sexy.TDL.Object.MaskPointEyes do
   @moduledoc """
-  The mask is placed relatively to the eyes
+  The mask is placed relative to the eyes
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1mask_point_eyes.html).
@@ -19001,7 +21142,7 @@ end
 
 defmodule Sexy.TDL.Object.GiftAuctionState do
   @moduledoc """
-  Represent auction state of a gift
+  Represents auction state of a gift
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -19064,7 +21205,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatBusinessBotManageBar do
   @moduledoc """
-  The bar for managing business bot was changed in a chat
+  The bar for managing a business bot was changed in a chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -19113,7 +21254,7 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotPaidMediaSale do
   | user_id | number | Identifier of the user who bought the media |
   | media | PaidMedia[] | The bought media |
   | payload | string | Bot-provided payload |
-  | affiliate | affiliateInfo | Information about the affiliate which received commission from the transaction; may be null if none |
+  | affiliate | affiliateInfo | Information about the affiliate that received commission from the transaction; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_bot_paid_media_sale.html).
   """
@@ -19164,6 +21305,31 @@ defmodule Sexy.TDL.Object.UpdateQuickReplyShortcutMessages do
             messages: nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectManifestFailed do
+  @moduledoc """
+  The manifest has failed to download
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_manifest_failed.html).
+  """
+
+  defstruct "@type": "tonConnectManifestFailed", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingNeedLocation do
+  @moduledoc """
+  A setting for managing whether the location of the user is expected to be sent with every inline query to the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | need_location | bool | True, if the location of the user is expected to be sent with every inline query to the bot |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_need_location.html).
+  """
+
+  defstruct "@type": "botSettingNeedLocation", "@extra": nil, need_location: nil
+end
+
 defmodule Sexy.TDL.Object.PremiumSourceFeature do
   @moduledoc """
   A user tried to use a Premium feature
@@ -19197,10 +21363,10 @@ defmodule Sexy.TDL.Object.WebDomainException do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | url | string | URL for which the exception is done |
+  | url | string | URL for which the exception is made |
   | domain | string | Domain of the URL. All URLs on the domain and subdomains of the domain are subject to the exception |
   | title | string | Title of the website |
-  | favicon_custom_emoji_id | string | Identifier of the custom emoji with favicon of the website; may be 0 if unknown, in which case the first letter of the domain must be used |
+  | favicon_custom_emoji_id | string | Identifier of the custom emoji with the favicon of the website; may be 0 if unknown, in which case the first letter of the domain must be used |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_domain_exception.html).
   """
@@ -19265,6 +21431,26 @@ defmodule Sexy.TDL.Object.ChatLocation do
   defstruct "@type": "chatLocation", "@extra": nil, location: nil, address: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactions do
+  @moduledoc """
+  Represents a list of TON Gram transactions
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gram_amount | string | The total owned amount, in the smallest units of TON Grams |
+  | transactions | tonWalletTransaction[] | List of transactions |
+  | next_offset | string | The offset for the next request. If empty, then there are no more results |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transactions.html).
+  """
+
+  defstruct "@type": "tonWalletTransactions",
+            "@extra": nil,
+            gram_amount: nil,
+            transactions: nil,
+            next_offset: nil
+end
+
 defmodule Sexy.TDL.Object.SuggestedPostState do
   @moduledoc """
   Describes state of a suggested post
@@ -19294,13 +21480,13 @@ end
 
 defmodule Sexy.TDL.Object.GramRevenueStatistics do
   @moduledoc """
-  A detailed statistics about TON Grams earned by the current user
+  Detailed statistics about TON Grams earned by the current user
 
   | Name | Type | Description |
   |------|------| ------------|
-  | revenue_by_day_graph | StatisticalGraph | A graph containing amount of revenue in a given day |
+  | revenue_by_day_graph | StatisticalGraph | A graph containing the amount of revenue on a given day |
   | status | gramRevenueStatus | Amount of earned revenue |
-  | usd_rate | double | Current conversion rate of nanogram to USD cents |
+  | usd_rate | double | Current exchange rate of a nanogram to USD cents |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gram_revenue_statistics.html).
   """
@@ -19355,6 +21541,30 @@ defmodule Sexy.TDL.Object.CallbackQueryPayloadGame do
   defstruct "@type": "callbackQueryPayloadGame", "@extra": nil, game_short_name: nil
 end
 
+defmodule Sexy.TDL.Object.MessageTonConnectRequest do
+  @moduledoc """
+  A request from a dApp was received through TON Connect
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session_id | string | Unique identifier of the TON Connect session |
+  | state | TonConnectRequestState | State of the request |
+  | dapp_name | string | Name of the dApp; may be empty if unknown |
+  | topic | string | Topic of the request; may be empty if none |
+  | trace_id | string | Identifier to trace the request; may be empty if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_ton_connect_request.html).
+  """
+
+  defstruct "@type": "messageTonConnectRequest",
+            "@extra": nil,
+            session_id: nil,
+            state: nil,
+            dapp_name: nil,
+            topic: nil,
+            trace_id: nil
+end
+
 defmodule Sexy.TDL.Object.PushMessageContentSuggestProfilePhoto do
   @moduledoc """
   A profile photo was suggested to the user
@@ -19398,13 +21608,24 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionExtendStarSubscriptions do
   @moduledoc """
-  Suggests the user to extend their expiring Telegram Star subscriptions. Call getStarSubscriptions with only_expiring == true to get the number of expiring subscriptions and the number of required to buy Telegram Stars
+  Suggests that the user extend their expiring Telegram Star subscriptions. Call getStarSubscriptions with only_expiring == true to get the number of expiring subscriptions and the number of Telegram Stars that must be bought
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_extend_star_subscriptions.html).
   """
 
   defstruct "@type": "suggestedActionExtendStarSubscriptions", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedActionOpenChat do
+  @moduledoc """
+  The chat was opened from the newsfeed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_open_chat.html).
+  """
+
+  defstruct "@type": "newsfeedActionOpenChat", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PageBlockDetails do
@@ -19503,7 +21724,7 @@ defmodule Sexy.TDL.Object.GroupCallParticipantVideoInfo do
   |------|------| ------------|
   | source_groups | groupCallVideoSourceGroup[] | List of synchronization source groups of the video |
   | endpoint_id | string | Video channel endpoint identifier |
-  | is_paused | bool | True, if the video is paused. This flag needs to be ignored, if new video frames are received |
+  | is_paused | bool | True, if the video is paused. This flag needs to be ignored if new video frames are received |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_participant_video_info.html).
   """
@@ -19528,7 +21749,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageReplyToStory do
   @moduledoc """
-  Describes a story replied by a given message
+  Describes a story replied to by a given message
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -19548,7 +21769,7 @@ defmodule Sexy.TDL.Object.InternalLinkType do
   @moduledoc """
   Describes an internal https://t.me or tg: link, which must be processed by the application in a special way
 
-  One of: `InternalLinkTypeAttachmentMenuBot`, `InternalLinkTypeAuthenticationCode`, `InternalLinkTypeBackground`, `InternalLinkTypeBotAddToChannel`, `InternalLinkTypeBotStart`, `InternalLinkTypeBotStartInGroup`, `InternalLinkTypeBusinessChat`, `InternalLinkTypeCallsPage`, `InternalLinkTypeChatAffiliateProgram`, `InternalLinkTypeChatBoost`, `InternalLinkTypeChatFolderInvite`, `InternalLinkTypeChatInvite`, `InternalLinkTypeChatSelection`, `InternalLinkTypeContactsPage`, `InternalLinkTypeDirectMessagesChat`, `InternalLinkTypeGame`, `InternalLinkTypeGiftAuction`, `InternalLinkTypeGiftCollection`, `InternalLinkTypeGroupCall`, `InternalLinkTypeInstantView`, `InternalLinkTypeInvoice`, `InternalLinkTypeLanguagePack`, `InternalLinkTypeLiveStory`, `InternalLinkTypeMainWebApp`, `InternalLinkTypeMessage`, `InternalLinkTypeMessageDraft`, `InternalLinkTypeMyProfilePage`, `InternalLinkTypeNewChannelChat`, `InternalLinkTypeNewGroupChat`, `InternalLinkTypeNewPrivateChat`, `InternalLinkTypeNewStory`, `InternalLinkTypeOauth`, `InternalLinkTypePassportDataRequest`, `InternalLinkTypePhoneNumberConfirmation`, `InternalLinkTypePremiumFeaturesPage`, `InternalLinkTypePremiumGiftCode`, `InternalLinkTypePremiumGiftPurchase`, `InternalLinkTypeProxy`, `InternalLinkTypePublicChat`, `InternalLinkTypeQrCodeAuthentication`, `InternalLinkTypeRequestManagedBot`, `InternalLinkTypeRestorePurchases`, `InternalLinkTypeSavedMessages`, `InternalLinkTypeSearch`, `InternalLinkTypeSettings`, `InternalLinkTypeStarPurchase`, `InternalLinkTypeStickerSet`, `InternalLinkTypeStory`, `InternalLinkTypeStoryAlbum`, `InternalLinkTypeTextCompositionStyle`, `InternalLinkTypeTheme`, `InternalLinkTypeUnknownDeepLink`, `InternalLinkTypeUpgradedGift`, `InternalLinkTypeUserPhoneNumber`, `InternalLinkTypeUserToken`, `InternalLinkTypeVideoChat`, `InternalLinkTypeWebApp`
+  One of: `InternalLinkTypeAttachmentMenuBot`, `InternalLinkTypeAuthenticationCode`, `InternalLinkTypeBackground`, `InternalLinkTypeBotAddToChannel`, `InternalLinkTypeBotInvite`, `InternalLinkTypeBotStart`, `InternalLinkTypeBotStartInGroup`, `InternalLinkTypeBusinessChat`, `InternalLinkTypeCallsPage`, `InternalLinkTypeChatAffiliateProgram`, `InternalLinkTypeChatBoost`, `InternalLinkTypeChatFolderInvite`, `InternalLinkTypeChatInvite`, `InternalLinkTypeChatSelection`, `InternalLinkTypeContactsPage`, `InternalLinkTypeDirectMessagesChat`, `InternalLinkTypeGame`, `InternalLinkTypeGiftAuction`, `InternalLinkTypeGiftCollection`, `InternalLinkTypeGroupCall`, `InternalLinkTypeInstantView`, `InternalLinkTypeInvoice`, `InternalLinkTypeLanguagePack`, `InternalLinkTypeLiveStory`, `InternalLinkTypeMainWebApp`, `InternalLinkTypeMessage`, `InternalLinkTypeMessageDraft`, `InternalLinkTypeMyProfilePage`, `InternalLinkTypeNewChannelChat`, `InternalLinkTypeNewGroupChat`, `InternalLinkTypeNewPrivateChat`, `InternalLinkTypeNewStory`, `InternalLinkTypeOauth`, `InternalLinkTypePassportDataRequest`, `InternalLinkTypePhoneNumberConfirmation`, `InternalLinkTypePremiumFeaturesPage`, `InternalLinkTypePremiumGiftCode`, `InternalLinkTypePremiumGiftPurchase`, `InternalLinkTypeProxy`, `InternalLinkTypePublicChat`, `InternalLinkTypeQrCodeAuthentication`, `InternalLinkTypeRequestManagedBot`, `InternalLinkTypeRestorePurchases`, `InternalLinkTypeSavedMessages`, `InternalLinkTypeSearch`, `InternalLinkTypeSettings`, `InternalLinkTypeStarPurchase`, `InternalLinkTypeStickerSet`, `InternalLinkTypeStory`, `InternalLinkTypeStoryAlbum`, `InternalLinkTypeTextCompositionStyle`, `InternalLinkTypeTheme`, `InternalLinkTypeTonConnect`, `InternalLinkTypeTonWalletTransfer`, `InternalLinkTypeUnknownDeepLink`, `InternalLinkTypeUpgradedGift`, `InternalLinkTypeUserPhoneNumber`, `InternalLinkTypeUserToken`, `InternalLinkTypeVideoChat`, `InternalLinkTypeWebApp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_internal_link_type.html).
@@ -19633,7 +21854,7 @@ end
 
 defmodule Sexy.TDL.Object.BusinessFeatureStartPage do
   @moduledoc """
-  The ability to customize start page
+  The ability to customize the start page
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_feature_start_page.html).
@@ -19690,7 +21911,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumLimitTypeCaptionLength do
   @moduledoc """
-  The maximum length of sent media caption
+  The maximum length of sent media captions
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_limit_type_caption_length.html).
@@ -19714,11 +21935,45 @@ defmodule Sexy.TDL.Object.UpdateChatIsTranslatable do
   defstruct "@type": "updateChatIsTranslatable", "@extra": nil, chat_id: nil, is_translatable: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateNewWidgetQuery do
+  @moduledoc """
+  A new incoming widget query; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique query identifier |
+  | sender_user_id | number | Identifier of the user who sent the query |
+  | chat_id | number | Identifier of the chat where the query was sent |
+  | message_id | number | Identifier of the message from which the query originated |
+  | chat_instance | string | Identifier that uniquely corresponds to the chat to which the message was sent |
+  | chat_type | string | Type of the chat to which the message was sent |
+  | query_type | WidgetQueryType | Type of the query |
+  | data | bytes | Data of the query |
+  | widget_id | string | Identifier of the shared widget from which the query originated; 0 if the widget isn't shared |
+  | wallet_card | tonWalletCard | TON wallet card of the user who sent the query; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_new_widget_query.html).
+  """
+
+  defstruct "@type": "updateNewWidgetQuery",
+            "@extra": nil,
+            id: nil,
+            sender_user_id: nil,
+            chat_id: nil,
+            message_id: nil,
+            chat_instance: nil,
+            chat_type: nil,
+            query_type: nil,
+            data: nil,
+            widget_id: nil,
+            wallet_card: nil
+end
+
 defmodule Sexy.TDL.Object.InputMessageContent do
   @moduledoc """
   The content of a message to send
 
-  One of: `InputMessageText`, `InputMessageRichMessage`, `InputMessageAnimation`, `InputMessageAudio`, `InputMessageDocument`, `InputMessagePaidMedia`, `InputMessagePhoto`, `InputMessageSticker`, `InputMessageVideo`, `InputMessageVideoNote`, `InputMessageVoiceNote`, `InputMessageLiveLocation`, `InputMessageLocation`, `InputMessageVenue`, `InputMessageContact`, `InputMessageDice`, `InputMessageGame`, `InputMessageInvoice`, `InputMessagePoll`, `InputMessageStakeDice`, `InputMessageStory`, `InputMessageChecklist`, `InputMessageForwarded`
+  One of: `InputMessageText`, `InputMessageRichMessage`, `InputMessageAnimation`, `InputMessageAudio`, `InputMessageDocument`, `InputMessagePaidMedia`, `InputMessagePhoto`, `InputMessageSticker`, `InputMessageVideo`, `InputMessageVideoNote`, `InputMessageVoiceNote`, `InputMessageLiveLocation`, `InputMessageLocation`, `InputMessageVenue`, `InputMessageContact`, `InputMessageDice`, `InputMessageGame`, `InputMessageInvoice`, `InputMessagePoll`, `InputMessageStakeDice`, `InputMessageStory`, `InputMessageChecklist`, `InputMessageWidget`, `InputMessageSharedWidget`, `InputMessageForwarded`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_message_content.html).
@@ -19734,7 +21989,7 @@ defmodule Sexy.TDL.Object.MessageLiveLocation do
   | Name | Type | Description |
   |------|------| ------------|
   | location | liveLocation | The current location |
-  | expires_in | number | Left time for which the location can be updated, in seconds. If 0, then the location can't be updated anymore. The update updateMessageContent is not sent when this field changes |
+  | expires_in | number | Remaining time for which the location can be updated, in seconds. If 0, then the location can't be updated anymore. The update updateMessageContent is not sent when this field changes |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_live_location.html).
   """
@@ -19793,7 +22048,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageChatHasProtectedContentDisableRequested do
   @moduledoc """
-  Chat has_protected_content setting was requested to be disabled
+  The chat has_protected_content setting was requested to be disabled
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -19811,7 +22066,7 @@ defmodule Sexy.TDL.Object.SuggestedAction do
   @moduledoc """
   Describes an action suggested to the current user
 
-  One of: `SuggestedActionEnableArchiveAndMuteNewChats`, `SuggestedActionCheckPassword`, `SuggestedActionCheckPhoneNumber`, `SuggestedActionViewChecksHint`, `SuggestedActionConvertToBroadcastGroup`, `SuggestedActionSetPassword`, `SuggestedActionUpgradePremium`, `SuggestedActionRestorePremium`, `SuggestedActionSubscribeToAnnualPremium`, `SuggestedActionGiftPremiumForChristmas`, `SuggestedActionSetBirthdate`, `SuggestedActionSetProfilePhoto`, `SuggestedActionExtendPremium`, `SuggestedActionExtendStarSubscriptions`, `SuggestedActionCustom`, `SuggestedActionSetLoginEmailAddress`, `SuggestedActionAddLoginPasskey`
+  One of: `SuggestedActionEnableArchiveAndMuteNewChats`, `SuggestedActionCheckPassword`, `SuggestedActionCheckPhoneNumber`, `SuggestedActionViewChecksHint`, `SuggestedActionViewFirstTonWalletTransferHint`, `SuggestedActionConvertToBroadcastGroup`, `SuggestedActionSetPassword`, `SuggestedActionUpgradePremium`, `SuggestedActionRestorePremium`, `SuggestedActionSubscribeToAnnualPremium`, `SuggestedActionGiftPremiumForChristmas`, `SuggestedActionSetBirthdate`, `SuggestedActionSetProfilePhoto`, `SuggestedActionExtendPremium`, `SuggestedActionExtendStarSubscriptions`, `SuggestedActionCustom`, `SuggestedActionSetLoginEmailAddress`, `SuggestedActionAddLoginPasskey`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_suggested_action.html).
@@ -19864,7 +22119,7 @@ defmodule Sexy.TDL.Object.DraftMessageContent do
   @moduledoc """
   Content of the message draft
 
-  One of: `DraftMessageContentText`, `DraftMessageContentRichMessage`, `DraftMessageContentVideoNote`, `DraftMessageContentVoiceNote`
+  One of: `DraftMessageContentText`, `DraftMessageContentRichMessage`, `DraftMessageContentInputRichMessage`, `DraftMessageContentVideoNote`, `DraftMessageContentVoiceNote`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_draft_message_content.html).
@@ -19913,6 +22168,24 @@ defmodule Sexy.TDL.Object.EmailAddressAuthenticationGoogleId do
   """
 
   defstruct "@type": "emailAddressAuthenticationGoogleId", "@extra": nil, token: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftSale do
+  @moduledoc """
+  A Telegram gift was sold on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The sold NFT; may be null if unknown |
+  | amount | string | The amount received for the gift, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_sale.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftSale",
+            "@extra": nil,
+            nft: nil,
+            amount: nil
 end
 
 defmodule Sexy.TDL.Object.UpdatePaidMediaPurchased do
@@ -19990,13 +22263,13 @@ end
 
 defmodule Sexy.TDL.Object.UpdateMessageSuggestedPostInfo do
   @moduledoc """
-  Information about suggested post of a message was changed
+  Information about the suggested post of a message was changed
 
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
   | message_id | number | Message identifier |
-  | suggested_post_info | suggestedPostInfo | The new information about the suggested post |
+  | suggested_post_info | suggestedPostInfo | The new information about the suggested post; may be null if the message is no longer a suggested post |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_message_suggested_post_info.html).
   """
@@ -20122,7 +22395,7 @@ defmodule Sexy.TDL.Object.StoryPrivacySettingsContacts do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | except_user_ids | number[] | User identifiers of the contacts that can't see the story; always unknown and empty for non-owned stories |
+  | except_user_ids | number[] | User identifiers of the contacts who can't see the story; always unknown and empty for non-owned stories |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_privacy_settings_contacts.html).
   """
@@ -20146,12 +22419,12 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePaidGroupCallMessageReceive do
   @moduledoc """
-  The transaction is a receiving of a paid group call message; relevant for regular users and channel chats only
+  The transaction is the receiving of a paid group call message; relevant for regular users and channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
   | sender_id | MessageSender | Identifier of the sender of the message |
-  | commission_per_mille | number | The number of Telegram Stars received by the Telegram for each 1000 Telegram Stars paid for message sending |
+  | commission_per_mille | number | The number of Telegram Stars received by Telegram for each 1000 Telegram Stars paid for message sending |
   | commission_star_amount | starAmount | The Telegram Star amount that was received by Telegram; can be negative for refunds |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_paid_group_call_message_receive.html).
@@ -20198,7 +22471,7 @@ defmodule Sexy.TDL.Object.Session do
   | device_model | string | Model of the device the application has been run or is running on, as provided by the application |
   | platform | string | Operating system the application has been run or is running on, as provided by the application |
   | system_version | string | Version of the operating system the application has been run or is running on, as provided by the application |
-  | log_in_date | number | Point in time (Unix timestamp) when the user has logged in |
+  | log_in_date | number | Point in time (Unix timestamp) when the user logged in |
   | last_active_date | number | Point in time (Unix timestamp) when the session was last used |
   | ip_address | string | IP address from which the session was created, in human-readable format |
   | location | string | A human-readable description of the location from which the session was created, based on the IP address |
@@ -20274,14 +22547,15 @@ defmodule Sexy.TDL.Object.MessageGift do
   | received_gift_id | string | Unique identifier of the received gift for the current user; only for the receiver of the gift |
   | text | formattedText | Message added to the gift |
   | unique_gift_number | number | Unique number of the gift among gifts upgraded from the same gift after upgrade; 0 if yet unassigned |
-  | sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift; 0 if the gift can't be sold by the receiver |
+  | sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift within getOption("gift_sell_period") seconds from its sending; 0 if the gift can't be sold by the receiver |
   | prepaid_upgrade_star_count | number | Number of Telegram Stars that were paid by the sender for the ability to upgrade the gift |
-  | is_upgrade_separate | bool | True, if the upgrade was bought after the gift was sent. In this case, prepaid upgrade cost must not be added to the gift cost |
-  | is_from_auction | bool | True, if the message is a notification about a gift won on an auction |
+  | is_upgrade_separate | bool | True, if the upgrade was bought after the gift was sent. In this case, the prepaid upgrade cost must not be added to the gift cost |
+  | is_from_auction | bool | True, if the message is a notification about a gift won at an auction |
   | is_private | bool | True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone will be able to see them |
   | is_saved | bool | True, if the gift is displayed on the user's or the channel's profile page; only for the receiver of the gift |
   | is_prepaid_upgrade | bool | True, if the message is about prepaid upgrade of the gift by another user |
   | can_be_upgraded | bool | True, if the gift can be upgraded to a unique gift; only for the receiver of the gift |
+  | can_be_deleted | bool | True, if the gift can be deleted using deleteGift; only for the receiver of the gift |
   | was_converted | bool | True, if the gift was converted to Telegram Stars; only for the receiver of the gift |
   | was_upgraded | bool | True, if the gift was upgraded to a unique gift |
   | was_refunded | bool | True, if the gift was refunded and isn't available anymore |
@@ -20307,6 +22581,7 @@ defmodule Sexy.TDL.Object.MessageGift do
             is_saved: nil,
             is_prepaid_upgrade: nil,
             can_be_upgraded: nil,
+            can_be_deleted: nil,
             was_converted: nil,
             was_upgraded: nil,
             was_refunded: nil,
@@ -20330,7 +22605,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumLimitTypeChatFolderChosenChatCount do
   @moduledoc """
-  The maximum number of pinned and always included, or always excluded chats in a chat folder
+  The maximum number of pinned and always included or always excluded chats in a chat folder
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_limit_type_chat_folder_chosen_chat_count.html).
@@ -20347,7 +22622,7 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeChat do
   |------|------| ------------|
   | type | InviteLinkChatType | Type of the chat |
   | photo | chatPhoto | Photo of the chat; may be null |
-  | creates_join_request | bool | True, if the link only creates join request |
+  | creates_join_request | bool | True, if the link only creates a join request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_chat.html).
   """
@@ -20374,7 +22649,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthenticationCodeTypeSmsWord do
   @moduledoc """
-  An authentication code is a word delivered via an SMS message to the specified phone number; non-official applications may not receive this type of code
+  An authentication code is a word delivered via an SMS message to the specified phone number; unofficial applications may not receive this type of code
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20415,12 +22690,13 @@ defmodule Sexy.TDL.Object.Community do
   | Name | Type | Description |
   |------|------| ------------|
   | id | number | Community identifier |
-  | have_access | bool | If false, the community is inaccessible, and the only information known about the community is inside this class. Identifier of the community can't be passed to any method |
+  | have_access | bool | If false, the community is inaccessible, and the only information known about the community is inside this class. The identifier of the community can't be passed to any method |
   | name | string | Community name |
   | photo | chatPhotoInfo | Community photo; may be null |
   | date | number | Point in time (Unix timestamp) when the community was joined, or the point in time when the community was created, in case the user is not a member of any chat in the community |
   | status | CommunityMemberStatus | Status of the current user in the community |
   | permissions | communityPermissions | Actions that non-administrator community members are allowed to take in the community |
+  | are_chats_collapsed | bool | True, if all chats of the community are collapsed into one entry in the chat list |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community.html).
   """
@@ -20433,7 +22709,8 @@ defmodule Sexy.TDL.Object.Community do
             photo: nil,
             date: nil,
             status: nil,
-            permissions: nil
+            permissions: nil,
+            are_chats_collapsed: nil
 end
 
 defmodule Sexy.TDL.Object.KeyboardButtonTypeRequestPoll do
@@ -20442,8 +22719,8 @@ defmodule Sexy.TDL.Object.KeyboardButtonTypeRequestPoll do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | force_regular | bool | If true, only regular polls must be allowed to create |
-  | force_quiz | bool | If true, only polls in quiz mode must be allowed to create |
+  | force_regular | bool | If true, only regular polls must be allowed to be created |
+  | force_quiz | bool | If true, only polls in quiz mode must be allowed to be created |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1keyboard_button_type_request_poll.html).
   """
@@ -20456,7 +22733,7 @@ end
 
 defmodule Sexy.TDL.Object.InputStoryAreaTypeLink do
   @moduledoc """
-  An area pointing to a HTTP or tg:// link
+  An area pointing to an HTTP or tg:// link
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20494,7 +22771,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeBotStart do
   @moduledoc """
-  The link is a link to a chat with a Telegram bot. Call searchPublicChat with the given bot username, check that the user is a bot, show START button in the chat with the bot, and then call sendBotStartMessage with the given start parameter after the button is pressed
+  The link is a link to a chat with a Telegram bot. Call searchPublicChat with the given bot username, check that the user is a bot, show the START button in the chat with the bot, and then call sendBotStartMessage with the given start parameter after the button is pressed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20572,7 +22849,7 @@ end
 
 defmodule Sexy.TDL.Object.ReportChatResultOptionRequired do
   @moduledoc """
-  The user must choose an option to report the chat and repeat request with the chosen option
+  The user must choose an option to report the chat and repeat the request with the chosen option
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20625,7 +22902,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageUsersShared do
   @moduledoc """
-  The current user shared users, which were requested by the bot
+  The current user shared users who were requested by the bot
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20658,7 +22935,7 @@ defmodule Sexy.TDL.Object.UpdateChatPosition do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | position | chatPosition | New chat position. If new order is 0, then the chat needs to be removed from the list |
+  | position | chatPosition | New chat position. If the new order is 0, then the chat needs to be removed from the list |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_position.html).
   """
@@ -20675,7 +22952,7 @@ defmodule Sexy.TDL.Object.DirectMessagesChatTopic do
   | chat_id | number | Identifier of the chat to which the topic belongs |
   | id | number | Unique topic identifier |
   | sender_id | MessageSender | Identifier of the user or chat that sends the messages to the topic |
-  | order | string | A parameter used to determine order of the topic in the topic list. Topics must be sorted by the order in descending order |
+  | order | string | A parameter used to determine the order of the topic in the topic list. Topics must be sorted by the order in descending order |
   | can_send_unpaid_messages | bool | True, if the other party can send unpaid messages even if the chat has paid messages enabled |
   | is_marked_as_unread | bool | True, if the topic is marked as unread |
   | unread_count | number | Number of unread messages in the chat |
@@ -20702,6 +22979,46 @@ defmodule Sexy.TDL.Object.DirectMessagesChatTopic do
             unread_reaction_count: nil,
             last_message: nil,
             draft_message: nil
+end
+
+defmodule Sexy.TDL.Object.TonNft do
+  @moduledoc """
+  Represents an NFT on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | collection_address | string | Address of the collection to which the NFT belongs; may be empty if unknown |
+  | address | string | Address of the NFT |
+  | owner_address | string | Address of the owner of the NFT |
+  | index | string | Index of the NFT among all NFTs from the collection as a decimal number |
+  | name | string | Name of the NFT@param_description Description of the NFT  |
+  | description | string | Represents an NFT on the TON blockchain |
+  | image | photoSize | Image of the NFT; may be null if none |
+  | thumbnail | photoSize | Thumbnail of the NFT; may be null if none |
+  | content | document | Content of the NFT; may be null if none |
+  | sticker | sticker | Sticker of the NFT; may be null if none |
+  | attributes | tonNftAttribute[] | Attributes of the NFT |
+  | extra | JsonValue | Additional data about the NFT; may be null if none |
+  | gift | upgradedGift | The upgraded gift corresponding to the NFT; may be null if none. Information about the owner of the gift isn't available. Original details of the gift are available only to the sender and the receiver of the original gift |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_nft.html).
+  """
+
+  defstruct "@type": "tonNft",
+            "@extra": nil,
+            collection_address: nil,
+            address: nil,
+            owner_address: nil,
+            index: nil,
+            name: nil,
+            description: nil,
+            image: nil,
+            thumbnail: nil,
+            content: nil,
+            sticker: nil,
+            attributes: nil,
+            extra: nil,
+            gift: nil
 end
 
 defmodule Sexy.TDL.Object.Outline do
@@ -20734,7 +23051,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatPhotoStickerTypeCustomEmoji do
   @moduledoc """
-  Information about the custom emoji, which was used to create the chat photo
+  Information about the custom emoji that was used to create the chat photo
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20776,13 +23093,14 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypePublicChat do
   @moduledoc """
-  The link is a link to a chat by its username. Call searchPublicChat with the given chat username to process the link. If the chat is found, open its profile information screen or the chat itself. If draft text isn't empty and the chat is a private chat with a regular user, then put the draft text in the input field
+  The link is a link to a chat by its username. Call searchPublicChat with the given chat username to process the link. If the chat is found, open its profile information screen or the chat itself. If the draft text isn't empty and the chat is a private chat with a regular user, then put the draft text in the input field
 
   | Name | Type | Description |
   |------|------| ------------|
   | chat_username | string | Username of the chat |
-  | draft_text | string | Draft text for message to send in the chat |
-  | open_profile | bool | True, if chat profile information screen must be opened; otherwise, the chat itself must be opened |
+  | draft_text | string | Draft text for the message to send in the chat |
+  | open_profile | bool | True, if the chat profile information screen must be opened; otherwise, the chat itself must be opened |
+  | unpaid_messages_token | string | Token that allows the current user to send unpaid messages; may be empty if none. If the token isn't empty and the chat is a private chat with a regular user, then call applyUnpaidMessagesToken with the user and the token |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_public_chat.html).
   """
@@ -20791,7 +23109,8 @@ defmodule Sexy.TDL.Object.InternalLinkTypePublicChat do
             "@extra": nil,
             chat_username: nil,
             draft_text: nil,
-            open_profile: nil
+            open_profile: nil,
+            unpaid_messages_token: nil
 end
 
 defmodule Sexy.TDL.Object.GameHighScores do
@@ -20857,13 +23176,33 @@ defmodule Sexy.TDL.Object.SupergroupMembersFilterRestricted do
   defstruct "@type": "supergroupMembersFilterRestricted", "@extra": nil, query: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletStakingTransaction do
+  @moduledoc """
+  Describes a staking transaction that must be sent from the TON wallet of the current user. The transaction must be signed with the default send mode for regular transfers and sent using sendTonWalletTransaction
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | destination_address | string | Address on the TON blockchain to which the message must be sent |
+  | gram_amount | string | The amount that must be attached to the message, in the smallest units of TON Grams; must be used without any changes |
+  | body | bytes | Body of the message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_staking_transaction.html).
+  """
+
+  defstruct "@type": "tonWalletStakingTransaction",
+            "@extra": nil,
+            destination_address: nil,
+            gram_amount: nil,
+            body: nil
+end
+
 defmodule Sexy.TDL.Object.ChatEventMemberJoinedByRequest do
   @moduledoc """
   A new member was accepted to the chat by an administrator
 
   | Name | Type | Description |
   |------|------| ------------|
-  | approver_user_id | number | User identifier of the chat administrator, approved user join request |
+  | approver_user_id | number | User identifier of the chat administrator who approved the user join request |
   | invite_link | chatInviteLink | Invite link used to join the chat; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_event_member_joined_by_request.html).
@@ -20943,7 +23282,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeMessage do
   @moduledoc """
-  The link is a link to a Telegram message or a forum topic. Call getMessageLinkInfo with the given URL to process the link, and then open received forum topic or chat and show the message there
+  The link is a link to a Telegram message or a forum topic. Call getMessageLinkInfo with the given URL to process the link, and then open the received forum topic or chat and show the message there
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -20973,8 +23312,8 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotSubscriptionPurchase do
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | Identifier of the bot or the business account user who created the subscription link |
-  | subscription_period | number | The number of seconds between consecutive Telegram Star debitings |
-  | product_info | productInfo | Information about the bought subscription |
+  | subscription_period | number | The number of seconds between consecutive Telegram Star debits |
+  | product_info | productInfo | Information about the bought subscription; may be null if no information about the subscription is available |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_bot_subscription_purchase.html).
   """
@@ -21044,7 +23383,7 @@ end
 
 defmodule Sexy.TDL.Object.InputVoiceNote do
   @moduledoc """
-  A video note to be sent
+  A voice note to be sent
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -21071,6 +23410,17 @@ defmodule Sexy.TDL.Object.BusinessFeatureAccountLinks do
   """
 
   defstruct "@type": "businessFeatureAccountLinks", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedActionCopyMessageLink do
+  @moduledoc """
+  A link to the message was copied
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_copy_message_link.html).
+  """
+
+  defstruct "@type": "newsfeedActionCopyMessageLink", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.AuthorizationStateReady do
@@ -21153,6 +23503,30 @@ defmodule Sexy.TDL.Object.PremiumFeatureUpgradedStories do
   defstruct "@type": "premiumFeatureUpgradedStories", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.OnRampPaymentAvailability do
+  @moduledoc """
+  Describes availability of cryptocurrency purchase through an on-ramp provider
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_allowed | bool | True, if the current user can use the provider |
+  | is_purchase_allowed | bool | True, if the current user can purchase through the provider |
+  | methods | onRampPaymentMethod[] | The list of available payment methods |
+  | country_code | string | A two-letter ISO 3166-1 alpha-2 country code of the current user's country |
+  | state | string | Code of the state of the current user; may be empty if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_payment_availability.html).
+  """
+
+  defstruct "@type": "onRampPaymentAvailability",
+            "@extra": nil,
+            is_allowed: nil,
+            is_purchase_allowed: nil,
+            methods: nil,
+            country_code: nil,
+            state: nil
+end
+
 defmodule Sexy.TDL.Object.DiceStickersSlotMachine do
   @moduledoc """
   Animated stickers to be combined into a slot machine
@@ -21193,13 +23567,35 @@ end
 
 defmodule Sexy.TDL.Object.NotificationGroupTypeCalls do
   @moduledoc """
-  A group containing notifications of type notificationTypeNewCall
+  A group containing notifications of the type notificationTypeNewCall
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1notification_group_type_calls.html).
   """
 
   defstruct "@type": "notificationGroupTypeCalls", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.GiftOnChainSaleTransactionFragment do
+  @moduledoc """
+  The transaction for a gift sold on-chain on Fragment. The transaction consists of one message, which must be sent to nft_address with gram_amount attached and with payload as the message body. Use sendTonWalletTransaction to send the transaction
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft_address | string | Address on the TON blockchain to which the transaction must be sent |
+  | payload | bytes | Body of the transaction message; may be empty |
+  | gram_amount | string | The amount that must be sent with the transaction, in the smallest units of TON Grams |
+  | is_gasless_transfer_available | bool | True, if the transaction can be sent as a gasless transfer |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_sale_transaction_fragment.html).
+  """
+
+  defstruct "@type": "giftOnChainSaleTransactionFragment",
+            "@extra": nil,
+            nft_address: nil,
+            payload: nil,
+            gram_amount: nil,
+            is_gasless_transfer_available: nil
 end
 
 defmodule Sexy.TDL.Object.BusinessRecipients do
@@ -21232,7 +23628,7 @@ end
 
 defmodule Sexy.TDL.Object.TopChatCategoryWebAppBots do
   @moduledoc """
-  A category containing frequently used chats with bots, which Web Apps were opened
+  A category containing frequently used chats with bots whose Web Apps were opened
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1top_chat_category_web_app_bots.html).
@@ -21241,9 +23637,20 @@ defmodule Sexy.TDL.Object.TopChatCategoryWebAppBots do
   defstruct "@type": "topChatCategoryWebAppBots", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.BotCallbackQueryModeInline do
+  @moduledoc """
+  Callback queries are always received in updateNewInlineCallbackQuery instead of updateNewCallbackQuery
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_callback_query_mode_inline.html).
+  """
+
+  defstruct "@type": "botCallbackQueryModeInline", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.InputBackground do
   @moduledoc """
-  Contains information about background to set
+  Contains information about the background to set
 
   One of: `InputBackgroundLocal`, `InputBackgroundRemote`, `InputBackgroundPrevious`
 
@@ -21252,6 +23659,32 @@ defmodule Sexy.TDL.Object.InputBackground do
   """
 
   defstruct "@type": "InputBackground", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.CommunityFullInfo do
+  @moduledoc """
+  Contains full information about a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | photo | chatPhoto | Photo of the community; may be null |
+  | chats | communityChat[] | Chats belonging to the community |
+  | administrator_count | number | Number of privileged users in the community; 0 if the current user isn't an administrator of the community |
+  | banned_count | number | Number of users banned from the community; 0 if the current user isn't an administrator of the community |
+  | add_chat_request_count | number | Number of pending requests for addition of chats to the community; 0 if the current user isn't an administrator of the community |
+  | notification_settings | chatNotificationSettings | Notification settings for the community. Default notification settings are chosen based on the type of chat in the community |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_full_info.html).
+  """
+
+  defstruct "@type": "communityFullInfo",
+            "@extra": nil,
+            photo: nil,
+            chats: nil,
+            administrator_count: nil,
+            banned_count: nil,
+            add_chat_request_count: nil,
+            notification_settings: nil
 end
 
 defmodule Sexy.TDL.Object.ChatPermissions do
@@ -21268,10 +23701,10 @@ defmodule Sexy.TDL.Object.ChatPermissions do
   | can_send_video_notes | bool | True, if the user can send video notes |
   | can_send_voice_notes | bool | True, if the user can send voice notes |
   | can_send_polls | bool | True, if the user can send polls and checklists |
-  | can_send_other_messages | bool | True, if the user can send animations, games, stickers, and dice and use inline bots |
+  | can_send_other_messages | bool | True, if the user can send animations, games, stickers, widgets, and dice and use inline bots |
   | can_add_link_previews | bool | True, if the user may add a link preview to their messages |
   | can_react_to_messages | bool | True, if the user can react to messages |
-  | can_edit_tag | bool | True, if the user may change the tag of self |
+  | can_edit_tag | bool | True, if the user may change their own tag |
   | can_change_info | bool | True, if the user can change the chat title, photo, and other settings |
   | can_invite_users | bool | True, if the user can invite new users to the chat |
   | can_pin_messages | bool | True, if the user can pin messages |
@@ -21354,6 +23787,19 @@ defmodule Sexy.TDL.Object.TextCompositionStyleExample do
             result_text: nil
 end
 
+defmodule Sexy.TDL.Object.EmojiType do
+  @moduledoc """
+  Describes an emoji
+
+  One of: `EmojiTypeRegular`, `EmojiTypeCustomEmoji`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_emoji_type.html).
+  """
+
+  defstruct "@type": "EmojiType", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.NotificationSound do
   @moduledoc """
   Describes a notification sound in MP3 format
@@ -21420,7 +23866,7 @@ defmodule Sexy.TDL.Object.UpdateNewChatJoinRequest do
   | chat_id | number | Chat identifier |
   | request | chatJoinRequest | Join request |
   | user_chat_id | number | Chat identifier of the private chat with the user |
-  | invite_link | chatInviteLink | The invite link, which was used to send join request; may be null |
+  | invite_link | chatInviteLink | The invite link that was used to send the join request; may be null |
   | query_id | string | Identifier of the join request query, which can be used in answerChatJoinRequestQuery; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_new_chat_join_request.html).
@@ -21444,14 +23890,14 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultAnimation do
   | id | string | Unique identifier of the query result |
   | title | string | Title of the query result |
   | thumbnail_url | string | URL of the result thumbnail (JPEG, GIF, or MPEG4), if it exists |
-  | thumbnail_mime_type | string | MIME type of the video thumbnail. If non-empty, must be one of "image/jpeg", "image/gif" and "video/mp4" |
-  | video_url | string | The URL of the video file (file size must not exceed 1MB) |
+  | thumbnail_mime_type | string | MIME type of the video thumbnail. If non-empty, must be one of "image/jpeg", "image/gif", and "video/mp4" |
+  | video_url | string | The URL of the video file (file size must not exceed 1 MB) |
   | video_mime_type | string | MIME type of the video file. Must be one of "image/gif" and "video/mp4" |
   | video_duration | number | Duration of the video, in seconds |
   | video_width | number | Width of the video |
   | video_height | number | Height of the video |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageAnimation, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageAnimation, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_animation.html).
   """
@@ -21623,7 +24069,7 @@ defmodule Sexy.TDL.Object.InputPageBlockSectionHeading do
   | Name | Type | Description |
   |------|------| ------------|
   | text | RichText | Text of the section heading |
-  | size | number | Relative size of the text font; 1-6, 1 is the largest, 6 is the smallest |
+  | size | number | Relative size of the text font; 1-6; 1 is the largest, 6 is the smallest |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_section_heading.html).
   """
@@ -21703,7 +24149,7 @@ defmodule Sexy.TDL.Object.EmailAddressResetStatePending do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | reset_in | number | Left time before the email address will be reset, in seconds. updateAuthorizationState is not sent when this field changes |
+  | reset_in | number | Time left before the email address will be reset, in seconds. updateAuthorizationState is not sent when this field changes |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1email_address_reset_state_pending.html).
   """
@@ -21734,8 +24180,8 @@ defmodule Sexy.TDL.Object.GroupCall do
   | id | number | Group call identifier |
   | unique_id | string | Persistent unique group call identifier |
   | title | string | Group call title; for video chats only |
-  | invite_link | string | Invite link for the group call; for group calls that aren't bound to a chat. For video chats call getVideoChatInviteLink to get the link. For live stories in chats with username call getInternalLink with internalLinkTypeLiveStory |
-  | paid_message_star_count | number | The minimum number of Telegram Stars that must be paid by general participant for each sent message to the call; for live stories only |
+  | invite_link | string | Invite link for the group call; for group calls that aren't bound to a chat. For video chats, call getVideoChatInviteLink to get the link. For live stories in chats with a username, call getInternalLink with internalLinkTypeLiveStory |
+  | paid_message_star_count | number | The minimum number of Telegram Stars that must be paid by a general participant for each sent message to the call; for live stories only |
   | scheduled_start_date | number | Point in time (Unix timestamp) when the group call is expected to be started by an administrator; 0 if it is already active or was ended; for video chats only |
   | enabled_start_notification | bool | True, if the group call is scheduled and the current user will receive a notification when the group call starts; for video chats only |
   | is_active | bool | True, if the call is active |
@@ -21743,11 +24189,11 @@ defmodule Sexy.TDL.Object.GroupCall do
   | is_live_story | bool | True, if the call is a live story of a chat |
   | is_rtmp_stream | bool | True, if the call is an RTMP stream instead of an ordinary video chat; for video chats and live stories only |
   | is_joined | bool | True, if the call is joined |
-  | need_rejoin | bool | True, if user was kicked from the call because of network loss and the call needs to be rejoined |
-  | is_owned | bool | True, if the user is the owner of the call and can end the call, change volume level of other users, or ban users there; for group calls that aren't bound to a chat |
+  | need_rejoin | bool | True, if the user was kicked from the call because of network loss and the call needs to be rejoined |
+  | is_owned | bool | True, if the user is the owner of the call and can end the call, change the volume level of other users, or ban users there; for group calls that aren't bound to a chat |
   | can_be_managed | bool | True, if the current user can manage the group call; for video chats and live stories only |
   | participant_count | number | Number of participants in the group call |
-  | has_hidden_listeners | bool | True, if group call participants, which are muted, aren't returned in participant list; for video chats only |
+  | has_hidden_listeners | bool | True, if group call participants who are muted aren't returned in the participant list; for video chats only |
   | loaded_all_participants | bool | True, if all group call participants are loaded |
   | message_sender_id | MessageSender | Message sender chosen to send messages to the group call; for live stories only; may be null if the call isn't a live story |
   | recent_speakers | groupCallRecentSpeaker[] | At most 3 recently speaking users in the group call |
@@ -21755,12 +24201,12 @@ defmodule Sexy.TDL.Object.GroupCall do
   | is_my_video_paused | bool | True, if the current user's video is paused |
   | can_enable_video | bool | True, if the current user can broadcast video or share screen |
   | mute_new_participants | bool | True, if only group call administrators can unmute new participants; for video chats only |
-  | can_toggle_mute_new_participants | bool | True, if the current user can enable or disable mute_new_participants setting; for video chats only |
+  | can_toggle_mute_new_participants | bool | True, if the current user can enable or disable the mute_new_participants setting; for video chats only |
   | can_send_messages | bool | True, if the current user can send messages to the group call |
   | are_messages_allowed | bool | True, if sending of messages is allowed in the group call |
   | can_toggle_are_messages_allowed | bool | True, if the current user can enable or disable sending of messages in the group call |
   | can_delete_messages | bool | True, if the user can delete messages in the group call |
-  | record_duration | number | Duration of the ongoing group call recording, in seconds; 0 if none. An updateGroupCall update is not triggered when value of this field changes, but the same recording goes on |
+  | record_duration | number | Duration of the ongoing group call recording, in seconds; 0 if none. An updateGroupCall update is not triggered when the value of this field changes, but the same recording goes on |
   | is_video_recorded | bool | True, if a video file is being recorded for the call |
   | duration | number | Call duration, in seconds; for ended calls only |
 
@@ -21984,9 +24430,9 @@ defmodule Sexy.TDL.Object.InputMessageForwarded do
   | from_chat_id | number | Identifier for the chat this forwarded message came from |
   | message_id | number | Identifier of the message to forward. A message can be forwarded only if messageProperties.can_be_forwarded |
   | in_game_share | bool | Pass true if a game message is being shared from a launched game; applies only to game messages |
-  | replace_video_start_timestamp | bool | Pass true to replace video start timestamp in the forwarded message |
+  | replace_video_start_timestamp | bool | Pass true to replace the video start timestamp in the forwarded message |
   | new_video_start_timestamp | number | The new video start timestamp; ignored if replace_video_start_timestamp == false |
-  | copy_options | messageCopyOptions | Options to be used to copy content of the message without reference to the original sender; pass null to forward the message as usual |
+  | copy_options | messageCopyOptions | Options to be used to copy the content of the message without reference to the original sender; pass null to forward the message as usual |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_forwarded.html).
   """
@@ -22003,7 +24449,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateSpeedLimitNotification do
   @moduledoc """
-  Download or upload file speed for the user was limited, but it can be restored by subscription to Telegram Premium. The notification can be postponed until a file being downloaded or uploaded is visible to the user. Use getOption("premium_download_speedup") or getOption("premium_upload_speedup") to get expected speedup after subscription to Telegram Premium
+  Download or upload file speed for the user was limited, but it can be restored by subscription to Telegram Premium. The notification can be postponed until a file being downloaded or uploaded is visible to the user. Use getOption("premium_download_speedup") or getOption("premium_upload_speedup") to get the expected speedup after subscription to Telegram Premium
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -22037,7 +24483,7 @@ defmodule Sexy.TDL.Object.StarTransactionTypeUpgradedGiftSale do
   |------|------| ------------|
   | user_id | number | Identifier of the user who bought the gift |
   | gift | upgradedGift | The gift |
-  | commission_per_mille | number | The number of Telegram Stars received by the Telegram for each 1000 Telegram Stars received by the seller of the gift |
+  | commission_per_mille | number | The number of Telegram Stars received by Telegram for each 1000 Telegram Stars received by the seller of the gift |
   | commission_star_amount | starAmount | The Telegram Star amount that was received by Telegram; can be negative for refunds |
   | via_offer | bool | True, if the gift was sold through a purchase offer |
 
@@ -22051,6 +24497,17 @@ defmodule Sexy.TDL.Object.StarTransactionTypeUpgradedGiftSale do
             commission_per_mille: nil,
             commission_star_amount: nil,
             via_offer: nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrierErrorTerminated do
+  @moduledoc """
+  The web view or its renderer process was terminated, or passing data between the application and the page failed
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_error_terminated.html).
+  """
+
+  defstruct "@type": "webProxyCarrierErrorTerminated", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.ChatStatisticsMessageSenderInfo do
@@ -22081,13 +24538,13 @@ defmodule Sexy.TDL.Object.PollOption do
   |------|------| ------------|
   | id | string | Unique identifier of the option in the poll; may be empty if yet unassigned |
   | text | formattedText | Option text; 1-100 characters; may contain only custom emoji entities |
-  | media | PollMedia | Option media; may be null if none. If present, currently, can be only of the types pollMediaAnimation, pollMediaLink, pollMediaLocation, pollMediaPhoto, pollMediaSticker, pollMediaVenue, or pollMediaVideo |
-  | voter_count | number | Number of voters for this option, available only for closed or voted polls, or if the current user is the creator of the poll |
+  | media | PollMedia | Option media; may be null if none. If present, currently, can only be of the types pollMediaAnimation, pollMediaLink, pollMediaLocation, pollMediaPhoto, pollMediaSticker, pollMediaVenue, or pollMediaVideo |
+  | voter_count | number | Number of voters for this option; available only for closed or voted polls, or if the current user is the creator of the poll |
   | vote_percentage | number | The percentage of votes for this option; 0-100 |
   | recent_voter_ids | MessageSender[] | Identifiers of recent voters for the option, if the poll is non-anonymous and poll results are available |
   | is_chosen | bool | True, if the option was chosen by the user |
   | is_being_chosen | bool | True, if the option is being chosen by a pending setPollAnswer request |
-  | author | MessageSender | Identifier of the user or chat who added the option; may be null if the option existed from creation of the poll |
+  | author | MessageSender | Identifier of the user or chat that added the option; may be null if the option existed from creation of the poll |
   | addition_date | number | Point in time (Unix timestamp) when the option was added; 0 if the option existed from creation of the poll |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_option.html).
@@ -22120,6 +24577,21 @@ defmodule Sexy.TDL.Object.AuctionState do
   defstruct "@type": "AuctionState", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.InputPageBlockDocument do
+  @moduledoc """
+  A general file
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | document | inputDocument | The file to be sent |
+  | caption | pageBlockCaption | File caption; pass null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_document.html).
+  """
+
+  defstruct "@type": "inputPageBlockDocument", "@extra": nil, document: nil, caption: nil
+end
+
 defmodule Sexy.TDL.Object.GroupCallVideoQualityThumbnail do
   @moduledoc """
   The worst available video quality
@@ -22139,7 +24611,7 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultGame do
   |------|------| ------------|
   | id | string | Unique identifier of the query result |
   | game_short_name | string | Short name of the game |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_game.html).
   """
@@ -22172,7 +24644,7 @@ defmodule Sexy.TDL.Object.UpdateOwnedGramCount do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gram_amount | number | The new amount of owned Grams; in the smallest units of the cryptocurrency |
+  | gram_amount | number | The new owned amount, in the smallest units of TON Grams |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_owned_gram_count.html).
   """
@@ -22197,7 +24669,7 @@ defmodule Sexy.TDL.Object.MessagePaymentSuccessfulBot do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | currency | string | Currency for price of the product |
+  | currency | string | Currency for the price of the product |
   | total_amount | number | Total price for the product, in the smallest units of the currency |
   | subscription_until_date | number | Point in time (Unix timestamp) when the subscription will expire; 0 if unknown or the payment isn't recurring |
   | is_recurring | bool | True, if this is a recurring payment |
@@ -22245,6 +24717,28 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeVideoChat do
             joins_as_speaker: nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectConnectData do
+  @moduledoc """
+  Contains data required to give access to the TON wallet of the current user in acceptOauthRequest
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session_id | string | Unique identifier of the session |
+  | challenge_answer | bytes | Answer to the challenge received from setTonConnectSessionWalletClientId |
+  | body | bytes | Body of the result of the connection request as in sendTonConnectSessionConnectResult |
+  | proof | tonWalletOwnershipProof | Proof of the TON wallet ownership for the payload oauthLinkInfo.ton_proof_payload |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_connect_data.html).
+  """
+
+  defstruct "@type": "tonConnectConnectData",
+            "@extra": nil,
+            session_id: nil,
+            challenge_answer: nil,
+            body: nil,
+            proof: nil
+end
+
 defmodule Sexy.TDL.Object.OptionValueBoolean do
   @moduledoc """
   Represents a boolean option
@@ -22266,7 +24760,7 @@ defmodule Sexy.TDL.Object.UpdateMessageLiveLocationViewed do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Identifier of the chat with the live location message |
-  | message_id | number | Identifier of the message with live location |
+  | message_id | number | Identifier of the message with the live location |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_message_live_location_viewed.html).
   """
@@ -22342,6 +24836,34 @@ defmodule Sexy.TDL.Object.MessageContact do
   defstruct "@type": "messageContact", "@extra": nil, contact: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletStakingInfo do
+  @moduledoc """
+  Contains information about staking of TON Grams from the TON wallet of the current user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_halted | bool | True, if staking is temporarily halted; all staking operations are unavailable |
+  | are_deposits_closed | bool | True, if new deposits aren't accepted; staked TON Grams can still be withdrawn |
+  | annual_rate | double | Estimated annual rate of return for the current staking round as a fraction; for example, 0.114 means 11.4% per year. The rate isn't guaranteed |
+  | staked_amount | string | The current value of staked TON Grams, in the smallest units of TON Grams; grows automatically as staking rewards are received |
+  | available_amount | string | The part of staked_amount that can be withdrawn immediately, in the smallest units of TON Grams |
+  | pending_amount | string | The amount that will be automatically received after the end of the current staking round, in the smallest units of TON Grams |
+  | round_close_date | number | Point in time (Unix timestamp) when the current staking round ends |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_staking_info.html).
+  """
+
+  defstruct "@type": "tonWalletStakingInfo",
+            "@extra": nil,
+            is_halted: nil,
+            are_deposits_closed: nil,
+            annual_rate: nil,
+            staked_amount: nil,
+            available_amount: nil,
+            pending_amount: nil,
+            round_close_date: nil
+end
+
 defmodule Sexy.TDL.Object.InlineQueryResultDocument do
   @moduledoc """
   Represents a document
@@ -22390,7 +24912,7 @@ end
 
 defmodule Sexy.TDL.Object.LinkPreviewTypeUnsupported do
   @moduledoc """
-  The link preview type is unsupported yet
+  The link preview type isn't supported yet
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_unsupported.html).
@@ -22420,8 +24942,8 @@ defmodule Sexy.TDL.Object.RestrictionInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | restriction_reason | string | A human-readable description of the reason why access to the content must be restricted. If empty, then the content can be accessed, but may be covered by hidden with 18+ spoiler anyway |
-  | has_sensitive_content | bool | True, if media content of the messages must be hidden with 18+ spoiler. Use value of the option "can_ignore_sensitive_content_restrictions" to check whether the current user can ignore the restriction. If age verification parameters were received in updateAgeVerificationParameters, then the user must complete age verification to ignore the restriction. Set the option "ignore_sensitive_content_restrictions" to true if the user passes age verification |
+  | restriction_reason | string | A human-readable description of the reason why access to the content must be restricted. If empty, then the content can be accessed, but may be hidden with an 18+ spoiler anyway |
+  | has_sensitive_content | bool | True, if the media content of the messages must be hidden with an 18+ spoiler. Use the value of the option "can_ignore_sensitive_content_restrictions" to check whether the current user can ignore the restriction. If age verification parameters were received in updateAgeVerificationParameters, then the user must complete age verification to ignore the restriction. Set the option "ignore_sensitive_content_restrictions" to true if the user passes age verification |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1restriction_info.html).
   """
@@ -22459,7 +24981,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceTokenApplePushVoIP do
   @moduledoc """
-  A token for Apple Push Notification service VoIP notifications
+  A token for the Apple Push Notification service VoIP notifications
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -22479,7 +25001,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeAttachmentMenuBot do
   @moduledoc """
-  The link is a link to an attachment menu bot to be opened in the specified or a chosen chat. Process given target_chat to open the chat. Then, call searchPublicChat with the given bot username, check that the user is a bot and can be added to attachment menu. Then, use getAttachmentMenuBot to receive information about the bot. If the bot isn't added to attachment menu, then show a disclaimer about Mini Apps being third-party applications, ask the user to accept their Terms of service and confirm adding the bot to side and attachment menu. If the user accept the terms and confirms adding, then use toggleBotIsAddedToAttachmentMenu to add the bot. If the attachment menu bot can't be used in the opened chat, show an error to the user. If the bot is added to attachment menu and can be used in the chat, then use openWebApp with the given URL
+  The link is a link to an attachment menu bot to be opened in the specified or a chosen chat. Process the given target_chat to open the chat. Then, call searchPublicChat with the given bot username, check that the user is a bot and can be added to the attachment menu. Then, use getAttachmentMenuBot to receive information about the bot. If the bot isn't added to the attachment menu, then show a disclaimer about Mini Apps being third-party applications, ask the user to accept their terms of service and confirm adding the bot to the side and attachment menu. If the user accepts the terms and confirms adding, then use toggleBotIsAddedToAttachmentMenu to add the bot. If the attachment menu bot can't be used in the opened chat, show an error to the user. If the bot is added to the attachment menu and can be used in the chat, then use openWebApp with the given URL
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -22550,7 +25072,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionEnableArchiveAndMuteNewChats do
   @moduledoc """
-  Suggests the user to enable archive_and_mute_new_chats_from_unknown_users setting in archiveChatListSettings
+  Suggests that the user enable the archive_and_mute_new_chats_from_unknown_users setting in archiveChatListSettings
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_enable_archive_and_mute_new_chats.html).
@@ -22572,12 +25094,12 @@ end
 
 defmodule Sexy.TDL.Object.ChatPhotoSticker do
   @moduledoc """
-  Information about the sticker, which was used to create the chat photo. The sticker is shown at the center of the photo and occupies at most 67% of it
+  Information about the sticker that was used to create the chat photo. The sticker is shown at the center of the photo and occupies at most 67% of it
 
   | Name | Type | Description |
   |------|------| ------------|
   | type | ChatPhotoStickerType | Type of the sticker |
-  | background_fill | BackgroundFill | The fill to be used as background for the sticker; rotation angle in backgroundFillGradient isn't supported |
+  | background_fill | BackgroundFill | The fill to be used as the background for the sticker; rotation angle in backgroundFillGradient isn't supported |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_photo_sticker.html).
   """
@@ -22627,7 +25149,7 @@ end
 
 defmodule Sexy.TDL.Object.EmojiCategoryTypeRegularStickers do
   @moduledoc """
-  The category must be used by default for regular sticker selection. It may contain greeting emoji category and premium stickers
+  The category must be used by default for regular sticker selection. It may contain the greeting emoji category and premium stickers
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1emoji_category_type_regular_stickers.html).
@@ -22643,7 +25165,7 @@ defmodule Sexy.TDL.Object.InternalLinkTypeStarPurchase do
   | Name | Type | Description |
   |------|------| ------------|
   | star_count | number | The number of Telegram Stars that must be owned by the user |
-  | purpose | string | Purpose of Telegram Star purchase. Arbitrary string specified by the server, for example, "subs" if the Telegram Stars are required to extend channel subscriptions |
+  | purpose | string | Purpose of the Telegram Star purchase. An arbitrary string specified by the server, for example, "subs" if the Telegram Stars are required to extend channel subscriptions |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_star_purchase.html).
   """
@@ -22678,6 +25200,17 @@ defmodule Sexy.TDL.Object.InputPassportElementPersonalDetails do
   defstruct "@type": "inputPassportElementPersonalDetails", "@extra": nil, personal_details: nil
 end
 
+defmodule Sexy.TDL.Object.WebProxyCarrierErrorRefused do
+  @moduledoc """
+  The application refused to open a temporary carrier
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_error_refused.html).
+  """
+
+  defstruct "@type": "webProxyCarrierErrorRefused", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ChatEventMemberSubscriptionExtended do
   @moduledoc """
   A chat member extended their subscription to the chat
@@ -22705,7 +25238,7 @@ defmodule Sexy.TDL.Object.UpdateGroupCallVerificationState do
   | Name | Type | Description |
   |------|------| ------------|
   | group_call_id | number | Identifier of the group call |
-  | generation | number | The call state generation to which the emoji corresponds. If generation is different for two users, then their emoji may be also different |
+  | generation | number | The call state generation to which the emoji corresponds. If the generation is different for two users, then their emoji may also be different |
   | emojis | string[] | Group call state fingerprint represented as 4 emoji; may be empty if the state isn't verified yet |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_group_call_verification_state.html).
@@ -22737,7 +25270,7 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeSticker do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | sticker | sticker | The sticker. It can be an arbitrary WEBP image and can have dimensions bigger than 512 |
+  | sticker | sticker | The sticker. It can be an arbitrary WEBP image and can have dimensions larger than 512 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_sticker.html).
   """
@@ -22821,7 +25354,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatRevenueTransaction do
   @moduledoc """
-  Contains a chat revenue transactions
+  Contains a chat revenue transaction
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -22859,6 +25392,20 @@ defmodule Sexy.TDL.Object.PaidReactionTypeAnonymous do
   """
 
   defstruct "@type": "paidReactionTypeAnonymous", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.InputProfileShareThemeUpgradedGift do
+  @moduledoc """
+  A theme based on an upgraded gift
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | received_gift_id | string | Identifier of the upgraded gift, which is owned by the user or the chat, for which the theme is set |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_profile_share_theme_upgraded_gift.html).
+  """
+
+  defstruct "@type": "inputProfileShareThemeUpgradedGift", "@extra": nil, received_gift_id: nil
 end
 
 defmodule Sexy.TDL.Object.UpgradedGiftAttributeRarityUncommon do
@@ -22903,6 +25450,26 @@ defmodule Sexy.TDL.Object.GroupCallStream do
             time_offset: nil
 end
 
+defmodule Sexy.TDL.Object.SpeechRecognitionModels do
+  @moduledoc """
+  Contains models for on-device speech recognition
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | models | speechRecognitionModel[] | The list of models for speech recognition |
+  | language_detection_model | document | The file with the model for speech language detection; may be null if none |
+  | voice_activity_detection_model | document | The file with the model for voice activity detection; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1speech_recognition_models.html).
+  """
+
+  defstruct "@type": "speechRecognitionModels",
+            "@extra": nil,
+            models: nil,
+            language_detection_model: nil,
+            voice_activity_detection_model: nil
+end
+
 defmodule Sexy.TDL.Object.MessageViewer do
   @moduledoc """
   Represents a viewer of a message
@@ -22920,11 +25487,11 @@ end
 
 defmodule Sexy.TDL.Object.LiveStoryDonors do
   @moduledoc """
-  Contains a list of users and chats that spend most money on paid messages and reactions in a live story
+  Contains a list of users and chats that spend the most money on paid messages and reactions in a live story
 
   | Name | Type | Description |
   |------|------| ------------|
-  | total_star_count | number | Total amount of spend Telegram Stars |
+  | total_star_count | number | Total amount of spent Telegram Stars |
   | top_donors | paidReactor[] | List of top donors in the live story |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1live_story_donors.html).
@@ -22977,6 +25544,24 @@ defmodule Sexy.TDL.Object.ReportReasonFake do
   defstruct "@type": "reportReasonFake", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateCanceled do
+  @moduledoc """
+  The offer was canceled
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams; -1 if unknown |
+  | fine_amount | string | The fine for the cancellation of the offer, in the smallest units of TON Grams; -1 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_canceled.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateCanceled",
+            "@extra": nil,
+            refund_amount: nil,
+            fine_amount: nil
+end
+
 defmodule Sexy.TDL.Object.PushMessageContentVoiceNote do
   @moduledoc """
   A voice note message
@@ -23018,7 +25603,7 @@ end
 
 defmodule Sexy.TDL.Object.LinkPreviewTypeRequestManagedBot do
   @moduledoc """
-  The link is a link to a dialog for creating of a managed bot
+  The link is a link to create a managed bot
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_request_managed_bot.html).
@@ -23029,7 +25614,7 @@ end
 
 defmodule Sexy.TDL.Object.LanguagePackStringValuePluralized do
   @moduledoc """
-  A language pack string which has different forms based on the number of some object it mentions. See https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html for more information
+  A language pack string that has different forms based on the number of some object it mentions. See https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html for more information
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -23055,11 +25640,11 @@ end
 
 defmodule Sexy.TDL.Object.UpdateUnreadMessageCount do
   @moduledoc """
-  Number of unread messages in a chat list has changed. This update is sent only if the message database is used
+  The number of unread messages in a chat list has changed. This update is sent only if the message database is used
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_list | ChatList | The chat list with changed number of unread messages |
+  | chat_list | ChatList | The chat list with a changed number of unread messages |
   | unread_count | number | Total number of unread messages |
   | unread_unmuted_count | number | Total number of unread messages in unmuted chats |
 
@@ -23084,9 +25669,20 @@ defmodule Sexy.TDL.Object.PassportElementTypeInternalPassport do
   defstruct "@type": "passportElementTypeInternalPassport", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectManifestInvalid do
+  @moduledoc """
+  The manifest is invalid
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_manifest_invalid.html).
+  """
+
+  defstruct "@type": "tonConnectManifestInvalid", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ReactionUnavailabilityReason do
   @moduledoc """
-  Describes why the current user can't add reactions to the message, despite some other users can
+  Describes why the current user can't add reactions to the message, even though some other users can
 
   One of: `ReactionUnavailabilityReasonAnonymousAdministrator`, `ReactionUnavailabilityReasonGuest`, `ReactionUnavailabilityReasonRestricted`
 
@@ -23117,7 +25713,7 @@ defmodule Sexy.TDL.Object.LoginUrlInfoRequestConfirmation do
   | url | string | An HTTP URL to be opened |
   | domain | string | A domain of the URL |
   | bot_user_id | number | User identifier of a bot linked with the website |
-  | request_write_access | bool | True, if the user must be asked for the permission to the bot to send them messages |
+  | request_write_access | bool | True, if the user must be asked for the permission for the bot to send them messages |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1login_url_info_request_confirmation.html).
   """
@@ -23143,7 +25739,7 @@ defmodule Sexy.TDL.Object.MessageGiftedStars do
   | cryptocurrency | string | Cryptocurrency used to pay for the gift; may be empty if none |
   | cryptocurrency_amount | string | The paid amount, in the smallest units of the cryptocurrency; 0 if none |
   | star_count | number | Number of Telegram Stars that were gifted |
-  | transaction_id | string | Identifier of the transaction for Telegram Stars purchase; for receiver only |
+  | transaction_id | string | Identifier of the transaction for Telegram Stars purchase; for the receiver only |
   | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_gifted_stars.html).
@@ -23225,6 +25821,21 @@ defmodule Sexy.TDL.Object.InputPassportElementErrorSourceUnspecified do
             element_hash: nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectRequests do
+  @moduledoc """
+  Represents a session with its pending TON Connect requests
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session | tonConnectSession | The session |
+  | requests | tonConnectRequest[] | The requests |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_requests.html).
+  """
+
+  defstruct "@type": "tonConnectRequests", "@extra": nil, session: nil, requests: nil
+end
+
 defmodule Sexy.TDL.Object.BotCommandScopeAllChatAdministrators do
   @moduledoc """
   A scope covering all group and supergroup chat administrators
@@ -23238,7 +25849,7 @@ end
 
 defmodule Sexy.TDL.Object.ButtonStylePrimary do
   @moduledoc """
-  The button has dark blue color
+  The button has a dark blue color
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1button_style_primary.html).
@@ -23258,6 +25869,17 @@ defmodule Sexy.TDL.Object.EmojiCategorySource do
   """
 
   defstruct "@type": "EmojiCategorySource", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedActionOpenMessage do
+  @moduledoc """
+  The message was opened in the chat
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_action_open_message.html).
+  """
+
+  defstruct "@type": "newsfeedActionOpenMessage", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.MainWebApp do
@@ -23331,7 +25953,7 @@ defmodule Sexy.TDL.Object.GiftResalePriceStar do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | star_count | number | The Telegram Star amount expected to be paid for the gift. Must be in the range getOption("gift_resale_star_count_min")-getOption("gift_resale_star_count_max") for gifts put for resale |
+  | star_count | number | The Telegram Star amount expected to be paid for the gift. Must be in the range getOption("gift_resale_star_count_min")-getOption("gift_resale_star_count_max") for gifts put up for resale |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_resale_price_star.html).
   """
@@ -23371,7 +25993,7 @@ defmodule Sexy.TDL.Object.UpdateSavedMessagesTags do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | saved_messages_topic_id | number | Identifier of Saved Messages topic which tags were changed; 0 if tags for the whole chat has changed |
+  | saved_messages_topic_id | number | Identifier of the Saved Messages topic whose tags were changed; 0 if tags for the whole chat have changed |
   | tags | savedMessagesTags | The new tags |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_saved_messages_tags.html).
@@ -23389,8 +26011,8 @@ defmodule Sexy.TDL.Object.LogStreamFile do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | path | string | Path to the file to where the internal TDLib log will be written |
-  | max_file_size | number | The maximum size of the file to where the internal TDLib log is written before the file will automatically be rotated, in bytes |
+  | path | string | Path to the file to which the internal TDLib log will be written |
+  | max_file_size | number | The maximum size of the file to which the internal TDLib log is written before the file will automatically be rotated, in bytes |
   | redirect_stderr | bool | Pass true to additionally redirect stderr to the log file. Ignored on Windows |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1log_stream_file.html).
@@ -23425,7 +26047,7 @@ defmodule Sexy.TDL.Object.MessageInteractionInfo do
   |------|------| ------------|
   | view_count | number | Number of times the message was viewed |
   | forward_count | number | Number of times the message was forwarded |
-  | reply_info | messageReplyInfo | Information about direct or indirect replies to the message; may be null. Currently, available only in channels with a discussion supergroup and discussion supergroups for messages, which are not replies itself |
+  | reply_info | messageReplyInfo | Information about direct or indirect replies to the message; may be null. Currently, available only in channels with a discussion supergroup and discussion supergroups for messages that are not replies themselves |
   | reactions | messageReactions | The list of reactions or tags added to the message; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_interaction_info.html).
@@ -23441,7 +26063,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatMembersFilterMention do
   @moduledoc """
-  Returns users which can be mentioned in the chat
+  Returns users who can be mentioned in the chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -23501,7 +26123,7 @@ end
 
 defmodule Sexy.TDL.Object.EmailAddressResetStateAvailable do
   @moduledoc """
-  Email address can be reset after the given period. Call resetAuthenticationEmailAddress to reset it and allow the user to authorize with a code sent to the user's phone number
+  The email address can be reset after the given period. Call resetAuthenticationEmailAddress to reset it and allow the user to authorize with a code sent to the user's phone number
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -23581,7 +26203,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeAppStoreDeposit do
   @moduledoc """
-  The transaction is a deposit of Telegram Stars from App Store; relevant for regular users only
+  The transaction is a deposit of Telegram Stars from the App Store; relevant for regular users only
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_app_store_deposit.html).
@@ -23601,28 +26223,18 @@ defmodule Sexy.TDL.Object.PushMessageContentScreenshotTaken do
   defstruct "@type": "pushMessageContentScreenshotTaken", "@extra": nil
 end
 
-defmodule Sexy.TDL.Object.MessageGiftedTon do
+defmodule Sexy.TDL.Object.TonWalletTransactionStateSucceeded do
   @moduledoc """
-  TON Grams were gifted to a user
+  The transaction succeeded
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gifter_user_id | number | The identifier of a user who gifted Grams; 0 if the gift was anonymous or is outgoing |
-  | receiver_user_id | number | The identifier of a user who received Grams; 0 if the gift is incoming |
-  | gram_amount | number | The received Gram amount, in the smallest units of the cryptocurrency |
-  | transaction_id | string | Identifier of the transaction for Gram credit; for receiver only |
-  | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
+  | tx_hash | string | Hash of the transaction |
 
-  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_gifted_ton.html).
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_state_succeeded.html).
   """
 
-  defstruct "@type": "messageGiftedTon",
-            "@extra": nil,
-            gifter_user_id: nil,
-            receiver_user_id: nil,
-            gram_amount: nil,
-            transaction_id: nil,
-            sticker: nil
+  defstruct "@type": "tonWalletTransactionStateSucceeded", "@extra": nil, tx_hash: nil
 end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeSuggestedPostPaymentSend do
@@ -23672,11 +26284,11 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionSetPassword do
   @moduledoc """
-  Suggests the user to set a 2-step verification password to be able to log in again
+  Suggests that the user set a 2-step verification password to be able to log in again
 
   | Name | Type | Description |
   |------|------| ------------|
-  | authorization_delay | number | The number of days to pass between consecutive authorizations if the user declines to set password; if 0, then the user is advised to set the password for security reasons |
+  | authorization_delay | number | The number of days to pass between consecutive authorizations if the user declines to set a password; if 0, then the user is advised to set the password for security reasons |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_set_password.html).
   """
@@ -23762,7 +26374,7 @@ defmodule Sexy.TDL.Object.StarTransactionTypeChannelSubscriptionPurchase do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Identifier of the channel chat that created the subscription |
-  | subscription_period | number | The number of seconds between consecutive Telegram Star debitings |
+  | subscription_period | number | The number of seconds between consecutive Telegram Star debits |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_channel_subscription_purchase.html).
   """
@@ -23839,7 +26451,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeBotStartInGroup do
   @moduledoc """
-  The link is a link to a Telegram bot, which is expected to be added to a group chat. Call searchPublicChat with the given bot username, check that the user is a bot and can be added to groups, ask the current user to select a basic group or a supergroup chat to add the bot to, taking into account that bots can be added to a public supergroup only by administrators of the supergroup. If administrator rights are provided by the link, call getChatMember to receive the current bot rights in the chat and if the bot already is an administrator, check that the current user can edit its administrator rights, combine received rights with the requested administrator rights, show confirmation box to the user, and call setChatMemberStatus with the chosen chat and confirmed administrator rights. Before call to setChatMemberStatus it may be required to upgrade the chosen basic group chat to a supergroup chat. Then, if start_parameter isn't empty, call sendBotStartMessage with the given start parameter and the chosen chat; otherwise, just send /start message with bot's username added to the chat
+  The link is a link to a Telegram bot, which is expected to be added to a group chat. Call searchPublicChat with the given bot username, check that the user is a bot and can be added to groups, ask the current user to select a basic group or a supergroup chat to add the bot to, taking into account that bots can be added to a public supergroup only by administrators of the supergroup. If administrator rights are provided by the link, call getChatMember to receive the current bot rights in the chat, and if the bot is already an administrator, check that the current user can edit its administrator rights, combine the received rights with the requested administrator rights, show a confirmation box to the user, and call setChatMemberStatus with the chosen chat and confirmed administrator rights. Before a call to setChatMemberStatus, it may be required to upgrade the chosen basic group chat to a supergroup chat. Then, if start_parameter isn't empty, call sendBotStartMessage with the given start parameter and the chosen chat; otherwise, just send the /start message with the bot's username added to the chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -23859,7 +26471,7 @@ end
 
 defmodule Sexy.TDL.Object.PassportElementErrorSourceTranslationFile do
   @moduledoc """
-  One of files with the translation of the document contains an error. The error will be considered resolved when the file changes
+  One of the files with the translation of the document contains an error. The error will be considered resolved when the file changes
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -23873,7 +26485,7 @@ end
 
 defmodule Sexy.TDL.Object.DiceStickers do
   @moduledoc """
-  Contains animated stickers which must be used for dice animation rendering
+  Contains animated stickers that must be used for dice animation rendering
 
   One of: `DiceStickersRegular`, `DiceStickersSlotMachine`
 
@@ -23896,6 +26508,17 @@ defmodule Sexy.TDL.Object.SettingsSectionPowerSaving do
   """
 
   defstruct "@type": "settingsSectionPowerSaving", "@extra": nil, subsection: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectManifestPending do
+  @moduledoc """
+  The manifest is being downloaded
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_manifest_pending.html).
+  """
+
+  defstruct "@type": "tonConnectManifestPending", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.SharedChat do
@@ -23924,7 +26547,7 @@ defmodule Sexy.TDL.Object.ButtonStyle do
   @moduledoc """
   Describes style of a button
 
-  One of: `ButtonStyleDefault`, `ButtonStylePrimary`, `ButtonStyleDanger`, `ButtonStyleSuccess`
+  One of: `ButtonStyleDefault`, `ButtonStylePrimary`, `ButtonStyleDanger`, `ButtonStyleSuccess`, `ButtonStyleLink`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_button_style.html).
@@ -23935,13 +26558,27 @@ end
 
 defmodule Sexy.TDL.Object.TonTransactionTypeStakeDicePayout do
   @moduledoc """
-  The transaction is a payment for successful stake dice throw
+  The transaction is a payment for a successful stake dice throw
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_transaction_type_stake_dice_payout.html).
   """
 
   defstruct "@type": "tonTransactionTypeStakeDicePayout", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.EmojiTypeCustomEmoji do
+  @moduledoc """
+  A custom emoji
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | custom_emoji_id | string | Identifier of the custom emoji |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1emoji_type_custom_emoji.html).
+  """
+
+  defstruct "@type": "emojiTypeCustomEmoji", "@extra": nil, custom_emoji_id: nil
 end
 
 defmodule Sexy.TDL.Object.AuthorizationState do
@@ -24039,6 +26676,17 @@ defmodule Sexy.TDL.Object.InputPassportElementErrorSourceTranslationFiles do
             file_hashes: nil
 end
 
+defmodule Sexy.TDL.Object.LinkPreviewTypeBotInvite do
+  @moduledoc """
+  The link is a link to invite users to private chats with a bot
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_bot_invite.html).
+  """
+
+  defstruct "@type": "linkPreviewTypeBotInvite", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.DeviceTokenBlackBerryPush do
   @moduledoc """
   A token for BlackBerry Push Service
@@ -24055,7 +26703,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageOriginHiddenUser do
   @moduledoc """
-  The message was originally sent by a user, which is hidden by their privacy settings
+  The message was originally sent by a user who is hidden by their privacy settings
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24069,7 +26717,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateSavedMessagesTopicCount do
   @moduledoc """
-  Number of Saved Messages topics has changed
+  The number of Saved Messages topics has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24088,8 +26736,8 @@ defmodule Sexy.TDL.Object.InputStoryAreaTypeSuggestedReaction do
   | Name | Type | Description |
   |------|------| ------------|
   | reaction_type | ReactionType | Type of the reaction |
-  | is_dark | bool | True, if reaction has a dark background |
-  | is_flipped | bool | True, if reaction corner is flipped |
+  | is_dark | bool | True, if the reaction has a dark background |
+  | is_flipped | bool | True, if the reaction corner is flipped |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_story_area_type_suggested_reaction.html).
   """
@@ -24173,26 +26821,26 @@ end
 
 defmodule Sexy.TDL.Object.ChatStatisticsSupergroup do
   @moduledoc """
-  A detailed statistics about a supergroup chat
+  Detailed statistics about a supergroup chat
 
   | Name | Type | Description |
   |------|------| ------------|
-  | period | dateRange | A period to which the statistics applies |
+  | period | dateRange | A period to which the statistics apply |
   | member_count | statisticalValue | Number of members in the chat |
   | message_count | statisticalValue | Number of messages sent to the chat |
   | viewer_count | statisticalValue | Number of users who viewed messages in the chat |
   | sender_count | statisticalValue | Number of users who sent messages to the chat |
-  | member_count_graph | StatisticalGraph | A graph containing number of members in the chat |
-  | join_graph | StatisticalGraph | A graph containing number of members joined and left the chat |
-  | join_by_source_graph | StatisticalGraph | A graph containing number of new member joins per source |
-  | language_graph | StatisticalGraph | A graph containing distribution of active users per language |
-  | message_content_graph | StatisticalGraph | A graph containing distribution of sent messages by content type |
-  | action_graph | StatisticalGraph | A graph containing number of different actions in the chat |
-  | day_graph | StatisticalGraph | A graph containing distribution of message views per hour |
-  | week_graph | StatisticalGraph | A graph containing distribution of message views per day of week |
-  | top_senders | chatStatisticsMessageSenderInfo[] | List of users sent most messages in the last week |
-  | top_administrators | chatStatisticsAdministratorActionsInfo[] | List of most active administrators in the last week |
-  | top_inviters | chatStatisticsInviterInfo[] | List of most active inviters of new members in the last week |
+  | member_count_graph | StatisticalGraph | A graph containing the number of members in the chat |
+  | join_graph | StatisticalGraph | A graph containing the number of members who joined and left the chat |
+  | join_by_source_graph | StatisticalGraph | A graph containing the number of new member joins per source |
+  | language_graph | StatisticalGraph | A graph containing the distribution of active users per language |
+  | message_content_graph | StatisticalGraph | A graph containing the distribution of sent messages by content type |
+  | action_graph | StatisticalGraph | A graph containing the number of different actions in the chat |
+  | day_graph | StatisticalGraph | A graph containing the distribution of message views per hour |
+  | week_graph | StatisticalGraph | A graph containing the distribution of message views per day of the week |
+  | top_senders | chatStatisticsMessageSenderInfo[] | List of users who sent the most messages in the last week |
+  | top_administrators | chatStatisticsAdministratorActionsInfo[] | List of the most active administrators in the last week |
+  | top_inviters | chatStatisticsInviterInfo[] | List of the most active inviters of new members in the last week |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_statistics_supergroup.html).
   """
@@ -24279,7 +26927,7 @@ defmodule Sexy.TDL.Object.PassportElementError do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | type | PassportElementType | Type of the Telegram Passport element which has the error |
+  | type | PassportElementType | Type of the Telegram Passport element that has the error |
   | message | string | Error message |
   | source | PassportElementErrorSource | Error source |
 
@@ -24291,7 +26939,7 @@ end
 
 defmodule Sexy.TDL.Object.ButtonStyleDefault do
   @moduledoc """
-  The button has default style
+  The button has the default style
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1button_style_default.html).
@@ -24331,7 +26979,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePremiumPurchase do
   @moduledoc """
-  The transaction is a purchase of Telegram Premium subscription; relevant for regular users and bots only
+  The transaction is a purchase of a Telegram Premium subscription; relevant for regular users and bots only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24355,7 +27003,7 @@ defmodule Sexy.TDL.Object.ChatThemeEmoji do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | name | string | Name of the theme; full theme description is received through updateEmojiChatThemes |
+  | name | string | Name of the theme; the full theme description is received through updateEmojiChatThemes |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_theme_emoji.html).
   """
@@ -24397,6 +27045,35 @@ defmodule Sexy.TDL.Object.StarCount do
   """
 
   defstruct "@type": "starCount", "@extra": nil, star_count: nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingCanJoinGroups do
+  @moduledoc """
+  A setting for managing whether the bot can be invited to basic group and supergroup chats
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_join_groups | bool | True, if the bot can be invited to basic group and supergroup chats |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_can_join_groups.html).
+  """
+
+  defstruct "@type": "botSettingCanJoinGroups", "@extra": nil, can_join_groups: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletOwnershipProofChallenge do
+  @moduledoc """
+  Represents a challenge for TON wallet ownership proof
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | payload | string | Payload of the challenge |
+  | domain | string | Domain of the proof requester |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_ownership_proof_challenge.html).
+  """
+
+  defstruct "@type": "tonWalletOwnershipProofChallenge", "@extra": nil, payload: nil, domain: nil
 end
 
 defmodule Sexy.TDL.Object.EmojiCategorySourcePremium do
@@ -24466,7 +27143,7 @@ defmodule Sexy.TDL.Object.MessageGiftedPremium do
   | amount | number | The paid amount, in the smallest units of the currency |
   | cryptocurrency | string | Cryptocurrency used to pay for the gift; may be empty if none |
   | cryptocurrency_amount | string | The paid amount, in the smallest units of the cryptocurrency; 0 if none |
-  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't integer |
+  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't an integer |
   | day_count | number | Number of days the Telegram Premium subscription will be active |
   | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
 
@@ -24559,7 +27236,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceTokenSimplePush do
   @moduledoc """
-  A token for Simple Push API for Firefox OS
+  A token for the Simple Push API for Firefox OS
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24569,6 +27246,20 @@ defmodule Sexy.TDL.Object.DeviceTokenSimplePush do
   """
 
   defstruct "@type": "deviceTokenSimplePush", "@extra": nil, endpoint: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectRequestStatePending do
+  @moduledoc """
+  The request must be accepted or rejected if it hasn't expired yet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | expiration_date | number | Point in time (Unix timestamp) when the request will expire or has expired |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_request_state_pending.html).
+  """
+
+  defstruct "@type": "tonConnectRequestStatePending", "@extra": nil, expiration_date: nil
 end
 
 defmodule Sexy.TDL.Object.PremiumLimitTypeWeeklyPostedStoryCount do
@@ -24596,9 +27287,22 @@ defmodule Sexy.TDL.Object.SettingsSectionPrivacyAndSecurity do
   defstruct "@type": "settingsSectionPrivacyAndSecurity", "@extra": nil, subsection: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransferReceiver do
+  @moduledoc """
+  Represents expected receiver of a TON wallet transfer
+
+  One of: `TonWalletTransferReceiverUser`, `TonWalletTransferReceiverAddress`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_wallet_transfer_receiver.html).
+  """
+
+  defstruct "@type": "TonWalletTransferReceiver", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.UpdateActiveLiveLocationMessages do
   @moduledoc """
-  The list of messages with active live location that need to be updated by the application has changed. The list is persistent across application restarts only if the message database is used
+  The list of messages with an active live location that need to be updated by the application has changed. The list is persistent across application restarts only if the message database is used
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24630,8 +27334,8 @@ defmodule Sexy.TDL.Object.MessageChatSetMessageAutoDeleteTime do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message_auto_delete_time | number | New value auto-delete or self-destruct time, in seconds; 0 if disabled |
-  | from_user_id | number | If not 0, a user identifier, which default setting was automatically applied |
+  | message_auto_delete_time | number | New value of the auto-delete or self-destruct time, in seconds; 0 if disabled |
+  | from_user_id | number | If not 0, the identifier of the user whose default setting was automatically applied |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_chat_set_message_auto_delete_time.html).
   """
@@ -24684,7 +27388,7 @@ defmodule Sexy.TDL.Object.PageBlock do
   @moduledoc """
   Describes a block of an instant view for a web page or a block of a rich message
 
-  One of: `PageBlockTitle`, `PageBlockSubtitle`, `PageBlockAuthorDate`, `PageBlockHeader`, `PageBlockSubheader`, `PageBlockSectionHeading`, `PageBlockKicker`, `PageBlockParagraph`, `PageBlockPreformatted`, `PageBlockFooter`, `PageBlockThinking`, `PageBlockDivider`, `PageBlockMathematicalExpression`, `PageBlockAnchor`, `PageBlockList`, `PageBlockBlockQuote`, `PageBlockPullQuote`, `PageBlockAnimation`, `PageBlockAudio`, `PageBlockPhoto`, `PageBlockVideo`, `PageBlockVoiceNote`, `PageBlockCover`, `PageBlockEmbedded`, `PageBlockEmbeddedPost`, `PageBlockCollage`, `PageBlockSlideshow`, `PageBlockChatLink`, `PageBlockTable`, `PageBlockDetails`, `PageBlockRelatedArticles`, `PageBlockMap`
+  One of: `PageBlockTitle`, `PageBlockSubtitle`, `PageBlockAuthorDate`, `PageBlockHeader`, `PageBlockSubheader`, `PageBlockSectionHeading`, `PageBlockKicker`, `PageBlockParagraph`, `PageBlockPreformatted`, `PageBlockFooter`, `PageBlockThinking`, `PageBlockDivider`, `PageBlockMathematicalExpression`, `PageBlockAnchor`, `PageBlockList`, `PageBlockBlockQuote`, `PageBlockExpandableBlockQuote`, `PageBlockPullQuote`, `PageBlockAnimation`, `PageBlockAudio`, `PageBlockDocument`, `PageBlockPhoto`, `PageBlockVideo`, `PageBlockVoiceNote`, `PageBlockCover`, `PageBlockEmbedded`, `PageBlockEmbeddedPost`, `PageBlockCollage`, `PageBlockSlideshow`, `PageBlockChatLink`, `PageBlockTable`, `PageBlockDetails`, `PageBlockRelatedArticles`, `PageBlockMap`, `PageBlockButtonRow`, `PageBlockUnsupported`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_page_block.html).
@@ -24695,7 +27399,7 @@ end
 
 defmodule Sexy.TDL.Object.TargetChatInternalLink do
   @moduledoc """
-  The chat needs to be open with the provided internal link
+  The chat needs to be opened with the provided internal link
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24713,7 +27417,7 @@ defmodule Sexy.TDL.Object.TonTransactions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gram_amount | number | The total amount of owned Grams, in the smallest units of the cryptocurrency |
+  | gram_amount | number | The total owned amount, in the smallest units of TON Grams |
   | transactions | tonTransaction[] | List of Gram transactions |
   | next_offset | string | The offset for the next request. If empty, then there are no more results |
 
@@ -24725,6 +27429,21 @@ defmodule Sexy.TDL.Object.TonTransactions do
             gram_amount: nil,
             transactions: nil,
             next_offset: nil
+end
+
+defmodule Sexy.TDL.Object.TonCenterStreamingApiUrl do
+  @moduledoc """
+  Contains an HTTP URL for the TON Center Streaming API
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | url | string | The URL |
+  | expires_in | number | Time after which the URL expires |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_center_streaming_api_url.html).
+  """
+
+  defstruct "@type": "tonCenterStreamingApiUrl", "@extra": nil, url: nil, expires_in: nil
 end
 
 defmodule Sexy.TDL.Object.InputPassportElementPassport do
@@ -24748,7 +27467,7 @@ defmodule Sexy.TDL.Object.EmojiCategory do
   | Name | Type | Description |
   |------|------| ------------|
   | name | string | Name of the category |
-  | icon | sticker | Custom emoji sticker, which represents icon of the category |
+  | icon | sticker | Custom emoji sticker that represents the icon of the category |
   | source | EmojiCategorySource | Source of stickers for the emoji category |
   | is_greeting | bool | True, if the category must be shown first when choosing a sticker for the start page |
 
@@ -24829,7 +27548,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceTokenApplePush do
   @moduledoc """
-  A token for Apple Push Notification service
+  A token for the Apple Push Notification service
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -24856,6 +27575,20 @@ defmodule Sexy.TDL.Object.BackgroundFillSolid do
   defstruct "@type": "backgroundFillSolid", "@extra": nil, color: nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectSessions do
+  @moduledoc """
+  Contains a list of TON Connect sessions
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | sessions | tonConnectSession[] | The list of sessions |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_sessions.html).
+  """
+
+  defstruct "@type": "tonConnectSessions", "@extra": nil, sessions: nil
+end
+
 defmodule Sexy.TDL.Object.ChatFolderInfo do
   @moduledoc """
   Contains basic information about a chat folder
@@ -24865,7 +27598,7 @@ defmodule Sexy.TDL.Object.ChatFolderInfo do
   | id | number | Unique chat folder identifier |
   | name | chatFolderName | The name of the folder |
   | icon | chatFolderIcon | The chosen or default icon for the chat folder |
-  | color_id | number | The identifier of the chosen color for the chat folder icon; from -1 to 6. If -1, then color is disabled |
+  | color_id | number | The identifier of the chosen color for the chat folder icon; from -1 to 6. If -1, then the color is disabled |
   | is_shareable | bool | True, if at least one link has been created for the folder |
   | has_my_invite_links | bool | True, if the chat folder has invite links created by the current user |
 
@@ -24911,11 +27644,11 @@ end
 
 defmodule Sexy.TDL.Object.InputStoryArea do
   @moduledoc """
-  Describes a clickable rectangle area on a story media to be added
+  Describes a clickable rectangular area on story media to be added
 
   | Name | Type | Description |
   |------|------| ------------|
-  | position | storyAreaPosition | Position of the area |
+  | position | areaPosition | Position of the area |
   | type | InputStoryAreaType | Type of the area |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_story_area.html).
@@ -24934,6 +27667,7 @@ defmodule Sexy.TDL.Object.PageBlockTable do
   | cells | pageBlockTableCell[][] | Table cells |
   | is_bordered | bool | True, if the table is bordered |
   | is_striped | bool | True, if the table is striped |
+  | is_compact | bool | True, if table cells must have smaller indents |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_table.html).
   """
@@ -24943,7 +27677,8 @@ defmodule Sexy.TDL.Object.PageBlockTable do
             caption: nil,
             cells: nil,
             is_bordered: nil,
-            is_striped: nil
+            is_striped: nil,
+            is_compact: nil
 end
 
 defmodule Sexy.TDL.Object.Data do
@@ -24962,7 +27697,7 @@ end
 
 defmodule Sexy.TDL.Object.MaskPointChin do
   @moduledoc """
-  The mask is placed relatively to the chin
+  The mask is placed relative to the chin
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1mask_point_chin.html).
@@ -24986,12 +27721,12 @@ end
 
 defmodule Sexy.TDL.Object.StoryRepostInfo do
   @moduledoc """
-  Contains information about original story that was reposted
+  Contains information about the original story that was reposted
 
   | Name | Type | Description |
   |------|------| ------------|
   | origin | StoryOrigin | Origin of the story that was reposted |
-  | is_content_modified | bool | True, if story content was modified during reposting; otherwise, story wasn't modified |
+  | is_content_modified | bool | True, if the story content was modified during reposting; otherwise, the story wasn't modified |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_repost_info.html).
   """
@@ -25042,13 +27777,45 @@ defmodule Sexy.TDL.Object.AdvertisementSponsor do
   | Name | Type | Description |
   |------|------| ------------|
   | url | string | URL of the sponsor to be opened when the advertisement is clicked |
-  | photo | photo | Photo of the sponsor; may be null if must not be shown |
+  | photo | photo | Photo of the sponsor; may be null if it must not be shown |
   | info | string | Additional optional information about the sponsor to be shown along with the advertisement |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1advertisement_sponsor.html).
   """
 
   defstruct "@type": "advertisementSponsor", "@extra": nil, url: nil, photo: nil, info: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateNewInlineWidgetQuery do
+  @moduledoc """
+  A new incoming widget query from a message sent via a bot; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique query identifier |
+  | sender_user_id | number | Identifier of the user who sent the query |
+  | inline_message_id | string | Identifier of the inline message from which the query originated |
+  | chat_instance | string | Identifier that uniquely corresponds to the chat to which the message was sent |
+  | chat_type | string | Type of the chat to which the message was sent |
+  | query_type | WidgetQueryType | Type of the query |
+  | data | bytes | Data of the query |
+  | widget_id | string | Identifier of the shared widget from which the query originated; 0 if the widget isn't shared |
+  | wallet_card | tonWalletCard | TON wallet card of the user who sent the query; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_new_inline_widget_query.html).
+  """
+
+  defstruct "@type": "updateNewInlineWidgetQuery",
+            "@extra": nil,
+            id: nil,
+            sender_user_id: nil,
+            inline_message_id: nil,
+            chat_instance: nil,
+            chat_type: nil,
+            query_type: nil,
+            data: nil,
+            widget_id: nil,
+            wallet_card: nil
 end
 
 defmodule Sexy.TDL.Object.AffiliateInfo do
@@ -25058,7 +27825,7 @@ defmodule Sexy.TDL.Object.AffiliateInfo do
   | Name | Type | Description |
   |------|------| ------------|
   | commission_per_mille | number | The number of Telegram Stars received by the affiliate for each 1000 Telegram Stars received by the program owner |
-  | affiliate_chat_id | number | Identifier of the chat which received the commission |
+  | affiliate_chat_id | number | Identifier of the chat that received the commission |
   | star_amount | starAmount | The Telegram Star amount that was received by the affiliate; can be negative for refunds |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1affiliate_info.html).
@@ -25117,7 +27884,7 @@ defmodule Sexy.TDL.Object.StarSubscriptionPricing do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | period | number | The number of seconds between consecutive Telegram Star debiting |
+  | period | number | The number of seconds between consecutive Telegram Star debits |
   | star_count | number | The Telegram Star amount that must be paid for each period |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_subscription_pricing.html).
@@ -25161,12 +27928,12 @@ end
 
 defmodule Sexy.TDL.Object.ChatInviteLinkMembers do
   @moduledoc """
-  Contains a list of chat members joined a chat via an invite link
+  Contains a list of chat members who joined a chat via an invite link
 
   | Name | Type | Description |
   |------|------| ------------|
   | total_count | number | Approximate total number of chat members found |
-  | members | chatInviteLinkMember[] | List of chat members, joined a chat via an invite link |
+  | members | chatInviteLinkMember[] | List of chat members who joined a chat via an invite link |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_invite_link_members.html).
   """
@@ -25202,7 +27969,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageChatUpgradeTo do
   @moduledoc """
-  A basic group was upgraded to a supergroup and was deactivated as the result
+  A basic group was upgraded to a supergroup and was deactivated as a result
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -25216,7 +27983,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumLimit do
   @moduledoc """
-  Contains information about a limit, increased for Premium users
+  Contains information about a limit increased for Premium users
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -25236,14 +28003,14 @@ end
 
 defmodule Sexy.TDL.Object.StoryAreaTypeSuggestedReaction do
   @moduledoc """
-  An area pointing to a suggested reaction. App needs to show a clickable reaction on the area and call setStoryReaction when the area is clicked
+  An area pointing to a suggested reaction. The app needs to show a clickable reaction on the area and call setStoryReaction when the area is clicked
 
   | Name | Type | Description |
   |------|------| ------------|
   | reaction_type | ReactionType | Type of the reaction |
   | total_count | number | Number of times the reaction was added |
-  | is_dark | bool | True, if reaction has a dark background |
-  | is_flipped | bool | True, if reaction corner is flipped |
+  | is_dark | bool | True, if the reaction has a dark background |
+  | is_flipped | bool | True, if the reaction corner is flipped |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_area_type_suggested_reaction.html).
   """
@@ -25332,6 +28099,20 @@ defmodule Sexy.TDL.Object.InputMessageVenue do
   defstruct "@type": "inputMessageVenue", "@extra": nil, venue: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingCanConnectToBusiness do
+  @moduledoc """
+  A setting for managing whether the bot supports connection to user accounts for chat automation
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_connect_to_business | bool | True, if the bot supports connection to user accounts for chat automation |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_can_connect_to_business.html).
+  """
+
+  defstruct "@type": "botSettingCanConnectToBusiness", "@extra": nil, can_connect_to_business: nil
+end
+
 defmodule Sexy.TDL.Object.ThumbnailFormatTgs do
   @moduledoc """
   The thumbnail is in TGS format. It will be used only for sticker sets
@@ -25351,13 +28132,27 @@ defmodule Sexy.TDL.Object.ChatEvent do
   |------|------| ------------|
   | id | string | Chat event identifier |
   | date | number | Point in time (Unix timestamp) when the event happened |
-  | member_id | MessageSender | Identifier of the user or chat who performed the action |
+  | member_id | MessageSender | Identifier of the user or chat that performed the action |
   | action | ChatEventAction | The action |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_event.html).
   """
 
   defstruct "@type": "chatEvent", "@extra": nil, id: nil, date: nil, member_id: nil, action: nil
+end
+
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateDeclined do
+  @moduledoc """
+  The offer was declined
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams; -1 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_declined.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateDeclined", "@extra": nil, refund_amount: nil
 end
 
 defmodule Sexy.TDL.Object.SettingsSectionChatFolders do
@@ -25385,6 +28180,24 @@ defmodule Sexy.TDL.Object.ReactionUnavailabilityReasonGuest do
   defstruct "@type": "reactionUnavailabilityReasonGuest", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.UpdateChatHasWelcomeMessages do
+  @moduledoc """
+  A chat's has_welcome_messages field has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Chat identifier |
+  | has_welcome_messages | bool | New value of has_welcome_messages |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_has_welcome_messages.html).
+  """
+
+  defstruct "@type": "updateChatHasWelcomeMessages",
+            "@extra": nil,
+            chat_id: nil,
+            has_welcome_messages: nil
+end
+
 defmodule Sexy.TDL.Object.ReactionNotificationSettings do
   @moduledoc """
   Contains information about notification settings for reactions and poll votes
@@ -25395,7 +28208,7 @@ defmodule Sexy.TDL.Object.ReactionNotificationSettings do
   | story_reaction_source | ReactionNotificationSource | Source of story reactions for which notifications are shown |
   | poll_vote_source | ReactionNotificationSource | Source of poll votes for which notifications are shown |
   | sound_id | string | Identifier of the notification sound to be played; 0 if sound is disabled; pass -1 to use the app-dependent default sound |
-  | show_preview | bool | True, if reaction sender and emoji must be displayed in notifications |
+  | show_preview | bool | True, if the reaction sender and emoji must be displayed in notifications |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reaction_notification_settings.html).
   """
@@ -25407,6 +28220,21 @@ defmodule Sexy.TDL.Object.ReactionNotificationSettings do
             poll_vote_source: nil,
             sound_id: nil,
             show_preview: nil
+end
+
+defmodule Sexy.TDL.Object.InputPageBlockExpandableBlockQuote do
+  @moduledoc """
+  An expandable block quote
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | blocks | InputPageBlock[] | Quote blocks |
+  | credit | RichText | Quote credit; pass null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_expandable_block_quote.html).
+  """
+
+  defstruct "@type": "inputPageBlockExpandableBlockQuote", "@extra": nil, blocks: nil, credit: nil
 end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeSearch do
@@ -25445,7 +28273,7 @@ defmodule Sexy.TDL.Object.SecretChat do
   | state | SecretChatState | State of the secret chat |
   | is_outbound | bool | True, if the chat was created by the current user; false otherwise |
   | key_hash | bytes | Hash of the currently used key for comparison with the hash of the chat partner's key. This is a string of 36 little-endian bytes, which must be split into groups of 2 bits, each denoting a pixel of one of 4 colors FFFFFF, D5E6F3, 2D5775, and 2F99C9. The pixels must be used to make a 12x12 square image filled from left to right, top to bottom. Alternatively, the first 32 bytes of the hash can be converted to the hexadecimal format and printed as 32 2-digit hex numbers |
-  | layer | number | Secret chat layer; determines features supported by the chat partner's application. Nested text entities and underline and strikethrough entities are supported if the layer >= 101, files bigger than 2000MB are supported if the layer >= 143, spoiler and custom emoji text entities are supported if the layer >= 144 |
+  | layer | number | Secret chat layer; determines features supported by the chat partner's application. Nested text entities and underline and strikethrough entities are supported if the layer >= 101; files larger than 2000 MB are supported if the layer >= 143; spoiler and custom emoji text entities are supported if the layer >= 144 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1secret_chat.html).
   """
@@ -25490,7 +28318,7 @@ defmodule Sexy.TDL.Object.InputAudio do
   | album_cover_thumbnail | inputThumbnail | Thumbnail of the cover for the album; pass null to skip thumbnail uploading |
   | duration | number | Duration of the audio, in seconds; may be replaced by the server |
   | title | string | Title of the audio; 0-64 characters; may be replaced by the server |
-  | performer | string | Performer of the audio; 0-64 characters, may be replaced by the server |
+  | performer | string | Performer of the audio; 0-64 characters; may be replaced by the server |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_audio.html).
   """
@@ -25528,7 +28356,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatEventHasProtectedContentToggled do
   @moduledoc """
-  The has_protected_content setting of a channel was toggled
+  The has_protected_content setting of a chat was toggled
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -25549,7 +28377,7 @@ defmodule Sexy.TDL.Object.LanguagePackInfo do
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique language pack identifier |
-  | base_language_pack_id | string | Identifier of a base language pack; may be empty. If a string is missed in the language pack, then it must be fetched from base language pack. Unsupported in custom language packs |
+  | base_language_pack_id | string | Identifier of a base language pack; may be empty. If a string is missing in the language pack, then it must be fetched from the base language pack. Unsupported in custom language packs |
   | name | string | Language name |
   | native_name | string | Name of the language in that language |
   | plural_code | string | A language code to be used to apply plural forms. See https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html for more information |
@@ -25560,7 +28388,7 @@ defmodule Sexy.TDL.Object.LanguagePackInfo do
   | total_string_count | number | Total number of non-deleted strings from the language pack |
   | translated_string_count | number | Total number of translated strings from the language pack |
   | local_string_count | number | Total number of non-deleted strings from the language pack available locally |
-  | translation_url | string | Link to language translation interface; empty for custom local language packs |
+  | translation_url | string | Link to the language translation interface; empty for custom local language packs |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1language_pack_info.html).
   """
@@ -25615,7 +28443,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateNewShippingQuery do
   @moduledoc """
-  A new incoming shipping query; for bots only. Only for invoices with flexible price
+  A new incoming shipping query; for bots only. Only for invoices with a flexible price
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -25657,6 +28485,33 @@ defmodule Sexy.TDL.Object.UpdateMessageEdited do
             reply_markup: nil
 end
 
+defmodule Sexy.TDL.Object.SearchMessagesChatTypeFilterCommunity do
+  @moduledoc """
+  Returns only messages in the specified community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | community_id | number | Identifier of the community to search in |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_chat_type_filter_community.html).
+  """
+
+  defstruct "@type": "searchMessagesChatTypeFilterCommunity", "@extra": nil, community_id: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedItem do
+  @moduledoc """
+  Describes an item in the list of recommended messages from the newsfeed
+
+  One of: `NewsfeedItemMessage`, `NewsfeedItemMessageAlbum`, `NewsfeedItemInterestCategories`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_newsfeed_item.html).
+  """
+
+  defstruct "@type": "NewsfeedItem", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.MessageSender do
   @moduledoc """
   Contains information about the sender of a message
@@ -25686,7 +28541,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionAddLoginPasskey do
   @moduledoc """
-  Suggests the user to add a passkey for login using addLoginPasskey
+  Suggests that the user add a passkey for login using addLoginPasskey
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_add_login_passkey.html).
@@ -25711,7 +28566,7 @@ end
 
 defmodule Sexy.TDL.Object.LoginUrlInfo do
   @moduledoc """
-  Contains information about an inline button of type inlineKeyboardButtonTypeLoginUrl or an external link
+  Contains information about an inline button of the type inlineKeyboardButtonTypeLoginUrl or an external link
 
   One of: `LoginUrlInfoOpen`, `LoginUrlInfoRequestConfirmation`
 
@@ -25741,7 +28596,7 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRuleRestrictChatMembers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_ids | number[] | The chat identifiers, total number of chats in all rules must not exceed 20 |
+  | chat_ids | number[] | The chat identifiers; the total number of chats in all rules must not exceed 20 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_privacy_setting_rule_restrict_chat_members.html).
   """
@@ -25776,7 +28631,7 @@ end
 
 defmodule Sexy.TDL.Object.PushMessageContentMessageForwards do
   @moduledoc """
-  A forwarded messages
+  Forwarded messages
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -25786,6 +28641,34 @@ defmodule Sexy.TDL.Object.PushMessageContentMessageForwards do
   """
 
   defstruct "@type": "pushMessageContentMessageForwards", "@extra": nil, total_count: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectSessionEventId do
+  @moduledoc """
+  Represents identifier of an event in a TON Connect session
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | event_id | string | The event identifier |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session_event_id.html).
+  """
+
+  defstruct "@type": "tonConnectSessionEventId", "@extra": nil, event_id: nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingHasTopics do
+  @moduledoc """
+  A setting for managing whether the bot has topics
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | has_topics | bool | True, if the bot has topics |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_has_topics.html).
+  """
+
+  defstruct "@type": "botSettingHasTopics", "@extra": nil, has_topics: nil
 end
 
 defmodule Sexy.TDL.Object.PageBlockTitle do
@@ -25832,6 +28715,17 @@ defmodule Sexy.TDL.Object.BusinessFeaturePromotionAnimation do
             "@extra": nil,
             feature: nil,
             animation: nil
+end
+
+defmodule Sexy.TDL.Object.PageBlockUnsupported do
+  @moduledoc """
+  Represents a block unsupported by the current application version
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_unsupported.html).
+  """
+
+  defstruct "@type": "pageBlockUnsupported", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PageBlockFooter do
@@ -25904,6 +28798,20 @@ defmodule Sexy.TDL.Object.PremiumLimitTypeChatFolderInviteLinkCount do
   defstruct "@type": "premiumLimitTypeChatFolderInviteLinkCount", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransferReceiverAddress do
+  @moduledoc """
+  The receiver is specified by its address
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | address | string | Address of the receiver. Use getAddressTonWallet to get information about the user's TON wallet |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transfer_receiver_address.html).
+  """
+
+  defstruct "@type": "tonWalletTransferReceiverAddress", "@extra": nil, address: nil
+end
+
 defmodule Sexy.TDL.Object.CountryInfo do
   @moduledoc """
   Contains information about a country
@@ -25930,6 +28838,28 @@ defmodule Sexy.TDL.Object.CountryInfo do
             calling_codes: nil
 end
 
+defmodule Sexy.TDL.Object.CommunityAddChatRequest do
+  @moduledoc """
+  Describes a request to add a chat to a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Identifier of the chat to be added |
+  | is_hidden | bool | True, if the chat will be visible only to administrators of the community |
+  | sender_user_id | number | Identifier of the user who sent the request |
+  | date | number | Point in time (Unix timestamp) when the request was sent |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_add_chat_request.html).
+  """
+
+  defstruct "@type": "communityAddChatRequest",
+            "@extra": nil,
+            chat_id: nil,
+            is_hidden: nil,
+            sender_user_id: nil,
+            date: nil
+end
+
 defmodule Sexy.TDL.Object.MaskPoint do
   @moduledoc """
   Part of the face, relative to which a mask is placed
@@ -25951,7 +28881,7 @@ defmodule Sexy.TDL.Object.BotVerification do
   |------|------| ------------|
   | bot_user_id | number | Identifier of the bot that provided the verification |
   | icon_custom_emoji_id | string | Identifier of the custom emoji that is used as the verification sign |
-  | custom_description | formattedText | Custom description of verification reason set by the bot. Can contain only Mention, Hashtag, Cashtag, PhoneNumber, BankCardNumber, Url, and EmailAddress entities |
+  | custom_description | formattedText | Custom description of the verification reason set by the bot. Can contain only Mention, Hashtag, Cashtag, PhoneNumber, BankCardNumber, TonAddress, Url, and EmailAddress entities |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_verification.html).
   """
@@ -25992,10 +28922,10 @@ defmodule Sexy.TDL.Object.ChatBoostSourceGiveaway do
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | Identifier of a user who won in the giveaway; 0 if none |
-  | gift_code | string | The created Telegram Premium gift code if it was used by the user or can be claimed by the current user; an empty string otherwise; for Telegram Premium giveways only |
+  | gift_code | string | The created Telegram Premium gift code if it was used by the user or can be claimed by the current user; an empty string otherwise; for Telegram Premium giveaways only |
   | star_count | number | Number of Telegram Stars distributed among winners of the giveaway |
   | giveaway_message_id | number | Identifier of the corresponding giveaway message; can be an identifier of a deleted message |
-  | is_unclaimed | bool | True, if the winner for the corresponding giveaway prize wasn't chosen, because there were not enough participants |
+  | is_unclaimed | bool | True, if the winner for the corresponding giveaway prize wasn't chosen because there were not enough participants |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_boost_source_giveaway.html).
   """
@@ -26025,7 +28955,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryFullId do
   @moduledoc """
-  Contains identifier of a story along with identifier of the chat that posted it
+  Contains the identifier of a story along with the identifier of the chat that posted it
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26045,10 +28975,10 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotSubscriptionSale do
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | Identifier of the user who bought the subscription |
-  | subscription_period | number | The number of seconds between consecutive Telegram Star debitings |
-  | product_info | productInfo | Information about the bought subscription |
+  | subscription_period | number | The number of seconds between consecutive Telegram Star debits |
+  | product_info | productInfo | Information about the bought subscription; may be null if no information about the subscription is available |
   | invoice_payload | bytes | Invoice payload |
-  | affiliate | affiliateInfo | Information about the affiliate which received commission from the transaction; may be null if none |
+  | affiliate | affiliateInfo | Information about the affiliate that received commission from the transaction; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_bot_subscription_sale.html).
   """
@@ -26060,6 +28990,20 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotSubscriptionSale do
             product_info: nil,
             invoice_payload: nil,
             affiliate: nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrierMessageText do
+  @moduledoc """
+  A string message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | text | string | The string |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1web_proxy_carrier_message_text.html).
+  """
+
+  defstruct "@type": "webProxyCarrierMessageText", "@extra": nil, text: nil
 end
 
 defmodule Sexy.TDL.Object.StoryContentTypePhoto do
@@ -26081,8 +29025,8 @@ defmodule Sexy.TDL.Object.UpdatePollAnswer do
   |------|------| ------------|
   | poll_id | string | Unique poll identifier |
   | voter_id | MessageSender | Identifier of the message sender that changed the answer to the poll |
-  | option_ids | string[] | Unique identifiers of answer options, that were chosen by the user |
-  | option_positions | number[] | 0-based identifiers of answer options, that were chosen by the user |
+  | option_ids | string[] | Unique identifiers of answer options that were chosen by the user |
+  | option_positions | number[] | 0-based identifiers of answer options that were chosen by the user |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_poll_answer.html).
   """
@@ -26097,11 +29041,11 @@ end
 
 defmodule Sexy.TDL.Object.InputMessageReplyToStory do
   @moduledoc """
-  Describes a story to be replied
+  Describes a story to be replied to
 
   | Name | Type | Description |
   |------|------| ------------|
-  | story_poster_chat_id | number | The identifier of the poster of the story. Currently, stories can be replied only in the chat that posted the story; channel stories can't be replied |
+  | story_poster_chat_id | number | The identifier of the poster of the story. Currently, stories can be replied to only in the chat that posted the story; channel stories can't be replied to |
   | story_id | number | The identifier of the story |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_reply_to_story.html).
@@ -26122,7 +29066,7 @@ defmodule Sexy.TDL.Object.UserFullInfo do
   | personal_photo | chatPhoto | User profile photo set by the current user for the contact; may be null. If null and user.profile_photo is null, then the photo is empty; otherwise, it is unknown. If non-null, then it is the same photo as in user.profile_photo and chat.photo. This photo isn't returned in the list of user photos |
   | photo | chatPhoto | User profile photo; may be null. If null and user.profile_photo is null, then the photo is empty; otherwise, it is unknown. If non-null and personal_photo is null, then it is the same photo as in user.profile_photo and chat.photo |
   | public_photo | chatPhoto | User profile photo visible if the main photo is hidden by privacy settings; may be null. If null and user.profile_photo is null, then the photo is empty; otherwise, it is unknown. If non-null and both photo and personal_photo are null, then it is the same photo as in user.profile_photo and chat.photo. This photo isn't returned in the list of user photos |
-  | community_id | number | Identifier of the community to which chat with the bot was added; for bots only |
+  | community_id | number | Identifier of the community to which the bot was added; 0 if none |
   | block_list | BlockList | Block list to which the user is added; may be null if none |
   | can_be_called | bool | True, if the user can be called |
   | supports_video_calls | bool | True, if a video call can be created with the user |
@@ -26131,24 +29075,26 @@ defmodule Sexy.TDL.Object.UserFullInfo do
   | has_restricted_voice_and_video_note_messages | bool | True, if voice and video notes can't be sent or forwarded to the user |
   | has_posted_to_profile_stories | bool | True, if the user has posted to profile stories |
   | has_sponsored_messages_enabled | bool | True, if the user always enabled sponsored messages; known only for the current user |
-  | need_phone_number_privacy_exception | bool | True, if the current user needs to explicitly allow to share their phone number with the user when the method addContact is used |
-  | set_chat_background | bool | True, if the user set chat background for both chat users and it wasn't reverted yet |
+  | need_phone_number_privacy_exception | bool | True, if the current user needs to explicitly allow sharing their phone number with the user when the method addContact is used |
+  | set_chat_background | bool | True, if the user set the chat background for both chat users and it hasn't been reverted yet |
   | uses_unofficial_app | bool | True, if the user uses an unofficial application that poses a security risk |
   | bio | formattedText | A short user bio; may be null for bots |
   | birthdate | birthdate | Birthdate of the user; may be null if unknown |
   | personal_chat_id | number | Identifier of the personal chat of the user; 0 if none |
-  | gift_count | number | Number of saved to profile gifts for other users or the total number of received gifts for the current user |
-  | group_in_common_count | number | Number of group chats where both the other user and the current user are a member; 0 for the current user |
+  | gift_count | number | Number of gifts saved to the profile for other users or the total number of received gifts for the current user |
+  | group_in_common_count | number | Number of group chats where both the other user and the current user are members; 0 for the current user |
   | incoming_paid_message_star_count | number | Number of Telegram Stars that must be paid by the user for each sent message to the current user |
   | outgoing_paid_message_star_count | number | Number of Telegram Stars that must be paid by the current user for each sent message to the user |
   | gift_settings | giftSettings | Settings for gift receiving for the user |
-  | bot_verification | botVerification | Information about verification status of the user provided by a bot; may be null if none or unknown |
+  | bot_verification | botVerification | Information about the verification status of the user provided by a bot; may be null if none or unknown |
   | main_profile_tab | ProfileTab | The main tab chosen by the user; may be null if not chosen manually |
   | first_profile_audio | audio | The first audio file added to the user's profile; may be null if none |
   | rating | userRating | The current rating of the user; may be null if none |
   | pending_rating | userRating | The rating of the user after the next change; may be null if the user isn't the current user or there are no pending rating changes |
-  | pending_rating_date | number | Unix timestamp when rating of the user will change to pending_rating; 0 if the user isn't the current user or there are no pending rating changes |
+  | pending_rating_date | number | Unix timestamp when the rating of the user will change to pending_rating; 0 if the user isn't the current user or there are no pending rating changes |
   | note | formattedText | Note added to the user's contact; may be null if none |
+  | ton_wallet_card | tonWalletCard | TON wallet card of the user; may be null if none |
+  | share_theme | ProfileShareTheme | Theme of the screen for sharing a link to the user; may be null if the default theme is used |
   | business_info | businessInfo | Information about business settings for Telegram Business accounts; may be null if none |
   | bot_info | botInfo | For bots, information about the bot; may be null if the user isn't a bot |
 
@@ -26187,6 +29133,8 @@ defmodule Sexy.TDL.Object.UserFullInfo do
             pending_rating: nil,
             pending_rating_date: nil,
             note: nil,
+            ton_wallet_card: nil,
+            share_theme: nil,
             business_info: nil,
             bot_info: nil
 end
@@ -26238,9 +29186,9 @@ defmodule Sexy.TDL.Object.LocalFile do
   | can_be_deleted | bool | True, if the file can be deleted |
   | is_downloading_active | bool | True, if the file is currently being downloaded (or a local copy is being generated by some other means) |
   | is_downloading_completed | bool | True, if the local copy is fully available |
-  | download_offset | number | Download will be started from this offset. downloaded_prefix_size is calculated from this offset |
+  | download_offset | number | The download will be started from this offset. downloaded_prefix_size is calculated from this offset |
   | downloaded_prefix_size | number | If is_downloading_completed is false, then only some prefix of the file starting from download_offset is ready to be read. downloaded_prefix_size is the size of that prefix in bytes |
-  | downloaded_size | number | Total downloaded file size, in bytes. Can be used only for calculating download progress. The actual file size may be bigger, and some parts of it may contain garbage |
+  | downloaded_size | number | Total downloaded file size, in bytes. Can be used only for calculating download progress. The actual file size may be larger, and some parts of it may contain garbage |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1local_file.html).
   """
@@ -26263,7 +29211,7 @@ defmodule Sexy.TDL.Object.UserPrivacySettingRuleAllowUsers do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | user_ids | number[] | The user identifiers, total number of users in all rules must not exceed 1000 |
+  | user_ids | number[] | The user identifiers; the total number of users in all rules must not exceed 1000 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_privacy_setting_rule_allow_users.html).
   """
@@ -26278,7 +29226,7 @@ defmodule Sexy.TDL.Object.RichTextAnchorLink do
   | Name | Type | Description |
   |------|------| ------------|
   | text | RichText | The link text |
-  | anchor_name | string | The anchor name. If the name is empty, the link must bring back to top |
+  | anchor_name | string | The anchor name. If the name is empty, the link must bring back to the top |
   | url | string | An HTTP URL that opens the anchor |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1rich_text_anchor_link.html).
@@ -26316,7 +29264,7 @@ end
 
 defmodule Sexy.TDL.Object.VerificationStatus do
   @moduledoc """
-  Contains information about verification status of a chat or a user
+  Contains information about the verification status of a chat or a user
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26426,8 +29374,8 @@ defmodule Sexy.TDL.Object.MessageEffect do
   |------|------| ------------|
   | id | string | Unique identifier of the effect |
   | static_icon | sticker | Static icon for the effect in WEBP format; may be null if none |
-  | emoji | string | Emoji corresponding to the effect that can be used if static icon isn't available |
-  | is_premium | bool | True, if Telegram Premium subscription is required to use the effect |
+  | emoji | string | Emoji corresponding to the effect that can be used if the static icon isn't available |
+  | is_premium | bool | True, if a Telegram Premium subscription is required to use the effect |
   | type | MessageEffectType | Type of the effect |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_effect.html).
@@ -26511,7 +29459,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeChatSelection do
   @moduledoc """
-  The link is a link that allows to select some chats
+  The link is a link that allows selecting some chats
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_chat_selection.html).
@@ -26559,6 +29507,20 @@ defmodule Sexy.TDL.Object.MessageChatJoinByLink do
   defstruct "@type": "messageChatJoinByLink", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.UpdateWebProxyCarrierClosed do
+  @moduledoc """
+  A web proxy carrier must be closed. If the page has passed any message to the bridge object, then the application must deliver the string {"t":"close"} to the page, so that it can end its relay session, and destroy the web view shortly after, for example, in 200 milliseconds; otherwise, the web view must be destroyed immediately. Messages from the carrier received after this update must be ignored
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | carrier_id | number | Identifier of the carrier |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_web_proxy_carrier_closed.html).
+  """
+
+  defstruct "@type": "updateWebProxyCarrierClosed", "@extra": nil, carrier_id: nil
+end
+
 defmodule Sexy.TDL.Object.PremiumSourceSettings do
   @moduledoc """
   A user opened the Premium features screen from settings
@@ -26595,6 +29557,20 @@ defmodule Sexy.TDL.Object.BusinessFeatureEmojiStatus do
   defstruct "@type": "businessFeatureEmojiStatus", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.DraftMessageContentInputRichMessage do
+  @moduledoc """
+  A rich message draft; only for setChatDraftMessage
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | message | inputRichMessage | The rich message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1draft_message_content_input_rich_message.html).
+  """
+
+  defstruct "@type": "draftMessageContentInputRichMessage", "@extra": nil, message: nil
+end
+
 defmodule Sexy.TDL.Object.PremiumFeatureUniqueStickers do
   @moduledoc """
   Allowed to use premium stickers with unique effects
@@ -26608,7 +29584,7 @@ end
 
 defmodule Sexy.TDL.Object.GiveawayParticipantStatus do
   @moduledoc """
-  Contains information about status of a user in a giveaway
+  Contains information about the status of a user in a giveaway
 
   One of: `GiveawayParticipantStatusEligible`, `GiveawayParticipantStatusParticipating`, `GiveawayParticipantStatusAlreadyWasMember`, `GiveawayParticipantStatusAdministrator`, `GiveawayParticipantStatusDisallowedCountry`
 
@@ -26634,7 +29610,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateTrustedMiniAppBots do
   @moduledoc """
-  Lists of bots which Mini Apps must be allowed to read text from clipboard and must be opened without a warning
+  Lists of bots whose Mini Apps must be allowed to read text from the clipboard and must be opened without a warning
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26662,7 +29638,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatStatisticsObjectType do
   @moduledoc """
-  Describes type of object, for which statistics are provided
+  Describes type of object for which statistics are provided
 
   One of: `ChatStatisticsObjectTypeMessage`, `ChatStatisticsObjectTypeStory`
 
@@ -26671,6 +29647,26 @@ defmodule Sexy.TDL.Object.ChatStatisticsObjectType do
   """
 
   defstruct "@type": "ChatStatisticsObjectType", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.CommunityChat do
+  @moduledoc """
+  Describes a chat in a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Identifier of the chat in the community |
+  | can_view_history | bool | True, if the message history of the chat can be viewed |
+  | is_hidden | bool | True, if the chat is hidden in the list of community chats; for community administrators only |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_chat.html).
+  """
+
+  defstruct "@type": "communityChat",
+            "@extra": nil,
+            chat_id: nil,
+            can_view_history: nil,
+            is_hidden: nil
 end
 
 defmodule Sexy.TDL.Object.CollectibleItemTypeUsername do
@@ -26689,7 +29685,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionSetBirthdate do
   @moduledoc """
-  Suggests the user to set birthdate
+  Suggests that the user set their birthdate
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_set_birthdate.html).
@@ -26745,7 +29741,7 @@ end
 
 defmodule Sexy.TDL.Object.CanSendMessageToUserResultUserRestrictsNewChats do
   @moduledoc """
-  The user can't be messaged, because they restrict new chats with non-contacts
+  The user can't be messaged because they restrict new chats with non-contacts
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_send_message_to_user_result_user_restricts_new_chats.html).
@@ -26756,7 +29752,7 @@ end
 
 defmodule Sexy.TDL.Object.LogStreamDefault do
   @moduledoc """
-  The log is written to stderr or an OS specific log
+  The log is written to stderr or an OS-specific log
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1log_stream_default.html).
@@ -26829,7 +29825,7 @@ defmodule Sexy.TDL.Object.UpdateChatFolders do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_folders | chatFolderInfo[] | The new list of chat folders |
-  | main_chat_list_position | number | Position of the main chat list among chat folders, 0-based |
+  | main_chat_list_position | number | Position of the main chat list among chat folders; 0-based |
   | are_tags_enabled | bool | True, if folder tags are enabled |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_folders.html).
@@ -26844,7 +29840,7 @@ end
 
 defmodule Sexy.TDL.Object.CanTransferOwnershipResultSessionTooFresh do
   @moduledoc """
-  The session was created recently, user needs to wait
+  The session was created recently; the user needs to wait
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26869,7 +29865,7 @@ end
 
 defmodule Sexy.TDL.Object.GiftResaleResultPriceIncreased do
   @moduledoc """
-  Operation has failed, because price has increased. If the price has decreased, then the buying will succeed anyway
+  The operation has failed because the price has increased. If the price has decreased, then the buying will succeed anyway
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26887,7 +29883,7 @@ defmodule Sexy.TDL.Object.InputStoryAreas do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | areas | inputStoryArea[] | List of input story areas. Currently, a story can have up to 10 inputStoryAreaTypeLocation, inputStoryAreaTypeFoundVenue, and inputStoryAreaTypePreviousVenue areas, up to getOption("story_suggested_reaction_area_count_max") inputStoryAreaTypeSuggestedReaction areas, up to 1 inputStoryAreaTypeMessage area, up to getOption("story_link_area_count_max") inputStoryAreaTypeLink areas if the current user is a Telegram Premium user, up to 3 inputStoryAreaTypeWeather areas, and up to 1 inputStoryAreaTypeUpgradedGift area |
+  | areas | inputStoryArea[] | List of input story areas. Currently, a story can have up to 10 inputStoryAreaTypeLocation and inputStoryAreaTypePreviousVenue areas, up to getOption("story_suggested_reaction_area_count_max") inputStoryAreaTypeSuggestedReaction areas, up to 1 inputStoryAreaTypeMessage area, up to getOption("story_link_area_count_max") inputStoryAreaTypeLink areas if the current user is a Telegram Premium user, up to 3 inputStoryAreaTypeWeather areas, and up to 1 inputStoryAreaTypeUpgradedGift area |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_story_areas.html).
   """
@@ -26897,7 +29893,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumStoryFeatureStealthMode do
   @moduledoc """
-  The ability to hide the fact that the user viewed other's stories
+  The ability to hide the fact that the user viewed others' stories
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_story_feature_stealth_mode.html).
@@ -26908,7 +29904,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeGame do
   @moduledoc """
-  The link is a link to a game. Call searchPublicChat with the given bot username, check that the user is a bot, ask the current user to select a chat to send the game, and then call sendMessage with inputMessageGame
+  The link is a link to a game. Call searchPublicChat with the given bot username, check that the user is a bot, ask the current user to select a chat to send the game to, and then call sendMessage with inputMessageGame
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -26948,14 +29944,29 @@ defmodule Sexy.TDL.Object.UserPrivacySettingAllowCalls do
   defstruct "@type": "userPrivacySettingAllowCalls", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.CommunityBannedMembers do
+  @moduledoc """
+  Represents a list of members banned in a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | total_count | number | Approximate total number of banned members found |
+  | members | communityBannedMember[] | List of the banned members |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_banned_members.html).
+  """
+
+  defstruct "@type": "communityBannedMembers", "@extra": nil, total_count: nil, members: nil
+end
+
 defmodule Sexy.TDL.Object.NewChatPrivacySettings do
   @moduledoc """
   Contains privacy settings for chats with non-contacts
 
   | Name | Type | Description |
   |------|------| ------------|
-  | allow_new_chats_from_unknown_users | bool | True, if non-contacts users are able to write first to the current user. Telegram Premium subscribers are able to write first regardless of this setting |
-  | incoming_paid_message_star_count | number | Number of Telegram Stars that must be paid for every incoming private message by non-contacts; 0-getOption("paid_message_star_count_max"). If positive, then allow_new_chats_from_unknown_users must be true. The current user will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending. Can be positive, only if getOption("can_enable_paid_messages") is true |
+  | allow_new_chats_from_unknown_users | bool | True, if non-contact users are able to write first to the current user. Telegram Premium subscribers are able to write first regardless of this setting |
+  | incoming_paid_message_star_count | number | Number of Telegram Stars that must be paid for every incoming private message by non-contacts; 0-getOption("paid_message_star_count_max"). If positive, then allow_new_chats_from_unknown_users must be true. The current user will receive getOption("paid_message_earnings_per_mille") Telegram Stars for each 1000 Telegram Stars paid for message sending. Can be positive only if getOption("can_enable_paid_messages") is true |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1new_chat_privacy_settings.html).
   """
@@ -27000,6 +30011,19 @@ defmodule Sexy.TDL.Object.Updates do
   defstruct "@type": "updates", "@extra": nil, updates: nil
 end
 
+defmodule Sexy.TDL.Object.BotSetting do
+  @moduledoc """
+  Describes a setting of a bot
+
+  One of: `BotSettingIsInline`, `BotSettingInlineQueryPlaceholder`, `BotSettingNeedLocation`, `BotSettingInlineFeedback`, `BotSettingCanJoinGroups`, `BotSettingCanReadAllGroupMessages`, `BotSettingCanConnectToBusiness`, `BotSettingCanManageBots`, `BotSettingSupportsGuestQueries`, `BotSettingIsGuard`, `BotSettingHasTopics`, `BotSettingAllowsUsersToCreateTopics`, `BotSettingHasTopicSidebar`, `BotSettingCanCommunicateWithBots`, `BotSettingCallbackQueryMode`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_bot_setting.html).
+  """
+
+  defstruct "@type": "BotSetting", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ThemeSettings do
   @moduledoc """
   Describes theme settings
@@ -27011,7 +30035,8 @@ defmodule Sexy.TDL.Object.ThemeSettings do
   | background | background | The background to be used in chats; may be null |
   | outgoing_message_fill | BackgroundFill | The fill to be used as a background for outgoing messages; may be null if the fill from the base theme must be used instead |
   | animate_outgoing_message_fill | bool | If true, the freeform gradient fill needs to be animated on every sent message |
-  | outgoing_message_accent_color | number | Accent color of outgoing messages in ARGB format |
+  | has_outgoing_message_accent_color | bool | True, if there is a chosen accent color for outgoing messages; otherwise, the color must be deduced from other theme settings |
+  | outgoing_message_accent_color | number | Accent color of outgoing messages in ARGB format; must be ignored if has_outgoing_message_accent_color is false |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1theme_settings.html).
   """
@@ -27023,6 +30048,7 @@ defmodule Sexy.TDL.Object.ThemeSettings do
             background: nil,
             outgoing_message_fill: nil,
             animate_outgoing_message_fill: nil,
+            has_outgoing_message_accent_color: nil,
             outgoing_message_accent_color: nil
 end
 
@@ -27050,12 +30076,12 @@ defmodule Sexy.TDL.Object.LinkPreview do
   | description | formattedText | Describes a link preview |
   | author | string | Author of the content |
   | type | LinkPreviewType | Type of the link preview |
-  | has_large_media | bool | True, if size of media in the preview can be changed |
-  | show_large_media | bool | True, if large media preview must be shown; otherwise, the media preview must be shown small and only the first frame must be shown for videos |
-  | show_media_above_description | bool | True, if media must be shown above link preview description; otherwise, the media must be shown below the description |
-  | skip_confirmation | bool | True, if there is no need to show an ordinary open URL confirmation, when opening the URL from the preview, because the URL is shown in the message text in clear |
-  | show_above_text | bool | True, if the link preview must be shown above message text; otherwise, the link preview must be shown below the message text |
-  | instant_view_version | number | Version of instant view (currently, can be 1 or 2) for the web page; 0 if none |
+  | has_large_media | bool | True, if the size of media in the preview can be changed |
+  | show_large_media | bool | True, if a large media preview must be shown; otherwise, the media preview must be shown small and only the first frame must be shown for videos |
+  | show_media_above_description | bool | True, if media must be shown above the link preview description; otherwise, the media must be shown below the description |
+  | skip_confirmation | bool | True, if there is no need to show an ordinary open URL confirmation when opening the URL from the preview, because the URL is shown in the message text in clear |
+  | show_above_text | bool | True, if the link preview must be shown above the message text; otherwise, the link preview must be shown below the message text |
+  | instant_view_version | number | Version of the instant view (currently, can be 1 or 2) for the web page; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview.html).
   """
@@ -27123,7 +30149,7 @@ defmodule Sexy.TDL.Object.StarSubscriptions do
   |------|------| ------------|
   | star_amount | starAmount | The amount of owned Telegram Stars |
   | subscriptions | starSubscription[] | List of subscriptions for Telegram Stars |
-  | required_star_count | number | The number of Telegram Stars required to buy to extend subscriptions expiring soon |
+  | required_star_count | number | The number of Telegram Stars that must be bought to extend subscriptions expiring soon |
   | next_offset | string | The offset for the next request. If empty, then there are no more results |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_subscriptions.html).
@@ -27158,7 +30184,7 @@ defmodule Sexy.TDL.Object.TonTransaction do
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique identifier of the transaction |
-  | gram_amount | number | The amount of added owned Grams, in the smallest units of the cryptocurrency; negative for outgoing transactions |
+  | gram_amount | number | The added amount, in the smallest units of TON Grams; negative for outgoing transactions |
   | is_refund | bool | True, if the transaction is a refund of a previous transaction |
   | date | number | Point in time (Unix timestamp) when the transaction was completed |
   | type | TonTransactionType | Type of the transaction |
@@ -27230,7 +30256,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeTelegramAdsWithdrawal do
   @moduledoc """
-  The transaction is a withdrawal of earned Telegram Stars to Telegram Ad platform; relevant for bots and channel chats only
+  The transaction is a withdrawal of earned Telegram Stars to the Telegram Ad platform; relevant for bots and channel chats only
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_telegram_ads_withdrawal.html).
@@ -27241,7 +30267,7 @@ end
 
 defmodule Sexy.TDL.Object.PageBlockVerticalAlignment do
   @moduledoc """
-  Describes a Vertical alignment of a table cell content
+  Describes a vertical alignment of a table cell content
 
   One of: `PageBlockVerticalAlignmentTop`, `PageBlockVerticalAlignmentMiddle`, `PageBlockVerticalAlignmentBottom`
 
@@ -27254,9 +30280,9 @@ end
 
 defmodule Sexy.TDL.Object.InputStoryAreaType do
   @moduledoc """
-  Describes type of clickable area on a story media to be added
+  Describes type of clickable area on story media to be added
 
-  One of: `InputStoryAreaTypeLocation`, `InputStoryAreaTypeFoundVenue`, `InputStoryAreaTypePreviousVenue`, `InputStoryAreaTypeSuggestedReaction`, `InputStoryAreaTypeMessage`, `InputStoryAreaTypeLink`, `InputStoryAreaTypeWeather`, `InputStoryAreaTypeUpgradedGift`
+  One of: `InputStoryAreaTypeLocation`, `InputStoryAreaTypePreviousVenue`, `InputStoryAreaTypeSuggestedReaction`, `InputStoryAreaTypeMessage`, `InputStoryAreaTypeLink`, `InputStoryAreaTypeWeather`, `InputStoryAreaTypeUpgradedGift`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_input_story_area_type.html).
@@ -27308,7 +30334,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateStoryListChatCount do
   @moduledoc """
-  Number of chats in a story list has changed
+  The number of chats in a story list has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -27345,7 +30371,7 @@ end
 
 defmodule Sexy.TDL.Object.PushMessageContentProximityAlertTriggered do
   @moduledoc """
-  A user in the chat came within proximity alert range from the current user
+  A user in the chat came within the proximity alert range from the current user
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -27398,8 +30424,8 @@ defmodule Sexy.TDL.Object.PushMessageContentGift do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | star_count | number | Number of Telegram Stars that sender paid for the gift |
-  | is_prepaid_upgrade | bool | True, if the message is about prepaid upgrade of the gift by another user instead of actual receiving of a new gift |
+  | star_count | number | Number of Telegram Stars that the sender paid for the gift |
+  | is_prepaid_upgrade | bool | True, if the message is about a prepaid upgrade of the gift by another user instead of the actual receipt of a new gift |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_gift.html).
   """
@@ -27426,7 +30452,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryAreaType do
   @moduledoc """
-  Describes type of clickable area on a story media
+  Describes type of clickable area on story media
 
   One of: `StoryAreaTypeLocation`, `StoryAreaTypeVenue`, `StoryAreaTypeSuggestedReaction`, `StoryAreaTypeMessage`, `StoryAreaTypeLink`, `StoryAreaTypeWeather`, `StoryAreaTypeUpgradedGift`
 
@@ -27463,13 +30489,13 @@ defmodule Sexy.TDL.Object.ChatBoostLevelFeatures do
   | custom_emoji_reaction_count | number | Number of custom emoji reactions that can be added to the list of available reactions |
   | title_color_count | number | Number of custom colors for chat title |
   | profile_accent_color_count | number | Number of custom colors for profile photo background |
-  | can_set_profile_background_custom_emoji | bool | True, if custom emoji for profile background can be set |
-  | accent_color_count | number | Number of custom colors for background of empty chat photo, replies to messages and link previews |
-  | can_set_background_custom_emoji | bool | True, if custom emoji for reply header and link preview background can be set |
-  | can_set_emoji_status | bool | True, if emoji status can be set |
+  | can_set_profile_background_custom_emoji | bool | True, if a custom emoji for the profile background can be set |
+  | accent_color_count | number | Number of custom colors for background of empty chat photo, replies to messages, and link previews |
+  | can_set_background_custom_emoji | bool | True, if a custom emoji for the reply header and link preview background can be set |
+  | can_set_emoji_status | bool | True, if an emoji status can be set |
   | chat_theme_background_count | number | Number of chat theme backgrounds that can be set as chat background |
-  | can_set_custom_background | bool | True, if custom background can be set in the chat for all users |
-  | can_set_custom_emoji_sticker_set | bool | True, if custom emoji sticker set can be set for the chat |
+  | can_set_custom_background | bool | True, if a custom background can be set in the chat for all users |
+  | can_set_custom_emoji_sticker_set | bool | True, if a custom emoji sticker set can be set for the chat |
   | can_enable_automatic_translation | bool | True, if automatic translation of messages can be enabled in the chat |
   | can_recognize_speech | bool | True, if speech recognition can be used for video note and voice note messages by all users |
   | can_disable_sponsored_messages | bool | True, if sponsored messages can be disabled in the chat |
@@ -27554,6 +30580,17 @@ defmodule Sexy.TDL.Object.UpdateUnconfirmedSession do
             unconfirmed_session_count: nil
 end
 
+defmodule Sexy.TDL.Object.BotCallbackQueryModeDefault do
+  @moduledoc """
+  Callback queries are always received in updateNewCallbackQuery; the message with the button can be inaccessible to the bot
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_callback_query_mode_default.html).
+  """
+
+  defstruct "@type": "botCallbackQueryModeDefault", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ForumTopicIcon do
   @moduledoc """
   Describes a forum topic icon
@@ -27612,7 +30649,7 @@ defmodule Sexy.TDL.Object.UpgradedGiftOrigin do
   @moduledoc """
   Describes origin from which the upgraded gift was obtained
 
-  One of: `UpgradedGiftOriginUpgrade`, `UpgradedGiftOriginTransfer`, `UpgradedGiftOriginResale`, `UpgradedGiftOriginBlockchain`, `UpgradedGiftOriginPrepaidUpgrade`, `UpgradedGiftOriginOffer`, `UpgradedGiftOriginCraft`
+  One of: `UpgradedGiftOriginUpgrade`, `UpgradedGiftOriginTransfer`, `UpgradedGiftOriginResale`, `UpgradedGiftOriginBlockchain`, `UpgradedGiftOriginPrepaidUpgrade`, `UpgradedGiftOriginOffer`, `UpgradedGiftOriginCraft`, `UpgradedGiftOriginOnChainResale`, `UpgradedGiftOriginOnChainOffer`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_upgraded_gift_origin.html).
@@ -27707,11 +30744,11 @@ end
 
 defmodule Sexy.TDL.Object.UpdateUnreadChatCount do
   @moduledoc """
-  Number of unread chats, i.e. with unread messages or marked as unread, has changed. This update is sent only if the message database is used
+  The number of unread chats, i.e., with unread messages or marked as unread, has changed. This update is sent only if the message database is used
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_list | ChatList | The chat list with changed number of unread messages |
+  | chat_list | ChatList | The chat list with a changed number of unread messages |
   | total_count | number | Approximate total number of chats in the chat list |
   | unread_count | number | Total number of unread chats |
   | unread_unmuted_count | number | Total number of unread unmuted chats |
@@ -27763,6 +30800,21 @@ defmodule Sexy.TDL.Object.ChatEventMemberPromoted do
             user_id: nil,
             old_status: nil,
             new_status: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectConnectRequest do
+  @moduledoc """
+  Contains information about a request to connect the user's TON wallet to a dApp using TON Connect
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | manifest_url | string | URL of the manifest of the dApp |
+  | items | TonConnectConnectItem[] | Items requested from the wallet |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_connect_request.html).
+  """
+
+  defstruct "@type": "tonConnectConnectRequest", "@extra": nil, manifest_url: nil, items: nil
 end
 
 defmodule Sexy.TDL.Object.QuickReplyShortcut do
@@ -27866,6 +30918,19 @@ defmodule Sexy.TDL.Object.SearchMessagesChatTypeFilterGroup do
   defstruct "@type": "searchMessagesChatTypeFilterGroup", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectConnectItem do
+  @moduledoc """
+  Represents a data item to share with a dApp
+
+  One of: `TonConnectConnectItemAddress`, `TonConnectConnectItemProof`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_ton_connect_connect_item.html).
+  """
+
+  defstruct "@type": "TonConnectConnectItem", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.PushMessageContentChatChangeTitle do
   @moduledoc """
   A chat title was edited
@@ -27930,7 +30995,7 @@ end
 
 defmodule Sexy.TDL.Object.LoginUrlInfoOpen do
   @moduledoc """
-  An HTTP URL needs to be open
+  An HTTP URL needs to be opened
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -27949,7 +31014,7 @@ defmodule Sexy.TDL.Object.PageBlockAudio do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | audio | audio | Audio file; may be null |
+  | audio | audio | Audio file |
   | caption | pageBlockCaption | Audio file caption; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_audio.html).
@@ -27992,6 +31057,19 @@ defmodule Sexy.TDL.Object.ChatInviteLinkCount do
             user_id: nil,
             invite_link_count: nil,
             revoked_invite_link_count: nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrierMessage do
+  @moduledoc """
+  Describes a message passed by the page of a web proxy carrier to postMessage of the bridge object
+
+  One of: `WebProxyCarrierMessageText`, `WebProxyCarrierMessageBinary`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_web_proxy_carrier_message.html).
+  """
+
+  defstruct "@type": "WebProxyCarrierMessage", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.MessageChatRemovedFromCommunity do
@@ -28056,6 +31134,26 @@ defmodule Sexy.TDL.Object.ChatRevenueTransactionTypeSuggestedPostEarnings do
   defstruct "@type": "chatRevenueTransactionTypeSuggestedPostEarnings",
             "@extra": nil,
             user_id: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletGaslessTransfersInfo do
+  @moduledoc """
+  Represents state of gasless transfers for the current user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | left_count | number | Number of remaining gasless transfers. The daily available number of gasless transfers is available as getOption("ton_wallet_gasless_transfer_daily_count_max") |
+  | reset_date | number | Point in time (Unix timestamp) when the number of remaining transfers will be reset; 0 if never |
+  | relayer_address | string | Address of the relayer for gasless transfers; may be empty if unavailable |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_gasless_transfers_info.html).
+  """
+
+  defstruct "@type": "tonWalletGaslessTransfersInfo",
+            "@extra": nil,
+            left_count: nil,
+            reset_date: nil,
+            relayer_address: nil
 end
 
 defmodule Sexy.TDL.Object.MessageVideoChatEnded do
@@ -28143,7 +31241,7 @@ end
 
 defmodule Sexy.TDL.Object.NotificationTypeNewSecretChat do
   @moduledoc """
-  New secret chat was created
+  A new secret chat was created
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1notification_type_new_secret_chat.html).
@@ -28212,7 +31310,7 @@ defmodule Sexy.TDL.Object.PollTypeQuiz do
   |------|------| ------------|
   | correct_option_ids | number[] | Increasing list of 0-based identifiers of the correct answer options; empty for a yet unanswered poll |
   | explanation | formattedText | Text that is shown when the user chooses an incorrect answer or taps on the lamp icon; empty for a yet unanswered poll |
-  | explanation_media | PollMedia | Media that is shown when the user chooses an incorrect answer or taps on the lamp icon; may be null if none or the poll is unanswered yet. If present, currently, can be only of the types pollMediaAnimation, pollMediaAudio, pollMediaDocument, pollMediaLocation, pollMediaPhoto, pollMediaVenue, or pollMediaVideo |
+  | explanation_media | PollMedia | Media that is shown when the user chooses an incorrect answer or taps on the lamp icon; may be null if none or the poll isn't answered yet. If present, currently, can only be of the types pollMediaAnimation, pollMediaAudio, pollMediaDocument, pollMediaLocation, pollMediaPhoto, pollMediaVenue, or pollMediaVideo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1poll_type_quiz.html).
   """
@@ -28246,8 +31344,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultAudio do
   | performer | string | Performer of the audio file |
   | audio_url | string | The URL of the audio file |
   | audio_duration | number | Audio file duration, in seconds |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageAudio, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageAudio, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_audio.html).
   """
@@ -28279,7 +31377,7 @@ end
 
 defmodule Sexy.TDL.Object.CanPostStoryResultBoostNeeded do
   @moduledoc """
-  The chat must be boosted first by Telegram Premium subscribers to post more stories. Call getChatBoostStatus to get current boost status of the chat
+  The chat must be boosted first by Telegram Premium subscribers to post more stories. Call getChatBoostStatus to get the current boost status of the chat
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1can_post_story_result_boost_needed.html).
@@ -28301,16 +31399,30 @@ end
 
 defmodule Sexy.TDL.Object.PaymentFormTypeStarSubscription do
   @moduledoc """
-  The payment form is for a payment in Telegram Stars for subscription
+  The payment form is for a payment in Telegram Stars for a subscription
 
   | Name | Type | Description |
   |------|------| ------------|
-  | pricing | starSubscriptionPricing | Information about subscription plan |
+  | pricing | starSubscriptionPricing | Information about the subscription plan |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1payment_form_type_star_subscription.html).
   """
 
   defstruct "@type": "paymentFormTypeStarSubscription", "@extra": nil, pricing: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectConnectItemAddress do
+  @moduledoc """
+  Address of the wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | network | string | Stringified TON network global_id (e.g., "-239" for mainnet); may be empty |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_connect_item_address.html).
+  """
+
+  defstruct "@type": "tonConnectConnectItemAddress", "@extra": nil, network: nil
 end
 
 defmodule Sexy.TDL.Object.MessageSendingStateFailed do
@@ -28322,8 +31434,8 @@ defmodule Sexy.TDL.Object.MessageSendingStateFailed do
   | error | error | The cause of the message sending failure |
   | can_retry | bool | True, if the message can be re-sent using resendMessages or readdQuickReplyShortcutMessages |
   | need_another_sender | bool | True, if the message can be re-sent only on behalf of a different sender |
-  | need_another_reply_quote | bool | True, if the message can be re-sent only if another quote is chosen in the message that is replied by the given message |
-  | need_drop_reply | bool | True, if the message can be re-sent only if the message to be replied is removed. This will be done automatically by resendMessages |
+  | need_another_reply_quote | bool | True, if the message can be re-sent only if another quote is chosen in the message that is replied to by the given message |
+  | need_drop_reply | bool | True, if the message can be re-sent only if the message to be replied to is removed. This will be done automatically by resendMessages |
   | required_paid_message_star_count | number | The number of Telegram Stars that must be paid to send the message; 0 if the current amount is correct |
   | retry_after | double | Time left before the message can be re-sent, in seconds. No update is sent when this field changes |
 
@@ -28355,6 +31467,22 @@ defmodule Sexy.TDL.Object.SettingsSectionBusiness do
   defstruct "@type": "settingsSectionBusiness", "@extra": nil, subsection: nil
 end
 
+defmodule Sexy.TDL.Object.InlineButton do
+  @moduledoc """
+  Represents a button inside a rich message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | text | RichText | Text of the button; only richTexts, richTextPlain, and richTextCustomEmoji are allowed |
+  | style | ButtonStyle | Style of the button |
+  | type | InlineKeyboardButtonType | Type of the button; must be one of inlineKeyboardButtonTypeUrl, inlineKeyboardButtonTypeLoginUrl, inlineKeyboardButtonTypeWebApp, inlineKeyboardButtonTypeCallback, inlineKeyboardButtonTypeSwitchInline, inlineKeyboardButtonTypeUser, or inlineKeyboardButtonTypeCopyText. Additionally, inlineKeyboardButtonTypeCallbackWithPassword and inlineKeyboardButtonTypeDisabled may be received in incoming messages. Regular users may use only inlineKeyboardButtonTypeUrl, inlineKeyboardButtonTypeUser and inlineKeyboardButtonTypeCopyText |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1inline_button.html).
+  """
+
+  defstruct "@type": "inlineButton", "@extra": nil, text: nil, style: nil, type: nil
+end
+
 defmodule Sexy.TDL.Object.Checklist do
   @moduledoc """
   Describes a checklist
@@ -28363,10 +31491,10 @@ defmodule Sexy.TDL.Object.Checklist do
   |------|------| ------------|
   | title | formattedText | Title of the checklist; may contain only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities |
   | tasks | checklistTask[] | List of tasks in the checklist |
-  | others_can_add_tasks | bool | True, if users other than creator of the list can add tasks to the list |
-  | can_add_tasks | bool | True, if the current user can add tasks to the list if they have Telegram Premium subscription |
-  | others_can_mark_tasks_as_done | bool | True, if users other than creator of the list can mark tasks as done or not done. If true, then the checklist is called "group checklist" |
-  | can_mark_tasks_as_done | bool | True, if the current user can mark tasks as done or not done if they have Telegram Premium subscription |
+  | others_can_add_tasks | bool | True, if users other than the creator of the list can add tasks to the list |
+  | can_add_tasks | bool | True, if the current user can add tasks to the list if they have a Telegram Premium subscription |
+  | others_can_mark_tasks_as_done | bool | True, if users other than the creator of the list can mark tasks as done or not done. If true, then the checklist is called "group checklist" |
+  | can_mark_tasks_as_done | bool | True, if the current user can mark tasks as done or not done if they have a Telegram Premium subscription |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1checklist.html).
   """
@@ -28383,7 +31511,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeOauth do
   @moduledoc """
-  The link is an OAuth link. Call getOauthLinkInfo with the given URL to process the link if the link was received from outside of the application; otherwise, ignore it. After getOauthLinkInfo, show the user confirmation dialog and process it with checkOauthRequestMatchCode, acceptOauthRequest or declineOauthRequest
+  The link is an OAuth link. Call getOauthLinkInfo with the given URL to process the link if the link was received from outside of the application; otherwise, ignore it. After getOauthLinkInfo, show the user a confirmation dialog and process it with checkOauthRequestMatchCode, acceptOauthRequest, or declineOauthRequest
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -28393,6 +31521,20 @@ defmodule Sexy.TDL.Object.InternalLinkTypeOauth do
   """
 
   defstruct "@type": "internalLinkTypeOauth", "@extra": nil, url: nil
+end
+
+defmodule Sexy.TDL.Object.UpgradedGiftOriginOnChainOffer do
+  @moduledoc """
+  The gift was bought through an on-chain purchase offer
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gram_amount | string | Price paid for the gift, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_origin_on_chain_offer.html).
+  """
+
+  defstruct "@type": "upgradedGiftOriginOnChainOffer", "@extra": nil, gram_amount: nil
 end
 
 defmodule Sexy.TDL.Object.TopChatCategoryGroups do
@@ -28413,7 +31555,7 @@ defmodule Sexy.TDL.Object.UnreadReaction do
   | Name | Type | Description |
   |------|------| ------------|
   | type | ReactionType | Type of the reaction |
-  | sender_id | MessageSender | Identifier of the sender, added the reaction |
+  | sender_id | MessageSender | Identifier of the sender who added the reaction |
   | is_big | bool | True, if the reaction was added with a big animation |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1unread_reaction.html).
@@ -28436,26 +31578,41 @@ defmodule Sexy.TDL.Object.UpdateSupergroup do
   defstruct "@type": "updateSupergroup", "@extra": nil, supergroup: nil
 end
 
+defmodule Sexy.TDL.Object.InputTonWalletCardSticker do
+  @moduledoc """
+  Describes a sticker to be placed on the TON wallet card of the current user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | position | areaPosition | Position of the sticker on the card |
+  | nft_address | string | Address of an NFT owned by the wallet, which is an upgraded gift; use getTonWalletNfts to get the list of owned NFTs |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_ton_wallet_card_sticker.html).
+  """
+
+  defstruct "@type": "inputTonWalletCardSticker", "@extra": nil, position: nil, nft_address: nil
+end
+
 defmodule Sexy.TDL.Object.UpgradedGiftValueInfo do
   @moduledoc """
-  Contains information about value of an upgraded gift
+  Contains information about the value of an upgraded gift
 
   | Name | Type | Description |
   |------|------| ------------|
   | currency | string | ISO 4217 currency code of the currency in which the prices are represented |
-  | value | number | Estimated value of the gift; in the smallest units of the currency |
-  | is_value_average | bool | True, if the value is calculated as average value of similar sold gifts. Otherwise, it is based on the sale price of the gift |
+  | value | number | Estimated value of the gift, in the smallest units of the currency |
+  | is_value_average | bool | True, if the value is calculated as the average value of similar sold gifts. Otherwise, it is based on the sale price of the gift |
   | initial_sale_date | number | Point in time (Unix timestamp) when the corresponding regular gift was originally purchased |
   | initial_sale_star_count | number | The Telegram Star amount that was paid for the gift |
-  | initial_sale_price | number | Initial price of the gift; in the smallest units of the currency |
-  | last_sale_date | number | Point in time (Unix timestamp) when the upgraded gift was purchased last time; 0 if never |
-  | last_sale_price | number | Last purchase price of the gift; in the smallest units of the currency; 0 if the gift has never been resold |
+  | initial_sale_price | number | Initial price of the gift, in the smallest units of the currency |
+  | last_sale_date | number | Point in time (Unix timestamp) when the upgraded gift was last purchased; 0 if never |
+  | last_sale_price | number | Last purchase price of the gift, in the smallest units of the currency; 0 if the gift has never been resold |
   | is_last_sale_on_fragment | bool | True, if the last sale was completed on Fragment |
-  | minimum_price | number | The current minimum price of gifts upgraded from the same gift; in the smallest units of the currency; 0 if there are no such gifts |
-  | average_sale_price | number | The average sale price in the last month of gifts upgraded from the same gift; in the smallest units of the currency; 0 if there were no such sales |
+  | min_price | number | The current minimum price of gifts upgraded from the same gift, in the smallest units of the currency; 0 if there are no such gifts |
+  | average_sale_price | number | The average sale price in the last month of gifts upgraded from the same gift, in the smallest units of the currency; 0 if there were no such sales |
   | telegram_listed_gift_count | number | Number of gifts upgraded from the same gift being resold on Telegram |
   | fragment_listed_gift_count | number | Number of gifts upgraded from the same gift being resold on Fragment |
-  | fragment_url | string | The HTTPS link to the Fragment for the gift; may be empty if there are no such gifts being sold on Fragment |
+  | fragment_url | string | The HTTPS link to Fragment for the gift; may be empty if there are no such gifts being sold on Fragment |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_value_info.html).
   """
@@ -28471,7 +31628,7 @@ defmodule Sexy.TDL.Object.UpgradedGiftValueInfo do
             last_sale_date: nil,
             last_sale_price: nil,
             is_last_sale_on_fragment: nil,
-            minimum_price: nil,
+            min_price: nil,
             average_sale_price: nil,
             telegram_listed_gift_count: nil,
             fragment_listed_gift_count: nil,
@@ -28526,7 +31683,7 @@ defmodule Sexy.TDL.Object.SavedMessagesTopic do
   | id | number | Unique topic identifier |
   | type | SavedMessagesTopicType | Type of the topic |
   | is_pinned | bool | True, if the topic is pinned |
-  | order | string | A parameter used to determine order of the topic in the topic list. Topics must be sorted by the order in descending order |
+  | order | string | A parameter used to determine the order of the topic in the topic list. Topics must be sorted by the order in descending order |
   | last_message | message | Last message in the topic; may be null if none or unknown |
   | draft_message | draftMessage | A draft of a message in the topic; may be null if none |
 
@@ -28545,9 +31702,9 @@ end
 
 defmodule Sexy.TDL.Object.TextEntityType do
   @moduledoc """
-  Represents a part of the text which must be formatted differently
+  Represents a part of the text that must be formatted differently
 
-  One of: `TextEntityTypeMention`, `TextEntityTypeHashtag`, `TextEntityTypeCashtag`, `TextEntityTypeBotCommand`, `TextEntityTypeUrl`, `TextEntityTypeEmailAddress`, `TextEntityTypePhoneNumber`, `TextEntityTypeBankCardNumber`, `TextEntityTypeBold`, `TextEntityTypeItalic`, `TextEntityTypeUnderline`, `TextEntityTypeStrikethrough`, `TextEntityTypeSpoiler`, `TextEntityTypeCode`, `TextEntityTypePre`, `TextEntityTypePreCode`, `TextEntityTypeBlockQuote`, `TextEntityTypeExpandableBlockQuote`, `TextEntityTypeTextUrl`, `TextEntityTypeMentionName`, `TextEntityTypeCustomEmoji`, `TextEntityTypeMediaTimestamp`, `TextEntityTypeDateTime`
+  One of: `TextEntityTypeMention`, `TextEntityTypeHashtag`, `TextEntityTypeCashtag`, `TextEntityTypeBotCommand`, `TextEntityTypeUrl`, `TextEntityTypeEmailAddress`, `TextEntityTypePhoneNumber`, `TextEntityTypeBankCardNumber`, `TextEntityTypeTonAddress`, `TextEntityTypeBold`, `TextEntityTypeItalic`, `TextEntityTypeUnderline`, `TextEntityTypeStrikethrough`, `TextEntityTypeSpoiler`, `TextEntityTypeCode`, `TextEntityTypePre`, `TextEntityTypePreCode`, `TextEntityTypeBlockQuote`, `TextEntityTypeExpandableBlockQuote`, `TextEntityTypeTextUrl`, `TextEntityTypeMentionName`, `TextEntityTypeCustomEmoji`, `TextEntityTypeMediaTimestamp`, `TextEntityTypeDateTime`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_text_entity_type.html).
@@ -28616,6 +31773,34 @@ defmodule Sexy.TDL.Object.GiveawayInfo do
   defstruct "@type": "GiveawayInfo", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingSupportsGuestQueries do
+  @moduledoc """
+  A setting for managing whether the bot can be queried by username from any non-secret chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | supports_guest_queries | bool | True, if the bot can be queried by username from any non-secret chat |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_supports_guest_queries.html).
+  """
+
+  defstruct "@type": "botSettingSupportsGuestQueries", "@extra": nil, supports_guest_queries: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateAllowedBotUsernamePremiumSuffixes do
+  @moduledoc """
+  Lists of suffixes allowed in secondary bot usernames, which can be added in addition to the main username if the bot's owner has a Telegram Premium subscription
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | suffixes | string[] | The list of allowed suffixes |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_allowed_bot_username_premium_suffixes.html).
+  """
+
+  defstruct "@type": "updateAllowedBotUsernamePremiumSuffixes", "@extra": nil, suffixes: nil
+end
+
 defmodule Sexy.TDL.Object.PassportElementTypeEmailAddress do
   @moduledoc """
   A Telegram Passport element containing the user's email address
@@ -28651,9 +31836,20 @@ defmodule Sexy.TDL.Object.PremiumFeatureMessagePrivacy do
   defstruct "@type": "premiumFeatureMessagePrivacy", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.SuggestedActionViewFirstTonWalletTransferHint do
+  @moduledoc """
+  Suggests that the user view a hint about receiving the first TON wallet transfer
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_view_first_ton_wallet_transfer_hint.html).
+  """
+
+  defstruct "@type": "suggestedActionViewFirstTonWalletTransferHint", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.ButtonStyleSuccess do
   @moduledoc """
-  The button has green color
+  The button has a green color
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1button_style_success.html).
@@ -28755,6 +31951,30 @@ defmodule Sexy.TDL.Object.Photo do
   defstruct "@type": "photo", "@extra": nil, has_stickers: nil, minithumbnail: nil, sizes: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeTelegramGiftOfferDecline do
+  @moduledoc """
+  An offer to buy a Telegram gift was declined by the owner of the NFT or canceled by Telegram on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | nft | tonNft | The NFT for which the offer was created; may be null if unknown |
+  | offer_address | string | Address of the smart contract of the offer on the TON blockchain; the same for all transactions related to the offer |
+  | counterparty_address | string | Address of the seller on the TON blockchain; may be empty if unknown |
+  | price | string | The offered price for the NFT without the service fee and blockchain fees, in the smallest units of TON Grams; 0 if unknown |
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_telegram_gift_offer_decline.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeTelegramGiftOfferDecline",
+            "@extra": nil,
+            nft: nil,
+            offer_address: nil,
+            counterparty_address: nil,
+            price: nil,
+            refund_amount: nil
+end
+
 defmodule Sexy.TDL.Object.RecommendedChatFolder do
   @moduledoc """
   Describes a recommended chat folder
@@ -28847,7 +32067,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatMessageSender do
   @moduledoc """
-  Represents a message sender, which can be used to send messages in a chat
+  Represents a message sender that can be used to send messages in a chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -28897,7 +32117,7 @@ defmodule Sexy.TDL.Object.TextParseModeMarkdown do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | version | number | Version of the parser: 0 or 1 - Telegram Bot API "Markdown" parse mode, 2 - Telegram Bot API "MarkdownV2" parse mode |
+  | version | number | Version of the parser: 0 or 1 for the Telegram Bot API "Markdown" parse mode; 2 for the Telegram Bot API "MarkdownV2" parse mode |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_parse_mode_markdown.html).
   """
@@ -28907,7 +32127,7 @@ end
 
 defmodule Sexy.TDL.Object.AutosaveSettingsException do
   @moduledoc """
-  Contains autosave settings for a chat, which overrides default settings for the corresponding scope
+  Contains autosave settings for a chat, which override default settings for the corresponding scope
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -28933,11 +32153,11 @@ end
 
 defmodule Sexy.TDL.Object.UpdateTopicMessageCount do
   @moduledoc """
-  Number of messages in a topic has changed; for Saved Messages and channel direct messages chat topics only
+  The number of messages in a topic has changed; for Saved Messages and channel direct messages chat topics only
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | number | Identifier of the chat in topic of which the number of messages has changed |
+  | chat_id | number | Identifier of the chat in a topic of which the number of messages has changed |
   | topic_id | MessageTopic | Identifier of the topic |
   | message_count | number | Approximate number of messages in the topic |
 
@@ -28992,8 +32212,8 @@ defmodule Sexy.TDL.Object.PushMessageContentGameScore do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | title | string | Game title, empty for pinned message |
-  | score | number | New score, 0 for pinned message |
+  | title | string | Game title; empty for a pinned message |
+  | score | number | New score; 0 for a pinned message |
   | is_pinned | bool | True, if the message is a pinned message with the specified content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_game_score.html).
@@ -29004,6 +32224,34 @@ defmodule Sexy.TDL.Object.PushMessageContentGameScore do
             title: nil,
             score: nil,
             is_pinned: nil
+end
+
+defmodule Sexy.TDL.Object.MessageTonWalletTransfer do
+  @moduledoc """
+  Represents a transfer with the TON wallet of the current user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | sender_user_id | number | Sender of the transfer; 0 if unknown |
+  | transaction_id | string | Unique identifier of the transaction; may be empty if the transfer isn't sent yet. Use getTonWalletTransaction to get additional information about the transaction |
+  | peer_address | string | Address on the TON blockchain of the transaction peer |
+  | amount | string | The received amount, in the smallest units of TON Grams; negative for outgoing transactions |
+  | comment | string | Comment added to the transaction |
+  | is_comment_encrypted | bool | True, if the comment is encrypted and must be decrypted using the receiver's or sender's private key |
+  | on_ramp_provider_name | string | Name of the on-ramp provider if the transfer is an on-ramp deposit; empty otherwise |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_ton_wallet_transfer.html).
+  """
+
+  defstruct "@type": "messageTonWalletTransfer",
+            "@extra": nil,
+            sender_user_id: nil,
+            transaction_id: nil,
+            peer_address: nil,
+            amount: nil,
+            comment: nil,
+            is_comment_encrypted: nil,
+            on_ramp_provider_name: nil
 end
 
 defmodule Sexy.TDL.Object.PollMediaAnimation do
@@ -29040,8 +32288,8 @@ defmodule Sexy.TDL.Object.Call do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | id | number | Call identifier, not persistent |
-  | unique_id | string | Persistent unique call identifier; 0 if isn't assigned yet by the server |
+  | id | number | Call identifier; not persistent |
+  | unique_id | string | Persistent unique call identifier; 0 if it isn't assigned yet by the server |
   | user_id | number | User identifier of the other call participant |
   | is_outgoing | bool | True, if the call is outgoing |
   | is_video | bool | True, if the call is a video call |
@@ -29085,6 +32333,34 @@ defmodule Sexy.TDL.Object.PremiumSourceLimitExceeded do
   defstruct "@type": "premiumSourceLimitExceeded", "@extra": nil, limit_type: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletState do
+  @moduledoc """
+  Describes state of the wallet of the current user on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | address | string | Address of the wallet; may be empty if none |
+  | public_key | bytes | Public key of the wallet; may be empty if none |
+  | gram_amount | string | The total owned amount, in the smallest units of TON Grams |
+  | is_being_created | bool | True, if the wallet is being created |
+  | is_backup_enabled | bool | True, if backup for the wallet key is enabled |
+  | can_enable_backup | bool | True, if the user can enable backup for the wallet key |
+  | can_export_phrase | bool | True, if the wallet key can be exported using getTonWalletSecretPhrase |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_state.html).
+  """
+
+  defstruct "@type": "tonWalletState",
+            "@extra": nil,
+            address: nil,
+            public_key: nil,
+            gram_amount: nil,
+            is_being_created: nil,
+            is_backup_enabled: nil,
+            can_enable_backup: nil,
+            can_export_phrase: nil
+end
+
 defmodule Sexy.TDL.Object.BusinessAwayMessageScheduleCustom do
   @moduledoc """
   Send away messages only in the specified time span
@@ -29092,7 +32368,7 @@ defmodule Sexy.TDL.Object.BusinessAwayMessageScheduleCustom do
   | Name | Type | Description |
   |------|------| ------------|
   | start_date | number | Point in time (Unix timestamp) when the away messages will start to be sent |
-  | end_date | number | Point in time (Unix timestamp) when the away messages will stop to be sent |
+  | end_date | number | Point in time (Unix timestamp) when the away messages will stop being sent |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_away_message_schedule_custom.html).
   """
@@ -29101,6 +32377,26 @@ defmodule Sexy.TDL.Object.BusinessAwayMessageScheduleCustom do
             "@extra": nil,
             start_date: nil,
             end_date: nil
+end
+
+defmodule Sexy.TDL.Object.SpeechRecognitionModel do
+  @moduledoc """
+  Describes a model for on-device speech recognition
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | document | document | The file with the model |
+  | language_codes | string[] | IETF language tags of the languages supported by the model |
+  | version | number | The minimum version of the speech recognition library that supports the model |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1speech_recognition_model.html).
+  """
+
+  defstruct "@type": "speechRecognitionModel",
+            "@extra": nil,
+            document: nil,
+            language_codes: nil,
+            version: nil
 end
 
 defmodule Sexy.TDL.Object.FileTypeDocument do
@@ -29112,32 +32408,6 @@ defmodule Sexy.TDL.Object.FileTypeDocument do
   """
 
   defstruct "@type": "fileTypeDocument", "@extra": nil
-end
-
-defmodule Sexy.TDL.Object.StoryAreaPosition do
-  @moduledoc """
-  Describes position of a clickable rectangle area on a story media
-
-  | Name | Type | Description |
-  |------|------| ------------|
-  | x_percentage | double | The abscissa of the rectangle's center, as a percentage of the media width |
-  | y_percentage | double | The ordinate of the rectangle's center, as a percentage of the media height |
-  | width_percentage | double | The width of the rectangle, as a percentage of the media width |
-  | height_percentage | double | The height of the rectangle, as a percentage of the media height |
-  | rotation_angle | double | Clockwise rotation angle of the rectangle, in degrees; 0-360 |
-  | corner_radius_percentage | double | The radius of the rectangle corner rounding, as a percentage of the media width |
-
-  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_area_position.html).
-  """
-
-  defstruct "@type": "storyAreaPosition",
-            "@extra": nil,
-            x_percentage: nil,
-            y_percentage: nil,
-            width_percentage: nil,
-            height_percentage: nil,
-            rotation_angle: nil,
-            corner_radius_percentage: nil
 end
 
 defmodule Sexy.TDL.Object.CanPostStoryResultOk do
@@ -29152,6 +32422,26 @@ defmodule Sexy.TDL.Object.CanPostStoryResultOk do
   """
 
   defstruct "@type": "canPostStoryResultOk", "@extra": nil, story_count: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletOwnershipProof do
+  @moduledoc """
+  Represents a proof of TON wallet ownership
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | public_key | bytes | Public key of the wallet |
+  | timestamp | number | The current Unix timestamp that was used to create the proof |
+  | signature | bytes | The signature proving the ownership |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_ownership_proof.html).
+  """
+
+  defstruct "@type": "tonWalletOwnershipProof",
+            "@extra": nil,
+            public_key: nil,
+            timestamp: nil,
+            signature: nil
 end
 
 defmodule Sexy.TDL.Object.SettingsSectionDataAndStorage do
@@ -29185,7 +32475,7 @@ defmodule Sexy.TDL.Object.DraftMessageContentRichMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | message | richMessage | The rich message; the message must not have not yet uploaded media |
+  | message | richMessage | The rich message |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1draft_message_content_rich_message.html).
   """
@@ -29202,7 +32492,7 @@ defmodule Sexy.TDL.Object.InputStoryContentVideo do
   | video | InputFile | Video to be sent. The video size must be 720x1280. The video must be streamable and stored in MPEG4 format, after encoding with H.265 codec and key frames added each second |
   | added_sticker_file_ids | number[] | File identifiers of the stickers added to the video, if applicable |
   | duration | double | Precise duration of the video, in seconds; 0-60 |
-  | cover_frame_timestamp | double | Timestamp of the frame, which will be used as video thumbnail |
+  | cover_frame_timestamp | double | Timestamp of the frame that will be used as the video thumbnail |
   | is_animation | bool | True, if the video has no sound |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_story_content_video.html).
@@ -29233,7 +32523,7 @@ end
 
 defmodule Sexy.TDL.Object.NotificationTypeNewMessage do
   @moduledoc """
-  New message was received
+  A new message was received
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29248,7 +32538,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatJoinResultRequestSent do
   @moduledoc """
-  The join request was sent and have to be approved by administrators of the chat
+  The join request was sent and has to be approved by administrators of the chat
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_join_result_request_sent.html).
@@ -29299,9 +32589,9 @@ end
 
 defmodule Sexy.TDL.Object.SearchMessagesChatTypeFilter do
   @moduledoc """
-  Represents a filter for type of the chats in which to search for messages
+  Represents a filter for the type of the chats in which to search for messages
 
-  One of: `SearchMessagesChatTypeFilterPrivate`, `SearchMessagesChatTypeFilterGroup`, `SearchMessagesChatTypeFilterChannel`
+  One of: `SearchMessagesChatTypeFilterPrivate`, `SearchMessagesChatTypeFilterGroup`, `SearchMessagesChatTypeFilterChannel`, `SearchMessagesChatTypeFilterCommunity`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_search_messages_chat_type_filter.html).
@@ -29310,9 +32600,23 @@ defmodule Sexy.TDL.Object.SearchMessagesChatTypeFilter do
   defstruct "@type": "SearchMessagesChatTypeFilter", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.CommunityId do
+  @moduledoc """
+  Contains identifier of a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | number | Community identifier |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_id.html).
+  """
+
+  defstruct "@type": "communityId", "@extra": nil, id: nil
+end
+
 defmodule Sexy.TDL.Object.MessageChatHasProtectedContentToggled do
   @moduledoc """
-  Chat has_protected_content setting was changed or request to change it was rejected
+  The chat has_protected_content setting was changed or a request to change it was rejected
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29367,7 +32671,7 @@ end
 
 defmodule Sexy.TDL.Object.GiveawayParticipantStatusAlreadyWasMember do
   @moduledoc """
-  The user can't participate in the giveaway, because they have already been member of the chat
+  The user can't participate in the giveaway because they have already been a member of the chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29379,6 +32683,17 @@ defmodule Sexy.TDL.Object.GiveawayParticipantStatusAlreadyWasMember do
   defstruct "@type": "giveawayParticipantStatusAlreadyWasMember",
             "@extra": nil,
             joined_chat_date: nil
+end
+
+defmodule Sexy.TDL.Object.ButtonStyleLink do
+  @moduledoc """
+  The button must be shown as a link. The style is allowed only for callback buttons in inlineButton
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1button_style_link.html).
+  """
+
+  defstruct "@type": "buttonStyleLink", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.TextEntityTypeStrikethrough do
@@ -29394,7 +32709,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypeAffiliateProgramCommission do
   @moduledoc """
-  The transaction is a receiving of a commission from an affiliate program; relevant for regular users, bots and channel chats only
+  The transaction is the receiving of a commission from an affiliate program; relevant for regular users, bots, and channel chats only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29437,6 +32752,20 @@ defmodule Sexy.TDL.Object.UpdateGroupCallMessageLevels do
   defstruct "@type": "updateGroupCallMessageLevels", "@extra": nil, levels: nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStateExpired do
+  @moduledoc """
+  The offer has expired and the buyer was refunded
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | refund_amount | string | The amount returned to the buyer, in the smallest units of TON Grams; -1 if unknown |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_expired.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStateExpired", "@extra": nil, refund_amount: nil
+end
+
 defmodule Sexy.TDL.Object.KeyboardButtonSource do
   @moduledoc """
   Describes source of a keyboard button
@@ -29448,6 +32777,17 @@ defmodule Sexy.TDL.Object.KeyboardButtonSource do
   """
 
   defstruct "@type": "KeyboardButtonSource", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.MessageSourceStory do
+  @moduledoc """
+  The message is from a story; for example, the message was reposted to a story
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_source_story.html).
+  """
+
+  defstruct "@type": "messageSourceStory", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.PassportElementPassportRegistration do
@@ -29477,6 +32817,21 @@ defmodule Sexy.TDL.Object.SearchMessagesFilterChatPhoto do
   defstruct "@type": "searchMessagesFilterChatPhoto", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.WidgetQueryTypeSignData do
+  @moduledoc """
+  The query contains data signed by a TON wallet of the user who sends the query
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | wallet | widgetQueryWallet | The wallet that signed the data |
+  | sign_data | string | JSON-serialized signed data |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_query_type_sign_data.html).
+  """
+
+  defstruct "@type": "widgetQueryTypeSignData", "@extra": nil, wallet: nil, sign_data: nil
+end
+
 defmodule Sexy.TDL.Object.ReplyMarkupInlineKeyboard do
   @moduledoc """
   Contains an inline keyboard layout
@@ -29484,11 +32839,12 @@ defmodule Sexy.TDL.Object.ReplyMarkupInlineKeyboard do
   | Name | Type | Description |
   |------|------| ------------|
   | rows | inlineKeyboardButton[][] | A list of rows of inline keyboard buttons |
+  | force_reply | bool | True, if a reply to the message must be forced when the message is received |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1reply_markup_inline_keyboard.html).
   """
 
-  defstruct "@type": "replyMarkupInlineKeyboard", "@extra": nil, rows: nil
+  defstruct "@type": "replyMarkupInlineKeyboard", "@extra": nil, rows: nil, force_reply: nil
 end
 
 defmodule Sexy.TDL.Object.Audios do
@@ -29523,7 +32879,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateSuggestedActions do
   @moduledoc """
-  The list of suggested to the user actions has changed
+  The list of actions suggested to the user has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29576,23 +32932,24 @@ defmodule Sexy.TDL.Object.ReceivedGift do
   | sender_id | MessageSender | Identifier of a user or a chat that sent the gift; may be null if unknown |
   | text | formattedText | Message added to the gift |
   | unique_gift_number | number | Unique number of the gift among gifts upgraded from the same gift after upgrade; 0 if yet unassigned |
-  | is_private | bool | True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone are able to see them |
+  | is_private | bool | True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone is able to see them |
   | is_saved | bool | True, if the gift is displayed on the chat's profile page; only for the receiver of the gift |
   | is_pinned | bool | True, if the gift is pinned to the top of the chat's profile page |
   | can_be_upgraded | bool | True, if the gift is a regular gift that can be upgraded to a unique gift; only for the receiver of the gift |
   | can_be_transferred | bool | True, if the gift is an upgraded gift that can be transferred to another owner; only for the receiver of the gift |
+  | can_be_deleted | bool | True, if the gift is a regular gift that can be deleted using deleteGift; only for the receiver of the gift |
   | was_refunded | bool | True, if the gift was refunded and isn't available anymore |
   | date | number | Point in time (Unix timestamp) when the gift was sent |
   | gift | SentGift | The gift |
   | collection_ids | number[] | Identifiers of collections to which the gift is added; only for the receiver of the gift |
-  | sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift; 0 if the gift can't be sold by the current user |
+  | sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift within getOption("gift_sell_period") seconds from its sending; 0 if the gift can't be sold by the receiver |
   | prepaid_upgrade_star_count | number | Number of Telegram Stars that were paid by the sender for the ability to upgrade the gift |
-  | is_upgrade_separate | bool | True, if the upgrade was bought after the gift was sent. In this case, prepaid upgrade cost must not be added to the gift cost |
+  | is_upgrade_separate | bool | True, if the upgrade was bought after the gift was sent. In this case, the prepaid upgrade cost must not be added to the gift cost |
   | transfer_star_count | number | Number of Telegram Stars that must be paid to transfer the upgraded gift; only for the receiver of the gift |
-  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop original details of the upgraded gift; 0 if not available; only for the receiver of the gift |
+  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop the original details of the upgraded gift; 0 if not available; only for the receiver of the gift |
   | next_transfer_date | number | Point in time (Unix timestamp) when the gift can be transferred to another owner; can be in the past; 0 if the gift can be transferred immediately or transfer isn't possible; only for the receiver of the gift |
   | next_resale_date | number | Point in time (Unix timestamp) when the gift can be resold to another user; can be in the past; 0 if the gift can't be resold; only for the receiver of the gift |
-  | export_date | number | Point in time (Unix timestamp) when the upgraded gift can be transferred to the TON blockchain as an NFT; can be in the past; 0 if NFT export isn't possible; only for the receiver of the gift |
+  | mint_date | number | Point in time (Unix timestamp) when the upgraded gift can be minted as an NFT; can be in the past; 0 if the gift can't be minted; only for the receiver of the gift |
   | prepaid_upgrade_hash | string | If non-empty, then the user can pay for an upgrade of the gift using buyGiftUpgrade |
   | craft_date | number | Point in time (Unix timestamp) when the gift can be used to craft another gift; can be in the past; only for the receiver of the gift |
 
@@ -29610,6 +32967,7 @@ defmodule Sexy.TDL.Object.ReceivedGift do
             is_pinned: nil,
             can_be_upgraded: nil,
             can_be_transferred: nil,
+            can_be_deleted: nil,
             was_refunded: nil,
             date: nil,
             gift: nil,
@@ -29621,7 +32979,7 @@ defmodule Sexy.TDL.Object.ReceivedGift do
             drop_original_details_star_count: nil,
             next_transfer_date: nil,
             next_resale_date: nil,
-            export_date: nil,
+            mint_date: nil,
             prepaid_upgrade_hash: nil,
             craft_date: nil
 end
@@ -29654,7 +33012,7 @@ end
 
 defmodule Sexy.TDL.Object.ConnectedWebsites do
   @moduledoc """
-  Contains a list of websites the current user is logged in with Telegram
+  Contains a list of websites the current user is logged in to with Telegram
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29795,7 +33153,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryInteraction do
   @moduledoc """
-  Represents interaction with a story
+  Represents an interaction with a story
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29859,6 +33217,17 @@ defmodule Sexy.TDL.Object.UpdateFileDownloads do
             downloaded_size: nil
 end
 
+defmodule Sexy.TDL.Object.GiftOnChainPurchaseOfferStatePending do
+  @moduledoc """
+  The offer is waiting for a response from the owner of the gift
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_purchase_offer_state_pending.html).
+  """
+
+  defstruct "@type": "giftOnChainPurchaseOfferStatePending", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.GiveawayInfoCompleted do
   @moduledoc """
   Describes a completed giveaway
@@ -29866,11 +33235,11 @@ defmodule Sexy.TDL.Object.GiveawayInfoCompleted do
   | Name | Type | Description |
   |------|------| ------------|
   | creation_date | number | Point in time (Unix timestamp) when the giveaway was created |
-  | actual_winners_selection_date | number | Point in time (Unix timestamp) when the winners were selected. May be bigger than winners selection date specified in parameters of the giveaway |
+  | actual_winners_selection_date | number | Point in time (Unix timestamp) when the winners were selected. May be later than the winners selection date specified in the parameters of the giveaway |
   | was_refunded | bool | True, if the giveaway was canceled and was fully refunded |
   | is_winner | bool | True, if the current user is a winner of the giveaway |
   | winner_count | number | Number of winners in the giveaway |
-  | activation_count | number | Number of winners, which activated their gift codes; for Telegram Premium giveaways only |
+  | activation_count | number | Number of winners who activated their gift codes; for Telegram Premium giveaways only |
   | gift_code | string | Telegram Premium gift code that was received by the current user; empty if the user isn't a winner in the giveaway or the giveaway isn't a Telegram Premium giveaway |
   | won_star_count | number | The Telegram Star amount won by the current user; 0 if the user isn't a winner in the giveaway or the giveaway isn't a Telegram Star giveaway |
 
@@ -29906,7 +33275,7 @@ end
 
 defmodule Sexy.TDL.Object.SearchChatTypeFilter do
   @moduledoc """
-  Represents a filter for type of the chats to search for
+  Represents a filter for the type of the chats to search for
 
   One of: `SearchChatTypeFilterBot`, `SearchChatTypeFilterChannel`
 
@@ -29941,7 +33310,7 @@ end
 
 defmodule Sexy.TDL.Object.CanPostStoryResultWeeklyLimitExceeded do
   @moduledoc """
-  The weekly limit for the number of posted stories exceeded. The user needs to buy Telegram Premium or wait specified time
+  The weekly limit for the number of posted stories was exceeded. The user needs to buy Telegram Premium or wait for the specified time
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -29999,6 +33368,17 @@ defmodule Sexy.TDL.Object.FoundUsers do
   defstruct "@type": "foundUsers", "@extra": nil, user_ids: nil, next_offset: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeKeyChange do
+  @moduledoc """
+  Change of the wallet key
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_key_change.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeKeyChange", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.InternalLinkTypeUserToken do
   @moduledoc """
   The link is a link to a user by a temporary token. Call searchUserByToken with the given token to process the link. If the user is found, then call createPrivateChat and open the chat
@@ -30006,11 +33386,15 @@ defmodule Sexy.TDL.Object.InternalLinkTypeUserToken do
   | Name | Type | Description |
   |------|------| ------------|
   | token | string | The token |
+  | unpaid_messages_token | string | Token that allows the current user to send unpaid messages to the user; may be empty if none. If the token isn't empty and the user is found, then call applyUnpaidMessagesToken with the user and the token |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_user_token.html).
   """
 
-  defstruct "@type": "internalLinkTypeUserToken", "@extra": nil, token: nil
+  defstruct "@type": "internalLinkTypeUserToken",
+            "@extra": nil,
+            token: nil,
+            unpaid_messages_token: nil
 end
 
 defmodule Sexy.TDL.Object.MessageContactRegistered do
@@ -30056,7 +33440,7 @@ defmodule Sexy.TDL.Object.DraftMessage do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | reply_to | InputMessageReplyTo | Information about the message to be replied; inputMessageReplyToStory is unsupported; may be null if none |
+  | reply_to | InputMessageReplyTo | Information about the message to be replied to; inputMessageReplyToStory is unsupported; may be null if none |
   | date | number | Point in time (Unix timestamp) when the draft was created |
   | content | DraftMessageContent | Content of the message draft |
   | effect_id | string | Identifier of the effect to apply to the message when it is sent; 0 if none |
@@ -30104,7 +33488,7 @@ defmodule Sexy.TDL.Object.MessageReactions do
   |------|------| ------------|
   | reactions | messageReaction[] | List of added reactions |
   | are_tags | bool | True, if the reactions are tags and Telegram Premium users can filter messages by them |
-  | paid_reactors | paidReactor[] | Information about top users that added the paid reaction |
+  | paid_reactors | paidReactor[] | Information about top users who added the paid reaction |
   | can_get_added_reactions | bool | True, if the list of added reactions is available using getMessageAddedReactions |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_reactions.html).
@@ -30171,6 +33555,24 @@ defmodule Sexy.TDL.Object.KeyboardButtonTypeRequestLocation do
   defstruct "@type": "keyboardButtonTypeRequestLocation", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.InternalLinkTypeTonWalletTransfer do
+  @moduledoc """
+  The link is a link for sending Grams from the user's TON wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | receiver | TonWalletTransferReceiver | Chosen receiver of the transfer; may be null if none |
+  | gram_amount | string | The pre-filled amount to send, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_ton_wallet_transfer.html).
+  """
+
+  defstruct "@type": "internalLinkTypeTonWalletTransfer",
+            "@extra": nil,
+            receiver: nil,
+            gram_amount: nil
+end
+
 defmodule Sexy.TDL.Object.ChatEventVideoChatEnded do
   @moduledoc """
   A video chat was ended
@@ -30205,7 +33607,7 @@ defmodule Sexy.TDL.Object.PrepaidGiveaway do
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique identifier of the prepaid giveaway |
-  | winner_count | number | Number of users which will receive giveaway prize |
+  | winner_count | number | Number of users who will receive a giveaway prize |
   | prize | GiveawayPrize | Prize of the giveaway |
   | boost_count | number | The number of boosts received by the chat from the giveaway; for Telegram Star giveaways only |
   | payment_date | number | Point in time (Unix timestamp) when the giveaway was paid |
@@ -30220,6 +33622,20 @@ defmodule Sexy.TDL.Object.PrepaidGiveaway do
             prize: nil,
             boost_count: nil,
             payment_date: nil
+end
+
+defmodule Sexy.TDL.Object.CurrencyExchangeRates do
+  @moduledoc """
+  Represents a list of currency exchange rates
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | rates | currencyExchangeRate[] | A list of currency exchange rates |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1currency_exchange_rates.html).
+  """
+
+  defstruct "@type": "currencyExchangeRates", "@extra": nil, rates: nil
 end
 
 defmodule Sexy.TDL.Object.ChatEventMemberLeft do
@@ -30242,6 +33658,20 @@ defmodule Sexy.TDL.Object.TextEntityTypeUrl do
   """
 
   defstruct "@type": "textEntityTypeUrl", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.InternalLinkTypeBotInvite do
+  @moduledoc """
+  The link is a link to invite users to private chats with a bot. Call searchPublicChat with the given bot username. If the chat is found, the chat is a chat with a bot, and the bot has can_be_edited == true, then ask the current user to select up to 10 users to invite and call inviteUsersToBot. Otherwise, show an error message
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | bot_username | string | Username of the bot |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_bot_invite.html).
+  """
+
+  defstruct "@type": "internalLinkTypeBotInvite", "@extra": nil, bot_username: nil
 end
 
 defmodule Sexy.TDL.Object.TermsOfService do
@@ -30297,7 +33727,7 @@ end
 
 defmodule Sexy.TDL.Object.CanTransferOwnershipResultPasswordTooFresh do
   @moduledoc """
-  The 2-step verification was enabled recently, user needs to wait
+  The 2-step verification was enabled recently; the user needs to wait
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -30311,7 +33741,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatAction do
   @moduledoc """
-  A message sender activity in the chat has changed
+  A message sender's activity in the chat has changed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -30351,7 +33781,7 @@ end
 
 defmodule Sexy.TDL.Object.GiftAuctionAcquiredGift do
   @moduledoc """
-  Represents a gift that was acquired by the current user on an auction
+  Represents a gift that was acquired by the current user at an auction
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -30440,12 +33870,27 @@ defmodule Sexy.TDL.Object.UpdateChatTheme do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | theme | ChatTheme | The new theme of the chat; may be null if theme was reset to default |
+  | theme | ChatTheme | The new theme of the chat; may be null if the theme was reset to the default |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_theme.html).
   """
 
   defstruct "@type": "updateChatTheme", "@extra": nil, chat_id: nil, theme: nil
+end
+
+defmodule Sexy.TDL.Object.WidgetQueryTypeSentTransaction do
+  @moduledoc """
+  The query notifies the bot about a transaction sent from a TON wallet of the user who sends the query
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | wallet | widgetQueryWallet | The wallet from which the transaction was sent |
+  | msg_hash | string | Value of msg_hash of the transaction |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_query_type_sent_transaction.html).
+  """
+
+  defstruct "@type": "widgetQueryTypeSentTransaction", "@extra": nil, wallet: nil, msg_hash: nil
 end
 
 defmodule Sexy.TDL.Object.UpdateReactionNotificationSettings do
@@ -30534,7 +33979,7 @@ defmodule Sexy.TDL.Object.ChatEventInvitesToggled do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | can_invite_users | bool | New value of can_invite_users permission |
+  | can_invite_users | bool | New value of the can_invite_users permission |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_event_invites_toggled.html).
   """
@@ -30562,7 +34007,7 @@ defmodule Sexy.TDL.Object.PushMessageContentPaidMedia do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | star_count | number | Number of Telegram Stars needed to buy access to the media in the message; 0 for pinned message |
+  | star_count | number | Number of Telegram Stars needed to buy access to the media in the message; 0 for a pinned message |
   | is_pinned | bool | True, if the message is a pinned message with the specified content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_paid_media.html).
@@ -30585,9 +34030,23 @@ defmodule Sexy.TDL.Object.UpdateNewChat do
   defstruct "@type": "updateNewChat", "@extra": nil, chat: nil
 end
 
+defmodule Sexy.TDL.Object.UpgradedGiftOriginOnChainResale do
+  @moduledoc """
+  The gift was bought on the TON blockchain using a fixed-price sale contract
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | gram_amount | string | Price paid for the gift, in the smallest units of TON Grams |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_origin_on_chain_resale.html).
+  """
+
+  defstruct "@type": "upgradedGiftOriginOnChainResale", "@extra": nil, gram_amount: nil
+end
+
 defmodule Sexy.TDL.Object.MaskPointMouth do
   @moduledoc """
-  The mask is placed relatively to the mouth
+  The mask is placed relative to the mouth
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1mask_point_mouth.html).
@@ -30609,7 +34068,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateStarRevenueStatus do
   @moduledoc """
-  The Telegram Star revenue earned by a user or a chat has changed. If Telegram Star transaction screen of the chat is opened, then getStarTransactions may be called to fetch new transactions
+  The Telegram Star revenue earned by a user or a chat has changed. If the Telegram Star transaction screen of the chat is opened, then getStarTransactions may be called to fetch new transactions
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -30620,6 +34079,26 @@ defmodule Sexy.TDL.Object.UpdateStarRevenueStatus do
   """
 
   defstruct "@type": "updateStarRevenueStatus", "@extra": nil, owner_id: nil, status: nil
+end
+
+defmodule Sexy.TDL.Object.TonWalletTransferResult do
+  @moduledoc """
+  Represents result of sending a transaction from the current user's TON wallet
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | is_gasless | bool | True, if the transfer is gasless |
+  | msg_hash | bytes | Unique identifier of the sent message; use getTonWalletTransactionByMsgHash to poll information about the transaction |
+  | transaction | tonWalletTransaction | The completed transaction; may be null if the transaction is still pending |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transfer_result.html).
+  """
+
+  defstruct "@type": "tonWalletTransferResult",
+            "@extra": nil,
+            is_gasless: nil,
+            msg_hash: nil,
+            transaction: nil
 end
 
 defmodule Sexy.TDL.Object.PremiumLimitTypeSupergroupCount do
@@ -30677,7 +34156,7 @@ defmodule Sexy.TDL.Object.BotVerificationParameters do
   | icon_custom_emoji_id | string | Identifier of the custom emoji that is used as the verification sign |
   | organization_name | string | Name of the organization that provides verification |
   | default_custom_description | formattedText | Default custom description of verification reason to be used as placeholder in setMessageSenderBotVerification; may be null if none |
-  | can_set_custom_description | bool | True, if the bot is allowed to provide custom description for verified entities |
+  | can_set_custom_description | bool | True, if the bot is allowed to provide a custom description for verified entities |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_verification_parameters.html).
   """
@@ -30692,7 +34171,7 @@ end
 
 defmodule Sexy.TDL.Object.StarGiveawayPaymentOption do
   @moduledoc """
-  Describes an option for creating of Telegram Star giveaway. Use telegramPaymentPurposeStarGiveaway for out-of-store payments
+  Describes an option for creating a Telegram Star giveaway. Use telegramPaymentPurposeStarGiveaway for out-of-store payments
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -30762,7 +34241,7 @@ defmodule Sexy.TDL.Object.ProfileAccentColors do
   |------|------| ------------|
   | palette_colors | number[] | The list of 1-2 colors in RGB format, describing the colors, as expected to be shown in the color palette settings |
   | background_colors | number[] | The list of 1-2 colors in RGB format, describing the colors, as expected to be used for the profile photo background |
-  | story_colors | number[] | The list of 2 colors in RGB format, describing the colors of the gradient to be used for the unread active story indicator around profile photo |
+  | story_colors | number[] | The list of 2 colors in RGB format, describing the colors of the gradient to be used for the unread active story indicator around the profile photo |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_accent_colors.html).
   """
@@ -30815,6 +34294,56 @@ defmodule Sexy.TDL.Object.SecretChatState do
   """
 
   defstruct "@type": "SecretChatState", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.GiftOnChainSaleTransactionFixedPrice do
+  @moduledoc """
+  The transaction for a gift sold on-chain using a fixed-price sale contract. All messages must be signed and sent in one transfer in the specified order. Use sendTonWalletTransaction with regular_transaction_data and gasless_transaction_data created from messages and gasless_messages respectively to send the transaction
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | sale_address | string | Address of the sale smart contract on the TON blockchain |
+  | messages | tonWalletMessage[] | The messages that must be sent for a regular transfer |
+  | gasless_messages | tonWalletMessage[] | The messages that must be sent for a gasless transfer instead of messages; empty if gasless transfer isn't available |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_on_chain_sale_transaction_fixed_price.html).
+  """
+
+  defstruct "@type": "giftOnChainSaleTransactionFixedPrice",
+            "@extra": nil,
+            sale_address: nil,
+            messages: nil,
+            gasless_messages: nil
+end
+
+defmodule Sexy.TDL.Object.PageBlockButtonRow do
+  @moduledoc """
+  A list of buttons shown in a row
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | buttons | inlineButton[] | The buttons |
+  | align | PageBlockHorizontalAlignment | Horizontal alignment of the buttons; may be null if the buttons must be shown full-width |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1page_block_button_row.html).
+  """
+
+  defstruct "@type": "pageBlockButtonRow", "@extra": nil, buttons: nil, align: nil
+end
+
+defmodule Sexy.TDL.Object.CallPacketRecoveryModel do
+  @moduledoc """
+  Describes a model for recovery of lost packets in calls
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | version | number | Version of the model |
+  | model | document | File with the model |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1call_packet_recovery_model.html).
+  """
+
+  defstruct "@type": "callPacketRecoveryModel", "@extra": nil, version: nil, model: nil
 end
 
 defmodule Sexy.TDL.Object.ReportReasonUnrelatedLocation do
@@ -31017,6 +34546,20 @@ defmodule Sexy.TDL.Object.MessageSchedulingState do
   defstruct "@type": "MessageSchedulingState", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeStakingDeposit do
+  @moduledoc """
+  TON Grams were deposited for staking
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | amount | string | The deposited amount, in the smallest units of TON Grams; always negative |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_staking_deposit.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeStakingDeposit", "@extra": nil, amount: nil
+end
+
 defmodule Sexy.TDL.Object.InputPaidMediaTypePhoto do
   @moduledoc """
   The media is a photo. The photo must be at most 10 MB in size. The photo's width and height must not exceed 10000 in total. Width and height ratio must be at most 20
@@ -31037,8 +34580,8 @@ defmodule Sexy.TDL.Object.BackgroundTypeWallpaper do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | is_blurred | bool | True, if the wallpaper must be downscaled to fit in 450x450 square and then box-blurred with radius 12 |
-  | is_moving | bool | True, if the background needs to be slightly moved when device is tilted |
+  | is_blurred | bool | True, if the wallpaper must be downscaled to fit in a 450x450 square and then box-blurred with a radius of 12 |
+  | is_moving | bool | True, if the background needs to be slightly moved when the device is tilted |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1background_type_wallpaper.html).
   """
@@ -31166,6 +34709,19 @@ defmodule Sexy.TDL.Object.InlineQueryResults do
             next_offset: nil
 end
 
+defmodule Sexy.TDL.Object.BotCallbackQueryMode do
+  @moduledoc """
+  Describes how callback queries are received by a bot
+
+  One of: `BotCallbackQueryModeDefault`, `BotCallbackQueryModeAuto`, `BotCallbackQueryModeInline`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_bot_callback_query_mode.html).
+  """
+
+  defstruct "@type": "BotCallbackQueryMode", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.StoryInfo do
   @moduledoc """
   Contains basic information about a story
@@ -31190,7 +34746,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthenticationCodeTypeSms do
   @moduledoc """
-  A digit-only authentication code is delivered via an SMS message to the specified phone number; non-official applications may not receive this type of code
+  A digit-only authentication code is delivered via an SMS message to the specified phone number; unofficial applications may not receive this type of code
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -31250,7 +34806,7 @@ defmodule Sexy.TDL.Object.BusinessMessage do
   | Name | Type | Description |
   |------|------| ------------|
   | message | message | The message |
-  | reply_to_message | message | Message that is replied by the message in the same chat; may be null if none |
+  | reply_to_message | message | Message that is replied to by the message in the same chat; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_message.html).
   """
@@ -31270,13 +34826,13 @@ defmodule Sexy.TDL.Object.SupergroupFullInfo do
   | member_count | number | Number of members in the supergroup or channel; 0 if unknown |
   | administrator_count | number | Number of privileged users in the supergroup or channel; 0 if unknown |
   | restricted_count | number | Number of restricted users in the supergroup; 0 if unknown |
-  | banned_count | number | Number of users banned from chat; 0 if unknown |
+  | banned_count | number | Number of users banned from the chat; 0 if unknown |
   | linked_chat_id | number | Chat identifier of a discussion group for the channel, or a channel, for which the supergroup is the designated discussion group; 0 if none or unknown |
   | direct_messages_chat_id | number | Chat identifier of a direct messages group for the channel, or a channel, for which the supergroup is the designated direct messages group; 0 if none |
   | slow_mode_delay | number | Delay between consecutive sent messages for non-administrator supergroup members, in seconds |
-  | slow_mode_delay_expires_in | double | Time left before next message can be sent in the supergroup, in seconds. An updateSupergroupFullInfo update is not triggered when value of this field changes, but both new and old values are non-zero |
-  | can_enable_paid_messages | bool | True, if paid messages can be enabled in the supergroup chat; for supergroup only |
-  | can_enable_paid_reaction | bool | True, if paid reaction can be enabled in the channel chat; for channels only |
+  | slow_mode_delay_expires_in | double | Time left before the next message can be sent in the supergroup, in seconds. An updateSupergroupFullInfo update is not triggered when the value of this field changes, but both new and old values are non-zero |
+  | can_enable_paid_messages | bool | True, if paid messages can be enabled in the supergroup chat; for supergroups only |
+  | can_enable_paid_reaction | bool | True, if the paid reaction can be enabled in the channel chat; for channels only |
   | can_get_members | bool | True, if members of the chat can be retrieved via getSupergroupMembers or searchChatMembers |
   | has_hidden_members | bool | True, if non-administrators can receive only administrators and bots using getSupergroupMembers or searchChatMembers |
   | can_hide_members | bool | True, if non-administrators and non-bots can be hidden in responses to getSupergroupMembers and searchChatMembers for non-administrators |
@@ -31287,25 +34843,26 @@ defmodule Sexy.TDL.Object.SupergroupFullInfo do
   | can_get_star_revenue_statistics | bool | True, if the supergroup or channel Telegram Star revenue statistics are available |
   | can_send_gift | bool | True, if the user can send a gift to the supergroup or channel using sendGift or transferGift |
   | can_toggle_aggressive_anti_spam | bool | True, if aggressive anti-spam checks can be enabled or disabled in the supergroup |
-  | is_all_history_available | bool | True, if new chat members will have access to old messages. In public, discussion, of forum groups and all channels, old messages are always available, so this option affects only private non-forum supergroups without a linked chat. The value of this field is only available to chat administrators |
+  | is_all_history_available | bool | True, if new chat members will have access to old messages. In public, discussion, or forum groups and all channels, old messages are always available, so this option affects only private non-forum supergroups without a linked chat. The value of this field is only available to chat administrators |
   | can_have_sponsored_messages | bool | True, if the chat can have sponsored messages. The value of this field is only available to the owner of the chat |
   | has_aggressive_anti_spam_enabled | bool | True, if aggressive anti-spam checks are enabled in the supergroup. The value of this field is only available to chat administrators |
   | has_paid_media_allowed | bool | True, if paid media can be sent and forwarded to the channel chat; for channels only |
   | has_pinned_stories | bool | True, if the supergroup or channel has pinned stories |
-  | gift_count | number | Number of saved to profile gifts for channels without can_post_messages administrator right, otherwise, the total number of received gifts |
+  | gift_count | number | Number of gifts saved to the profile for channels without can_post_messages administrator right; otherwise, the total number of received gifts |
   | my_boost_count | number | Number of times the current user boosted the supergroup or channel |
   | unrestrict_boost_count | number | Number of times the supergroup must be boosted by a user to ignore slow mode and chat permission restrictions; 0 if unspecified |
   | outgoing_paid_message_star_count | number | Number of Telegram Stars that must be paid by the current user for each sent message to the supergroup |
   | sticker_set_id | string | Identifier of the supergroup sticker set that must be shown before user sticker sets; 0 if none |
-  | custom_emoji_sticker_set_id | string | Identifier of the custom emoji sticker set that can be used in the supergroup without Telegram Premium subscription; 0 if none |
+  | custom_emoji_sticker_set_id | string | Identifier of the custom emoji sticker set that can be used in the supergroup without a Telegram Premium subscription; 0 if none |
   | location | chatLocation | Location to which the supergroup is connected; may be null if none |
   | invite_link | chatInviteLink | Primary invite link for the chat; may be null. For chat administrators with can_invite_users right only |
   | guard_bot_user_id | number | User identifier of the guard bot in the group; for chat administrators only |
   | bot_commands | botCommands[] | List of commands of bots in the group |
-  | bot_verification | botVerification | Information about verification status of the supergroup or the channel provided by a bot; may be null if none or unknown |
+  | bot_verification | botVerification | Information about the verification status of the supergroup or the channel provided by a bot; may be null if none or unknown |
   | main_profile_tab | ProfileTab | The main tab chosen by the administrators of the channel; may be null if not chosen manually |
-  | upgraded_from_basic_group_id | number | Identifier of the basic group from which supergroup was upgraded; 0 if none |
-  | upgraded_from_max_message_id | number | Identifier of the last message in the basic group from which supergroup was upgraded; 0 if none |
+  | share_theme | ProfileShareTheme | Theme of the screen for sharing a link to the supergroup or the channel; may be null if the default theme is used |
+  | upgraded_from_basic_group_id | number | Identifier of the basic group from which the supergroup was upgraded; 0 if none |
+  | upgraded_from_max_message_id | number | Identifier of the last message in the basic group from which the supergroup was upgraded; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1supergroup_full_info.html).
   """
@@ -31352,6 +34909,7 @@ defmodule Sexy.TDL.Object.SupergroupFullInfo do
             bot_commands: nil,
             bot_verification: nil,
             main_profile_tab: nil,
+            share_theme: nil,
             upgraded_from_basic_group_id: nil,
             upgraded_from_max_message_id: nil
 end
@@ -31389,8 +34947,8 @@ defmodule Sexy.TDL.Object.PhoneNumberAuthenticationSettings do
   | allow_flash_call | bool | Pass true if the authentication code may be sent via a flash call to the specified phone number |
   | allow_missed_call | bool | Pass true if the authentication code may be sent via a missed call to the specified phone number |
   | is_current_phone_number | bool | Pass true if the authenticated phone number is used on the current device |
-  | has_unknown_phone_number | bool | Pass true if there is a SIM card in the current device, but it is not possible to check whether phone number matches |
-  | allow_sms_retriever_api | bool | For official applications only. True, if the application can use Android SMS Retriever API (requires Google Play Services >= 10.2) to automatically receive the authentication code from the SMS. See https://developers.google.com/identity/sms-retriever/ for more details |
+  | has_unknown_phone_number | bool | Pass true if there is a SIM card in the current device, but it is not possible to check whether the phone number matches |
+  | allow_sms_retriever_api | bool | For official applications only. True, if the application can use the Android SMS Retriever API (requires Google Play Services >= 10.2) to automatically receive the authentication code from the SMS. See https://developers.google.com/identity/sms-retriever/ for more details |
   | firebase_authentication_settings | FirebaseAuthenticationSettings | For official Android and iOS applications only; pass null otherwise. Settings for Firebase Authentication |
   | authentication_tokens | string[] | List of up to 20 authentication tokens, recently received in updateOption("authentication_token") in previously logged out sessions; for setAuthenticationPhoneNumber only |
 
@@ -31406,6 +34964,20 @@ defmodule Sexy.TDL.Object.PhoneNumberAuthenticationSettings do
             allow_sms_retriever_api: nil,
             firebase_authentication_settings: nil,
             authentication_tokens: nil
+end
+
+defmodule Sexy.TDL.Object.WidgetQueryTypeData do
+  @moduledoc """
+  The query contains data for the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | with_wallet | bool | True, if the TON wallet card of the user who sends the query is sent to the bot along with the query |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1widget_query_type_data.html).
+  """
+
+  defstruct "@type": "widgetQueryTypeData", "@extra": nil, with_wallet: nil
 end
 
 defmodule Sexy.TDL.Object.UpdatePoll do
@@ -31456,7 +35028,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateVideoPublished do
   @moduledoc """
-  An automatically scheduled message with video has been successfully sent after conversion
+  An automatically scheduled message with a video has been successfully sent after conversion
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -31482,7 +35054,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthorizationStateClosing do
   @moduledoc """
-  TDLib is closing, all subsequent queries will be answered with the error 500. Note that closing TDLib can take a while. All resources will be freed only after authorizationStateClosed has been received
+  TDLib is closing; all subsequent queries will be answered with the error 500. Note that closing TDLib can take a while. All resources will be freed only after authorizationStateClosed has been received
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1authorization_state_closing.html).
@@ -31530,7 +35102,7 @@ end
 
 defmodule Sexy.TDL.Object.BusinessGreetingMessageSettings do
   @moduledoc """
-  Describes settings for greeting messages that are automatically sent by a Telegram Business account as response to incoming messages in an inactive private chat
+  Describes settings for greeting messages that are automatically sent by a Telegram Business account as a response to incoming messages in an inactive private chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -31546,6 +35118,32 @@ defmodule Sexy.TDL.Object.BusinessGreetingMessageSettings do
             shortcut_id: nil,
             recipients: nil,
             inactivity_days: nil
+end
+
+defmodule Sexy.TDL.Object.OnRampProvider do
+  @moduledoc """
+  Describes an on-ramp provider
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique identifier of the provider |
+  | name | string | Name of the provider |
+  | cryptocurrencies | string[] | List of cryptocurrencies supported by the provider |
+  | supports_base_currencies | bool | True, if the provider supports base currencies and can be used in the method getOnRampProviderBaseCurrencies |
+  | supports_limits | bool | True, if the provider supports limits retrieval using the method getOnRampPaymentLimits |
+  | supports_quote | bool | True, if the provider supports quote retrieval using the method getOnRampPaymentQuote |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_provider.html).
+  """
+
+  defstruct "@type": "onRampProvider",
+            "@extra": nil,
+            id: nil,
+            name: nil,
+            cryptocurrencies: nil,
+            supports_base_currencies: nil,
+            supports_limits: nil,
+            supports_quote: nil
 end
 
 defmodule Sexy.TDL.Object.Animation do
@@ -31607,14 +35205,36 @@ defmodule Sexy.TDL.Object.TMeUrlTypeStickerSet do
   defstruct "@type": "tMeUrlTypeStickerSet", "@extra": nil, sticker_set_id: nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedInterestCategory do
+  @moduledoc """
+  Describes an interest category used to recommend messages for the newsfeed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | number | Unique identifier of the category |
+  | title | string | Title of the category |
+  | emoji | string | Emoji corresponding to the category; may be empty |
+  | custom_emoji_id | string | Identifier of the custom emoji corresponding to the category; 0 if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_interest_category.html).
+  """
+
+  defstruct "@type": "newsfeedInterestCategory",
+            "@extra": nil,
+            id: nil,
+            title: nil,
+            emoji: nil,
+            custom_emoji_id: nil
+end
+
 defmodule Sexy.TDL.Object.MessageProximityAlertTriggered do
   @moduledoc """
-  A user in the chat came within proximity alert range
+  A user in the chat came within the proximity alert range
 
   | Name | Type | Description |
   |------|------| ------------|
   | traveler_id | MessageSender | The identifier of a user or chat that triggered the proximity alert |
-  | watcher_id | MessageSender | The identifier of a user or chat that subscribed for the proximity alert |
+  | watcher_id | MessageSender | The identifier of a user or chat that subscribed to the proximity alert |
   | distance | number | The distance between the users |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_proximity_alert_triggered.html).
@@ -31657,7 +35277,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeBusinessChat do
   @moduledoc """
-  The link is a link to a business chat. Use getBusinessChatLinkInfo with the provided link name to get information about the link, then open received private chat and replace chat draft with the provided text
+  The link is a link to a business chat. Use getBusinessChatLinkInfo with the provided link name to get information about the link, then open the received private chat and replace the chat draft with the provided text
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -31710,7 +35330,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateChatRevenueAmount do
   @moduledoc """
-  The revenue earned from sponsored messages in a chat has changed. If chat revenue screen is opened, then getChatRevenueTransactions may be called to fetch new transactions
+  The revenue earned from sponsored messages in a chat has changed. If the chat revenue screen is opened, then getChatRevenueTransactions may be called to fetch new transactions
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -31736,7 +35356,7 @@ end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterEmpty do
   @moduledoc """
-  Returns all found messages, no filter is applied
+  Returns all found messages; no filter is applied
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1search_messages_filter_empty.html).
@@ -31747,7 +35367,7 @@ end
 
 defmodule Sexy.TDL.Object.InviteLinkChatType do
   @moduledoc """
-  Describes the type of chat to which points an invite link
+  Describes the type of chat to which an invite link points
 
   One of: `InviteLinkChatTypeBasicGroup`, `InviteLinkChatTypeSupergroup`, `InviteLinkChatTypeChannel`
 
@@ -31784,7 +35404,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedPostRefundReasonPostDeleted do
   @moduledoc """
-  The post was refunded, because it was deleted by channel administrators in less than getOption("suggested_post_lifetime_min") seconds
+  The post was refunded because it was deleted by channel administrators in less than getOption("suggested_post_lifetime_min") seconds
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_post_refund_reason_post_deleted.html).
@@ -31819,14 +35439,14 @@ end
 
 defmodule Sexy.TDL.Object.ChatRevenueStatistics do
   @moduledoc """
-  A detailed statistics about revenue earned from sponsored messages in a chat
+  Detailed statistics about revenue earned from sponsored messages in a chat
 
   | Name | Type | Description |
   |------|------| ------------|
-  | revenue_by_hour_graph | StatisticalGraph | A graph containing amount of revenue in a given hour |
-  | revenue_graph | StatisticalGraph | A graph containing amount of revenue |
+  | revenue_by_hour_graph | StatisticalGraph | A graph containing the amount of revenue in a given hour |
+  | revenue_graph | StatisticalGraph | A graph containing the amount of revenue |
   | revenue_amount | chatRevenueAmount | Amount of earned revenue |
-  | usd_rate | double | Current conversion rate of the cryptocurrency in which revenue is calculated to USD |
+  | usd_rate | double | Current exchange rate of the cryptocurrency in which revenue is calculated to USD |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_revenue_statistics.html).
   """
@@ -31872,7 +35492,7 @@ defmodule Sexy.TDL.Object.GiftPurchaseLimits do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | total_count | number | The maximum number of times the gifts can be purchased |
+  | total_count | number | The maximum number of times the gift can be purchased |
   | remaining_count | number | Number of remaining times the gift can be purchased |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_purchase_limits.html).
@@ -31941,13 +35561,26 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatureBackgroundForBoth do
   @moduledoc """
-  The ability to set private chat background for both users
+  The ability to set a private chat background for both users
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_feature_background_for_both.html).
   """
 
   defstruct "@type": "premiumFeatureBackgroundForBoth", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.WebProxyCarrierError do
+  @moduledoc """
+  Describes the reason why a web proxy carrier failed
+
+  One of: `WebProxyCarrierErrorUnsupported`, `WebProxyCarrierErrorPaused`, `WebProxyCarrierErrorLoadFailed`, `WebProxyCarrierErrorTerminated`, `WebProxyCarrierErrorRefused`
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_web_proxy_carrier_error.html).
+  """
+
+  defstruct "@type": "WebProxyCarrierError", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.MessageVideoChatStarted do
@@ -32014,11 +35647,11 @@ defmodule Sexy.TDL.Object.ChatInviteLinkInfo do
   | accent_color_id | number | Identifier of the accent color for chat title and background of chat photo@param_description Chat description  |
   | description | string | Contains information about a chat invite link |
   | member_count | number | Number of members in the chat |
-  | member_user_ids | number[] | User identifiers of some chat members that may be known to the current user |
-  | subscription_info | chatInviteLinkSubscriptionInfo | Information about subscription plan that must be paid by the user to use the link; may be null if the link doesn't require subscription |
-  | creates_join_request | bool | True, if the link only creates join request |
-  | is_public | bool | True, if the chat is a public supergroup or channel, i.e. it has a username or it is a location-based supergroup |
-  | verification_status | verificationStatus | Information about verification status of the chat; may be null if none |
+  | member_user_ids | number[] | User identifiers of some chat members who may be known to the current user |
+  | subscription_info | chatInviteLinkSubscriptionInfo | Information about the subscription plan that must be paid for by the user to use the link; may be null if the link doesn't require a subscription |
+  | creates_join_request | bool | True, if the link only creates a join request |
+  | is_public | bool | True, if the chat is a public supergroup or channel, i.e., it has a username or it is a location-based supergroup |
+  | verification_status | verificationStatus | Information about the verification status of the chat; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_invite_link_info.html).
   """
@@ -32042,7 +35675,7 @@ end
 
 defmodule Sexy.TDL.Object.PollVoteRestrictionReason do
   @moduledoc """
-  Reason of vote restriction in the poll for the current user
+  Reason for vote restriction in the poll for the current user
 
   One of: `PollVoteRestrictionReasonClosed`, `PollVoteRestrictionReasonYetUnsent`, `PollVoteRestrictionReasonScheduled`, `PollVoteRestrictionReasonCountryRestricted`, `PollVoteRestrictionReasonMembershipRequired`, `PollVoteRestrictionReasonOther`
 
@@ -32055,7 +35688,7 @@ end
 
 defmodule Sexy.TDL.Object.BotWriteAccessAllowReasonConnectedWebsite do
   @moduledoc """
-  The user connected a website by logging in using Telegram Login Widget on it
+  The user connected a website by logging in using the Telegram Login Widget on it
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32080,7 +35713,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateCall do
   @moduledoc """
-  New call was created or information about a call was updated
+  A new call was created or information about a call was updated
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32094,12 +35727,12 @@ end
 
 defmodule Sexy.TDL.Object.AccentColor do
   @moduledoc """
-  Contains information about supported accent color for user/chat name, background of empty chat photo, replies to messages and link previews
+  Contains information about a supported accent color for user/chat name, background of empty chat photo, replies to messages, and link previews
 
   | Name | Type | Description |
   |------|------| ------------|
   | id | number | Accent color identifier |
-  | built_in_accent_color_id | number | Identifier of a built-in color to use in places, where only one color is needed; 0-6 |
+  | built_in_accent_color_id | number | Identifier of a built-in color to use in places where only one color is needed; 0-6 |
   | light_theme_colors | number[] | The list of 1-3 colors in RGB format, describing the accent color, as expected to be shown in light themes |
   | dark_theme_colors | number[] | The list of 1-3 colors in RGB format, describing the accent color, as expected to be shown in dark themes |
   | min_channel_chat_boost_level | number | The minimum chat boost level required to use the color in a channel chat |
@@ -32206,8 +35839,8 @@ defmodule Sexy.TDL.Object.Passkey do
   | id | string | Unique identifier of the passkey |
   | name | string | Name of the passkey |
   | addition_date | number | Point in time (Unix timestamp) when the passkey was added |
-  | last_usage_date | number | Point in time (Unix timestamp) when the passkey was used last time; 0 if never |
-  | software_icon_custom_emoji_id | string | Identifier of the custom emoji that is used as the icon of the software, which created the passkey; 0 if unknown |
+  | last_usage_date | number | Point in time (Unix timestamp) when the passkey was last used; 0 if never |
+  | software_icon_custom_emoji_id | string | Identifier of the custom emoji that is used as the icon of the software that created the passkey; 0 if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1passkey.html).
   """
@@ -32223,7 +35856,7 @@ end
 
 defmodule Sexy.TDL.Object.UpdateGiftAuctionState do
   @moduledoc """
-  State of a gift auction was updated
+  The state of a gift auction was updated
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32248,7 +35881,7 @@ end
 
 defmodule Sexy.TDL.Object.ConnectedWebsite do
   @moduledoc """
-  Contains information about one website the current user is logged in with Telegram
+  Contains information about one website the current user is logged in to with Telegram
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32258,7 +35891,7 @@ defmodule Sexy.TDL.Object.ConnectedWebsite do
   | browser | string | The version of a browser used to log in |
   | platform | string | Operating system the browser is running on |
   | log_in_date | number | Point in time (Unix timestamp) when the user was logged in |
-  | last_active_date | number | Point in time (Unix timestamp) when obtained authorization was last used |
+  | last_active_date | number | Point in time (Unix timestamp) when the obtained authorization was last used |
   | ip_address | string | IP address from which the user was logged in, in human-readable format |
   | location | string | Human-readable description of a country and a region from which the user was logged in, based on the IP address |
 
@@ -32348,9 +35981,9 @@ defmodule Sexy.TDL.Object.ChatEventProfileAccentColorChanged do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | old_profile_accent_color_id | number | Previous identifier of chat's profile accent color; -1 if none |
+  | old_profile_accent_color_id | number | Previous identifier of the chat's profile accent color; -1 if none |
   | old_profile_background_custom_emoji_id | string | Previous identifier of the custom emoji; 0 if none |
-  | new_profile_accent_color_id | number | New identifier of chat's profile accent color; -1 if none |
+  | new_profile_accent_color_id | number | New identifier of the chat's profile accent color; -1 if none |
   | new_profile_background_custom_emoji_id | string | New identifier of the custom emoji; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_event_profile_accent_color_changed.html).
@@ -32399,7 +36032,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatActionBarJoinRequest do
   @moduledoc """
-  The chat is a private chat with an administrator of a chat to which the user sent join request
+  The chat is a private chat with an administrator of a chat to which the user sent a join request
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32454,19 +36087,20 @@ defmodule Sexy.TDL.Object.Gift do
   | publisher_chat_id | number | Identifier of the chat that published the gift; 0 if none |
   | sticker | sticker | The sticker representing the gift |
   | star_count | number | Number of Telegram Stars that must be paid for the gift |
-  | default_sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift by default. If the gift was paid with just bought Telegram Stars, then full value can be claimed |
+  | default_sell_star_count | number | Number of Telegram Stars that can be claimed by the receiver instead of the regular gift by default. If the gift was paid for with just bought Telegram Stars, then the full value can be claimed |
   | upgrade_star_count | number | Number of Telegram Stars that must be paid to upgrade the gift; 0 if upgrade isn't possible |
   | upgrade_variant_count | number | Number of unique gift variants that are available for the upgraded gift; 0 if unknown |
   | has_colors | bool | True, if the gift can be used to customize the user's name, and backgrounds of profile photo, reply header, and link preview |
   | is_for_birthday | bool | True, if the gift is a birthday gift |
   | is_premium | bool | True, if the gift can be bought only by Telegram Premium subscribers |
-  | auction_info | giftAuction | Information about the auction on which the gift can be purchased; may be null if the gift can be purchased directly |
-  | next_send_date | number | Point in time (Unix timestamp) when the gift can be sent next time by the current user; may be 0 or a date in the past. If the date is in the future, then call canSendGift to get the reason, why the gift can't be sent now |
+  | is_new | bool | True, if the gift is new and must be marked with a "NEW" badge |
+  | auction_info | giftAuction | Information about the auction at which the gift can be purchased; may be null if the gift can be purchased directly |
+  | next_send_date | number | Point in time (Unix timestamp) when the gift can next be sent by the current user; may be 0 or a date in the past. If the date is in the future, then call canSendGift to get the reason why the gift can't be sent now |
   | user_limits | giftPurchaseLimits | Number of times the gift can be purchased by the current user; may be null if not limited |
   | overall_limits | giftPurchaseLimits | Number of times the gift can be purchased by all users; may be null if not limited |
-  | background | giftBackground | Background of the gift |
-  | first_send_date | number | Point in time (Unix timestamp) when the gift was sent for the first time; for sold out gifts only |
-  | last_send_date | number | Point in time (Unix timestamp) when the gift was sent for the last time; for sold out gifts only |
+  | background | giftBackground | Background of the gift; may be null if the gift has no background |
+  | first_send_date | number | Point in time (Unix timestamp) when the gift was sent for the first time; for sold-out gifts only |
+  | last_send_date | number | Point in time (Unix timestamp) when the gift was sent for the last time; for sold-out gifts only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift.html).
   """
@@ -32483,6 +36117,7 @@ defmodule Sexy.TDL.Object.Gift do
             has_colors: nil,
             is_for_birthday: nil,
             is_premium: nil,
+            is_new: nil,
             auction_info: nil,
             next_send_date: nil,
             user_limits: nil,
@@ -32536,7 +36171,7 @@ end
 
 defmodule Sexy.TDL.Object.AttachmentMenuBotColor do
   @moduledoc """
-  Describes a color to highlight a bot added to attachment menu
+  Describes a color to highlight a bot added to the attachment menu
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32628,7 +36263,7 @@ defmodule Sexy.TDL.Object.GroupCallVideoSourceGroup do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | semantics | string | The semantics of sources, one of "SIM" or "FID" |
+  | semantics | string | The semantics of sources; one of "SIM" or "FID" |
   | source_ids | number[] | The list of synchronization source identifiers |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1group_call_video_source_group.html).
@@ -32643,7 +36278,7 @@ defmodule Sexy.TDL.Object.InputMessageLiveLocation do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | location | liveLocation | Initial state of the live location to be sent. Live period must be equal to 0x7FFFFFFF for permanent live locations, or between 60 and 86400 |
+  | location | liveLocation | Initial state of the live location to be sent. The live period must be equal to 0x7FFFFFFF for permanent live locations, or between 60 and 86400 |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_message_live_location.html).
   """
@@ -32690,7 +36325,7 @@ defmodule Sexy.TDL.Object.PushReceiverId do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | id | string | The globally unique identifier of push notification subscription |
+  | id | string | The globally unique identifier of the push notification subscription |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_receiver_id.html).
   """
@@ -32728,7 +36363,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageRefundedUpgradedGift do
   @moduledoc """
-  A gift which purchase, upgrade or transfer were refunded
+  A gift whose purchase, upgrade, or transfer was refunded
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -32873,6 +36508,20 @@ defmodule Sexy.TDL.Object.UserPrivacySettingShowStatus do
   defstruct "@type": "userPrivacySettingShowStatus", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.MessageChatJoinFromCommunity do
+  @moduledoc """
+  A new member joined the chat from a community
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | community_id | number | Identifier of the community from which the user joined the chat |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_chat_join_from_community.html).
+  """
+
+  defstruct "@type": "messageChatJoinFromCommunity", "@extra": nil, community_id: nil
+end
+
 defmodule Sexy.TDL.Object.PremiumState do
   @moduledoc """
   Contains state of Telegram Premium subscription and promotion videos for Premium features
@@ -32923,7 +36572,7 @@ defmodule Sexy.TDL.Object.PremiumSourceBusinessFeature do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | feature | BusinessFeature | The used feature; pass null if none specific feature was used |
+  | feature | BusinessFeature | The used feature; pass null if no specific feature was used |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_source_business_feature.html).
   """
@@ -32976,15 +36625,15 @@ defmodule Sexy.TDL.Object.UpgradeGiftResult do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gift | upgradedGift | The upgraded gift |
+  | gift | upgradedGift | The upgraded gift; may be null for bots |
   | received_gift_id | string | Unique identifier of the received gift for the current user |
   | is_saved | bool | True, if the gift is displayed on the user's or the channel's profile page |
   | can_be_transferred | bool | True, if the gift can be transferred to another owner |
   | transfer_star_count | number | Number of Telegram Stars that must be paid to transfer the upgraded gift |
-  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop original details of the upgraded gift; 0 if not available |
+  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop the original details of the upgraded gift; 0 if not available |
   | next_transfer_date | number | Point in time (Unix timestamp) when the gift can be transferred to another owner; can be in the past; 0 if the gift can be transferred immediately or transfer isn't possible |
   | next_resale_date | number | Point in time (Unix timestamp) when the gift can be resold to another user; can be in the past; 0 if the gift can't be resold; only for the receiver of the gift |
-  | export_date | number | Point in time (Unix timestamp) when the gift can be transferred to the TON blockchain as an NFT; can be in the past |
+  | mint_date | number | Point in time (Unix timestamp) when the gift can be minted as an NFT; can be in the past |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgrade_gift_result.html).
   """
@@ -32999,7 +36648,7 @@ defmodule Sexy.TDL.Object.UpgradeGiftResult do
             drop_original_details_star_count: nil,
             next_transfer_date: nil,
             next_resale_date: nil,
-            export_date: nil
+            mint_date: nil
 end
 
 defmodule Sexy.TDL.Object.BusinessFeatureQuickReplies do
@@ -33015,7 +36664,7 @@ end
 
 defmodule Sexy.TDL.Object.CanPostStoryResultMonthlyLimitExceeded do
   @moduledoc """
-  The monthly limit for the number of posted stories exceeded. The user needs to buy Telegram Premium or wait specified time
+  The monthly limit for the number of posted stories was exceeded. The user needs to buy Telegram Premium or wait for the specified time
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -33051,7 +36700,7 @@ end
 
 defmodule Sexy.TDL.Object.SessionDeviceType do
   @moduledoc """
-  Represents the type of device from which session was created
+  Represents the type of device from which the session was created
 
   One of: `SessionDeviceTypeAndroid`, `SessionDeviceTypeApple`, `SessionDeviceTypeBrave`, `SessionDeviceTypeChrome`, `SessionDeviceTypeEdge`, `SessionDeviceTypeFirefox`, `SessionDeviceTypeIpad`, `SessionDeviceTypeIphone`, `SessionDeviceTypeLinux`, `SessionDeviceTypeMac`, `SessionDeviceTypeOpera`, `SessionDeviceTypeSafari`, `SessionDeviceTypeUbuntu`, `SessionDeviceTypeUnknown`, `SessionDeviceTypeVivaldi`, `SessionDeviceTypeWindows`, `SessionDeviceTypeXbox`
 
@@ -33068,7 +36717,7 @@ defmodule Sexy.TDL.Object.LinkPreviewTypeTheme do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | documents | document[] | The list of files with theme description |
+  | documents | document[] | The list of files with the theme description |
   | settings | themeSettings | Settings for the cloud theme; may be null if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_theme.html).
@@ -33110,13 +36759,24 @@ end
 
 defmodule Sexy.TDL.Object.ButtonStyleDanger do
   @moduledoc """
-  The button has red color
+  The button has a red color
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1button_style_danger.html).
   """
 
   defstruct "@type": "buttonStyleDanger", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedItemInterestCategories do
+  @moduledoc """
+  A block for choosing interest categories of the user. Use getNewsfeedInterestCategories to get the list of available interest categories
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_item_interest_categories.html).
+  """
+
+  defstruct "@type": "newsfeedItemInterestCategories", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.AuthenticationCodeTypeTelegramMessage do
@@ -33166,9 +36826,9 @@ defmodule Sexy.TDL.Object.GramRevenueStatus do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | total_amount | string | Total Gram amount earned; in the smallest units of the cryptocurrency |
-  | balance_amount | string | The Gram amount that isn't withdrawn yet; in the smallest units of the cryptocurrency |
-  | available_amount | string | The Gram amount that is available for withdrawal; in the smallest units of the cryptocurrency |
+  | total_amount | string | Total amount earned, in the smallest units of TON Grams |
+  | balance_amount | string | The amount that isn't withdrawn yet, in the smallest units of TON Grams |
+  | available_amount | string | The amount that is available for withdrawal, in the smallest units of TON Grams |
   | withdrawal_enabled | bool | True, if Grams can be withdrawn |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gram_revenue_status.html).
@@ -33195,11 +36855,11 @@ end
 
 defmodule Sexy.TDL.Object.FailedToAddMembers do
   @moduledoc """
-  Represents a list of users that has failed to be added to a chat
+  Represents a list of users who have failed to be added to a chat
 
   | Name | Type | Description |
   |------|------| ------------|
-  | failed_to_add_members | failedToAddMember[] | Information about users that weren't added to the chat |
+  | failed_to_add_members | failedToAddMember[] | Information about users who weren't added to the chat |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1failed_to_add_members.html).
   """
@@ -33218,6 +36878,21 @@ defmodule Sexy.TDL.Object.NetworkType do
   """
 
   defstruct "@type": "NetworkType", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.TonNftAttribute do
+  @moduledoc """
+  Represents an attribute of an NFT on the TON blockchain
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | trait_type | string | Trait type |
+  | value | string | Value of the attribute |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_nft_attribute.html).
+  """
+
+  defstruct "@type": "tonNftAttribute", "@extra": nil, trait_type: nil, value: nil
 end
 
 defmodule Sexy.TDL.Object.SearchMessagesFilterVoiceNote do
@@ -33293,12 +36968,12 @@ end
 
 defmodule Sexy.TDL.Object.UpdateFileAddedToDownloads do
   @moduledoc """
-  A file was added to the file download list. This update is sent only after file download list is loaded for the first time
+  A file was added to the file download list. This update is sent only after the file download list is loaded for the first time
 
   | Name | Type | Description |
   |------|------| ------------|
   | file_download | fileDownload | The added file download |
-  | counts | downloadedFileCounts | New number of being downloaded and recently downloaded files found |
+  | counts | downloadedFileCounts | New number of files being downloaded and recently downloaded files found |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_file_added_to_downloads.html).
   """
@@ -33308,7 +36983,7 @@ end
 
 defmodule Sexy.TDL.Object.UserPrivacySettingRuleAllowPremiumUsers do
   @moduledoc """
-  A rule to allow all Premium Users to do something; currently, allowed only for userPrivacySettingAllowChatInvites
+  A rule to allow all Premium users to do something; currently, allowed only for userPrivacySettingAllowChatInvites
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_privacy_setting_rule_allow_premium_users.html).
@@ -33319,7 +36994,7 @@ end
 
 defmodule Sexy.TDL.Object.InputPaidMedia do
   @moduledoc """
-  Describes a paid media to be sent
+  Describes paid media to be sent
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -33350,7 +37025,7 @@ defmodule Sexy.TDL.Object.UnconfirmedSession do
   | Name | Type | Description |
   |------|------| ------------|
   | type | SessionType | Session type |
-  | date | number | Point in time (Unix timestamp) when the user has logged in or the business bot was connected |
+  | date | number | Point in time (Unix timestamp) when the user logged in or the business bot was connected |
   | device_model | string | Model of the device that was used for the session creation, as provided by the application |
   | location | string | A human-readable description of the location from which the session was created, based on the IP address |
 
@@ -33363,6 +37038,17 @@ defmodule Sexy.TDL.Object.UnconfirmedSession do
             date: nil,
             device_model: nil,
             location: nil
+end
+
+defmodule Sexy.TDL.Object.TextEntityTypeTonAddress do
+  @moduledoc """
+  An address on the TON blockchain
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_entity_type_ton_address.html).
+  """
+
+  defstruct "@type": "textEntityTypeTonAddress", "@extra": nil
 end
 
 defmodule Sexy.TDL.Object.Venue do
@@ -33397,7 +37083,7 @@ defmodule Sexy.TDL.Object.UserStatusLastWeek do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | by_my_privacy_settings | bool | Exact user's status is hidden because the current user enabled userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
+  | by_my_privacy_settings | bool | The user's exact status is hidden because the current user enabled the userPrivacySettingShowStatus privacy setting for the user and has no Telegram Premium |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_status_last_week.html).
   """
@@ -33422,7 +37108,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageTopicSavedMessages do
   @moduledoc """
-  A topic in Saved Messages chat
+  A topic in the Saved Messages chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -33469,12 +37155,12 @@ end
 
 defmodule Sexy.TDL.Object.UpdateFileRemovedFromDownloads do
   @moduledoc """
-  A file was removed from the file download list. This update is sent only after file download list is loaded for the first time
+  A file was removed from the file download list. This update is sent only after the file download list is loaded for the first time
 
   | Name | Type | Description |
   |------|------| ------------|
   | file_id | number | File identifier |
-  | counts | downloadedFileCounts | New number of being downloaded and recently downloaded files found |
+  | counts | downloadedFileCounts | New number of files being downloaded and recently downloaded files found |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_file_removed_from_downloads.html).
   """
@@ -33495,7 +37181,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionSetProfilePhoto do
   @moduledoc """
-  Suggests the user to set profile photo
+  Suggests that the user set a profile photo
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_set_profile_photo.html).
@@ -33514,15 +37200,15 @@ defmodule Sexy.TDL.Object.BusinessBotRights do
   | can_read_messages | bool | True, if the bot can mark incoming private messages as read |
   | can_delete_sent_messages | bool | True, if the bot can delete sent messages |
   | can_delete_all_messages | bool | True, if the bot can delete any message |
-  | can_edit_name | bool | True, if the bot can edit name of the business account |
-  | can_edit_bio | bool | True, if the bot can edit bio of the business account |
-  | can_edit_profile_photo | bool | True, if the bot can edit profile photo of the business account |
-  | can_edit_username | bool | True, if the bot can edit username of the business account |
-  | can_view_gifts_and_stars | bool | True, if the bot can view gifts and Telegram Star amount owned by the business account |
-  | can_sell_gifts | bool | True, if the bot can sell regular gifts received by the business account |
+  | can_edit_name | bool | True, if the bot can edit the name of the business account |
+  | can_edit_bio | bool | True, if the bot can edit the bio of the business account |
+  | can_edit_profile_photo | bool | True, if the bot can edit the profile photo of the business account |
+  | can_edit_username | bool | True, if the bot can edit the username of the business account |
+  | can_view_gifts_and_stars | bool | True, if the bot can view gifts and the Telegram Star amount owned by the business account |
+  | can_sell_gifts | bool | True, if the bot can sell or delete regular gifts received by the business account |
   | can_change_gift_settings | bool | True, if the bot can change gift receiving settings of the business account |
   | can_transfer_and_upgrade_gifts | bool | True, if the bot can transfer and upgrade gifts received by the business account |
-  | can_transfer_stars | bool | True, if the bot can transfer Telegram Stars received by the business account to account of the bot, or use them to upgrade and transfer gifts |
+  | can_transfer_stars | bool | True, if the bot can transfer Telegram Stars received by the business account to the account of the bot, or use them to upgrade and transfer gifts |
   | can_manage_stories | bool | True, if the bot can post, edit and delete stories |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1business_bot_rights.html).
@@ -33585,6 +37271,17 @@ defmodule Sexy.TDL.Object.PageBlockVerticalAlignmentMiddle do
   defstruct "@type": "pageBlockVerticalAlignmentMiddle", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectRequestStateAccepted do
+  @moduledoc """
+  The request was accepted
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_request_state_accepted.html).
+  """
+
+  defstruct "@type": "tonConnectRequestStateAccepted", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.PassportElementEmailAddress do
   @moduledoc """
   A Telegram Passport element containing the user's email address
@@ -33615,12 +37312,12 @@ end
 
 defmodule Sexy.TDL.Object.PremiumFeatures do
   @moduledoc """
-  Contains information about features, available to Premium users
+  Contains information about features available to Premium users
 
   | Name | Type | Description |
   |------|------| ------------|
   | features | PremiumFeature[] | The list of available features |
-  | limits | premiumLimit[] | The list of limits, increased for Premium users |
+  | limits | premiumLimit[] | The list of limits increased for Premium users |
   | payment_link | InternalLinkType | An internal link to be opened to pay for Telegram Premium if store payment isn't possible; may be null if direct payment isn't available |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_features.html).
@@ -33635,11 +37332,11 @@ end
 
 defmodule Sexy.TDL.Object.UpdateServiceNotification do
   @moduledoc """
-  A service notification from the server was received. Upon receiving this the application must show a popup with the content of the notification
+  A service notification from the server was received. Upon receiving this, the application must show a popup with the content of the notification
 
   | Name | Type | Description |
   |------|------| ------------|
-  | type | string | Notification type. If type begins with "AUTH_KEY_DROP_", then two buttons "Cancel" and "Log out" must be shown under notification; if user presses the second, all local data must be destroyed using Destroy method |
+  | type | string | Notification type. If the type begins with "AUTH_KEY_DROP_", then two buttons "Cancel" and "Log out" must be shown under the notification; if the user presses the second, all local data must be destroyed using the Destroy method |
   | content | MessageContent | Notification content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_service_notification.html).
@@ -33713,8 +37410,8 @@ defmodule Sexy.TDL.Object.InputMessagePoll do
   | is_anonymous | bool | True, if the poll voters are anonymous. Non-anonymous polls can't be sent or forwarded to channels |
   | allows_multiple_answers | bool | True, if multiple answer options can be chosen simultaneously |
   | allows_revoting | bool | True, if the poll can be answered multiple times |
-  | members_only | bool | True, if only the users that are members of the chat for more than a day will be able to vote; for channel chats only |
-  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries, users from which will be able to vote; for channel chats only. If empty, then all users can participate in the poll. There can be up to getOption("poll_country_count_max") chosen countries |
+  | members_only | bool | True, if only the users who have been members of the chat for more than a day will be able to vote; for channel chats only |
+  | country_codes | string[] | The list of two-letter ISO 3166-1 alpha-2 codes of countries whose users will be able to vote; for channel chats only. If empty, then all users can participate in the poll. There can be up to getOption("poll_country_count_max") chosen countries |
   | shuffle_options | bool | True, if poll options must be shown in a fixed random order |
   | hide_results_until_closes | bool | True, if the poll results will appear only after the poll closes |
   | type | InputPollType | Type of the poll |
@@ -33866,8 +37563,8 @@ defmodule Sexy.TDL.Object.PushMessageContentUpgradedGift do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | is_upgrade | bool | True, if the gift was obtained by upgrading of a previously received gift; otherwise, if is_prepaid_upgrade == false, then this is a transferred or resold gift |
-  | is_prepaid_upgrade | bool | True, if the message is about completion of prepaid upgrade of the gift instead of actual receiving of a new gift |
+  | is_upgrade | bool | True, if the gift was obtained by upgrading a previously received gift; otherwise, if is_prepaid_upgrade == false, then this is a transferred or resold gift |
+  | is_prepaid_upgrade | bool | True, if the message is about the completion of a prepaid upgrade of the gift instead of the actual receipt of a new gift |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_upgraded_gift.html).
   """
@@ -33891,7 +37588,7 @@ end
 
 defmodule Sexy.TDL.Object.UpgradedGiftOriginPrepaidUpgrade do
   @moduledoc """
-  The sender or receiver of the message has paid for upgrade of the gift, which has been completed
+  The sender or receiver of the message has paid for the upgrade of the gift, which has been completed
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1upgraded_gift_origin_prepaid_upgrade.html).
@@ -33942,7 +37639,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatEventIsForumToggled do
   @moduledoc """
-  The is_forum setting of a channel was toggled
+  The is_forum setting of a supergroup was toggled
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -33994,12 +37691,12 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeInstantView do
   @moduledoc """
-  The link must be opened in an Instant View. Call getWebPageInstantView with the given URL to process the link. If Instant View is found, then show it, otherwise, open the fallback URL in an external browser
+  The link must be opened in an Instant View. Call getWebPageInstantView with the given URL to process the link. If Instant View is found, then show it; otherwise, open the fallback URL in an external browser
 
   | Name | Type | Description |
   |------|------| ------------|
   | url | string | URL to be passed to getWebPageInstantView |
-  | fallback_url | string | An URL to open if getWebPageInstantView fails |
+  | fallback_url | string | A URL to open if getWebPageInstantView fails |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_instant_view.html).
   """
@@ -34067,11 +37764,22 @@ defmodule Sexy.TDL.Object.RichTexts do
   defstruct "@type": "richTexts", "@extra": nil, texts: nil
 end
 
+defmodule Sexy.TDL.Object.TonWalletTransactionTypeStakingWithdrawalRequest do
+  @moduledoc """
+  A withdrawal of staked TON Grams was requested. The TON Grams will be received in a separate transaction after the end of the current staking round
+
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_wallet_transaction_type_staking_withdrawal_request.html).
+  """
+
+  defstruct "@type": "tonWalletTransactionTypeStakingWithdrawalRequest", "@extra": nil
+end
+
 defmodule Sexy.TDL.Object.LinkPreviewType do
   @moduledoc """
   Describes type of link preview
 
-  One of: `LinkPreviewTypeAlbum`, `LinkPreviewTypeAnimation`, `LinkPreviewTypeApp`, `LinkPreviewTypeArticle`, `LinkPreviewTypeAudio`, `LinkPreviewTypeBackground`, `LinkPreviewTypeChannelBoost`, `LinkPreviewTypeChat`, `LinkPreviewTypeDirectMessagesChat`, `LinkPreviewTypeDocument`, `LinkPreviewTypeEmbeddedAnimationPlayer`, `LinkPreviewTypeEmbeddedAudioPlayer`, `LinkPreviewTypeEmbeddedVideoPlayer`, `LinkPreviewTypeExternalAudio`, `LinkPreviewTypeExternalVideo`, `LinkPreviewTypeGiftAuction`, `LinkPreviewTypeGiftCollection`, `LinkPreviewTypeGroupCall`, `LinkPreviewTypeInvoice`, `LinkPreviewTypeLiveStory`, `LinkPreviewTypeMessage`, `LinkPreviewTypePhoto`, `LinkPreviewTypePremiumGiftCode`, `LinkPreviewTypeRequestManagedBot`, `LinkPreviewTypeShareableChatFolder`, `LinkPreviewTypeSticker`, `LinkPreviewTypeStickerSet`, `LinkPreviewTypeStory`, `LinkPreviewTypeStoryAlbum`, `LinkPreviewTypeSupergroupBoost`, `LinkPreviewTypeTextCompositionStyle`, `LinkPreviewTypeTheme`, `LinkPreviewTypeUnsupported`, `LinkPreviewTypeUpgradedGift`, `LinkPreviewTypeUser`, `LinkPreviewTypeVideo`, `LinkPreviewTypeVideoChat`, `LinkPreviewTypeVideoNote`, `LinkPreviewTypeVoiceNote`, `LinkPreviewTypeWebApp`
+  One of: `LinkPreviewTypeAlbum`, `LinkPreviewTypeAnimation`, `LinkPreviewTypeApp`, `LinkPreviewTypeArticle`, `LinkPreviewTypeAudio`, `LinkPreviewTypeBackground`, `LinkPreviewTypeBotInvite`, `LinkPreviewTypeChannelBoost`, `LinkPreviewTypeChat`, `LinkPreviewTypeDirectMessagesChat`, `LinkPreviewTypeDocument`, `LinkPreviewTypeEmbeddedAnimationPlayer`, `LinkPreviewTypeEmbeddedAudioPlayer`, `LinkPreviewTypeEmbeddedVideoPlayer`, `LinkPreviewTypeExternalAudio`, `LinkPreviewTypeExternalVideo`, `LinkPreviewTypeGiftAuction`, `LinkPreviewTypeGiftCollection`, `LinkPreviewTypeGroupCall`, `LinkPreviewTypeInvoice`, `LinkPreviewTypeLiveStory`, `LinkPreviewTypeMessage`, `LinkPreviewTypePhoto`, `LinkPreviewTypePremiumGiftCode`, `LinkPreviewTypeRequestManagedBot`, `LinkPreviewTypeShareableChatFolder`, `LinkPreviewTypeSticker`, `LinkPreviewTypeStickerSet`, `LinkPreviewTypeStory`, `LinkPreviewTypeStoryAlbum`, `LinkPreviewTypeSupergroupBoost`, `LinkPreviewTypeTextCompositionStyle`, `LinkPreviewTypeTheme`, `LinkPreviewTypeUnsupported`, `LinkPreviewTypeUpgradedGift`, `LinkPreviewTypeUser`, `LinkPreviewTypeVideo`, `LinkPreviewTypeVideoChat`, `LinkPreviewTypeVideoNote`, `LinkPreviewTypeVoiceNote`, `LinkPreviewTypeWebApp`
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1_link_preview_type.html).
@@ -34113,7 +37821,7 @@ end
 
 defmodule Sexy.TDL.Object.ReportReasonChildAbuse do
   @moduledoc """
-  The chat has child abuse related content
+  The chat has content related to child abuse
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_reason_child_abuse.html).
@@ -34124,7 +37832,7 @@ end
 
 defmodule Sexy.TDL.Object.ReportSponsoredResultOptionRequired do
   @moduledoc """
-  The user must choose an option to report the message and repeat request with the chosen option
+  The user must choose an option to report the message and repeat the request with the chosen option
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -34138,6 +37846,32 @@ defmodule Sexy.TDL.Object.ReportSponsoredResultOptionRequired do
             "@extra": nil,
             title: nil,
             options: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectRequest do
+  @moduledoc """
+  Represents a pending TON Connect request
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session_id | string | Unique identifier of the session |
+  | message_id | number | Unique identifier of the service message in the chat 777000 with the request |
+  | body | bytes | Body of the request |
+  | expiration_date | number | Point in time (Unix timestamp) when the request will expire; 0 if never |
+  | topic | string | Topic of the request; may be empty if none |
+  | trace_id | string | Identifier to trace the request; may be empty if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_request.html).
+  """
+
+  defstruct "@type": "tonConnectRequest",
+            "@extra": nil,
+            session_id: nil,
+            message_id: nil,
+            body: nil,
+            expiration_date: nil,
+            topic: nil,
+            trace_id: nil
 end
 
 defmodule Sexy.TDL.Object.PremiumLimitTypeMessageTextLength do
@@ -34224,7 +37958,7 @@ defmodule Sexy.TDL.Object.Contact do
   | phone_number | string | Phone number of the user |
   | first_name | string | First name of the user; 1-64 characters |
   | last_name | string | Last name of the user; 0-64 characters |
-  | vcard | string | Additional data about the user in a form of vCard; 0-2048 bytes in length |
+  | vcard | string | Additional data about the user in the form of a vCard; 0-2048 bytes in length |
   | user_id | number | Identifier of the user, if known; 0 otherwise |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1contact.html).
@@ -34286,14 +38020,16 @@ defmodule Sexy.TDL.Object.MessageUpgradedGift do
   | receiver_id | MessageSender | Receiver of the gift |
   | origin | UpgradedGiftOrigin | Origin of the upgraded gift |
   | received_gift_id | string | Unique identifier of the received gift for the current user; only for the receiver of the gift |
+  | text | formattedText | Message added to the gift |
+  | is_private | bool | True, if the sender and gift text are shown only to the gift receiver; otherwise, everyone will be able to see them |
   | is_saved | bool | True, if the gift is displayed on the user's or the channel's profile page; only for the receiver of the gift |
   | can_be_transferred | bool | True, if the gift can be transferred to another owner; only for the receiver of the gift |
   | was_transferred | bool | True, if the gift has already been transferred to another owner; only for the receiver of the gift |
   | transfer_star_count | number | Number of Telegram Stars that must be paid to transfer the upgraded gift; only for the receiver of the gift |
-  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop original details of the upgraded gift; 0 if not available; only for the receiver of the gift |
+  | drop_original_details_star_count | number | Number of Telegram Stars that must be paid to drop the original details of the upgraded gift; 0 if not available; only for the receiver of the gift |
   | next_transfer_date | number | Point in time (Unix timestamp) when the gift can be transferred to another owner; can be in the past; 0 if the gift can be transferred immediately or transfer isn't possible; only for the receiver of the gift |
   | next_resale_date | number | Point in time (Unix timestamp) when the gift can be resold to another user; can be in the past; 0 if the gift can't be resold; only for the receiver of the gift |
-  | export_date | number | Point in time (Unix timestamp) when the gift can be transferred to the TON blockchain as an NFT; can be in the past; 0 if NFT export isn't possible; only for the receiver of the gift |
+  | mint_date | number | Point in time (Unix timestamp) when the gift can be minted as an NFT; can be in the past; 0 if the gift can't be minted; only for the receiver of the gift |
   | craft_date | number | Point in time (Unix timestamp) when the gift can be used to craft another gift; can be in the past; only for the receiver of the gift |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_upgraded_gift.html).
@@ -34306,6 +38042,8 @@ defmodule Sexy.TDL.Object.MessageUpgradedGift do
             receiver_id: nil,
             origin: nil,
             received_gift_id: nil,
+            text: nil,
+            is_private: nil,
             is_saved: nil,
             can_be_transferred: nil,
             was_transferred: nil,
@@ -34313,7 +38051,7 @@ defmodule Sexy.TDL.Object.MessageUpgradedGift do
             drop_original_details_star_count: nil,
             next_transfer_date: nil,
             next_resale_date: nil,
-            export_date: nil,
+            mint_date: nil,
             craft_date: nil
 end
 
@@ -34354,17 +38092,17 @@ defmodule Sexy.TDL.Object.User do
   | is_contact | bool | The user is a contact of the current user |
   | is_mutual_contact | bool | The user is a contact of the current user and the current user is a contact of the user |
   | is_close_friend | bool | The user is a close friend of the current user; implies that the user is a contact |
-  | verification_status | verificationStatus | Information about verification status of the user; may be null if none |
+  | verification_status | verificationStatus | Information about the verification status of the user; may be null if none |
   | is_premium | bool | True, if the user is a Telegram Premium user |
-  | is_support | bool | True, if the user is Telegram support account |
+  | is_support | bool | True, if the user is a Telegram support account |
   | restriction_info | restrictionInfo | Information about restrictions that must be applied to the corresponding private chat; may be null if none |
   | active_story_state | ActiveStoryState | State of active stories of the user; may be null if the user has no active stories |
   | restricts_new_chats | bool | True, if the user may restrict new chats with non-contacts. Use canSendMessageToUser to check whether the current user can message the user or try to create a chat with them |
-  | paid_message_star_count | number | Number of Telegram Stars that must be paid by general user for each sent message to the user. If positive and userFullInfo is unknown, use canSendMessageToUser to check whether the current user must pay |
-  | have_access | bool | If false, the user is inaccessible, and the only information known about the user is inside this class. Identifier of the user can't be passed to any method |
+  | paid_message_star_count | number | Number of Telegram Stars that must be paid by a general user for each sent message to the user. If positive and userFullInfo is unknown, use canSendMessageToUser to check whether the current user must pay |
+  | have_access | bool | If false, the user is inaccessible, and the only information known about the user is inside this class. The identifier of the user can't be passed to any method |
   | type | UserType | Type of the user |
   | language_code | string | IETF language tag of the user's language; only available to bots |
-  | added_to_attachment_menu | bool | True, if the user added the current bot to attachment menu; only available to bots |
+  | added_to_attachment_menu | bool | True, if the user added the current bot to the attachment menu; only available to bots |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user.html).
   """
@@ -34402,12 +38140,12 @@ end
 
 defmodule Sexy.TDL.Object.ChatEventVideoChatParticipantVolumeLevelChanged do
   @moduledoc """
-  A video chat participant volume level was changed
+  A video chat participant's volume level was changed
 
   | Name | Type | Description |
   |------|------| ------------|
   | participant_id | MessageSender | Identifier of the affected group call participant |
-  | volume_level | number | New value of volume_level; 1-20000 in hundreds of percents |
+  | volume_level | number | New value of volume_level; 1-20000 in hundredths of a percent |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_event_video_chat_participant_volume_level_changed.html).
   """
@@ -34609,7 +38347,7 @@ defmodule Sexy.TDL.Object.CallStateReady do
   | config | string | A JSON-encoded call config |
   | encryption_key | bytes | Call encryption key |
   | emojis | string[] | Encryption key fingerprint represented as 4 emoji |
-  | allow_p2p | bool | True, if peer-to-peer connection is allowed by users privacy settings |
+  | allow_p2p | bool | True, if a peer-to-peer connection is allowed by users' privacy settings |
   | is_group_call_supported | bool | True, if the other party supports upgrading of the call to a group call |
   | custom_parameters | string | Custom JSON-encoded call parameters to be passed to tgcalls |
 
@@ -34630,7 +38368,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceTokenUbuntuPush do
   @moduledoc """
-  A token for Ubuntu Push Client service
+  A token for the Ubuntu Push Client service
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -34654,6 +38392,38 @@ defmodule Sexy.TDL.Object.InputPollMediaAnimation do
   """
 
   defstruct "@type": "inputPollMediaAnimation", "@extra": nil, animation: nil
+end
+
+defmodule Sexy.TDL.Object.OnRampPaymentQuote do
+  @moduledoc """
+  Describes a quote for an on-ramp purchase
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | payment_method | string | The payment method to be used |
+  | expiration_date | number | Point in time (Unix timestamp) when the quote will expire |
+  | base_currency_amount | string | Paid amount of the base currency |
+  | cryptocurrency_amount | string | Purchased amount of the cryptocurrency |
+  | cryptocurrency_price | string | The price of the cryptocurrency |
+  | fee_amount | string | Fee amount |
+  | extra_fee_amount | string | Extra fee amount |
+  | network_fee_amount | string | Network fee amount |
+  | total_amount | string | Total paid amount |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_payment_quote.html).
+  """
+
+  defstruct "@type": "onRampPaymentQuote",
+            "@extra": nil,
+            payment_method: nil,
+            expiration_date: nil,
+            base_currency_amount: nil,
+            cryptocurrency_amount: nil,
+            cryptocurrency_price: nil,
+            fee_amount: nil,
+            extra_fee_amount: nil,
+            network_fee_amount: nil,
+            total_amount: nil
 end
 
 defmodule Sexy.TDL.Object.PaidMediaPreview do
@@ -34733,7 +38503,7 @@ defmodule Sexy.TDL.Object.GiftResalePriceGram do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | gram_cent_count | number | The amount of 1/100 of Gram expected to be paid for the gift. Must be in the range getOption("gift_resale_gram_cent_count_min")-getOption("gift_resale_gram_cent_count_max") |
+  | gram_cent_count | number | The amount of 1/100 of a Gram expected to be paid for the gift. Must be in the range getOption("gift_resale_gram_cent_count_min")-getOption("gift_resale_gram_cent_count_max") |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_resale_price_gram.html).
   """
@@ -34777,7 +38547,7 @@ defmodule Sexy.TDL.Object.MessagePoll do
   |------|------| ------------|
   | poll | poll | Information about the poll@param_description Description of the poll  |
   | description | formattedText | A message with a poll |
-  | media | PollMedia | Media attached to the poll; may be null if none. If present, currently, can be only of the types pollMediaAnimation, pollMediaAudio, pollMediaDocument, pollMediaLocation, pollMediaPhoto, pollMediaVenue, or pollMediaVideo |
+  | media | PollMedia | Media attached to the poll; may be null if none. If present, currently, can only be of the types pollMediaAnimation, pollMediaAudio, pollMediaDocument, pollMediaLocation, pollMediaPhoto, pollMediaVenue, or pollMediaVideo |
   | can_add_option | bool | True, if an option can be added to the poll using addPollOption |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_poll.html).
@@ -34836,8 +38606,8 @@ defmodule Sexy.TDL.Object.PaymentProviderStripe do
   | Name | Type | Description |
   |------|------| ------------|
   | publishable_key | string | Stripe API publishable key |
-  | need_country | bool | True, if the user country must be provided |
-  | need_postal_code | bool | True, if the user ZIP/postal code must be provided |
+  | need_country | bool | True, if the user's country must be provided |
+  | need_postal_code | bool | True, if the user's ZIP/postal code must be provided |
   | need_cardholder_name | bool | True, if the cardholder name must be provided |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1payment_provider_stripe.html).
@@ -34889,13 +38659,14 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeUserPhoneNumber do
   @moduledoc """
-  The link is a link to a user by its phone number. Call searchUserByPhoneNumber with the given phone number to process the link. If the user is found, then call createPrivateChat and open user's profile information screen or the chat itself. If draft text isn't empty, then put the draft text in the input field
+  The link is a link to a user by their phone number. Call searchUserByPhoneNumber with the given phone number to process the link. If the user is found, then call createPrivateChat and open the user's profile information screen or the chat itself. If the draft text isn't empty, then put the draft text in the input field
 
   | Name | Type | Description |
   |------|------| ------------|
   | phone_number | string | Phone number of the user |
-  | draft_text | string | Draft text for message to send in the chat |
-  | open_profile | bool | True, if user's profile information screen must be opened; otherwise, the chat itself must be opened |
+  | draft_text | string | Draft text for the message to send in the chat |
+  | open_profile | bool | True, if the user's profile information screen must be opened; otherwise, the chat itself must be opened |
+  | unpaid_messages_token | string | Token that allows the current user to send unpaid messages to the user; may be empty if none. If the token isn't empty and the user is found, then call applyUnpaidMessagesToken with the user and the token |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_user_phone_number.html).
   """
@@ -34904,7 +38675,8 @@ defmodule Sexy.TDL.Object.InternalLinkTypeUserPhoneNumber do
             "@extra": nil,
             phone_number: nil,
             draft_text: nil,
-            open_profile: nil
+            open_profile: nil,
+            unpaid_messages_token: nil
 end
 
 defmodule Sexy.TDL.Object.ReportSponsoredResultOk do
@@ -34963,7 +38735,7 @@ defmodule Sexy.TDL.Object.AutoDownloadSettings do
   | preload_large_videos | bool | True, if the beginning of video files needs to be preloaded for instant playback |
   | preload_next_audio | bool | True, if the next audio track needs to be preloaded while the user is listening to an audio file |
   | preload_stories | bool | True, if stories need to be preloaded |
-  | use_less_data_for_calls | bool | True, if "use less data for calls" option needs to be enabled |
+  | use_less_data_for_calls | bool | True, if the "use less data for calls" option needs to be enabled |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1auto_download_settings.html).
   """
@@ -35100,7 +38872,7 @@ defmodule Sexy.TDL.Object.StarTransactionTypeBotInvoiceSale do
   | user_id | number | Identifier of the user who bought the product |
   | product_info | productInfo | Information about the bought product |
   | invoice_payload | bytes | Invoice payload |
-  | affiliate | affiliateInfo | Information about the affiliate which received commission from the transaction; may be null if none |
+  | affiliate | affiliateInfo | Information about the affiliate that received commission from the transaction; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_transaction_type_bot_invoice_sale.html).
   """
@@ -35121,7 +38893,7 @@ defmodule Sexy.TDL.Object.MessageUpgradedGiftPurchaseOfferRejected do
   |------|------| ------------|
   | gift | upgradedGift | The gift |
   | price | GiftResalePrice | The proposed price |
-  | offer_message_id | number | Identifier of the message with purchase offer which was rejected or expired; may be 0 or an identifier of a deleted message |
+  | offer_message_id | number | Identifier of the message with the purchase offer that was rejected or expired; may be 0 or an identifier of a deleted message |
   | was_expired | bool | True, if the offer has expired; otherwise, the offer was explicitly rejected |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_upgraded_gift_purchase_offer_rejected.html).
@@ -35200,7 +38972,7 @@ end
 
 defmodule Sexy.TDL.Object.ReportReasonIllegalDrugs do
   @moduledoc """
-  The chat has illegal drugs related content
+  The chat has content related to illegal drugs
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1report_reason_illegal_drugs.html).
@@ -35280,7 +39052,7 @@ end
 
 defmodule Sexy.TDL.Object.InlineQueryResultsButtonType do
   @moduledoc """
-  Represents type of button in results of inline query
+  Represents type of button in the results of an inline query
 
   One of: `InlineQueryResultsButtonTypeStartBot`, `InlineQueryResultsButtonTypeWebApp`
 
@@ -35297,7 +39069,7 @@ defmodule Sexy.TDL.Object.InputFileGenerated do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | original_path | string | Local path to a file from which the file is generated. The path doesn't have to be a valid path and is used by TDLib only to detect name and MIME type of the generated file |
+  | original_path | string | Local path to a file from which the file is generated. The path doesn't have to be a valid path and is used by TDLib only to detect the name and MIME type of the generated file |
   | conversion | string | String specifying the conversion applied to the original file; must be persistent across application restarts. Conversions beginning with '#' are reserved for internal TDLib usage |
   | expected_size | number | Expected size of the generated file, in bytes; pass 0 if unknown |
 
@@ -35356,7 +39128,7 @@ defmodule Sexy.TDL.Object.StorePaymentPurposePremiumGift do
   |------|------| ------------|
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
-  | user_id | number | Identifiers of the user which will receive Telegram Premium |
+  | user_id | number | Identifier of the user who will receive Telegram Premium |
   | text | formattedText | Text to show along with the gift codes; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1store_payment_purpose_premium_gift.html).
@@ -35372,7 +39144,7 @@ end
 
 defmodule Sexy.TDL.Object.ResendCodeReasonVerificationFailed do
   @moduledoc """
-  The code is re-sent, because device verification has failed
+  The code is re-sent because device verification has failed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -35417,8 +39189,8 @@ defmodule Sexy.TDL.Object.Background do
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique background identifier |
-  | is_default | bool | True, if this is one of default backgrounds |
-  | is_dark | bool | True, if the background is dark and is recommended to be used with dark theme |
+  | is_default | bool | True, if this is one of the default backgrounds |
+  | is_dark | bool | True, if the background is dark and is recommended to be used with a dark theme |
   | name | string | Unique background name |
   | document | document | Document with the background; may be null. Null only for filled and chat theme backgrounds |
   | type | BackgroundType | Type of the background |
@@ -35465,8 +39237,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultVenue do
   | thumbnail_url | string | URL of the result thumbnail, if it exists |
   | thumbnail_width | number | Thumbnail width, if known |
   | thumbnail_height | number | Thumbnail height, if known |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_venue.html).
   """
@@ -35530,7 +39302,7 @@ end
 
 defmodule Sexy.TDL.Object.SupergroupMembersFilterContacts do
   @moduledoc """
-  Returns contacts of the user, which are members of the supergroup or channel
+  Returns contacts of the current user who are members of the supergroup or channel
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -35566,13 +39338,29 @@ end
 
 defmodule Sexy.TDL.Object.AuthorizationStateClosed do
   @moduledoc """
-  TDLib client is in its final state. All databases are closed and all resources are released. No other updates will be received after this. All queries will be responded to with error code 500. To continue working, one must create a new instance of the TDLib client
+  The TDLib client is in its final state. All databases are closed and all resources are released. No other updates will be received after this. All queries will be responded to with error code 500. To continue working, one must create a new instance of the TDLib client
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1authorization_state_closed.html).
   """
 
   defstruct "@type": "authorizationStateClosed", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedPosition do
+  @moduledoc """
+  Describes a position in the newsfeed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | date | number | Point in time (Unix timestamp) when the message was sent |
+  | chat_id | number | Identifier of the channel chat that sent the message |
+  | message_id | number | Identifier of the message |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_position.html).
+  """
+
+  defstruct "@type": "newsfeedPosition", "@extra": nil, date: nil, chat_id: nil, message_id: nil
 end
 
 defmodule Sexy.TDL.Object.PhotoSize do
@@ -35619,7 +39407,7 @@ defmodule Sexy.TDL.Object.RichTextIcon do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | document | document | The image represented as a document. The image can be in GIF, JPEG or PNG format |
+  | document | document | The image represented as a document. The image can be in GIF, JPEG, or PNG format |
   | width | number | Width of a bounding box in which the image must be shown; 0 if unknown |
   | height | number | Height of a bounding box in which the image must be shown; 0 if unknown |
 
@@ -35724,7 +39512,7 @@ defmodule Sexy.TDL.Object.PushMessageContentGame do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | title | string | Game title, empty for pinned game message |
+  | title | string | Game title; empty for a pinned game message |
   | is_pinned | bool | True, if the message is a pinned message with the specified content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_game.html).
@@ -35761,7 +39549,7 @@ end
 
 defmodule Sexy.TDL.Object.StarTransactionTypePaidGroupCallReactionSend do
   @moduledoc """
-  The transaction is a sending of a paid group reaction; relevant for regular users only
+  The transaction is the sending of a paid group call reaction; relevant for regular users only
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -35797,6 +39585,42 @@ defmodule Sexy.TDL.Object.CommunityMemberStatusCreator do
   """
 
   defstruct "@type": "communityMemberStatusCreator", "@extra": nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingAllowsUsersToCreateTopics do
+  @moduledoc """
+  A setting for managing whether users can create and delete topics in the chat with the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | allows_users_to_create_topics | bool | True, if users can create and delete topics in the chat with the bot |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_allows_users_to_create_topics.html).
+  """
+
+  defstruct "@type": "botSettingAllowsUsersToCreateTopics",
+            "@extra": nil,
+            allows_users_to_create_topics: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateStopMessageDraft do
+  @moduledoc """
+  A message draft generation was stopped by the user
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | chat_id | number | Chat identifier |
+  | forum_topic_id | number | The forum topic identifier of the message draft |
+  | draft_id | string | Identifier of the message draft within the message thread |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_stop_message_draft.html).
+  """
+
+  defstruct "@type": "updateStopMessageDraft",
+            "@extra": nil,
+            chat_id: nil,
+            forum_topic_id: nil,
+            draft_id: nil
 end
 
 defmodule Sexy.TDL.Object.ChatBoostSlots do
@@ -35864,7 +39688,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeDirectMessagesChat do
   @moduledoc """
-  The link is a link to a channel direct messages chat by username of the channel. Call searchPublicChat with the given chat username to process the link. If the chat is found and is channel, open the direct messages chat of the channel
+  The link is a link to a channel direct messages chat by the username of the channel. Call searchPublicChat with the given chat username to process the link. If the chat is found and is a channel, open the direct messages chat of the channel
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -35876,6 +39700,20 @@ defmodule Sexy.TDL.Object.InternalLinkTypeDirectMessagesChat do
   defstruct "@type": "internalLinkTypeDirectMessagesChat", "@extra": nil, channel_username: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingHasTopicSidebar do
+  @moduledoc """
+  A setting for managing whether topics of the bot are shown in a sidebar
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | has_topic_sidebar | bool | True, if the bot has topics, which are shown in a sidebar |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_has_topic_sidebar.html).
+  """
+
+  defstruct "@type": "botSettingHasTopicSidebar", "@extra": nil, has_topic_sidebar: nil
+end
+
 defmodule Sexy.TDL.Object.TelegramPaymentPurposePremiumGift do
   @moduledoc """
   The user gifting Telegram Premium to another user
@@ -35884,7 +39722,7 @@ defmodule Sexy.TDL.Object.TelegramPaymentPurposePremiumGift do
   |------|------| ------------|
   | currency | string | ISO 4217 currency code of the payment currency, or "XTR" for payments in Telegram Stars |
   | amount | number | Paid amount, in the smallest units of the currency |
-  | user_id | number | Identifier of the user which will receive Telegram Premium |
+  | user_id | number | Identifier of the user who will receive Telegram Premium |
   | month_count | number | Number of months the Telegram Premium subscription will be active for the user |
   | text | formattedText | Text to show to the user receiving Telegram Premium; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
@@ -36099,14 +39937,14 @@ end
 
 defmodule Sexy.TDL.Object.ChatInviteLinkMember do
   @moduledoc """
-  Describes a chat member joined a chat via an invite link
+  Describes a chat member who joined a chat via an invite link
 
   | Name | Type | Description |
   |------|------| ------------|
   | user_id | number | User identifier |
   | joined_chat_date | number | Point in time (Unix timestamp) when the user joined the chat |
   | via_chat_folder_invite_link | bool | True, if the user has joined the chat using an invite link for a chat folder |
-  | approver_user_id | number | User identifier of the chat administrator, approved user join request |
+  | approver_user_id | number | User identifier of the chat administrator who approved the user join request |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat_invite_link_member.html).
   """
@@ -36121,7 +39959,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeWebApp do
   @moduledoc """
-  The link is a link to a Web App. Call searchPublicChat with the given bot username, check that the user is a bot. If the bot is restricted for the current user, then show an error message. Otherwise, call searchWebApp with the received bot and the given web_app_short_name. Process received foundWebApp by showing a confirmation dialog if needed. If the bot can be added to attachment or side menu, but isn't added yet, then show a disclaimer about Mini Apps being third-party applications instead of the dialog and ask the user to accept their Terms of service. If the user accept the terms and confirms adding, then use toggleBotIsAddedToAttachmentMenu to add the bot. Then, call getWebAppLinkUrl and open the returned URL as a Web App
+  The link is a link to a Web App. Call searchPublicChat with the given bot username and check that the user is a bot. If the bot is restricted for the current user, then show an error message. Otherwise, call searchWebApp with the received bot and the given web_app_short_name. Process the received foundWebApp by showing a confirmation dialog if needed. If the bot can be added to the attachment or side menu, but isn't added yet, then show a disclaimer about Mini Apps being third-party applications instead of the dialog and ask the user to accept their terms of service. If the user accepts the terms and confirms adding, then use toggleBotIsAddedToAttachmentMenu to add the bot. Then, call getWebAppLinkUrl and open the returned URL as a Web App
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -36204,8 +40042,8 @@ defmodule Sexy.TDL.Object.ChatActiveStories do
   |------|------| ------------|
   | chat_id | number | Identifier of the chat that posted the stories |
   | list | StoryList | Identifier of the story list in which the stories are shown; may be null if the stories aren't shown in a story list |
-  | order | number | A parameter used to determine order of the stories in the story list; 0 if the stories don't need to be shown in the story list. Stories must be sorted by the pair (order, story_poster_chat_id) in descending order |
-  | can_be_archived | bool | True, if the stories are shown in the main story list and can be archived; otherwise, the stories can be hidden from the main story list only by calling removeTopChat with topChatCategoryUsers and the chat_id. Stories of the current user can't be archived nor hidden using removeTopChat |
+  | order | number | A parameter used to determine the order of the stories in the story list; 0 if the stories don't need to be shown in the story list. Stories must be sorted by the pair (order, chat_id) in descending order |
+  | can_be_archived | bool | True, if the stories are shown in the main story list and can be archived; otherwise, the stories can be hidden from the main story list only by calling removeTopChat with topChatCategoryUsers and the chat_id. Stories of the current user can't be archived or hidden using removeTopChat |
   | max_read_story_id | number | Identifier of the last read active story |
   | stories | storyInfo[] | Basic information about the stories; use getStory to get full information about the stories. The stories are in chronological order (i.e., in order of increasing story identifiers) |
 
@@ -36224,7 +40062,7 @@ end
 
 defmodule Sexy.TDL.Object.TonTransactionTypeStakeDiceStake do
   @moduledoc """
-  The transaction is a payment for stake dice throw
+  The transaction is a payment for a stake dice throw
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_transaction_type_stake_dice_stake.html).
@@ -36239,8 +40077,8 @@ defmodule Sexy.TDL.Object.PushMessageContentGiveaway do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | winner_count | number | Number of users which will receive giveaway prizes; 0 for pinned message |
-  | prize | GiveawayPrize | Prize of the giveaway; may be null for pinned message |
+  | winner_count | number | Number of users who will receive giveaway prizes; 0 for a pinned message |
+  | prize | GiveawayPrize | Prize of the giveaway; may be null for a pinned message |
   | is_pinned | bool | True, if the message is a pinned message with the specified content |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1push_message_content_giveaway.html).
@@ -36263,7 +40101,7 @@ defmodule Sexy.TDL.Object.InputPageBlockListItem do
   | has_checkbox | bool | True, if the item has a checkbox |
   | is_checked | bool | True, if the item is checked |
   | value | number | Value of the item; pass 0 for unordered lists |
-  | type | string | Type of the item numbering type; must be one of "a" for a lowercase letter, "A" for an uppercase letter, "i" for lowercase Roman numerals, "I" for uppercase Roman numerals, "1" for decimal numbers, or empty for unordered lists |
+  | type | string | Type of item numbering; pass "a" for lowercase letters, "A" for uppercase letters, "i" for lowercase Roman numerals, "I" for uppercase Roman numerals, "1" for decimal numbers, or an empty string for unordered lists |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_list_item.html).
   """
@@ -36353,7 +40191,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedPostRefundReasonPaymentRefunded do
   @moduledoc """
-  The post was refunded, because the payment for the post was refunded
+  The post was refunded because the payment for the post was refunded
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_post_refund_reason_payment_refunded.html).
@@ -36405,9 +40243,9 @@ defmodule Sexy.TDL.Object.ChatPhoto do
   | Name | Type | Description |
   |------|------| ------------|
   | id | string | Unique photo identifier |
-  | added_date | number | Point in time (Unix timestamp) when the photo has been added |
+  | added_date | number | Point in time (Unix timestamp) when the photo was added |
   | minithumbnail | minithumbnail | Photo minithumbnail; may be null |
-  | sizes | photoSize[] | Available variants of the photo in JPEG format, in different size |
+  | sizes | photoSize[] | Available variants of the photo in JPEG format, in different sizes |
   | animation | animatedChatPhoto | A big (up to 1280x1280) animated variant of the photo in MPEG4 format; may be null |
   | small_animation | animatedChatPhoto | A small (160x160) animated variant of the photo in MPEG4 format; may be null even if the big animation is available |
   | sticker | chatPhotoSticker | Sticker-based version of the chat photo; may be null |
@@ -36476,17 +40314,17 @@ defmodule Sexy.TDL.Object.MessageSendOptions do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | suggested_post_info | inputSuggestedPostInfo | Information about the suggested post; pass null if none. For messages to channel direct messages chat only. Applicable only to sendMessage and addOffer |
+  | suggested_post_info | inputSuggestedPostInfo | Information about the suggested post; pass null if none. For messages to a channel direct messages chat only. Applicable only to sendMessage and addOffer |
   | disable_notification | bool | Pass true to disable notification for the message |
   | from_background | bool | Pass true if the message is sent from the background |
   | protect_content | bool | Pass true if the content of the message must be protected from forwarding and saving; for bots only |
   | allow_paid_broadcast | bool | Pass true to allow the message to ignore regular broadcast limits for a small fee; for bots only |
   | paid_message_star_count | number | The number of Telegram Stars the user agreed to pay to send the messages |
-  | update_order_of_installed_sticker_sets | bool | Pass true if the user explicitly chosen a sticker or a custom emoji from an installed sticker set; applicable only to sendMessage and sendMessageAlbum |
-  | scheduling_state | MessageSchedulingState | Message scheduling state; pass null to send message immediately. Messages sent to a secret chat, to a chat with paid messages, to a channel direct messages chat, live location messages and self-destructing messages can't be scheduled |
+  | update_order_of_installed_sticker_sets | bool | Pass true if the user has explicitly chosen a sticker or a custom emoji from an installed sticker set; applicable only to sendMessage and sendMessageAlbum |
+  | scheduling_state | MessageSchedulingState | Message scheduling state; pass null to send the message immediately. Messages sent to a secret chat, to a chat with paid messages, to a channel direct messages chat, live location messages and self-destructing messages can't be scheduled |
   | effect_id | string | Identifier of the effect to apply to the message; pass 0 if none; applicable only to sendMessage, sendMessageAlbum in private chats and forwardMessages with one message to private chats |
-  | sending_id | number | Non-persistent identifier, which will be returned back in messageSendingStatePending object and can be used to match sent messages and corresponding updateNewMessage updates |
-  | only_preview | bool | Pass true to get a fake message instead of actually sending them |
+  | sending_id | number | Non-persistent identifier, which will be returned in the messageSendingStatePending object and can be used to match sent messages and corresponding updateNewMessage updates |
+  | only_preview | bool | Pass true to get fake messages instead of actually sending them |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_send_options.html).
   """
@@ -36512,7 +40350,7 @@ defmodule Sexy.TDL.Object.CurrentWeather do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | temperature | double | Temperature, in degree Celsius |
+  | temperature | double | Temperature, in degrees Celsius |
   | emoji | string | Emoji representing the weather |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1current_weather.html).
@@ -36528,7 +40366,7 @@ defmodule Sexy.TDL.Object.MessageLinkInfo do
   | Name | Type | Description |
   |------|------| ------------|
   | is_public | bool | True, if the link is a public link for a message or a forum topic in a chat |
-  | chat_id | number | If found, identifier of the chat to which the link points, 0 otherwise |
+  | chat_id | number | If found, the identifier of the chat to which the link points; 0 otherwise |
   | topic_id | MessageTopic | Identifier of the specific topic in which the message must be opened, or a topic to open if the message is missing; may be null if none |
   | message | message | If found, the linked message; may be null |
   | media_timestamp | number | Timestamp from which the video/audio/video note/voice note/story playing must start, in seconds; 0 if not specified. The media can be in the message content or in its link preview |
@@ -36553,11 +40391,11 @@ end
 
 defmodule Sexy.TDL.Object.LinkPreviewTypeApp do
   @moduledoc """
-  The link is a link to an app at App Store or Google Play
+  The link is a link to an app in the App Store or on Google Play
 
   | Name | Type | Description |
   |------|------| ------------|
-  | photo | photo | Photo for the app |
+  | photo | photo | Photo for the app; may be null |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1link_preview_type_app.html).
   """
@@ -36579,7 +40417,7 @@ defmodule Sexy.TDL.Object.MessagePremiumGiftCode do
   | amount | number | The paid amount, in the smallest units of the currency; 0 if unknown |
   | cryptocurrency | string | Cryptocurrency used to pay for the gift; may be empty if none or unknown |
   | cryptocurrency_amount | string | The paid amount, in the smallest units of the cryptocurrency; 0 if unknown |
-  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't integer |
+  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't an integer |
   | day_count | number | Number of days the Telegram Premium subscription will be active after code activation |
   | sticker | sticker | A sticker to be shown in the message; may be null if unknown |
   | code | string | The gift code |
@@ -36623,7 +40461,7 @@ defmodule Sexy.TDL.Object.StoryOriginPublicStory do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | chat_id | number | Identifier of the chat that posted original story |
+  | chat_id | number | Identifier of the chat that posted the original story |
   | story_id | number | Story identifier of the original story |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_origin_public_story.html).
@@ -36640,7 +40478,7 @@ defmodule Sexy.TDL.Object.MessageText do
   |------|------| ------------|
   | text | formattedText | Text of the message |
   | link_preview | linkPreview | A link preview attached to the message; may be null |
-  | link_preview_options | linkPreviewOptions | Options which were used for generation of the link preview; may be null if default options were used |
+  | link_preview_options | linkPreviewOptions | Options that were used for generation of the link preview; may be null if default options were used |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_text.html).
   """
@@ -36667,7 +40505,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionGiftPremiumForChristmas do
   @moduledoc """
-  Suggests the user to gift Telegram Premium to friends for Christmas
+  Suggests that the user gift Telegram Premium to friends for Christmas
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_gift_premium_for_christmas.html).
@@ -36791,7 +40629,7 @@ end
 
 defmodule Sexy.TDL.Object.ReplyMarkupRemoveKeyboard do
   @moduledoc """
-  Instructs application to remove the keyboard once this message has been received. This kind of keyboard can't be received in an incoming message; instead, updateChatReplyMarkup with reply_markup_message == null will be sent
+  Instructs the application to remove the keyboard once this message has been received. This kind of keyboard can't be received in an incoming message; instead, updateChatReplyMarkup with reply_markup_message == null will be sent
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -36823,7 +40661,7 @@ end
 
 defmodule Sexy.TDL.Object.PremiumLimitType do
   @moduledoc """
-  Describes type of limit, increased for Premium users
+  Describes type of limit increased for Premium users
 
   One of: `PremiumLimitTypeSupergroupCount`, `PremiumLimitTypePinnedChatCount`, `PremiumLimitTypeCreatedPublicChatCount`, `PremiumLimitTypeSavedAnimationCount`, `PremiumLimitTypeFavoriteStickerCount`, `PremiumLimitTypeChatFolderCount`, `PremiumLimitTypeChatFolderChosenChatCount`, `PremiumLimitTypePinnedArchivedChatCount`, `PremiumLimitTypePinnedSavedMessagesTopicCount`, `PremiumLimitTypeMessageTextLength`, `PremiumLimitTypeCaptionLength`, `PremiumLimitTypeBioLength`, `PremiumLimitTypeChatFolderInviteLinkCount`, `PremiumLimitTypeShareableChatFolderCount`, `PremiumLimitTypeActiveStoryCount`, `PremiumLimitTypeWeeklyPostedStoryCount`, `PremiumLimitTypeMonthlyPostedStoryCount`, `PremiumLimitTypeStoryCaptionLength`, `PremiumLimitTypeStorySuggestedReactionAreaCount`, `PremiumLimitTypeSimilarChatCount`, `PremiumLimitTypeOwnedBotCount`, `PremiumLimitTypeCustomTextCompositionStyleCount`
 
@@ -36836,7 +40674,7 @@ end
 
 defmodule Sexy.TDL.Object.StoryListMain do
   @moduledoc """
-  The list of stories, shown in the main chat list and folder chat lists
+  The list of stories shown in the main chat list and folder chat lists
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1story_list_main.html).
@@ -36847,7 +40685,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeQrCodeAuthentication do
   @moduledoc """
-  The link can be used to login the current user on another device, but it must be scanned from QR-code using in-app camera. An alert similar to "This code can be used to allow someone to log in to your Telegram account. To confirm Telegram login, please go to Settings > Devices > Scan QR and scan the code" needs to be shown
+  The link can be used to log in the current user on another device, but it must be scanned from a QR code using the in-app camera. An alert similar to "This code can be used to allow someone to log in to your Telegram account. To confirm Telegram login, please go to Settings > Devices > Scan QR and scan the code" needs to be shown
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1internal_link_type_qr_code_authentication.html).
@@ -36863,8 +40701,11 @@ defmodule Sexy.TDL.Object.GiftResaleParameters do
   | Name | Type | Description |
   |------|------| ------------|
   | star_count | number | Resale price of the gift in Telegram Stars |
-  | gram_cent_count | number | Resale price of the gift in 1/100 of TON Gram |
+  | gram_cent_count | number | Resale price of the gift in 1/100 of a TON Gram |
+  | gram_amount | string | Exact resale price of the gift, in the smallest units of TON Grams; must be passed to getGiftOnChainPurchaseTransaction if upgradedGift.uses_on_chain_resale is true |
   | gram_only | bool | True, if the gift can be bought only using Grams |
+  | is_fixed_on_chain | bool | True, if the gift is sold on-chain using a fixed-price sale contract |
+  | can_be_managed | bool | True, if the sale of the gift is managed by the current user. If upgradedGift.uses_on_chain_resale is true, then the sale can be canceled using getGiftOnChainDelistingTransaction, and the price can be changed using getGiftOnChainListingTransaction if is_fixed_on_chain is true. Otherwise, the price can be changed and the sale can be canceled using setGiftResalePrice |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1gift_resale_parameters.html).
   """
@@ -36873,7 +40714,10 @@ defmodule Sexy.TDL.Object.GiftResaleParameters do
             "@extra": nil,
             star_count: nil,
             gram_cent_count: nil,
-            gram_only: nil
+            gram_amount: nil,
+            gram_only: nil,
+            is_fixed_on_chain: nil,
+            can_be_managed: nil
 end
 
 defmodule Sexy.TDL.Object.SupergroupMembersFilterRecent do
@@ -36887,9 +40731,37 @@ defmodule Sexy.TDL.Object.SupergroupMembersFilterRecent do
   defstruct "@type": "supergroupMembersFilterRecent", "@extra": nil
 end
 
+defmodule Sexy.TDL.Object.TonConnectSession do
+  @moduledoc """
+  Represents a TON Connect session. See https://github.com/ton-blockchain/ton-connect/tree/main/spec for full TON Connect protocol documentation
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique identifier of the session |
+  | dapp_client_id | string | Hex-encoded public X25519 key of the dApp |
+  | wallet_client_id | string | Hex-encoded public X25519 key of the current user's application; may be empty if none |
+  | creation_date | number | Point in time (Unix timestamp) when the session was created |
+  | manifest | TonConnectManifest | Manifest of the dApp |
+  | nonce | bytes | Nonce used for the session |
+  | state | TonConnectSessionState | Session state |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_session.html).
+  """
+
+  defstruct "@type": "tonConnectSession",
+            "@extra": nil,
+            id: nil,
+            dapp_client_id: nil,
+            wallet_client_id: nil,
+            creation_date: nil,
+            manifest: nil,
+            nonce: nil,
+            state: nil
+end
+
 defmodule Sexy.TDL.Object.ChatBoostSourcePremium do
   @moduledoc """
-  A user with Telegram Premium subscription or gifted Telegram Premium boosted the chat
+  A user with a Telegram Premium subscription or gifted Telegram Premium boosted the chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -36914,16 +40786,16 @@ end
 
 defmodule Sexy.TDL.Object.PremiumGiveawayPaymentOption do
   @moduledoc """
-  Describes an option for creating of Telegram Premium giveaway or manual distribution of Telegram Premium among chat members. Use telegramPaymentPurposePremiumGiftCodes or telegramPaymentPurposePremiumGiveaway for out-of-store payments
+  Describes an option for creating a Telegram Premium giveaway or manual distribution of Telegram Premium among chat members. Use telegramPaymentPurposePremiumGiftCodes or telegramPaymentPurposePremiumGiveaway for out-of-store payments
 
   | Name | Type | Description |
   |------|------| ------------|
   | currency | string | ISO 4217 currency code for Telegram Premium gift code payment |
   | amount | number | The amount to pay, in the smallest units of the currency |
-  | winner_count | number | Number of users which will be able to activate the gift codes |
+  | winner_count | number | Number of users who will be able to activate the gift codes |
   | month_count | number | Number of months the Telegram Premium subscription will be active |
   | store_product_id | string | Identifier of the store product associated with the option; may be empty if none |
-  | store_product_quantity | number | Number of times the store product must be paid |
+  | store_product_quantity | number | Number of times the store product must be paid for |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_giveaway_payment_option.html).
   """
@@ -36954,13 +40826,15 @@ end
 
 defmodule Sexy.TDL.Object.UpdatePendingMessage do
   @moduledoc """
-  A new pending text or rich message was received in a chat with a bot. The message must be shown in the chat for at most getOption("pending_text_message_period") seconds, replace any other pending message with the same draft_id, and be deleted whenever any incoming message from the bot in the message thread is received
+  A new pending text or rich message was received in a chat with a bot. The message must be shown in the chat for at most getOption("pending_text_message_period") seconds, replace any other pending message with the same draft_id with animation, and be deleted whenever any incoming message or a pending message with another draft_id is received in the message thread
 
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | forum_topic_id | number | The forum topic identifier in which the message will be sent; 0 if none |
+  | forum_topic_id | number | The identifier of the forum topic in which the message will be sent; 0 if none |
   | draft_id | string | Unique identifier of the message draft within the message thread |
+  | can_stop | bool | True, if a button that calls stopPendingMessage to stop further message generation must be shown |
+  | keep_on_stop | bool | True, if the pending message must not be automatically deleted when the user presses the Stop button |
   | content | MessageContent | Content of the message; always of the type messageText or messageRichMessage |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_pending_message.html).
@@ -36971,7 +40845,25 @@ defmodule Sexy.TDL.Object.UpdatePendingMessage do
             chat_id: nil,
             forum_topic_id: nil,
             draft_id: nil,
+            can_stop: nil,
+            keep_on_stop: nil,
             content: nil
+end
+
+defmodule Sexy.TDL.Object.BotSettingCanCommunicateWithBots do
+  @moduledoc """
+  A setting for managing whether the bot can communicate with other bots in groups, private chats, and through business accounts
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | can_communicate_with_bots | bool | True, if the bot can communicate with other bots in groups, private chats, and through business accounts |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_can_communicate_with_bots.html).
+  """
+
+  defstruct "@type": "botSettingCanCommunicateWithBots",
+            "@extra": nil,
+            can_communicate_with_bots: nil
 end
 
 defmodule Sexy.TDL.Object.UpgradedGiftAttributeRarityEpic do
@@ -36991,7 +40883,7 @@ defmodule Sexy.TDL.Object.MessageChatSetTheme do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | theme | ChatTheme | New theme for the chat; may be null if chat theme was reset to the default one |
+  | theme | ChatTheme | New theme for the chat; may be null if the chat theme was reset to the default one |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1message_chat_set_theme.html).
   """
@@ -37046,17 +40938,17 @@ defmodule Sexy.TDL.Object.AuctionStateActive do
   | Name | Type | Description |
   |------|------| ------------|
   | start_date | number | Point in time (Unix timestamp) when the auction started or will start |
-  | end_date | number | Point in time (Unix timestamp) when the auction will be ended |
+  | end_date | number | Point in time (Unix timestamp) when the auction will end |
   | min_bid | number | The minimum possible bid in the auction in Telegram Stars |
   | bid_levels | auctionBid[] | A sparse list of bids that were made in the auction |
-  | top_bidder_user_ids | number[] | User identifiers of at most 3 users with the biggest bids |
+  | top_bidder_user_ids | number[] | User identifiers of at most 3 users with the largest bids |
   | rounds | auctionRound[] | Rounds of the auction in which their duration or extension rules are changed |
   | current_round_end_date | number | Point in time (Unix timestamp) when the current round will end |
   | current_round_number | number | 1-based number of the current round |
   | total_round_count | number | The total number of rounds |
-  | distributed_item_count | number | The number of items that were purchased on the auction by all users |
-  | left_item_count | number | The number of items that have to be distributed on the auction |
-  | acquired_item_count | number | The number of items that were purchased by the current user on the auction |
+  | distributed_item_count | number | The number of items that were purchased at the auction by all users |
+  | left_item_count | number | The number of items that have to be distributed at the auction |
+  | acquired_item_count | number | The number of items that were purchased by the current user at the auction |
   | user_bid | userAuctionBid | Bid of the current user in the auction; may be null if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1auction_state_active.html).
@@ -37077,6 +40969,21 @@ defmodule Sexy.TDL.Object.AuctionStateActive do
             left_item_count: nil,
             acquired_item_count: nil,
             user_bid: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectChallenge do
+  @moduledoc """
+  Represents a TON Connect challenge
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | challenge | bytes | 104-byte challenge |
+  | event_id | string | Unique identifier of the first outgoing event |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_challenge.html).
+  """
+
+  defstruct "@type": "tonConnectChallenge", "@extra": nil, challenge: nil, event_id: nil
 end
 
 defmodule Sexy.TDL.Object.Thumbnail do
@@ -37162,7 +41069,7 @@ end
 
 defmodule Sexy.TDL.Object.BusinessFeatures do
   @moduledoc """
-  Contains information about features, available to Business user accounts
+  Contains information about features available to Business user accounts
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -37172,6 +41079,58 @@ defmodule Sexy.TDL.Object.BusinessFeatures do
   """
 
   defstruct "@type": "businessFeatures", "@extra": nil, features: nil
+end
+
+defmodule Sexy.TDL.Object.SpeechRecognitionLanguages do
+  @moduledoc """
+  Contains a list of probable languages of speech
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | language_codes | string[] | IETF language tags of the languages in descending order of their probability; for example, "en-US" |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1speech_recognition_languages.html).
+  """
+
+  defstruct "@type": "speechRecognitionLanguages", "@extra": nil, language_codes: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateNewBotProfileWidgetQuery do
+  @moduledoc """
+  A new incoming query from the profile widget of the bot; for bots only
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | id | string | Unique query identifier |
+  | sender_user_id | number | Identifier of the user who sent the query |
+  | query_type | WidgetQueryType | Type of the query |
+  | data | bytes | Data of the query |
+  | wallet_card | tonWalletCard | TON wallet card of the user who sent the query; may be null if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_new_bot_profile_widget_query.html).
+  """
+
+  defstruct "@type": "updateNewBotProfileWidgetQuery",
+            "@extra": nil,
+            id: nil,
+            sender_user_id: nil,
+            query_type: nil,
+            data: nil,
+            wallet_card: nil
+end
+
+defmodule Sexy.TDL.Object.UpdateTonWalletGaslessTransfersInfo do
+  @moduledoc """
+  The information about gasless transfers has changed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | info | tonWalletGaslessTransfersInfo | The new information about gasless transfers |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_ton_wallet_gasless_transfers_info.html).
+  """
+
+  defstruct "@type": "updateTonWalletGaslessTransfersInfo", "@extra": nil, info: nil
 end
 
 defmodule Sexy.TDL.Object.InputCredentialsApplePay do
@@ -37217,9 +41176,27 @@ defmodule Sexy.TDL.Object.RichTextBankCardNumber do
   defstruct "@type": "richTextBankCardNumber", "@extra": nil, text: nil, bank_card_number: nil
 end
 
+defmodule Sexy.TDL.Object.NewsfeedInterestCategories do
+  @moduledoc """
+  Contains a list of interest categories
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | categories | newsfeedInterestCategory[] | List of available interest categories |
+  | selected_category_ids | number[] | Identifiers of the interest categories chosen by the current user |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_interest_categories.html).
+  """
+
+  defstruct "@type": "newsfeedInterestCategories",
+            "@extra": nil,
+            categories: nil,
+            selected_category_ids: nil
+end
+
 defmodule Sexy.TDL.Object.SuggestedActionSetLoginEmailAddress do
   @moduledoc """
-  Suggests the user to add login email address. Call isLoginEmailAddressRequired, and then setLoginEmailAddress or checkLoginEmailAddressCode to change the login email address
+  Suggests that the user add a login email address. Call isLoginEmailAddressRequired, and then setLoginEmailAddress or checkLoginEmailAddressCode to change the login email address
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -37335,7 +41312,7 @@ end
 
 defmodule Sexy.TDL.Object.BotWriteAccessAllowReasonAddedToAttachmentMenu do
   @moduledoc """
-  The user added the bot to attachment or side menu using toggleBotIsAddedToAttachmentMenu
+  The user added the bot to the attachment or side menu using toggleBotIsAddedToAttachmentMenu
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_write_access_allow_reason_added_to_attachment_menu.html).
@@ -37346,7 +41323,7 @@ end
 
 defmodule Sexy.TDL.Object.PaidMedia do
   @moduledoc """
-  Describes a paid media
+  Describes paid media
 
   One of: `PaidMediaPreview`, `PaidMediaPhoto`, `PaidMediaVideo`, `PaidMediaUnsupported`
 
@@ -37411,13 +41388,28 @@ defmodule Sexy.TDL.Object.FoundAffiliateProgram do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | bot_user_id | number | User identifier of the bot created the program |
+  | bot_user_id | number | User identifier of the bot that created the program |
   | info | affiliateProgramInfo | Information about the affiliate program |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1found_affiliate_program.html).
   """
 
   defstruct "@type": "foundAffiliateProgram", "@extra": nil, bot_user_id: nil, info: nil
+end
+
+defmodule Sexy.TDL.Object.NewsfeedRecommendation do
+  @moduledoc """
+  Describes a message recommendation from the newsfeed
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | recommendation_id | string | Identifier of the list of recommendations |
+  | rank | number | Rank of the recommended message in the list of recommendations |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1newsfeed_recommendation.html).
+  """
+
+  defstruct "@type": "newsfeedRecommendation", "@extra": nil, recommendation_id: nil, rank: nil
 end
 
 defmodule Sexy.TDL.Object.InlineQueryResultGame do
@@ -37437,7 +41429,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatStatistics do
   @moduledoc """
-  Contains a detailed statistics about a chat
+  Contains detailed statistics about a chat
 
   One of: `ChatStatisticsSupergroup`, `ChatStatisticsChannel`
 
@@ -37515,9 +41507,9 @@ defmodule Sexy.TDL.Object.KeyboardButtonTypeRequestChat do
   | user_administrator_rights | chatAdministratorRights | Expected user administrator rights in the chat; may be null if they aren't restricted |
   | bot_administrator_rights | chatAdministratorRights | Expected bot administrator rights in the chat; may be null if they aren't restricted |
   | bot_is_member | bool | True, if the bot must be a member of the chat; for basic group and supergroup chats only |
-  | request_title | bool | Pass true to request title of the chat; bots only |
-  | request_username | bool | Pass true to request username of the chat; bots only |
-  | request_photo | bool | Pass true to request photo of the chat; bots only |
+  | request_title | bool | Pass true to request the title of the chat; bots only |
+  | request_username | bool | Pass true to request the username of the chat; bots only |
+  | request_photo | bool | Pass true to request the photo of the chat; bots only |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1keyboard_button_type_request_chat.html).
   """
@@ -37549,7 +41541,7 @@ defmodule Sexy.TDL.Object.StarRevenueStatus do
   | current_amount | starAmount | The Telegram Star amount that isn't withdrawn yet |
   | available_amount | starAmount | The Telegram Star amount that is available for withdrawal |
   | withdrawal_enabled | bool | True, if Telegram Stars can be withdrawn now or later |
-  | next_withdrawal_in | number | Time left before the next withdrawal can be started, in seconds; 0 if withdrawal can be started now |
+  | next_withdrawal_in | number | Time left before the next withdrawal can be started, in seconds; 0 if a withdrawal can be started now |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1star_revenue_status.html).
   """
@@ -37611,17 +41603,22 @@ end
 
 defmodule Sexy.TDL.Object.UserLink do
   @moduledoc """
-  Contains an HTTPS URL, which can be used to get information about a user
+  Contains an HTTPS URL that can be used to get information about a user
 
   | Name | Type | Description |
   |------|------| ------------|
   | url | string | The URL |
-  | expires_in | number | Left time for which the link is valid, in seconds; 0 if the link is a public username link |
+  | expires_in | number | Remaining time for which the link is valid, in seconds; 0 if the link is permanent |
+  | can_get_permanent_link | bool | True, if a permanent link to the current user can be received; false if all links to the current user expire |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1user_link.html).
   """
 
-  defstruct "@type": "userLink", "@extra": nil, url: nil, expires_in: nil
+  defstruct "@type": "userLink",
+            "@extra": nil,
+            url: nil,
+            expires_in: nil,
+            can_get_permanent_link: nil
 end
 
 defmodule Sexy.TDL.Object.UpdateChatMessageSender do
@@ -37631,7 +41628,7 @@ defmodule Sexy.TDL.Object.UpdateChatMessageSender do
   | Name | Type | Description |
   |------|------| ------------|
   | chat_id | number | Chat identifier |
-  | message_sender_id | MessageSender | New value of message_sender_id; may be null if the user can't change message sender |
+  | message_sender_id | MessageSender | New value of message_sender_id; may be null if the user can't change the message sender |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_chat_message_sender.html).
   """
@@ -37644,7 +41641,7 @@ end
 
 defmodule Sexy.TDL.Object.MessageChatShared do
   @moduledoc """
-  The current user shared a chat, which was requested by the bot
+  The current user shared a chat that was requested by the bot
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -37723,7 +41720,7 @@ end
 
 defmodule Sexy.TDL.Object.Chat do
   @moduledoc """
-  A chat. (Can be a private chat, basic group, supergroup, or secret chat)
+  A chat; can be a private chat, basic group, supergroup, or secret chat
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -37740,13 +41737,15 @@ defmodule Sexy.TDL.Object.Chat do
   | last_message | message | Last message in the chat; may be null if none or unknown |
   | positions | chatPosition[] | Positions of the chat in chat lists |
   | chat_lists | ChatList[] | Chat lists to which the chat belongs. A chat can have a non-zero position in a chat list even if it doesn't belong to the chat list and have no position in a chat list even if it belongs to the chat list |
-  | message_sender_id | MessageSender | Identifier of a user or chat that is selected to send messages in the chat; may be null if the user can't change message sender |
+  | message_sender_id | MessageSender | Identifier of a user or chat that is selected to send messages in the chat; may be null if the user can't change the message sender |
   | block_list | BlockList | Block list to which the chat is added; may be null if none |
   | has_protected_content | bool | True, if chat content can't be saved locally, forwarded, or copied |
   | is_translatable | bool | True, if translation of all messages in the chat must be suggested to the user |
   | is_marked_as_unread | bool | True, if the chat is marked as unread |
-  | view_as_topics | bool | True, if the chat is a forum supergroup that must be shown in the "View as topics" mode, or Saved Messages chat that must be shown in the "View as chats" |
+  | is_marked_as_spam | bool | True, if the chat was automatically marked as spam. The mark can be removed using markChatAsNotSpam |
+  | view_as_topics | bool | True, if the chat is a forum supergroup that must be shown in the "View as topics" mode, or the Saved Messages chat that must be shown in the "View as chats" mode |
   | has_scheduled_messages | bool | True, if the chat has scheduled messages |
+  | has_welcome_messages | bool | True, if the chat has welcome messages; for chat administrators with can_change_info administrator right only |
   | can_be_deleted_only_for_self | bool | True, if the chat messages can be deleted only for the current user while other users will continue to see the messages |
   | can_be_deleted_for_all_users | bool | True, if the chat messages can be deleted for all users |
   | can_be_reported | bool | True, if the chat can be reported to Telegram moderators through reportChat or reportChatPhoto |
@@ -37758,18 +41757,19 @@ defmodule Sexy.TDL.Object.Chat do
   | unread_reaction_count | number | Number of messages with unread reactions in the chat |
   | unread_poll_vote_count | number | Number of messages with unread poll votes in the chat |
   | notification_settings | chatNotificationSettings | Notification settings for the chat |
-  | available_reactions | ChatAvailableReactions | Types of reaction, available in the chat |
-  | message_auto_delete_time | number | Current message auto-delete or self-destruct timer setting for the chat, in seconds; 0 if disabled. Self-destruct timer in secret chats starts after the message or its content is viewed. Auto-delete timer in other chats starts from the send date |
-  | emoji_status | emojiStatus | Emoji status to be shown along with chat title; may be null |
+  | available_reactions | ChatAvailableReactions | Types of reaction available in the chat |
+  | message_auto_delete_time | number | Current message auto-delete or self-destruct timer setting for the chat, in seconds; 0 if disabled. The self-destruct timer in secret chats starts after the message or its content is viewed. The auto-delete timer in other chats starts from the send date |
+  | emoji_status | emojiStatus | Emoji status to be shown along with the chat title; may be null |
   | background | chatBackground | Background set for the chat; may be null if none |
   | theme | ChatTheme | Theme set for the chat; may be null if none |
-  | action_bar | ChatActionBar | Information about actions which must be possible to do through the chat action bar; may be null if none |
-  | business_bot_manage_bar | businessBotManageBar | Information about bar for managing a business bot in the chat; may be null if none |
-  | video_chat | videoChat | Information about video chat of the chat |
+  | action_bar | ChatActionBar | Information about actions that must be possible to do through the chat action bar; may be null if none |
+  | business_bot_manage_bar | businessBotManageBar | Information about the bar for managing a business bot in the chat; may be null if none |
+  | video_chat | videoChat | Information about the video chat of the chat |
   | pending_join_requests | chatJoinRequestsInfo | Information about pending join requests; may be null if none |
-  | reply_markup_message_id | number | Identifier of the message from which reply markup needs to be used; 0 if there is no reply markup in the chat |
+  | reply_markup_message_id | number | Identifier of the message from which the reply markup needs to be used; 0 if there is no reply markup in the chat |
   | draft_message | draftMessage | A draft of a message in the chat; may be null if none |
-  | client_data | string | Application-specific data associated with the chat. (For example, the chat scroll position or local chat notification settings can be stored here.) Persistent if the message database is used |
+  | text_composition_parameters | textCompositionParameters | Default parameters for text composition with AI in the chat; may be null if none |
+  | client_data | string | Application-specific data associated with the chat, for example, the chat scroll position or local chat notification settings. Persistent if the message database is used |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1chat.html).
   """
@@ -37794,8 +41794,10 @@ defmodule Sexy.TDL.Object.Chat do
             has_protected_content: nil,
             is_translatable: nil,
             is_marked_as_unread: nil,
+            is_marked_as_spam: nil,
             view_as_topics: nil,
             has_scheduled_messages: nil,
+            has_welcome_messages: nil,
             can_be_deleted_only_for_self: nil,
             can_be_deleted_for_all_users: nil,
             can_be_reported: nil,
@@ -37818,6 +41820,7 @@ defmodule Sexy.TDL.Object.Chat do
             pending_join_requests: nil,
             reply_markup_message_id: nil,
             draft_message: nil,
+            text_composition_parameters: nil,
             client_data: nil
 end
 
@@ -37873,7 +41876,7 @@ end
 
 defmodule Sexy.TDL.Object.DeviceToken do
   @moduledoc """
-  Represents a data needed to subscribe for push notifications through registerDevice method. To use specific push notification service, the correct application platform must be specified and a valid server authentication data must be uploaded at https://my.telegram.org
+  Represents data needed to subscribe to push notifications through the registerDevice method. To use a specific push notification service, the correct application platform must be specified and valid server authentication data must be uploaded at https://my.telegram.org
 
   One of: `DeviceTokenFirebaseCloudMessaging`, `DeviceTokenApplePush`, `DeviceTokenApplePushVoIP`, `DeviceTokenWindowsPush`, `DeviceTokenMicrosoftPush`, `DeviceTokenMicrosoftPushVoIP`, `DeviceTokenWebPush`, `DeviceTokenSimplePush`, `DeviceTokenUbuntuPush`, `DeviceTokenBlackBerryPush`, `DeviceTokenTizenPush`, `DeviceTokenHuaweiPush`
 
@@ -37900,7 +41903,7 @@ end
 
 defmodule Sexy.TDL.Object.InternalLinkTypeMainWebApp do
   @moduledoc """
-  The link is a link to the main Web App of a bot. Call searchPublicChat with the given bot username, check that the user is a bot and has the main Web App. If the bot can be added to attachment menu, then use getAttachmentMenuBot to receive information about the bot, then if the bot isn't added to side menu, show a disclaimer about Mini Apps being third-party applications, ask the user to accept their Terms of service and confirm adding the bot to side and attachment menu, then if the user accepts the terms and confirms adding, use toggleBotIsAddedToAttachmentMenu to add the bot. Then, use getMainWebApp with the given start parameter and mode and open the returned URL as a Web App
+  The link is a link to the main Web App of a bot. Call searchPublicChat with the given bot username, check that the user is a bot and has the main Web App. If the bot can be added to the attachment menu, then use getAttachmentMenuBot to receive information about the bot, then if the bot isn't added to the side menu, show a disclaimer about Mini Apps being third-party applications, ask the user to accept their terms of service and confirm adding the bot to the side and attachment menu, then if the user accepts the terms and confirms adding, use toggleBotIsAddedToAttachmentMenu to add the bot. Then, use getMainWebApp with the given start parameter and mode and open the returned URL as a Web App
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -37916,6 +41919,20 @@ defmodule Sexy.TDL.Object.InternalLinkTypeMainWebApp do
             bot_username: nil,
             start_parameter: nil,
             mode: nil
+end
+
+defmodule Sexy.TDL.Object.ProfileShareThemeBackdrops do
+  @moduledoc """
+  Contains a list of backdrops that can be used as a background of a theme of the screen for sharing a link to a user or a chat
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | backdrops | profileShareThemeBackdrop[] | The list of backdrops |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1profile_share_theme_backdrops.html).
+  """
+
+  defstruct "@type": "profileShareThemeBackdrops", "@extra": nil, backdrops: nil
 end
 
 defmodule Sexy.TDL.Object.GiftForResale do
@@ -37975,10 +41992,10 @@ defmodule Sexy.TDL.Object.TelegramPaymentPurposePremiumGiftCodes do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | boosted_chat_id | number | Identifier of the supergroup or channel chat, which will be automatically boosted by the users for duration of the Premium subscription and which is administered by the user |
+  | boosted_chat_id | number | Identifier of the supergroup or channel chat that will be automatically boosted by the users for the duration of the Premium subscription and that is administered by the user |
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
-  | user_ids | number[] | Identifiers of the users which can activate the gift codes |
+  | user_ids | number[] | Identifiers of the users who can activate the gift codes |
   | month_count | number | Number of months the Telegram Premium subscription will be active for the users |
   | text | formattedText | Text to show along with the gift codes; 0-getOption("gift_text_length_max") characters. Only Bold, Italic, Underline, Strikethrough, Spoiler, CustomEmoji, and DateTime entities are allowed |
 
@@ -38019,7 +42036,7 @@ end
 
 defmodule Sexy.TDL.Object.SuggestedActionCheckPhoneNumber do
   @moduledoc """
-  Suggests the user to check whether authorization phone number is correct and change the phone number if it is inaccessible
+  Suggests that the user check whether the authorization phone number is correct and change the phone number if it is inaccessible
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1suggested_action_check_phone_number.html).
@@ -38030,7 +42047,7 @@ end
 
 defmodule Sexy.TDL.Object.ReplyMarkupForceReply do
   @moduledoc """
-  Instructs application to force a reply to this message
+  Instructs the application to force a reply to this message
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -38044,6 +42061,21 @@ defmodule Sexy.TDL.Object.ReplyMarkupForceReply do
             "@extra": nil,
             is_personal: nil,
             input_field_placeholder: nil
+end
+
+defmodule Sexy.TDL.Object.WalletBotBalance do
+  @moduledoc """
+  Describes balance of the current user in the bot https://t.me/walt
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | has_balance | bool | True, if the user has a positive TON Gram balance |
+  | url | string | The URL to open to launch the bot; may be empty if none |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1wallet_bot_balance.html).
+  """
+
+  defstruct "@type": "walletBotBalance", "@extra": nil, has_balance: nil, url: nil
 end
 
 defmodule Sexy.TDL.Object.MessageFileType do
@@ -38121,8 +42153,8 @@ defmodule Sexy.TDL.Object.InputInlineQueryResultLocation do
   | thumbnail_url | string | URL of the result thumbnail, if it exists |
   | thumbnail_width | number | Thumbnail width, if known |
   | thumbnail_height | number | Thumbnail height, if known |
-  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of type replyMarkupInlineKeyboard or null |
-  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue or inputMessageContact |
+  | reply_markup | ReplyMarkup | The message reply markup; pass null if none. Must be of the type replyMarkupInlineKeyboard or null |
+  | input_message_content | InputMessageContent | The content of the message to be sent. Must be one of the following types: inputMessageText, inputMessageRichMessage, inputMessageInvoice, inputMessageLiveLocation, inputMessageLocation, inputMessageVenue, inputMessageWidget, inputMessageSharedWidget, or inputMessageContact |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_inline_query_result_location.html).
   """
@@ -38219,9 +42251,9 @@ defmodule Sexy.TDL.Object.InputThumbnail do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | thumbnail | InputFile | Thumbnail file to send. Sending thumbnails by file_id is currently not supported |
-  | width | number | Thumbnail width, usually shouldn't exceed 320. Use 0 if unknown |
-  | height | number | Thumbnail height, usually shouldn't exceed 320. Use 0 if unknown |
+  | thumbnail | InputFile | Thumbnail file to send. Sending thumbnails by inputFileId or inputFileRemote is currently not supported |
+  | width | number | Thumbnail width; usually shouldn't exceed 320. Use 0 if unknown |
+  | height | number | Thumbnail height; usually shouldn't exceed 320. Use 0 if unknown |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_thumbnail.html).
   """
@@ -38255,7 +42287,7 @@ defmodule Sexy.TDL.Object.ForumTopicInfo do
   | is_general | bool | True, if the topic is the General topic |
   | is_outgoing | bool | True, if the topic was created by the current user |
   | is_closed | bool | True, if the topic is closed. If the topic is closed, then the user must have can_manage_topics administrator right in the supergroup or must be the creator of the topic to send messages there |
-  | is_hidden | bool | True, if the topic is hidden above the topic list and closed; for General topic only |
+  | is_hidden | bool | True, if the topic is hidden above the topic list and closed; for the General topic only |
   | is_name_implicit | bool | True, if the name of the topic wasn't added explicitly |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1forum_topic_info.html).
@@ -38274,6 +42306,20 @@ defmodule Sexy.TDL.Object.ForumTopicInfo do
             is_closed: nil,
             is_hidden: nil,
             is_name_implicit: nil
+end
+
+defmodule Sexy.TDL.Object.TonCenterApiRequestTypePost do
+  @moduledoc """
+  A POST request
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | payload | string | Payload of the request |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_center_api_request_type_post.html).
+  """
+
+  defstruct "@type": "tonCenterApiRequestTypePost", "@extra": nil, payload: nil
 end
 
 defmodule Sexy.TDL.Object.MessageVenue do
@@ -38321,7 +42367,7 @@ defmodule Sexy.TDL.Object.TelegramPaymentPurposePremiumGiveaway do
   | parameters | giveawayParameters | Giveaway parameters |
   | currency | string | ISO 4217 currency code of the payment currency |
   | amount | number | Paid amount, in the smallest units of the currency |
-  | winner_count | number | Number of users which will be able to activate the gift codes |
+  | winner_count | number | Number of users who will be able to activate the gift codes |
   | month_count | number | Number of months the Telegram Premium subscription will be active for the users |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1telegram_payment_purpose_premium_giveaway.html).
@@ -38388,7 +42434,7 @@ end
 
 defmodule Sexy.TDL.Object.AuthorizationStateWaitEmailAddress do
   @moduledoc """
-  TDLib needs the user's email address to authorize. Call setAuthenticationEmailAddress to provide the email address, or directly call checkAuthenticationEmailCode with Apple ID/Google ID token if allowed
+  TDLib needs the user's email address to authorize. Call setAuthenticationEmailAddress to provide the email address, or directly call checkAuthenticationEmailCode with an Apple ID/Google ID token if allowed
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -38402,6 +42448,21 @@ defmodule Sexy.TDL.Object.AuthorizationStateWaitEmailAddress do
             "@extra": nil,
             allow_apple_id: nil,
             allow_google_id: nil
+end
+
+defmodule Sexy.TDL.Object.InputPageBlockButtonRow do
+  @moduledoc """
+  A list of buttons shown in a row
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | buttons | inlineButton[] | The buttons |
+  | align | PageBlockHorizontalAlignment | Horizontal alignment of the buttons; pass null if the buttons must be shown full-width |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1input_page_block_button_row.html).
+  """
+
+  defstruct "@type": "inputPageBlockButtonRow", "@extra": nil, buttons: nil, align: nil
 end
 
 defmodule Sexy.TDL.Object.InlineKeyboardButtonTypeSwitchInline do
@@ -38440,6 +42501,24 @@ defmodule Sexy.TDL.Object.ChatEventMessageDeleted do
             can_report_anti_spam_false_positive: nil
 end
 
+defmodule Sexy.TDL.Object.UpdateSpeechRecognitionInFile do
+  @moduledoc """
+  Speech in an audio file was partially recognized. The final result will be returned by the corresponding recognizeSpeechInFile request
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | recognition_id | string | Identifier of the speech recognition as specified in recognizeSpeechInFile |
+  | partial_text | string | Partially recognized text |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_speech_recognition_in_file.html).
+  """
+
+  defstruct "@type": "updateSpeechRecognitionInFile",
+            "@extra": nil,
+            recognition_id: nil,
+            partial_text: nil
+end
+
 defmodule Sexy.TDL.Object.PassportElementErrorSourceDataField do
   @moduledoc """
   One of the data fields contains an error. The error will be considered resolved when the value of the field changes
@@ -38452,6 +42531,26 @@ defmodule Sexy.TDL.Object.PassportElementErrorSourceDataField do
   """
 
   defstruct "@type": "passportElementErrorSourceDataField", "@extra": nil, field_name: nil
+end
+
+defmodule Sexy.TDL.Object.OnRampPaymentSession do
+  @moduledoc """
+  Describes a session for an on-ramp purchase
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | session_id | string | Identifier of the session |
+  | expiration_date | number | Point in time (Unix timestamp) when the session will expire |
+  | url | string | HTTPS URL to be opened in a WebView to complete the purchase |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1on_ramp_payment_session.html).
+  """
+
+  defstruct "@type": "onRampPaymentSession",
+            "@extra": nil,
+            session_id: nil,
+            expiration_date: nil,
+            url: nil
 end
 
 defmodule Sexy.TDL.Object.TextEntityTypeBotCommand do
@@ -38505,7 +42604,7 @@ end
 
 defmodule Sexy.TDL.Object.NotificationGroupTypeSecretChat do
   @moduledoc """
-  A group containing a notification of type notificationTypeNewSecretChat
+  A group containing a notification of the type notificationTypeNewSecretChat
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1notification_group_type_secret_chat.html).
@@ -38541,6 +42640,22 @@ defmodule Sexy.TDL.Object.PageBlockBlockQuote do
   """
 
   defstruct "@type": "pageBlockBlockQuote", "@extra": nil, blocks: nil, credit: nil
+end
+
+defmodule Sexy.TDL.Object.TonConnectManifestInfo do
+  @moduledoc """
+  The manifest is available
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | url | string | URL of the dApp |
+  | name | string | Name of the dApp |
+  | icon | document | App icon in PNG or ICO format; may be null if the dApp has no icon |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1ton_connect_manifest_info.html).
+  """
+
+  defstruct "@type": "tonConnectManifestInfo", "@extra": nil, url: nil, name: nil, icon: nil
 end
 
 defmodule Sexy.TDL.Object.ChatEventUsernameChanged do
@@ -38588,8 +42703,8 @@ defmodule Sexy.TDL.Object.CommunityAdministratorRights do
   | can_manage_community | bool | True, if the user is an administrator. Implied by any other privilege |
   | can_change_info | bool | True, if the administrator can change the community name, photo, and other settings |
   | can_edit_chat_list | bool | True, if the user can change the chats added to the community |
-  | can_promote_members | bool | True, if the administrator can add new administrators with a subset of their own privileges or demote administrators that were directly or indirectly promoted by them |
-  | can_ban_members | bool | True, if the administrator can ban, or unban community members |
+  | can_promote_members | bool | True, if the administrator can add new administrators with a subset of their own privileges or demote administrators who were directly or indirectly promoted by them |
+  | can_ban_members | bool | True, if the administrator can ban or unban community members |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1community_administrator_rights.html).
   """
@@ -38603,9 +42718,23 @@ defmodule Sexy.TDL.Object.CommunityAdministratorRights do
             can_ban_members: nil
 end
 
+defmodule Sexy.TDL.Object.BotSettingCallbackQueryMode do
+  @moduledoc """
+  A setting for managing how callback queries are received by the bot
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | mode | BotCallbackQueryMode | The new mode |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1bot_setting_callback_query_mode.html).
+  """
+
+  defstruct "@type": "botSettingCallbackQueryMode", "@extra": nil, mode: nil
+end
+
 defmodule Sexy.TDL.Object.TemporaryPasswordState do
   @moduledoc """
-  Returns information about the availability of a temporary password, which can be used for payments
+  Contains information about the availability of a temporary password
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -38620,7 +42749,7 @@ end
 
 defmodule Sexy.TDL.Object.ChatStatisticsInviterInfo do
   @moduledoc """
-  Contains statistics about number of new members invited by a user
+  Contains statistics about the number of new members invited by a user
 
   | Name | Type | Description |
   |------|------| ------------|
@@ -38654,7 +42783,7 @@ defmodule Sexy.TDL.Object.UpdateApplicationVerificationRequired do
   | Name | Type | Description |
   |------|------| ------------|
   | verification_id | number | Unique identifier for the verification process |
-  | nonce | string | Unique base64url-encoded nonce for the classic Play Integrity verification (https://developer.android.com/google/play/integrity/classic) for Android, or a unique string to compare with verify_nonce field from a push notification for iOS |
+  | nonce | string | Unique base64url-encoded nonce for the classic Play Integrity verification (https://developer.android.com/google/play/integrity/classic) for Android, or a unique string to compare with the verify_nonce field from a push notification for iOS |
   | cloud_project_number | string | Cloud project number to pass to the Play Integrity API on Android |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1update_application_verification_required.html).
@@ -38695,13 +42824,13 @@ defmodule Sexy.TDL.Object.PremiumGiftCodeInfo do
 
   | Name | Type | Description |
   |------|------| ------------|
-  | creator_id | MessageSender | Identifier of a chat or a user who created the gift code; may be null if unknown. If null and the code is from messagePremiumGiftCode message, then creator_id from the message can be used |
+  | creator_id | MessageSender | Identifier of a chat or a user who created the gift code; may be null if unknown. If null and the code is from a messagePremiumGiftCode message, then creator_id from the message can be used |
   | creation_date | number | Point in time (Unix timestamp) when the code was created |
   | is_from_giveaway | bool | True, if the gift code was created for a giveaway |
   | giveaway_message_id | number | Identifier of the corresponding giveaway message in the creator_id chat; may be 0 or an identifier of a deleted message |
-  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't integer |
+  | month_count | number | Number of months the Telegram Premium subscription will be active after code activation; 0 if the number of months isn't an integer |
   | day_count | number | Number of days the Telegram Premium subscription will be active after code activation |
-  | user_id | number | Identifier of a user for which the code was created; 0 if none |
+  | user_id | number | Identifier of a user for whom the code was created; 0 if none |
   | use_date | number | Point in time (Unix timestamp) when the code was activated; 0 if none |
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1premium_gift_code_info.html).
@@ -38717,6 +42846,20 @@ defmodule Sexy.TDL.Object.PremiumGiftCodeInfo do
             day_count: nil,
             user_id: nil,
             use_date: nil
+end
+
+defmodule Sexy.TDL.Object.EmojiTypeRegular do
+  @moduledoc """
+  A regular emoji
+
+  | Name | Type | Description |
+  |------|------| ------------|
+  | emoji | string | Text representation of the emoji |
+
+  More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1emoji_type_regular.html).
+  """
+
+  defstruct "@type": "emojiTypeRegular", "@extra": nil, emoji: nil
 end
 
 defmodule Sexy.TDL.Object.FileTypeSecret do
@@ -38768,7 +42911,7 @@ end
 
 defmodule Sexy.TDL.Object.TextEntityTypeExpandableBlockQuote do
   @moduledoc """
-  Text that must be formatted as if inside a blockquote HTML tag and collapsed by default to 3 lines with the ability to show full text; not supported in secret chats
+  Text that must be formatted as if inside a blockquote HTML tag and collapsed by default to 3 lines with the ability to show the full text; not supported in secret chats
 
 
   More details on [telegram's documentation](https://core.telegram.org/tdlib/docs/classtd_1_1td__api_1_1text_entity_type_expandable_block_quote.html).

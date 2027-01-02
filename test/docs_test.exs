@@ -272,9 +272,6 @@ defmodule Sexy.DocsTest do
   test "the rules name what there is, and the number of the structs is right" do
     rules = File.read!("usage-rules.md")
 
-    for [path] <- Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, rules, capture: :all_but_first),
-        do: assert(File.exists?(path), path)
-
     for [module, name] <-
           Regex.scan(~r/\b(Sexy[\w.]*)\.([a-z]\w*)/, rules, capture: :all_but_first),
         module = Module.concat([module]) do
@@ -288,6 +285,39 @@ defmodule Sexy.DocsTest do
 
     for page <- ["usage-rules.md", "README.md", "examples/telegram_client/README.md"],
         do: assert(File.read!(page) =~ "#{structs} structs", page)
+  end
+
+  # The commands run in an app, which has of Sexy what the package brings.
+  test "what the pages name in deps/sexy is in the package" do
+    packed = Enum.flat_map(Mix.Project.config()[:package][:files], &Path.wildcard/1)
+
+    pages =
+      Enum.flat_map(~w(README.md usage-rules.md guides/*.md examples/*/*.md), &Path.wildcard/1)
+
+    named =
+      for page <- pages,
+          [path] <-
+            Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, File.read!(page), capture: :all_but_first) do
+        assert File.exists?(path), "#{page} names #{path}"
+        # A file in a folder of the package, or a folder with files of it.
+        assert Enum.any?(
+                 packed,
+                 &(String.starts_with?(path, &1) or String.starts_with?(&1, path))
+               ),
+               "#{page} names #{path}, and the package doesn't have it"
+
+        path
+      end
+
+    assert "guides/tdl-quickstart.md" in named
+  end
+
+  # Sexy makes the program on the machine of the app, in the priv of each _build. With a priv in
+  # the package Mix would link that one into all of them, and they would share one program.
+  test "the package has the source of the program for TDLib, and no priv" do
+    files = Mix.Project.config()[:package][:files]
+    assert "c_src" in files
+    assert for("priv" <> _ = path <- files, do: path) == []
   end
 
   # Context7 leaves these pages out by their names, and shows the rules next to every answer.

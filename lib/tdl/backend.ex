@@ -203,7 +203,7 @@ defmodule Sexy.TDL.Backend do
     Logger.warning("#{state.name}: port exited with status #{inspect(status)}")
     unregister(state.name)
     state = last_line(state)
-    if state.words not in [nil, ""], do: not_started(state.name, state.words)
+    if state.words, do: not_started(state.name, state.words)
     tell(state, {:system_event, :port_exited, status})
     # Stop so the Riser's :one_for_all restarts the Backend/Handler pair with
     # a fresh port — that supervision exists exactly for this failure.
@@ -304,8 +304,6 @@ defmodule Sexy.TDL.Backend do
   end
 
   defp open_port(name, proxy) do
-    # Pure lookup (config → env → cache) — this runs on every Riser restart,
-    # so it must never touch the network; download happens at Sexy.TDL start.
     binary = Sexy.TDL.Binary.resolve!()
 
     try do
@@ -356,8 +354,16 @@ defmodule Sexy.TDL.Backend do
     end
   end
 
-  defp not_started(name, words),
-    do: Logger.error("#{name}: TDLib didn't start: #{words |> strip_ansi() |> String.trim()}")
+  # A program that is made for another system says nothing, and neither does the system.
+  defp not_started(name, words) do
+    reason = with "" <- words |> strip_ansi() |> String.trim(), do: "it ended without a word"
+
+    Logger.error(
+      "#{name}: TDLib didn't start: #{reason}. The program: #{Sexy.TDL.Binary.resolve!()}. " <>
+        "If Sexy has made it, the TDLib that it was made with has to be on this machine too. " <>
+        "After an update of TDLib: mix deps.compile sexy --force, once for each MIX_ENV"
+    )
+  end
 
   # The port's single pipe has two writers, TDLib's answers and the proxychains
   # log, and a third one, TDLib's log, if the app sends it here (logStreamDefault).

@@ -973,6 +973,16 @@ defmodule Sexy.TDLTest do
       assert log_of_start(proxy: conf) =~ ~r/n1: TDLib didn't start: .*proxychains4.*not found/
     end
 
+    # A program from a Mac in an image with Linux: the system doesn't run it, and says nothing.
+    test "says which one it is, also if it is made for another system", %{tmp_dir: tmp} do
+      program(tmp, "")
+      path = Path.join(tmp, "program.sh")
+      File.write!(path, [<<0x7F, "ELF">>, List.duplicate(0, 60)])
+
+      assert log_of_start([]) =~
+               "n1: TDLib didn't start: it ended without a word. The program: #{path}"
+    end
+
     # From then on it may be a text of somebody's.
     test "is one that has said nothing in JSON yet", %{tmp_dir: tmp} do
       program(tmp, ~s(echo '{"@type":"ok"}'; echo 'my passport'; exit 3))
@@ -1635,11 +1645,24 @@ defmodule Sexy.TDLTest do
     end
   end
 
-  test "unknown @type from tdlib is logged and dropped, not crashed" do
+  test "what Sexy has no struct for reaches the app as TDLib has sent it" do
     Registry.set("h2", %Registry{app_pid: self(), handler_pid: self()})
-    json = ~s({"@type":"noSuchTypeEver","x":1})
-    TDL.Handler.handle_info({:backend, json}, %TDL.Handler{session: "h2"})
 
-    refute_receive {:recv, _}, 100
+    log =
+      capture_log(fn ->
+        for n <- [1, 2] do
+          json = ~s({"@type":"updateNoSuchTypeYet","@extra":"asked","ok":{"@type":"ok","n":#{n}}})
+          TDL.Handler.handle_info({:backend, json}, %TDL.Handler{session: "h2"})
+        end
+      end)
+
+    for n <- [1, 2] do
+      event = %{"@type" => "updateNoSuchTypeYet", "@extra" => "asked"}
+      event = Map.put(event, "ok", %{"@type" => "ok", "n" => n})
+      assert_received {:recv, ^event}
+    end
+
+    # A TDLib that is newer than the structs may send thousands of them.
+    assert [_] = Regex.scan(~r/h2: .*updateNoSuchTypeYet/, log)
   end
 end

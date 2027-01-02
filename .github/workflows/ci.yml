@@ -75,11 +75,46 @@ jobs:
       - run: mix deps.get
       - run: mix compile --warnings-as-errors
       - run: mix test
-      # The unit tests stay off the network; this is the TDLib download itself:
-      # trust store, redirects, checksum.
-      - run: mix sexy.tdl.install
-      # The downloaded binary itself: its log level at start, and that no answer
-      # vanishes in its log. No account and no network.
+
+  # Sexy.TDL with the TDLib that a system gets by the commands of the guide, as they are written
+  # there, and with the program that Sexy makes of it. No account and no network.
+  tdlib:
+    name: TDLib (${{ matrix.from }})
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    env:
+      MIX_ENV: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - from: Debian
+            os: ubuntu-latest
+            container: elixir:1.19
+          - from: Mac
+            os: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        if: matrix.from == 'Mac'
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: The commands of the guide
+        run: |
+          sed -n '/^# ${{ matrix.from }}/,/^```/p' guides/tdl-quickstart.md |
+            sed '/^```/d' | sh -ex
+      - run: mix local.hex --force
+      - run: mix local.rebar --force
+      - run: mix deps.get
+      - name: The line of the guide
+        run: |
+          mkdir config
+          printf 'import Config\nconfig :sexy, tdlib: true\n' > config/config.exs
+          mix compile | tee compile.log
+          # And not one that Sexy has built from source.
+          grep 'Compiled tdlib_json_cli with the TDLib in' compile.log
+      - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
       - run: mix test --only tdlib
 
   # Each example is an app of its own that takes Sexy from Hex. Here it takes this one instead.
@@ -100,7 +135,7 @@ jobs:
             echo "== $example"
             (
               cd "$example"
-              sed -i 's|{:sexy, "~> 1.0"}|{:sexy, path: "../.."}|' mix.exs
+              sed -i 's|{:sexy, "~> [0-9.]*"}|{:sexy, path: "../.."}|' mix.exs
               grep -q 'path: "../.."' mix.exs
               mix deps.get
               mix compile --warnings-as-errors
