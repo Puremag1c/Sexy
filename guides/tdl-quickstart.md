@@ -6,14 +6,43 @@ Build a Telegram client with `Sexy.TDL`.
 
 - Telegram API credentials from [my.telegram.org](https://my.telegram.org)
 
-- Linux with glibc 2.35 or newer (Debian 12, Ubuntu 22.04 and later), or macOS on Apple
-  silicon. The program `tdlib_json_cli` is downloaded for them at the first start, and its
-  checksum is compared. For an image see [Docker](#docker).
+- TDLib itself, see below.
 
-Alpine, Windows and Macs with Intel need a build of your own: compile
-[tdlib-json-cli](https://github.com/Puremag1c/tdlib-json-cli) with the TDLib commit in
-`priv/tdlib/manifest.json`, which the structs are made for, and give its path:
-`config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"`.
+## Get TDLib
+
+[TDLib](https://core.telegram.org/tdlib) is Telegram's own library for clients. Sexy doesn't bring
+it along: your app takes it from where you trust it. What Sexy brings is `tdlib_json_cli`, the small
+program between the two. Its source is
+[one file](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c), and you compile it
+with your TDLib.
+
+On a Mac with Apple silicon TDLib comes from Homebrew:
+
+```sh
+# Mac
+brew install tdlib
+cc deps/sexy/c_src/tdlib_json_cli.c -I"$(brew --prefix)/include" -L"$(brew --prefix)/lib" -ltdjson -o tdlib_json_cli
+```
+
+On Debian 13 it comes from Debian's backports:
+
+```sh
+# Debian 13, as root
+echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+apt-get update
+apt-get install -y tdlib-dev
+cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o tdlib_json_cli
+```
+
+Anywhere else compile Telegram's source, which takes half an hour once:
+
+```sh
+# Ubuntu, as root
+apt-get install -y git cmake g++ gperf libssl-dev zlib1g-dev
+git clone --depth 1 --branch v1.8.72 https://github.com/tdlib/td
+cmake -S deps/sexy/c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+```
 
 ## 1. Add to supervision tree
 

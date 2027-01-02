@@ -1,0 +1,73 @@
+# For this branch alone, gone before the merge: does the program work with the TDLib of each way
+# that the guide names?
+name: Proof
+on:
+  push:
+    branches: [your-own-tdlib]
+env:
+  MIX_ENV: test
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    container: elixir:1.19
+    steps:
+      - uses: actions/checkout@v4
+      - name: The commands of the guide
+        run: sed -n '/^# Debian 13/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sh -ex
+      - run: cat /etc/debian_version; ls -l tdlib_json_cli; ldd tdlib_json_cli | grep -i td; dpkg -l | grep -i tdjson
+      - run: mix local.hex --force && mix local.rebar --force && mix deps.get
+      - run: SEXY_TDLIB_PATH="$PWD/tdlib_json_cli" mix test --only tdlib
+      - name: proxychains catches the connections of TDLib
+        run: |
+          apt-get install -y proxychains4 strace
+          printf 'strict_chain\nproxy_dns\ntcp_connect_time_out 2000\n[ProxyList]\nsocks5 127.0.0.1 9\n' > proxy.conf
+          mkdir db
+          { echo '{"@type":"setTdlibParameters","database_directory":"db","api_id":1,"api_hash":"x","system_language_code":"en","device_model":"x","application_version":"1"}'; sleep 12; echo exit; } \
+            | proxychains4 -f proxy.conf ./tdlib_json_cli 0 > out.txt 2>&1 || true
+          cut -c1-200 out.txt | head -40
+          grep -q 'Strict chain .* 127.0.0.1:9' out.txt
+      - name: A long answer leaves in one write
+        run: |
+          python3 -c 'print("{\"@type\":\"testCallString\",\"x\":\"" + "y" * 50000 + "\"}")' > long.txt
+          { cat long.txt; sleep 2; echo exit; } | strace -f -e trace=write -o writes.txt ./tdlib_json_cli 0 > long_out.txt
+          grep 'write(1,' writes.txt | sed -E 's/"[^"]*".*, /… /' | tail -5 | cut -c1-200
+          grep -E 'write\(1, .* = 50[0-9]{3}$' writes.txt | cut -c1-60
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: The commands of the guide
+        run: sed -n '/^# Mac/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sh -ex
+      - run: otool -L tdlib_json_cli; brew list --versions tdlib
+      - run: mix local.hex --force && mix local.rebar --force && mix deps.get
+      - run: SEXY_TDLIB_PATH="$PWD/tdlib_json_cli" mix test --only tdlib
+  ubuntu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.19"
+      - name: The commands of the guide
+        run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d; s|deps/sexy/||' | tee /dev/stderr | sudo sh -ex
+      - run: ls -l build/tdlib_json_cli; ldd build/tdlib_json_cli
+      - run: mix deps.get
+      - run: SEXY_TDLIB_PATH="$PWD/build/tdlib_json_cli" mix test --only tdlib
+  alpine:
+    runs-on: ubuntu-latest
+    container: elixir:1.19-alpine
+    steps:
+      - run: apk add --no-cache git cmake make g++ gperf openssl-dev zlib-dev linux-headers bash
+      - uses: actions/checkout@v4
+      - run: |
+          git clone --depth 1 --branch v1.8.72 https://github.com/tdlib/td
+          cmake -S c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+      - run: ls -l build/tdlib_json_cli; ldd build/tdlib_json_cli
+      - run: mix local.hex --force && mix local.rebar --force && mix deps.get
+      - run: SEXY_TDLIB_PATH="$PWD/build/tdlib_json_cli" mix test --only tdlib
