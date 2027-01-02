@@ -29,16 +29,24 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
     priv = Path.join(app_path, "priv")
     # The program of an earlier compile may need a TDLib that is gone, or nobody needs it now.
     File.rm_rf!(priv)
+    # In _build/dev, for example, next to lib.
+    work = Path.expand("../../sexy_tdlib", app_path)
 
-    if wanted?() do
-      File.mkdir_p!(priv)
-      program = Path.join(priv, "tdlib_json_cli")
-      header = "include/td/telegram/td_json_client.h"
-      place = Enum.find(places, &File.exists?(Path.join(&1, header)))
-      if place, do: compile(place, program), else: take_built(app_path, program)
-    else
-      :noop
-    end
+    made =
+      if wanted?() do
+        File.mkdir_p!(priv)
+        program = Path.join(priv, "tdlib_json_cli")
+        header = "include/td/telegram/td_json_client.h"
+        place = Enum.find(places, &File.exists?(Path.join(&1, header)))
+        if place, do: compile(place, program), else: take_built(work, program)
+      else
+        :noop
+      end
+
+    # 400 MB, also of a build that was stopped before somebody installed TDLib. A failure doesn't
+    # come this far, so the next try goes on with it.
+    File.rm_rf!(work)
+    made
   end
 
   # A bot needs none. An app that names a program has one: its own, or /bin/cat in its tests.
@@ -77,12 +85,10 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
     end
   end
 
-  defp take_built(app_path, program) do
+  defp take_built(work, program) do
     %{"tdlib_version" => version, "tdlib_commit" => commit} = Binary.manifest()
     name = name(version, commit)
     kept = Path.join(:filename.basedir(:user_cache, "sexy"), name)
-    # _build/dev/tdlib, for example
-    work = Path.expand("../../tdlib", app_path)
 
     unless runs?(kept) do
       Mix.shell().info("""
@@ -95,7 +101,6 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
       build(Path.join(work, name), commit, kept)
     end
 
-    File.rm_rf!(work)
     File.cp!(kept, program)
     Mix.shell().info("Took tdlib_json_cli with TDLib #{version} from #{kept}")
   end
@@ -174,6 +179,7 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
 
     If your system has a package of TDLib, install that, and there is nothing to build. On a Mac
     it is brew install tdlib, and for the others see #{@packages}
+    If you have a program of your own, in SEXY_TDLIB_PATH for example, take tdlib: true out.
 
     The build takes these packages:
 

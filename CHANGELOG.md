@@ -4,7 +4,7 @@
 
 Bots stay as they are.
 
-**If you use `Sexy.TDL`, put `config :sexy, tdlib: true` into `config.exs` before you update:** Sexy doesn't download TDLib any more. `"~> 1.0"` in your `mix.exs` lets this version in, and without TDLib the app doesn't start. To go on with the one that Sexy has downloaded takes two lines: [TDLib is no longer downloaded](UPGRADING.md#tdlib-is-no-longer-downloaded).
+**If you use `Sexy.TDL` and name no program of your own, put `config :sexy, tdlib: true` into `config.exs` before you update:** Sexy doesn't download TDLib any more. `"~> 1.0"` in your `mix.exs` lets this version in, and without TDLib the app doesn't start. To go on with the one that Sexy has downloaded takes two lines: [TDLib is no longer downloaded](UPGRADING.md#tdlib-is-no-longer-downloaded).
 
 ### Added
 
@@ -16,7 +16,7 @@ Bots stay as they are.
 - What Sexy has no struct for reaches your app, as a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. Until now such an event was dropped. So your TDLib may be newer than the structs. **Your receiver needs a last clause for any `{:recv, _other}`.** The log names each such type once, at the level `info`. It was a warning each time.
 - The structs are those of TDLib 1.8.72, 3753 in place of 3380. Telegram has renamed a few on the way, for gifts and stories: [the list](UPGRADING.md#the-structs-of-a-newer-tdlib). A TDLib that is older than the structs ignores a new field of a request, without an error.
 - If the program can't start, the log says which one it is, also if it ends without a word.
-- `mix sexy.tdl.setup` says whether TDLib is there, and doesn't ask for the path of a program any more.
+- `mix sexy.tdl.setup` says whether TDLib is there, writes `tdlib: true` into the config if it isn't, and doesn't ask for the path of a program any more.
 
 ### Removed
 

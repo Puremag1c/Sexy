@@ -66,7 +66,7 @@ defmodule Sexy.TDL.BinaryTest do
     assert message =~ ":tdlib_binary" and message =~ "SEXY_TDLIB_PATH"
     assert message =~ Binary.get_tdlib()
     # A line that Mix has seen changes nothing any more.
-    assert message =~ "mix deps.compile sexy --force"
+    assert message =~ "mix deps.compile sexy --force, once for each MIX_ENV"
     assert_raise RuntimeError, ~r/SEXY_TDLIB_PATH/, &Binary.resolve!/0
     assert Binary.find() == :error
   end

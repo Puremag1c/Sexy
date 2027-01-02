@@ -6,18 +6,19 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
   setup do
     shell = Mix.shell()
     Mix.shell(Mix.Shell.Process)
-    on_exit(fn -> Mix.shell(shell) end)
+    # TDLib is there, unless a test says something else.
+    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+
+    on_exit(fn ->
+      Mix.shell(shell)
+      for key <- [:tdlib_binary, :tdlib_data_root], do: Application.delete_env(:sexy, key)
+    end)
   end
 
   # The folder went into the config, and the example kept the login under /tmp.
   @tag :tmp_dir
   test "the example it prints keeps every login in the folder it was told", %{tmp_dir: tmp} do
     Application.put_env(:sexy, :tdlib_binary, Path.expand("test/tdl/fake_tdlib.sh"))
-
-    on_exit(fn ->
-      for key <- [:tdlib_binary, :tdlib_data_root], do: Application.delete_env(:sexy, key)
-    end)
-
     start_supervised!(TDL)
 
     for {answer, folder} <- [
@@ -75,18 +76,21 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
     end)
   end
 
+  # It said "Done!", and the app didn't start.
   @tag :tmp_dir
-  test "it says whether TDLib is there", %{tmp_dir: tmp} do
-    on_exit(fn -> Application.delete_env(:sexy, :tdlib_binary) end)
-
+  test "it says whether TDLib is there, and asks for it if it isn't", %{tmp_dir: tmp} do
     File.cd!(tmp, fn ->
-      Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
       run("/srv/tdlib")
       assert printed() =~ "TDLib is there: /bin/cat"
 
       Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
+      File.mkdir!("config")
+      File.write!("config/config.exs", "import Config\n")
       run("/srv/tdlib")
       assert printed() =~ ~s(TDLib isn't there yet: "/nonexistent/tdlib_json_cli" is no program)
+
+      assert Config.Reader.read!("config/config.exs") ==
+               [sexy: [tdlib: true, tdlib_data_root: "/srv/tdlib"]]
     end)
   end
 

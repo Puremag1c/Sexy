@@ -12,14 +12,15 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 | Key | |
 |---|---|
 | `tdlib: true` | Sexy makes it, with the TDLib of the system or with one that it builds from Telegram's source. That happens while Sexy is compiled, so this key belongs in `config.exs` |
-| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. With this key Sexy makes none. Without it the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
+| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. Leave `tdlib: true` out then. If both are in `config.exs`, this one counts and Sexy makes none, which is good for tests. Without this key the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
 
 If there is no program, or if your path leads to none, `Sexy.TDL` doesn't start, and the error says what to
 do. Sexy starts the program with one argument, TDLib's log level (0, off). A wrapper script has to pass it on
 and to start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
-(`mix sexy.tdl.setup` also writes `:tdlib_data_root`, the root of the folders below. Sexy
-doesn't read it: it is for your app, and the example that the task prints uses it.)
+(`mix sexy.tdl.setup` writes `tdlib: true`, if there is no program yet, and `:tdlib_data_root`,
+the root of the folders below. Sexy doesn't read that one: it is for your app, and the example
+that the task prints uses it.)
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):

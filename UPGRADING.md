@@ -8,7 +8,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [it takes the one of your system or builds one, if you ask for it](#tdlib-is-no-longer-downloaded). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: `config :sexy, tdlib: true` before you update, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
+| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [it takes the one of your system or builds one, if you ask for it](#tdlib-is-no-longer-downloaded). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: `config :sexy, tdlib: true` before you update, unless you name a program of your own. Without either the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
 | **1.0.3** | Nothing. The docs say that `Sexy.TDL` is for building Telegram clients, and the example of one is in `examples/telegram_client` | Nothing |
 | **1.0.2** | The packages `base62` and `custom_base` don't come with Sexy any more. `Sexy.Utils.stringify_uuid/1` gives the same strings as before | If your code calls `Base62` itself, add `{:base62, "~> 1.2"}` to your own deps |
 | **1.0.1** | Nothing. New are rules for coding agents, three examples, and texts of the TDLib structs that say which ids are numbers | Nothing |
@@ -119,9 +119,14 @@ of the two:
   Copy it from there, and leave `SEXY_TDLIB_PATH` as it is:
   `COPY --from=my_app:1.0 /opt/tdlib_json_cli /opt/tdlib_json_cli`.
 
-Tests that start the app but open no session need no TDLib. Any program will do there, and Sexy makes none
-for them then, also with `tdlib: true` in `config.exs`: `config :sexy, tdlib_binary: "/bin/cat"` in
-`config/test.exs`.
+Tests that start the app but open no session need no TDLib. Any program will do there, and with this in
+`config/config.exs` Sexy makes none for them, also next to `tdlib: true`:
+
+```elixir
+if config_env() == :test do
+  config :sexy, tdlib_binary: "/bin/cat"
+end
+```
 
 If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
 

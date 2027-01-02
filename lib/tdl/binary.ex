@@ -73,7 +73,7 @@ defmodule Sexy.TDL.Binary do
 
   defp no_path do
     "there is no program tdlib_json_cli. #{get_tdlib()}. If the line with tdlib: true is there " <>
-      "already: mix deps.compile sexy --force"
+      "already: mix deps.compile sexy --force, once for each MIX_ENV"
   end
 
   defp program?(path) do

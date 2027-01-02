@@ -2,9 +2,10 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   @moduledoc """
   Interactive setup for Sexy.TDL (TDLib integration).
 
-  It says whether TDLib is there, and what to do if it isn't. Then it asks for the folder of
-  the sessions, and writes that into the config. The example that is printed at the end keeps
-  each session in a folder of its own under it.
+  It says whether TDLib is there, and if it isn't, the config gets the line that asks Sexy for
+  it: [Get TDLib](tdl-quickstart.md#get-tdlib). Then it asks for the folder of the sessions, and
+  writes that into the config too. The example that is printed at the end keeps each session in a
+  folder of its own under it.
 
   `Sexy.TDL.Object`/`Sexy.TDL.Method` types are bundled with the library —
   no generation step is needed. To regenerate them for a newer TDLib, run
@@ -20,12 +21,18 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   def run(_args) do
     Mix.shell().info("── Sexy.TDL Setup ──\n")
 
-    case Sexy.TDL.Binary.ensure_installed() do
-      :ok -> Mix.shell().info("TDLib is there: #{Sexy.TDL.Binary.resolve!()}\n")
-      {:error, message} -> Mix.shell().info("TDLib isn't there yet: #{message}\n")
-    end
+    line =
+      case Sexy.TDL.Binary.ensure_installed() do
+        :ok ->
+          Mix.shell().info("TDLib is there: #{Sexy.TDL.Binary.resolve!()}\n")
+          ""
 
-    write_config(prompt_data_root())
+        {:error, message} ->
+          Mix.shell().info("TDLib isn't there yet: #{message}\n")
+          "\n# Sexy takes the TDLib of the system, or builds one\nconfig :sexy, tdlib: true\n"
+      end
+
+    write_config(line, prompt_data_root())
 
     Mix.shell().info("""
     \n── Done! ──
@@ -73,11 +80,11 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if input == "", do: default, else: Path.expand(input)
   end
 
-  defp write_config(data_root) do
+  defp write_config(line, data_root) do
     config_path = "config/config.exs"
 
     snippet = """
-
+    #{line}
     # The folder of the sessions of Sexy.TDL
     config :sexy, tdlib_data_root: #{inspect(data_root)}
     """
@@ -95,7 +102,7 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
         """)
       else
         File.write!(config_path, content <> snippet)
-        Mix.shell().info("\nAppended TDL config to #{config_path}")
+        Mix.shell().info("\nAppended this to #{config_path}:\n#{snippet}")
       end
     else
       Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")

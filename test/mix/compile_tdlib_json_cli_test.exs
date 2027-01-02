@@ -34,6 +34,13 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     assert [:tdlib_json_cli, :app] = Enum.take(Mix.Project.config()[:compilers], -2)
   end
 
+  # Nobody uses the value there, so nothing else would notice if it went or had another name.
+  test "Mix compiles Sexy again when the app changes the line" do
+    path = Application.app_dir(:sexy, "ebin/sexy.app")
+    assert {:ok, [{:application, :sexy, app}]} = :file.consult(path)
+    assert List.keymember?(app[:compile_env] || [], [:tdlib], 1)
+  end
+
   describe "without config :sexy, tdlib: true" do
     # Also one that runs where TDLib is, or that has asked for it before.
     test "a bot gets nothing made, and hears nothing of it", %{tmp_dir: tmp} do
@@ -127,7 +134,7 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       Application.put_env(:sexy, :tdlib, true)
       stand_in(tmp, "git", ~S(echo "git $*" >> "$HOME/log"; test "$1" != init || mkdir -p "$3"))
       cmake(tmp)
-      %{work: Path.join(tmp, "my app/_build/dev/tdlib")}
+      %{work: Path.join(tmp, "my app/_build/dev/sexy_tdlib")}
     end
 
     test "it builds the TDLib that the structs are made from, and once only", context do
@@ -210,6 +217,24 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       assert make(tmp) == :ok
       assert runs?(program(tmp))
       assert Enum.count(log(tmp), &(&1 =~ "git")) == 3
+    end
+
+    # As the error advises. Nobody would find the 400 MB later.
+    test "a build that is stopped leaves nothing once it isn't needed", context do
+      %{tmp_dir: tmp, work: work} = context
+      header(tmp)
+      compiler(tmp, ~S(echo > "$last"))
+      stand_in(tmp, "cmake", "exit 1")
+
+      for since <- [[tdlib: true], [tdlib: true, tdlib_binary: "/bin/cat"], [tdlib: false]] do
+        Application.put_all_env(sexy: [tdlib: true, tdlib_binary: nil])
+        capture_io(fn -> assert_raise Mix.Error, fn -> make(tmp) end end)
+        assert File.dir?(work)
+
+        Application.put_all_env(sexy: since)
+        make(tmp, [tmp])
+        refute File.exists?(work)
+      end
     end
 
     test "it names the tool that is missing", %{tmp_dir: tmp} do

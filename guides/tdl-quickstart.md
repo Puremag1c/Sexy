@@ -59,11 +59,13 @@ MIX_ENV=test mix deps.compile sexy --force
 A release has the program in it, but not the TDLib of a package. Install that on the server too, on Debian the
 package `libtdjson1` from the same place.
 
-Tests that open no session need no TDLib. With this line in `config/test.exs` Sexy makes nothing for them,
-and your CI doesn't wait for it:
+Tests that open no session need no TDLib. With this in `config/config.exs`, next to `tdlib: true`, Sexy makes
+nothing for them, and your CI doesn't wait for it:
 
 ```elixir
-config :sexy, tdlib_binary: "/bin/cat"
+if config_env() == :test do
+  config :sexy, tdlib_binary: "/bin/cat"
+end
 ```
 
 ### Without a package
