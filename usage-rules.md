@@ -92,9 +92,10 @@ Telegram clients on TDLib, which log in as a user.
 
 ## TDLib
 
-- Sexy doesn't bring TDLib along and doesn't download it. The app has a program `tdlib_json_cli`,
-  and `SEXY_TDLIB_PATH` or `config :sexy, tdlib_binary: path` names it. "Get TDLib" in
-  `deps/sexy/guides/tdl-quickstart.md` has the commands for it.
+- Sexy takes the TDLib of the system, and looks for it only while it is compiled. Once TDLib is
+  installed or updated, run `mix deps.compile sexy --force`. Where there is no package of TDLib,
+  `config :sexy, build_tdlib: true` in `config.exs` builds it from source. "Get TDLib" in
+  `deps/sexy/guides/tdl-quickstart.md` has the commands.
 - **The 3753 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name
   or a field.** The two files have 2.6 MB, so never open them whole:
 

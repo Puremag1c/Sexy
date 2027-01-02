@@ -1,7 +1,7 @@
 defmodule Mix.Tasks.Sexy.Tdl.Install do
   # The docs had it for Dockerfiles and for CI.
   @moduledoc """
-  Gone since 1.1.0. It downloaded TDLib, and now your app brings its own:
+  Gone since 1.1.0. It downloaded TDLib, and now Sexy takes the one of your system or builds one:
   [Get TDLib](tdl-quickstart.md#get-tdlib).
 
   The task fails, and says the same.

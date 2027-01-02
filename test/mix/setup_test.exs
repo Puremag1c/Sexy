@@ -75,18 +75,18 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
     end)
   end
 
-  # The wizard of 1.0 has written the folder, and needed no program.
   @tag :tmp_dir
-  test "beside a folder that stays it says how to name the program", %{tmp_dir: tmp} do
-    File.cd!(tmp, fn ->
-      File.mkdir!("config")
-      File.write!("config/config.exs", ~s(import Config\nconfig :sexy, tdlib_data_root: "/srv"\n))
-      run("/srv", "/bin/cat")
-      assert [line] = Regex.run(~r/config :sexy, tdlib_binary: .*/, printed())
-      File.write!("config/config.exs", "\n" <> line, [:append])
+  test "it says whether TDLib is there", %{tmp_dir: tmp} do
+    on_exit(fn -> Application.delete_env(:sexy, :tdlib_binary) end)
 
-      assert Config.Reader.read!("config/config.exs")[:sexy] |> Enum.sort() ==
-               [tdlib_binary: "/bin/cat", tdlib_data_root: "/srv"]
+    File.cd!(tmp, fn ->
+      Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+      run("/srv/tdlib")
+      assert printed() =~ "TDLib is there: /bin/cat"
+
+      Application.put_env(:sexy, :tdlib_binary, "/nonexistent/tdlib_json_cli")
+      run("/srv/tdlib")
+      assert printed() =~ ~s(TDLib isn't there yet: "/nonexistent/tdlib_json_cli" is no program)
     end)
   end
 
@@ -101,8 +101,8 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
     end)
   end
 
-  defp run(data_root, binary \\ "") do
-    for answer <- [binary, data_root], do: send(self(), {:mix_shell_input, :prompt, answer})
+  defp run(data_root) do
+    send(self(), {:mix_shell_input, :prompt, data_root})
     Mix.Tasks.Sexy.Tdl.Setup.run([])
   end
 

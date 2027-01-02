@@ -10,6 +10,7 @@ defmodule Sexy.MixProject do
       version: @version,
       elixir: "~> 1.17",
       start_permanent: Mix.env() == :prod,
+      compilers: compilers(),
       deps: deps(),
       dialyzer: [
         plt_add_apps: [:mix, :ex_unit, :inets],
@@ -30,6 +31,10 @@ defmodule Sexy.MixProject do
       extra_applications: [:logger, :inets, :ssl]
     ]
   end
+
+  # The program for TDLib. Before :app, which marks Sexy as compiled: a build of TDLib that has
+  # failed goes on with the next `mix compile` then.
+  defp compilers, do: List.insert_at(Mix.compilers(), -2, :tdlib_json_cli)
 
   defp description do
     "Telegram framework for Elixir: bots on the Bot API and Telegram clients on TDLib, in one dependency."

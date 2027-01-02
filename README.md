@@ -157,18 +157,15 @@ That's it. Sexy sends the new message, deletes the old one, and saves state via 
 
 ### 1. Get TDLib
 
-TDLib is Telegram's own library. Sexy doesn't bring it along: your app takes it from Homebrew, from
-Debian or from Telegram's source, and compiles
-[one small file](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c) with it.
-On a Mac, after `mix deps.get`:
+TDLib is Telegram's own library. On a Mac:
 
 ```sh
 brew install tdlib
-cc deps/sexy/c_src/tdlib_json_cli.c -I"$(brew --prefix)/include" -L"$(brew --prefix)/lib" -ltdjson -o tdlib_json_cli
-export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 ```
 
-[Debian, Ubuntu and the rest](guides/tdl-quickstart.md#get-tdlib), [Docker](guides/tdl-quickstart.md#docker).
+[Debian](guides/tdl-quickstart.md#get-tdlib) has a package too. Anywhere else Sexy builds TDLib from
+Telegram's source, with [one line in the config](guides/tdl-quickstart.md#without-a-package). If your project
+was compiled before TDLib was there: `mix deps.compile sexy --force`.
 
 ### 2. Add to supervision tree
 

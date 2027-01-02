@@ -2,11 +2,9 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   @moduledoc """
   Interactive setup for Sexy.TDL (TDLib integration).
 
-  Guides through configuration:
-  1. Path to the program `tdlib_json_cli`. How to get it:
-     [Get TDLib](tdl-quickstart.md#get-tdlib). Without an answer `SEXY_TDLIB_PATH` has to name it
-  2. Data root directory for session storage. The example that is printed at the end
-     keeps each session in a folder of its own under it
+  It says whether TDLib is there, and what to do if it isn't. Then it asks for the folder of
+  the sessions, and writes that into the config. The example that is printed at the end keeps
+  each session in a folder of its own under it.
 
   `Sexy.TDL.Object`/`Sexy.TDL.Method` types are bundled with the library —
   no generation step is needed. To regenerate them for a newer TDLib, run
@@ -22,10 +20,12 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   def run(_args) do
     Mix.shell().info("── Sexy.TDL Setup ──\n")
 
-    binary = prompt_binary()
-    data_root = prompt_data_root()
+    case Sexy.TDL.Binary.ensure_installed() do
+      :ok -> Mix.shell().info("TDLib is there: #{Sexy.TDL.Binary.resolve!()}\n")
+      {:error, message} -> Mix.shell().info("TDLib isn't there yet: #{message}\n")
+    end
 
-    write_config(binary, data_root)
+    write_config(prompt_data_root())
 
     Mix.shell().info("""
     \n── Done! ──
@@ -65,22 +65,6 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     end
   end
 
-  defp prompt_binary do
-    input = prompt("Path to tdlib_json_cli [none, SEXY_TDLIB_PATH will name it]:")
-
-    if input == "" do
-      nil
-    else
-      path = Path.expand(input)
-
-      unless File.exists?(path) do
-        Mix.shell().info("Warning: #{path} not found. Make sure it exists at runtime.")
-      end
-
-      path
-    end
-  end
-
   defp prompt_data_root do
     # Not /tmp: systems clean it up, and the accounts' logins live here.
     default = :filename.basedir(:user_data, "sexy") |> to_string() |> Path.join("tdlib")
@@ -89,16 +73,13 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if input == "", do: default, else: Path.expand(input)
   end
 
-  defp write_config(binary, data_root) do
+  defp write_config(data_root) do
     config_path = "config/config.exs"
-
-    binary_line = if binary, do: "\n  tdlib_binary: #{inspect(binary)},", else: ""
 
     snippet = """
 
-    # Sexy.TDL configuration (without :tdlib_binary SEXY_TDLIB_PATH names the program)
-    config :sexy,#{binary_line}
-      tdlib_data_root: #{inspect(data_root)}
+    # The folder of the sessions of Sexy.TDL
+    config :sexy, tdlib_data_root: #{inspect(data_root)}
     """
 
     if File.exists?(config_path) do
@@ -112,8 +93,6 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
 
             config :sexy, tdlib_data_root: #{inspect(data_root)}
         """)
-
-        name_program(binary)
       else
         File.write!(config_path, content <> snippet)
         Mix.shell().info("\nAppended TDL config to #{config_path}")
@@ -122,15 +101,5 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
       Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
       Mix.shell().info("import Config" <> "\n" <> snippet)
     end
-  end
-
-  defp name_program(nil), do: :ok
-
-  defp name_program(binary) do
-    Mix.shell().info("""
-    Nothing was written there, so name the program too, in a line of its own:
-
-        config :sexy, tdlib_binary: #{inspect(binary)}
-    """)
   end
 end

@@ -309,11 +309,14 @@ defmodule Sexy.DocsTest do
         path
       end
 
-    assert "c_src/tdlib_json_cli.c" in named and "c_src" in named
+    assert "guides/tdl-quickstart.md" in named
+  end
 
-    # CI runs the commands of the guide, so the README has the same.
-    [compile] = Regex.run(~r/^cc .*$/m, File.read!("README.md"))
-    assert File.read!("guides/tdl-quickstart.md") =~ compile
+  # Sexy makes the program in priv, on the machine of the app. One from here is no good there.
+  test "the package has the source of the program for TDLib, and never the program itself" do
+    files = Mix.Project.config()[:package][:files]
+    assert "c_src" in files
+    assert for("priv" <> _ = path <- files, do: path) == ["priv/tdlib"]
   end
 
   # Context7 leaves these pages out by their names, and shows the rules next to every answer.

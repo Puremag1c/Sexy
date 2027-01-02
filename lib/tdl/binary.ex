@@ -1,20 +1,21 @@
 defmodule Sexy.TDL.Binary do
   @moduledoc """
-  Finds the program `tdlib_json_cli` that `Sexy.TDL` runs.
+  Finds the program `tdlib_json_cli`, which runs TDLib for `Sexy.TDL`.
 
-  TDLib is your app's own: Sexy neither brings it along nor downloads it. What comes with Sexy is
-  the source of the small program between the two, `c_src/tdlib_json_cli.c`. How to get TDLib and
-  to compile that with it: [Get TDLib](tdl-quickstart.md#get-tdlib).
+  Sexy makes it while it is compiled, with the TDLib of the machine. With
+  `config :sexy, build_tdlib: true` it builds TDLib too, from Telegram's source. See
+  [Get TDLib](tdl-quickstart.md#get-tdlib).
 
-  Where the program is, says the first of these that is set:
+  The first of these counts:
 
-  1. `config :sexy, :tdlib_binary`
-  2. The environment variable `SEXY_TDLIB_PATH`, for where a config is no good place.
+  1. `config :sexy, :tdlib_binary`, the path of a program of your own
+  2. The environment variable `SEXY_TDLIB_PATH`, the same for where a config is no good place
+  3. The program that Sexy has made. It is in Sexy's `priv`, so a release has it too
 
-  If there is none, or if the path leads to no program, `Sexy.TDL` doesn't start.
+  If there is none, or if your path leads to no program, `Sexy.TDL` doesn't start.
   """
 
-  @doc "Path to the program. Raises with instructions if none is set."
+  @doc "Path to the program. Raises with instructions if there is none."
   @spec resolve!() :: String.t()
   def resolve!, do: path() || raise(no_path())
 
@@ -48,18 +49,28 @@ defmodule Sexy.TDL.Binary do
   # Also for those who come from 1.0, which downloaded it: to them it is news.
   @doc false
   def get_tdlib do
-    "Since 1.1.0 Sexy downloads no TDLib, your app brings its own. How to get it: " <>
+    "Since 1.1.0 Sexy downloads no TDLib. It takes the one of your system, or builds one: " <>
       "https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib. How to go on with the one that " <>
-      "Sexy 1.0 has downloaded: https://hexdocs.pm/sexy/upgrading.html#your-app-brings-tdlib"
+      "Sexy 1.0 has downloaded: " <>
+      "https://hexdocs.pm/sexy/upgrading.html#tdlib-is-no-longer-downloaded"
   end
 
   # Private
 
-  defp path, do: Application.get_env(:sexy, :tdlib_binary) || System.get_env("SEXY_TDLIB_PATH")
+  defp path do
+    Application.get_env(:sexy, :tdlib_binary) || System.get_env("SEXY_TDLIB_PATH") || made()
+  end
+
+  # By Mix.Tasks.Compile.TdlibJsonCli.
+  defp made do
+    path = Application.app_dir(:sexy, "priv/tdlib_json_cli")
+    if File.exists?(path), do: path
+  end
 
   defp no_path do
-    "neither config :sexy, :tdlib_binary nor SEXY_TDLIB_PATH names the program " <>
-      "tdlib_json_cli. " <> get_tdlib()
+    "there is no program tdlib_json_cli. Sexy makes it while it is compiled, if it finds TDLib " <>
+      "then. Install TDLib and run mix deps.compile sexy --force, or name a program of your own " <>
+      "in config :sexy, :tdlib_binary or in SEXY_TDLIB_PATH. " <> get_tdlib()
   end
 
   defp program?(path) do

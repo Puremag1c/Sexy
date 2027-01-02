@@ -6,18 +6,17 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 
 ## Configuration
 
-`Sexy.TDL` has to know where the program `tdlib_json_cli` is. Your app names it:
+`Sexy.TDL` runs a program, `tdlib_json_cli`. Sexy makes it while it is compiled, with the TDLib of the
+system: [Get TDLib](tdl-quickstart.md#get-tdlib). Two keys of `config :sexy` change that:
 
-```elixir
-config :sexy,
-  tdlib_binary: "/opt/tdlib_json_cli"
-```
+| Key | |
+|---|---|
+| `build_tdlib: true` | Sexy builds TDLib too, from Telegram's source. It counts while Sexy is compiled, so it belongs in `config.exs` |
+| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. Without this key the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
 
-Without that key the environment variable `SEXY_TDLIB_PATH` counts. How to get the program:
-[Get TDLib](tdl-quickstart.md#get-tdlib). If neither is set, or if the path leads to no program,
-`Sexy.TDL` doesn't start, and the error says what to do. Sexy starts the program
-with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
-start the program with `exec`: `exec tdlib_json_cli "$@"`.
+If there is no program, or if your path leads to none, `Sexy.TDL` doesn't start, and the error says what to
+do. Sexy starts the program with one argument, TDLib's log level (0, off). A wrapper script has to pass it on
+and to start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
 (`mix sexy.tdl.setup` also writes `:tdlib_data_root`, the root of the folders below. Sexy
 doesn't read it: it is for your app, and the example that the task prints uses it.)

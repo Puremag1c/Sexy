@@ -76,8 +76,8 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix test
 
-  # Sexy.TDL with the TDLib that an app gets by the commands of the guide, as they are written
-  # there. No account and no network.
+  # Sexy.TDL with the TDLib that a system gets by the commands of the guide, as they are written
+  # there, and with the program that Sexy makes of it. No account and no network.
   tdlib:
     name: TDLib (${{ matrix.from }})
     runs-on: ${{ matrix.os }}
@@ -103,11 +103,13 @@ jobs:
       - name: The commands of the guide
         run: |
           sed -n '/^# ${{ matrix.from }}/,/^```/p' guides/tdl-quickstart.md |
-            sed '/^```/d; s|deps/sexy/||' | sh -ex
+            sed '/^```/d' | sh -ex
       - run: mix local.hex --force
       - run: mix local.rebar --force
       - run: mix deps.get
-      - run: SEXY_TDLIB_PATH="$PWD/tdlib_json_cli" mix test --only tdlib
+      - run: mix compile
+      - run: ls -l priv/tdlib_json_cli
+      - run: mix test --only tdlib
 
   # Each example is an app of its own that takes Sexy from Hex. Here it takes this one instead.
   examples:

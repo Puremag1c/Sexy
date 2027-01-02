@@ -1,9 +1,9 @@
 defmodule Sexy.TDL.RealBinaryTest do
   # tdlib_json_cli itself with a real TDLib, without an account or the network: TDLib
-  # answers testCallString with the string it was given. Needs the program, so it is
-  # excluded by default. guides/tdl-quickstart.md says how to get it, and CI does as it says:
+  # answers testCallString with the string it was given. Needs TDLib, so it is excluded by
+  # default. guides/tdl-quickstart.md says how to get that, and CI does as it says:
   #
-  #     SEXY_TDLIB_PATH=/path/to/tdlib_json_cli mix test --only tdlib
+  #     mix test --only tdlib
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureLog

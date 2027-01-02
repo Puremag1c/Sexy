@@ -8,9 +8,8 @@ defmodule Sexy.TDL do
 
       children = [Sexy.TDL]
 
-  TDLib is your app's own, from Homebrew, from Debian or from Telegram's source. Sexy brings the
-  source of the small program between the two, and you say where the compiled one is:
-  `config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"`. The commands:
+  TDLib comes from your system, from Homebrew for example, and Sexy makes the small program that
+  runs it while it is compiled. Where there is no package, Sexy builds TDLib too:
   [Get TDLib](tdl-quickstart.md#get-tdlib).
 
   ## Opening sessions

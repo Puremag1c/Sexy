@@ -9,17 +9,30 @@ defmodule Sexy.TDL.BinaryTest do
     env = System.get_env("SEXY_TDLIB_PATH")
     Application.delete_env(:sexy, :tdlib_binary)
     System.delete_env("SEXY_TDLIB_PATH")
+    # There is one if this machine has TDLib.
+    made = Application.app_dir(:sexy, "priv/tdlib_json_cli")
+    there = File.exists?(made)
+    if there, do: File.rename!(made, made <> ".aside")
 
     on_exit(fn ->
+      File.rm(made)
+      if there, do: File.rename!(made <> ".aside", made)
       System.put_env(%{"SEXY_TDLIB_PATH" => env})
 
       if config,
         do: Application.put_env(:sexy, :tdlib_binary, config),
         else: Application.delete_env(:sexy, :tdlib_binary)
     end)
+
+    %{made: made}
   end
 
-  test "the config says where the program is, and without it SEXY_TDLIB_PATH does" do
+  test "the config counts most, then SEXY_TDLIB_PATH, then what Sexy has made", %{made: made} do
+    File.cp!("/bin/ls", made)
+    assert Binary.resolve!() == made
+    assert Binary.find() == {:ok, made}
+    assert Binary.ensure_installed() == :ok
+
     System.put_env("SEXY_TDLIB_PATH", "/bin/echo")
     assert Binary.resolve!() == "/bin/echo"
     assert Binary.find() == {:ok, "/bin/echo"}
@@ -45,9 +58,10 @@ defmodule Sexy.TDL.BinaryTest do
     end
   end
 
-  test "without a path Sexy.TDL doesn't start, and says how to get TDLib" do
+  test "without a program Sexy.TDL doesn't start, and says how to get TDLib" do
     Process.flag(:trap_exit, true)
     assert {:error, {%RuntimeError{message: message}, _}} = Sexy.TDL.start_link()
+    assert message =~ "mix deps.compile sexy --force"
     assert message =~ ":tdlib_binary" and message =~ "SEXY_TDLIB_PATH"
     assert message =~ Binary.get_tdlib()
     assert_raise RuntimeError, ~r/SEXY_TDLIB_PATH/, &Binary.resolve!/0

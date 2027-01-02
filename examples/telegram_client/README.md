@@ -6,12 +6,12 @@ Elixir, and TDLib, Telegram's own library for clients.
 
 ## Run it
 
-You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org). After
-`mix deps.get`, [get TDLib](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib): that gives you the
-program `tdlib_json_cli`.
+You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org), and TDLib: on a Mac
+`brew install tdlib`, [elsewhere](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib) it is a package too,
+or a line in the config.
 
 ```sh
-export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
+mix deps.get
 API_ID=12345 API_HASH=abcdef WORDS=elixir,phoenix mix run --no-halt
 ```
 

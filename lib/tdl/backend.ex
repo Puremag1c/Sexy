@@ -357,8 +357,11 @@ defmodule Sexy.TDL.Backend do
   # A program that is made for another system says nothing, and neither does the system.
   defp not_started(name, words) do
     reason = with "" <- words |> strip_ansi() |> String.trim(), do: "it ended without a word"
-    program = Sexy.TDL.Binary.resolve!()
-    Logger.error("#{name}: TDLib didn't start: #{reason}. The program: #{program}")
+
+    Logger.error(
+      "#{name}: TDLib didn't start: #{reason}. The program: #{Sexy.TDL.Binary.resolve!()}. " <>
+        "If Sexy has made it, an update of TDLib needs a new one: mix deps.compile sexy --force"
+    )
   end
 
   # The port's single pipe has two writers, TDLib's answers and the proxychains
