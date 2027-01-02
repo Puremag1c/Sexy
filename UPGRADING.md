@@ -8,7 +8,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [your app brings its own](#your-app-brings-tdlib). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: name the program before you update, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
+| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [your app brings its own](#your-app-brings-tdlib). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: name the program, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
 | **1.0.3** | Nothing. The docs say that `Sexy.TDL` is for building Telegram clients, and the example of one is in `examples/telegram_client` | Nothing |
 | **1.0.2** | The packages `base62` and `custom_base` don't come with Sexy any more. `Sexy.Utils.stringify_uuid/1` gives the same strings as before | If your code calls `Base62` itself, add `{:base62, "~> 1.2"}` to your own deps |
 | **1.0.1** | Nothing. New are rules for coding agents, three examples, and texts of the TDLib structs that say which ids are numbers | Nothing |
@@ -31,6 +31,7 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL` without a path in `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` | downloads TDLib | doesn't start, and says what to do | 1.1.0 |
 | `{:recv, _}` for what Sexy has no struct for | dropped | a map with strings for keys | 1.1.0 |
 | `mix sexy.tdl.install` | downloads TDLib | fails, and says what to do | 1.1.0 |
+| `Sexy.TDL.Binary.find()`, `resolve!()`, `ensure_installed()` without a path | look into Sexy's cache, the last one downloads | `:error`, raises, `{:error, message}` | 1.1.0 |
 | `Sexy.TDL.Binary.target()` | the name of the platform | gone | 1.1.0 |
 | The answer of every call | `%{"ok" => true, "result" => %{"message_id" => 7}}` | `%{ok: true, result: %{message_id: 7}}` | 1.0.0 |
 | `set_commands` | a text | a text, or a list of maps | 1.0.0 |
@@ -77,24 +78,29 @@ A bot needs nothing. All of this is about `Sexy.TDL`.
 * **Before:** Sexy downloaded a ready program at the first start, or `mix sexy.tdl.install` did.
 * **Now:** your app has the program and names it, in `config :sexy, :tdlib_binary` or in
   `SEXY_TDLIB_PATH`. Without it `Sexy.TDL` doesn't start, so an app that has it among its children
-  doesn't start either. If yours names one already, there is nothing to do here.
-* **Do:** one of the two, before you update. 1.0 knows both names as well, so you can try it there.
+  doesn't start either. If yours names one already, there is nothing to do here, except in a
+  Dockerfile that calls `mix sexy.tdl.install`: see below.
+* **Do:** one of the two. The first you can do before you update: 1.0 knows both names as well, so try
+  it there. The second comes right after `mix deps.update sexy` and before the app starts, because the
+  file that you compile comes with 1.1.0.
 
 **Go on with the program that you have.** Sexy 1.0 has put it into the cache of the user who runs the
-app. Copy it from there and name it. It is TDLib 1.8.66, and it works with 1.1.0:
+app. Copy it from there and name it. It is TDLib 1.8.66, and it works with 1.1.0, on the kind of
+system that it was downloaded for: one from a Mac is no good in an image with Linux.
 
 ```sh
 # Linux
-cp ~/.cache/sexy/tdlib_json_cli-1.8.66-*-*-* tdlib_json_cli
+cp ~/.cache/sexy/tdlib_json_cli-1.8.66-*-*-???????????? tdlib_json_cli
 # Mac
-cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-*-*-* tdlib_json_cli
+cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-*-*-???????????? tdlib_json_cli
 
 export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 ```
 
 **Or get TDLib from where you trust it:** [the commands](guides/tdl-quickstart.md#get-tdlib) for
 Homebrew, Debian and Telegram's source. The accounts stay logged in, as long as each keeps its
-`database_directory`.
+`database_directory`. This program takes JSON only. If your app sends it a line like `verbose 2`, send
+`%Sexy.TDL.Method.SetLogVerbosityLevel{new_verbosity_level: 2}` instead.
 
 In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. [These lines](guides/tdl-quickstart.md#docker)
 take its place, the `COPY` and the `SEXY_TDLIB_PATH` that you have stay as they are.
@@ -106,9 +112,10 @@ If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
 
 ## What has no struct reaches your app
 
-* **Before:** an event that Sexy had no struct for was dropped, with a warning in the log.
+* **Before:** an event that Sexy had no struct for was dropped, with a warning in the log each time.
 * **Now:** your receiver gets it as TDLib has sent it, a map with strings for keys:
-  `{:recv, %{"@type" => "updateSomethingNew"}}`. The log names each such type once in a session.
+  `{:recv, %{"@type" => "updateSomethingNew"}}`. The log names each such type once in a session, at
+  the level `info`.
 * **Do:** look at every receiver of TDLib's events. Its last clause for them has to take anything,
   or such an event crashes it:
 
@@ -131,8 +138,12 @@ They are made from TDLib 1.8.72. Telegram has changed these since 1.8.66:
 | `Object.InputStoryAreaTypeFoundVenue`, `Method.GetUpgradedGiftWithdrawalUrl` | gone |
 
 * **Do:** nothing, unless your code names one of them. Where it matches on a struct or makes one, the
-  compiler says so. A TDLib that is older than 1.8.72 still sends the old names: an object comes as a
-  map then, a field is left out.
+  compiler says so.
+
+A TDLib that is older than 1.8.72 still has the old names. What it sends under one of them comes as a
+map if it is an object, and is left out if it is a field. In a request it wants the old name too, and
+a plain map can say it: `%{"@type" => "searchGiftsForResale", "gift_id" => id}`. A field that it
+doesn't know it ignores, without an error.
 
 # Upgrading to 1.0.0
 

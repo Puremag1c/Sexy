@@ -29,7 +29,7 @@ On Debian 13, for example in the image `elixir:1.19`. For your own image see [Do
 # Debian, as root
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update
-apt-get install -y tdlib-dev
+apt-get install -y gcc tdlib-dev
 cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o tdlib_json_cli
 ```
 
@@ -47,7 +47,8 @@ cp build/tdlib_json_cli tdlib_json_cli
 ```
 
 On Alpine the packages are `git cmake make g++ gperf openssl-dev zlib-dev linux-headers`. For other
-systems [Telegram's page](https://tdlib.github.io/td/build.html) names them.
+systems [Telegram's page](https://tdlib.github.io/td/build.html) names them. The file in C is for Linux
+and the Mac: on Windows take WSL.
 
 Then name the program in the environment of your app:
 
@@ -224,7 +225,8 @@ Telegram documentation.
 
 Your TDLib may be another version:
 
-- An older one answers a request that it doesn't know with `%Sexy.TDL.Object.Error{code: 400}`.
+- An older one, like Debian's 1.8.66, answers a request that it doesn't know with
+  `%Sexy.TDL.Object.Error{code: 400}`. **A field that it doesn't know it ignores, without an error.**
 - A newer one sends events that Sexy has no struct for. They reach your app as TDLib has sent them,
   a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. The same goes for a
   new object inside of a struct. Only a new field of a struct is left out.
@@ -258,7 +260,7 @@ stages. Both stages have to be Debian 13, `trixie`:
 ```dockerfile
 # In the first stage, after `RUN mix deps.compile`
 RUN echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
-RUN apt-get update && apt-get install -y tdlib-dev
+RUN apt-get update && apt-get install -y gcc tdlib-dev
 RUN cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o /opt/tdlib_json_cli
 
 # In the last stage, before `USER nobody`
@@ -268,7 +270,8 @@ COPY --from=builder /opt/tdlib_json_cli /opt/tdlib_json_cli
 ENV SEXY_TDLIB_PATH=/opt/tdlib_json_cli
 ```
 
-The accounts' `database_directory` belongs on a volume.
+The config counts more than this variable. So if `config.exs` has a `tdlib_binary`, the one of your own
+computer, move that line to `dev.exs`. The accounts' `database_directory` belongs on a volume.
 
 ## Running alongside Bot API
 

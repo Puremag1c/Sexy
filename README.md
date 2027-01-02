@@ -36,7 +36,7 @@ on OTP 27 to 29.
 |:---|:---|:---|
 | A press replaces the screen instead of adding a message. The chat works like an app. [How](#single-message-pattern-bot) | An update is confirmed to Telegram once its handler has finished. [What happens at a stop](#stops-crashes-and-repeated-updates) | Listed in the code, or opened and closed while it runs. [Several bots](https://hexdocs.pm/sexy/bot-quickstart.html#several-bots) |
 | **Polling or webhooks** | **Telegram Stars** | **Telegram clients on TDLib** |
-| One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | Every TDLib object is an Elixir struct, and a session that dies is started again. [Clients](#quick-start-tdlib-telegram-clients) |
+| One address on your site for all bots, each with a secret of its own. [Webhook](https://hexdocs.pm/sexy/bot-quickstart.html#webhook) | Invoice, checkout that can refuse, refund. [Payments](#payments-telegram-stars) | TDLib's objects are Elixir structs, and a session that dies is started again. [Clients](#quick-start-tdlib-telegram-clients) |
 
 Not sure whether it is the right one for you? [Sexy vs ExGram vs Telegex](https://hexdocs.pm/sexy/comparison.html)
 says when to take another one.

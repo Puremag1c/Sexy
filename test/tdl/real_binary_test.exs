@@ -198,10 +198,11 @@ defmodule Sexy.TDL.RealBinaryTest do
     # TDLib's first updates are in once it has answered something.
     ask(%Method.TestCallString{x: "ready"})
     events()
-    assert %Object.TestString{value: value} = ask(%Method.TestCallString{x: text})
-    # In 1.8.72 this request itself makes a space of each of them but the newline.
-    spaces = &String.replace(&1, ["\e", "\t"], " ")
-    assert spaces.(value) == spaces.(text)
+
+    # Not by testCallString: since 1.8.72 that makes spaces of them before it answers.
+    assert %Object.JsonValueString{value: ^text} =
+             ask(%Method.GetJsonValue{json: Jason.encode!(text)})
+
     assert events() == []
   end
 

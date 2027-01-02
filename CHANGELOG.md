@@ -8,14 +8,15 @@ Bots stay as they are.
 
 ### Changed
 
-- **Breaking for `Sexy.TDL`:** TDLib is your app's own, from Homebrew, from Debian or from Telegram's source. Until now Sexy downloaded a ready program of 50 MB that its author had built, and you had to trust that. Now it brings the source of the small program between the two instead, `c_src/tdlib_json_cli.c`, one file that you compile with your TDLib. [Get TDLib](guides/tdl-quickstart.md#get-tdlib) has the commands. Whoever names a program of their own already, in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, goes on as before.
-- What Sexy has no struct for reaches your app, as a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. Until now such an event was dropped. So your TDLib may be newer than the structs. **Your receiver needs a last clause for any `{:recv, _other}`.**
-- The structs are those of TDLib 1.8.72, 3753 in place of 3380. Telegram has renamed a few on the way, for gifts and stories: [the list](UPGRADING.md#the-structs-of-a-newer-tdlib).
+- **Breaking for `Sexy.TDL`:** TDLib is your app's own, from Homebrew, from Debian or from Telegram's source. Until now Sexy downloaded a ready program of 50 MB that its author had built, and you had to trust that. Now it brings the source of the small program between the two instead, `c_src/tdlib_json_cli.c`, one file that you compile with your TDLib. [Get TDLib](guides/tdl-quickstart.md#get-tdlib) has the commands. Whoever names a program of their own already, in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, goes on as before. The one that you compile takes JSON only, no line like `verbose 2`: TDLib's method `setLogVerbosityLevel` does that.
+- What Sexy has no struct for reaches your app, as a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. Until now such an event was dropped. So your TDLib may be newer than the structs. **Your receiver needs a last clause for any `{:recv, _other}`.** The log names each such type once, at the level `info`. It was a warning each time.
+- The structs are those of TDLib 1.8.72, 3753 in place of 3380. Telegram has renamed a few on the way, for gifts and stories: [the list](UPGRADING.md#the-structs-of-a-newer-tdlib). A TDLib that is older than the structs ignores a new field of a request, without an error.
+- If the program can't start, the log says which one it is, also if it ends without a word.
 
 ### Removed
 
 - `mix sexy.tdl.install`. In a Dockerfile it fails now, and says what takes its place.
-- `target/0` of `Sexy.TDL.Binary`, and the checksums in its `manifest/0`.
+- `target/0` of `Sexy.TDL.Binary`, and all of its `manifest/0` but the version and the commit. Without a path its `find/0`, `resolve!/0` and `ensure_installed/0` don't look into Sexy's cache any more, and `ensure_installed/0` only checks.
 
 ## 1.0.3
 

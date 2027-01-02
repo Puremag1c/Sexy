@@ -973,6 +973,16 @@ defmodule Sexy.TDLTest do
       assert log_of_start(proxy: conf) =~ ~r/n1: TDLib didn't start: .*proxychains4.*not found/
     end
 
+    # A program from a Mac in an image with Linux: the system doesn't run it, and says nothing.
+    test "says which one it is, also if it is made for another system", %{tmp_dir: tmp} do
+      program(tmp, "")
+      path = Path.join(tmp, "program.sh")
+      File.write!(path, [<<0x7F, "ELF">>, List.duplicate(0, 60)])
+
+      assert log_of_start([]) =~
+               "n1: TDLib didn't start: it ended without a word. The program: #{path}"
+    end
+
     # From then on it may be a text of somebody's.
     test "is one that has said nothing in JSON yet", %{tmp_dir: tmp} do
       program(tmp, ~s(echo '{"@type":"ok"}'; echo 'my passport'; exit 3))

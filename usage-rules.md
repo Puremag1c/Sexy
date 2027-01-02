@@ -96,7 +96,7 @@ Telegram clients on TDLib, which log in as a user.
   and `SEXY_TDLIB_PATH` or `config :sexy, tdlib_binary: path` names it. "Get TDLib" in
   `deps/sexy/guides/tdl-quickstart.md` has the commands for it.
 - **The 3753 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name
-  or a field.** The two files have 2 MB, so never open them whole:
+  or a field.** The two files have 2.6 MB, so never open them whole:
 
   ```sh
   # Which requests have to do with pinning?

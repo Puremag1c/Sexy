@@ -105,8 +105,9 @@ longer: it first passes on all that TDLib has said. Many sessions close side by 
 **A session that keeps failing dies for good** with the sixth crash within 30 seconds, and
 its children with it, the receiver of the events too if it is one of them. The log has an error
 that names it, `my_account: the session has stopped by itself`, and if the program can't start,
-another one with what it has said: a library that the system lacks, for example. For your app to
-hear of it, monitor the session's pid from a process outside:
+another one with its path and with what it has said: a library that the system lacks, for example. One
+that ended without a word may be made for another system: run it by hand, and the shell says so. For
+your app to hear of it, monitor the session's pid from a process outside:
 
 ```elixir
 {:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
@@ -210,7 +211,7 @@ recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Mess
 If your TDLib is newer than the structs, some of its objects have none. They come as TDLib has
 sent them, a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`, also
 inside of a struct. So a receiver needs a last clause that takes any `{:recv, _other}`. The log
-names each such type once in a session.
+names each such type once in a session, at the level `info`.
 
 A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: text}`,
 which carries the request's `@extra`. A message that could not be sent comes later, as
@@ -342,7 +343,7 @@ no `{:proxy_event, text}`. If the file is missing, `open/3` fails with `:proxy_c
 
 ## Type generation
 
-`Sexy` ships structs for every TDLib method and object — no generation step is
+`Sexy` ships the structs for TDLib's methods and objects — no generation step is
 needed in your app. To regenerate from a newer TDLib (its `td_api.tl` schema,
 found at `td/generate/scheme/td_api.tl` in the TDLib tree), run **inside the
 sexy repository (or a fork)**:

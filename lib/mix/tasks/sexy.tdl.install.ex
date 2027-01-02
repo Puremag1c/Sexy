@@ -9,5 +9,6 @@ defmodule Mix.Tasks.Sexy.Tdl.Install do
   use Mix.Task
 
   @impl true
+  @spec run([String.t()]) :: no_return()
   def run(_args), do: Mix.raise("sexy.tdl.install is gone. " <> Sexy.TDL.Binary.get_tdlib())
 end

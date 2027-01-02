@@ -75,6 +75,21 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
     end)
   end
 
+  # The wizard of 1.0 has written the folder, and needed no program.
+  @tag :tmp_dir
+  test "beside a folder that stays it says how to name the program", %{tmp_dir: tmp} do
+    File.cd!(tmp, fn ->
+      File.mkdir!("config")
+      File.write!("config/config.exs", ~s(import Config\nconfig :sexy, tdlib_data_root: "/srv"\n))
+      run("/srv", "/bin/cat")
+      assert [line] = Regex.run(~r/config :sexy, tdlib_binary: .*/, printed())
+      File.write!("config/config.exs", "\n" <> line, [:append])
+
+      assert Config.Reader.read!("config/config.exs")[:sexy] |> Enum.sort() ==
+               [tdlib_binary: "/bin/cat", tdlib_data_root: "/srv"]
+    end)
+  end
+
   # A project of `mix new` has none.
   @tag :tmp_dir
   test "without a config file it prints a whole one", %{tmp_dir: tmp} do
@@ -86,8 +101,8 @@ defmodule Mix.Tasks.Sexy.Tdl.SetupTest do
     end)
   end
 
-  defp run(data_root) do
-    for answer <- ["", data_root], do: send(self(), {:mix_shell_input, :prompt, answer})
+  defp run(data_root, binary \\ "") do
+    for answer <- [binary, data_root], do: send(self(), {:mix_shell_input, :prompt, answer})
     Mix.Tasks.Sexy.Tdl.Setup.run([])
   end
 

@@ -42,8 +42,8 @@ static void *print_answers(void *unused) {
 }
 
 int main(int argc, char **argv) {
-  /* Room for a long answer. It leaves in one piece then, and what proxychains prints into the
-     same pipe doesn't get into the middle of it. */
+  /* Room for a long answer. It leaves in one piece then, so what proxychains prints into the
+     same pipe hardly ever gets into the middle of it. */
   static char answer_buffer[1 << 20];
   char log_level[80];
   char *line = NULL;

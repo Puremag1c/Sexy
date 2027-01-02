@@ -109,9 +109,11 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
 
         #{config_path} has a :tdlib_data_root already, and it stays: the example below takes
         the folder from there. If it isn't the one you have just named, change it to this:
+
+            config :sexy, tdlib_data_root: #{inspect(data_root)}
         """)
 
-        Mix.shell().info(snippet)
+        name_program(binary)
       else
         File.write!(config_path, content <> snippet)
         Mix.shell().info("\nAppended TDL config to #{config_path}")
@@ -120,5 +122,15 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
       Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
       Mix.shell().info("import Config" <> "\n" <> snippet)
     end
+  end
+
+  defp name_program(nil), do: :ok
+
+  defp name_program(binary) do
+    Mix.shell().info("""
+    Nothing was written there, so name the program too, in a line of its own:
+
+        config :sexy, tdlib_binary: #{inspect(binary)}
+    """)
   end
 end

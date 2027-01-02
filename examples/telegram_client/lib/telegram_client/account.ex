@@ -119,7 +119,8 @@ defmodule TelegramClient.Account do
     TDL.transmit(@session, %Method.GetMe{"@extra": "me"})
   end
 
-  defp log_in(%{"@type": other}), do: IO.puts("TDLib: #{other}")
+  # Another step, which a newer TDLib may have brought.
+  defp log_in(other), do: IO.puts("TDLib: #{inspect(other)}")
 
   # Whoever sits at the terminal takes a while, so another process waits for the line.
   defp ask(question, request) do
