@@ -2,10 +2,10 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   @moduledoc """
   Interactive setup for Sexy.TDL (TDLib integration).
 
-  It says whether TDLib is there, and if it isn't, the config gets the line that asks Sexy for
-  it: [Get TDLib](tdl-quickstart.md#get-tdlib). Then it asks for the folder of the sessions, and
-  writes that into the config too. The example that is printed at the end keeps each session in a
-  folder of its own under it.
+  It says whether TDLib is there, and asks for the folder of the sessions. Then it writes two
+  lines into the config, unless they are there: the one that asks Sexy for TDLib, if your app
+  names no program of its own ([Get TDLib](tdl-quickstart.md#get-tdlib)), and the folder. The
+  example that is printed at the end keeps each session in a folder of its own under it.
 
   `Sexy.TDL.Object`/`Sexy.TDL.Method` types are bundled with the library —
   no generation step is needed. To regenerate them for a newer TDLib, run
@@ -21,18 +21,12 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   def run(_args) do
     Mix.shell().info("── Sexy.TDL Setup ──\n")
 
-    line =
-      case Sexy.TDL.Binary.ensure_installed() do
-        :ok ->
-          Mix.shell().info("TDLib is there: #{Sexy.TDL.Binary.resolve!()}\n")
-          ""
+    case Sexy.TDL.Binary.ensure_installed() do
+      :ok -> Mix.shell().info("TDLib is there: #{Sexy.TDL.Binary.resolve!()}\n")
+      {:error, message} -> Mix.shell().info("TDLib isn't there yet: #{message}\n")
+    end
 
-        {:error, message} ->
-          Mix.shell().info("TDLib isn't there yet: #{message}\n")
-          "\n# Sexy takes the TDLib of the system, or builds one\nconfig :sexy, tdlib: true\n"
-      end
-
-    write_config(line, prompt_data_root())
+    write_config(prompt_data_root())
 
     Mix.shell().info("""
     \n── Done! ──
@@ -80,33 +74,53 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
     if input == "", do: default, else: Path.expand(input)
   end
 
-  defp write_config(line, data_root) do
+  defp write_config(data_root) do
     config_path = "config/config.exs"
+    content = if File.exists?(config_path), do: File.read!(config_path)
+    stays? = content != nil and String.contains?(content, "tdlib_data_root:")
 
-    snippet = """
-    #{line}
+    line = """
+
+    # Sexy takes the TDLib of the system, or builds one
+    config :sexy, tdlib: true
+    """
+
+    folder = """
+
     # The folder of the sessions of Sexy.TDL
     config :sexy, tdlib_data_root: #{inspect(data_root)}
     """
 
-    if File.exists?(config_path) do
-      content = File.read!(config_path)
+    snippet =
+      if(asks_for_tdlib?(), do: "", else: line) <> if(stays?, do: "", else: folder)
 
-      if String.contains?(content, "tdlib_data_root:") do
-        Mix.shell().info("""
+    if stays? do
+      Mix.shell().info("""
 
-        #{config_path} has a :tdlib_data_root already, and it stays: the example below takes
-        the folder from there. If it isn't the one you have just named, change it to this:
+      #{config_path} has a :tdlib_data_root already, and it stays: the example below takes
+      the folder from there. If it isn't the one you have just named, change it to this:
 
-            config :sexy, tdlib_data_root: #{inspect(data_root)}
-        """)
-      else
+          config :sexy, tdlib_data_root: #{inspect(data_root)}
+      """)
+    end
+
+    cond do
+      content == nil ->
+        Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
+        Mix.shell().info("import Config" <> "\n" <> snippet)
+
+      snippet != "" ->
         File.write!(config_path, content <> snippet)
         Mix.shell().info("\nAppended this to #{config_path}:\n#{snippet}")
-      end
-    else
-      Mix.shell().info("\nNo #{config_path} found. Make one with this in it:\n")
-      Mix.shell().info("import Config" <> "\n" <> snippet)
+
+      true ->
+        :ok
     end
+  end
+
+  # Or it names a program of its own. With a wrong path too: that one is to be repaired.
+  defp asks_for_tdlib? do
+    !!(Application.get_env(:sexy, :tdlib) || Application.get_env(:sexy, :tdlib_binary) ||
+         System.get_env("SEXY_TDLIB_PATH"))
   end
 end
