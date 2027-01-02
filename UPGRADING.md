@@ -84,9 +84,12 @@ A bot needs nothing. All of this is about `Sexy.TDL`.
 app. Copy it from there and name it. It is TDLib 1.8.66, and it works with 1.1.0:
 
 ```sh
-cp ~/.cache/sexy/tdlib_json_cli-1.8.66-* /opt/tdlib_json_cli   # Linux
-cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-* ./tdlib_json_cli   # Mac
-export SEXY_TDLIB_PATH=/opt/tdlib_json_cli   # or where you have put it
+# Linux
+cp ~/.cache/sexy/tdlib_json_cli-1.8.66-*-*-* tdlib_json_cli
+# Mac
+cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-*-*-* tdlib_json_cli
+
+export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 ```
 
 **Or get TDLib from where you trust it:** [the commands](guides/tdl-quickstart.md#get-tdlib) for
