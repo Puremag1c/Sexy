@@ -1,7 +1,7 @@
 defmodule Sexy.MixProject do
   use Mix.Project
 
-  @version "1.0.3"
+  @version "1.1.0"
   @source_url "https://github.com/Puremag1c/Sexy"
 
   def project do
@@ -39,7 +39,7 @@ defmodule Sexy.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
+      files: ~w(lib c_src priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
                 usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test}
                 examples/stars_shop/.formatter.exs examples/many_bots/.formatter.exs
                 examples/telegram_client/.formatter.exs)

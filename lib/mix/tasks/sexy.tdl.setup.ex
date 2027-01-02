@@ -3,8 +3,8 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   Interactive setup for Sexy.TDL (TDLib integration).
 
   Guides through configuration:
-  1. Path to tdlib_json_cli binary (optional — by default Sexy downloads a
-     prebuilt binary for your platform at startup, see `Sexy.TDL.Binary`)
+  1. Path to the program `tdlib_json_cli`. How to get it:
+     [Get TDLib](tdl-quickstart.md#get-tdlib). Without an answer `SEXY_TDLIB_PATH` has to name it
   2. Data root directory for session storage. The example that is printed at the end
      keeps each session in a folder of its own under it
 
@@ -39,9 +39,9 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
           # ...
         ]
 
-    Then open a session. Its login lives in its folder, so keep that. The folder is one of
-    this computer: for a server set :tdlib_data_root in config/runtime.exs, for a container
-    to a place on a volume.
+    Then open a session. Its login lives in its folder, so keep that. The paths are those of
+    this computer: a server needs its own in config/runtime.exs, and a container a
+    :tdlib_data_root on a volume.
 
         session = "my_account"
         root = Application.fetch_env!(:sexy, :tdlib_data_root)
@@ -66,7 +66,7 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
   end
 
   defp prompt_binary do
-    input = prompt("Path to tdlib_json_cli binary [auto — download prebuilt]:")
+    input = prompt("Path to tdlib_json_cli [none, SEXY_TDLIB_PATH will name it]:")
 
     if input == "" do
       nil
@@ -96,7 +96,7 @@ defmodule Mix.Tasks.Sexy.Tdl.Setup do
 
     snippet = """
 
-    # Sexy.TDL configuration (no :tdlib_binary = prebuilt binary auto-download)
+    # Sexy.TDL configuration (without :tdlib_binary SEXY_TDLIB_PATH names the program)
     config :sexy,#{binary_line}
       tdlib_data_root: #{inspect(data_root)}
     """

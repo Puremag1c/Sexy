@@ -2,8 +2,7 @@ defmodule Sexy.HTTP do
   @moduledoc false
   # Sexy's only HTTP client: OTP :httpc (inets + ssl). Trust comes from
   # castore's Mozilla CA bundle, not from the host. Bot API calls run on two
-  # dedicated httpc profiles (@profiles); the TDLib binary download
-  # (Sexy.TDL.Binary) keeps the default profile but shares ssl_opts/0.
+  # dedicated httpc profiles (@profiles).
 
   require Logger
 

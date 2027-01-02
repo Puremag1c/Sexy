@@ -5,18 +5,17 @@ Build a Telegram client with `Sexy.TDL`.
 ## Prerequisites
 
 - Telegram API credentials from [my.telegram.org](https://my.telegram.org)
-
-- TDLib itself, see below.
+- TDLib, Telegram's own library for clients
 
 ## Get TDLib
 
-[TDLib](https://core.telegram.org/tdlib) is Telegram's own library for clients. Sexy doesn't bring
-it along: your app takes it from where you trust it. What Sexy brings is `tdlib_json_cli`, the small
-program between the two. Its source is
-[one file](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c), and you compile it
-with your TDLib.
+Sexy doesn't bring [TDLib](https://core.telegram.org/tdlib) along. Your app takes it from where you
+trust it: Homebrew, Debian or Telegram's source. What Sexy brings is the source of `tdlib_json_cli`,
+the small program between the two,
+[one file in C](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c). You compile
+it with your TDLib, in the folder of your app and after `mix deps.get`.
 
-On a Mac with Apple silicon TDLib comes from Homebrew:
+On a Mac with Apple silicon, from macOS 15 on:
 
 ```sh
 # Mac
@@ -24,25 +23,42 @@ brew install tdlib
 cc deps/sexy/c_src/tdlib_json_cli.c -I"$(brew --prefix)/include" -L"$(brew --prefix)/lib" -ltdjson -o tdlib_json_cli
 ```
 
-On Debian 13 it comes from Debian's backports:
+On Debian 13, for example in the image `elixir:1.19`. For your own image see [Docker](#docker):
 
 ```sh
-# Debian 13, as root
+# Debian, as root
 echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
 apt-get update
 apt-get install -y tdlib-dev
 cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o tdlib_json_cli
 ```
 
-Anywhere else compile Telegram's source, which takes half an hour once:
+Anywhere else compile TDLib too, from Telegram's source. That takes about 20 minutes, once. The
+result is a single file with TDLib inside, `build/tdlib_json_cli`:
 
 ```sh
-# Ubuntu, as root
-apt-get install -y git cmake g++ gperf libssl-dev zlib1g-dev
+# Ubuntu
+sudo apt-get update
+sudo apt-get install -y git cmake g++ gperf libssl-dev zlib1g-dev
 git clone --depth 1 --branch v1.8.72 https://github.com/tdlib/td
 cmake -S deps/sexy/c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
+cmake --build build --parallel "$(nproc)"
 ```
+
+Then name the program in the environment of your app:
+
+```sh
+export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
+```
+
+Or in its config, which counts if both are there:
+
+```elixir
+config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"
+```
+
+It runs on the system that it was compiled on, so keep it out of git. After `brew upgrade tdlib`
+compile it again: the name of Homebrew's library has the version in it.
 
 ## 1. Add to supervision tree
 
@@ -194,13 +210,20 @@ session. To lose nothing of that last second, close the sessions in `prep_stop/1
 
 ## Auto-generated types
 
-Sexy targets TDLib 1.8.66 and ships 3380 structs matching its API:
+Sexy has 3753 structs, made from the schema of TDLib 1.8.72:
 
-- `Sexy.TDL.Method.*` — 1010 methods (GetMe, SendMessage, GetChat, ...)
-- `Sexy.TDL.Object.*` — 2370 types (UpdateNewMessage, User, Chat, Message, ...)
+- `Sexy.TDL.Method.*` — 1139 methods (GetMe, SendMessage, GetChat, ...)
+- `Sexy.TDL.Object.*` — 2614 types (UpdateNewMessage, User, Chat, Message, ...)
 
 Each struct has `@moduledoc` with field descriptions and a link to the official
 Telegram documentation.
+
+Your TDLib may be another version:
+
+- An older one answers a request that it doesn't know with `%Sexy.TDL.Object.Error{code: 400}`.
+- A newer one sends events that Sexy has no struct for. They reach your app as TDLib has sent them,
+  a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. The same goes for a
+  new object inside of a struct. Only a new field of a struct is left out.
 
 To regenerate from a newer TDLib version (inside the sexy repository or a fork —
 not in your app, where the modules would duplicate the dependency's):
@@ -225,21 +248,23 @@ config format and errors.
 
 ## Docker
 
-A container has no cache of its own that stays, and often no home that can be written. Without
-these lines it downloads 50 MB at each start, or doesn't start. They are for the Dockerfile that
-`mix phx.gen.release --docker` writes, or any other with two stages:
+These lines are for the Dockerfile that `mix phx.gen.release --docker` writes, or any other with two
+stages. Both stages have to be Debian 13, `trixie`:
 
 ```dockerfile
 # In the first stage, after `RUN mix deps.compile`
-RUN mix sexy.tdl.install --to /opt/tdlib_json_cli
+RUN echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+RUN apt-get update && apt-get install -y tdlib-dev
+RUN cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o /opt/tdlib_json_cli
 
-# In the last stage
+# In the last stage, before `USER nobody`
+RUN echo "deb http://deb.debian.org/debian trixie-backports main" > /etc/apt/sources.list.d/backports.list
+RUN apt-get update && apt-get install -y libtdjson1
 COPY --from=builder /opt/tdlib_json_cli /opt/tdlib_json_cli
 ENV SEXY_TDLIB_PATH=/opt/tdlib_json_cli
 ```
 
-Take Debian or Ubuntu for both stages, not Alpine. If the build reaches the internet through a
-proxy, `HTTPS_PROXY` counts. The accounts' `database_directory` belongs on a volume.
+The accounts' `database_directory` belongs on a volume.
 
 ## Running alongside Bot API
 

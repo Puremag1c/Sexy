@@ -92,7 +92,10 @@ Telegram clients on TDLib, which log in as a user.
 
 ## TDLib
 
-- **The 3380 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name
+- Sexy doesn't bring TDLib along and doesn't download it. The app has a program `tdlib_json_cli`,
+  and `SEXY_TDLIB_PATH` or `config :sexy, tdlib_binary: path` names it. "Get TDLib" in
+  `deps/sexy/guides/tdl-quickstart.md` has the commands for it.
+- **The 3753 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name
   or a field.** The two files have 2 MB, so never open them whole:
 
   ```sh
@@ -113,6 +116,7 @@ Telegram clients on TDLib, which log in as a user.
   `{:recv, struct}`, a refusal as `{:recv, %Sexy.TDL.Object.Error{}}`. Put `"@extra": "my-id"` into
   the request, and the answer has it too.
 - A receiver takes any `{:recv, _}`, `{:system_event, _type, _details}` and `{:proxy_event, _text}`.
+  What a newer TDLib says and Sexy has no struct for is a map with strings for keys.
   After `{:system_event, :restarted, nil}` what was asked before gets no answer any more.
 - Each account has a `database_directory` of its own that stays, never one under `/tmp`: its login
   is in there.

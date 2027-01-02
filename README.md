@@ -61,7 +61,7 @@ Whole apps with tests, each in a folder to copy:
 ```elixir
 # mix.exs
 defp deps do
-  [{:sexy, "~> 1.0"}]
+  [{:sexy, "~> 1.1"}]
 end
 ```
 
@@ -155,7 +155,22 @@ That's it. Sexy sends the new message, deletes the old one, and saves state via 
 
 ## Quick Start: TDLib (Telegram clients)
 
-### 1. Add to supervision tree
+### 1. Get TDLib
+
+TDLib is Telegram's own library. Sexy doesn't bring it along: your app takes it from Homebrew, from
+Debian or from Telegram's source, and compiles
+[one small file](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c) with it.
+On a Mac, after `mix deps.get`:
+
+```sh
+brew install tdlib
+cc deps/sexy/c_src/tdlib_json_cli.c -I"$(brew --prefix)/include" -L"$(brew --prefix)/lib" -ltdjson -o tdlib_json_cli
+export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
+```
+
+[Debian, Ubuntu and the rest](guides/tdl-quickstart.md#get-tdlib), [Docker](guides/tdl-quickstart.md#docker).
+
+### 2. Add to supervision tree
 
 ```elixir
 children = [
@@ -165,13 +180,7 @@ children = [
 ]
 ```
 
-The program `tdlib_json_cli` is downloaded at the first start (pinned and
-checksum-verified via `priv/tdlib/manifest.json`), for Linux with glibc 2.35 or
-newer and for macOS on Apple silicon. For an image it is
-[three lines in the Dockerfile](guides/tdl-quickstart.md#docker). Elsewhere, on
-Alpine for example, name your own build: `tdlib_binary: "/path/to/tdlib_json_cli"`.
-
-### 2. Open a session
+### 3. Open a session
 
 ```elixir
 config = %{Sexy.TDL.default_config() |
@@ -183,7 +192,7 @@ config = %{Sexy.TDL.default_config() |
 Sexy.TDL.open("my_account", config, app_pid: self())
 ```
 
-### 3. Handle events
+### 4. Handle events
 
 ```elixir
 # A new account is asked for its phone number first.
@@ -214,7 +223,7 @@ end
 
 If this process may crash and come back while the session goes on, let it take the events over with `Sexy.TDL.attach/2`.
 
-### 4. Send commands
+### 5. Send commands
 
 ```elixir
 Sexy.TDL.transmit("my_account", %Sexy.TDL.Method.GetMe{})
@@ -459,12 +468,13 @@ Open a session with `Sexy.TDL.open/3`, close it with `Sexy.TDL.close/1`: it retu
 
 ### Auto-generated types
 
-Sexy targets **TDLib 1.8.66** ([tdlib/td@d8d46df](https://github.com/tdlib/td/commit/d8d46dfab55f40e2fcf30fc5cc7cd5950abe99e2)) and ships 3380 structs generated from its schema:
+Sexy has 3753 structs, made from the schema of **TDLib 1.8.72** ([tdlib/td@54c71aa](https://github.com/tdlib/td/commit/54c71aa51458b0e4ab6cab2fda1fb61a35ccf607)):
 
-- `Sexy.TDL.Method.*` — 1010 API methods (GetMe, SendMessage, etc.)
-- `Sexy.TDL.Object.*` — 2370 response types (UpdateNewMessage, User, Chat, etc.)
+- `Sexy.TDL.Method.*` — 1139 API methods (GetMe, SendMessage, etc.)
+- `Sexy.TDL.Object.*` — 2614 response types (UpdateNewMessage, User, Chat, etc.)
 
-The pinned version, TDLib commit, and binary checksums live in `priv/tdlib/manifest.json`.
+Your TDLib may be [older or newer](guides/tdl-quickstart.md#auto-generated-types): what has no struct comes as a map.
+
 Regenerate for a different TDLib version: `mix sexy.tdl.generate_types /path/to/td_api.tl`
 (run inside the sexy repository or a fork — in a consumer project the generated
 modules would duplicate the ones compiled in the dependency; see UPGRADING.md).
@@ -523,10 +533,10 @@ Sexy.TDL                    TDLib supervisor + open/close/transmit API
 Sexy.TDL.Backend            Port to tdlib_json_cli binary
 Sexy.TDL.Handler            JSON deserialization + event routing
 Sexy.TDL.Registry           ETS session storage + worker discovery
-Sexy.TDL.Binary             Finds or downloads tdlib_json_cli
+Sexy.TDL.Binary             Finds tdlib_json_cli
 Sexy.TDL.Riser              Per-account supervisor
-Sexy.TDL.Object             2370 auto-generated TDLib object structs
-Sexy.TDL.Method             1010 auto-generated TDLib method structs
+Sexy.TDL.Object             2614 auto-generated TDLib object structs
+Sexy.TDL.Method             1139 auto-generated TDLib method structs
 Sexy.Utils                  Query parsing, formatting, type conversion
 Sexy.Utils.Bot              Command parsing, pagination
 Sexy.Utils.Object           Message struct + type detection
@@ -539,7 +549,6 @@ Sexy.Utils.Object           Message struct + type detection
 | Task | Description |
 |------|-------------|
 | `mix sexy.tdl.setup` | Interactive TDLib configuration wizard |
-| `mix sexy.tdl.install` | Download the prebuilt tdlib_json_cli before the first start, with `--to PATH` into an image |
 | `mix sexy.tdl.generate_types [path]` | Regenerate Method/Object structs from td_api.tl (or legacy types.json) |
 
 ---

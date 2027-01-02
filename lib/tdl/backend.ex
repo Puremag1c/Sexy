@@ -304,8 +304,6 @@ defmodule Sexy.TDL.Backend do
   end
 
   defp open_port(name, proxy) do
-    # Pure lookup (config → env → cache) — this runs on every Riser restart,
-    # so it must never touch the network; download happens at Sexy.TDL start.
     binary = Sexy.TDL.Binary.resolve!()
 
     try do

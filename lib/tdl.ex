@@ -8,11 +8,10 @@ defmodule Sexy.TDL do
 
       children = [Sexy.TDL]
 
-  The `tdlib_json_cli` binary is downloaded automatically for your platform
-  on first start (pinned + checksum-verified via `priv/tdlib/manifest.json`;
-  see `Sexy.TDL.Binary`). To use your own build instead, set
-  `config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"` — that path is then
-  used as-is. For an image: [Docker](tdl-quickstart.md#docker).
+  TDLib is your app's own, from Homebrew, from Debian or from Telegram's source. Sexy brings the
+  source of the small program between the two, and you say where the compiled one is:
+  `config :sexy, tdlib_binary: "/path/to/tdlib_json_cli"`. The commands:
+  [Get TDLib](tdl-quickstart.md#get-tdlib).
 
   ## Opening sessions
 
@@ -91,11 +90,13 @@ defmodule Sexy.TDL do
 
   ## Auto-generated types
 
-  Sexy targets **TDLib 1.8.66** and ships **3380 structs** generated from its
-  schema (`priv/tdlib/manifest.json` pins the exact version and commit):
+  Sexy has **3753 structs**, made from the schema of **TDLib 1.8.72**:
 
-    * `Sexy.TDL.Method.*` — 1010 API methods
-    * `Sexy.TDL.Object.*` — 2370 response/event types
+    * `Sexy.TDL.Method.*` — 1139 API methods
+    * `Sexy.TDL.Object.*` — 2614 response/event types
+
+  Your TDLib may be older or newer. What has no struct comes as TDLib has sent it, a map with
+  strings for keys.
 
   Regenerate for a different TDLib version:
 
@@ -504,8 +505,7 @@ defmodule Sexy.TDL do
   @impl true
   def init(_opts) do
     # Fail at application start, not at the first open() hours later: a
-    # missing binary must surface at deploy time. No-op (and offline) when
-    # the binary is configured or already cached.
+    # missing binary must surface at deploy time.
     case Sexy.TDL.Binary.ensure_installed() do
       :ok -> :ok
       {:error, message} -> raise "Sexy.TDL: #{message}"

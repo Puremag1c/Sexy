@@ -2,15 +2,16 @@
 
 It reads along in the chats of your own Telegram account and forwards each message with one of your
 words to Saved Messages. Written with [Sexy](https://hexdocs.pm/sexy), the Telegram framework for
-Elixir, which brings TDLib along: there is nothing to compile.
+Elixir, and TDLib, Telegram's own library for clients.
 
 ## Run it
 
-You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org), and Linux or
-a Mac with Apple silicon.
+You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org). After
+`mix deps.get`, [get TDLib](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib): that gives you the
+program `tdlib_json_cli`.
 
 ```sh
-mix deps.get
+export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 API_ID=12345 API_HASH=abcdef WORDS=elixir,phoenix mix run --no-halt
 ```
 
@@ -85,7 +86,7 @@ defp text(%{caption: %{text: text}}), do: text
 defp text(_content), do: ""
 ```
 
-`Sexy.TDL` has 3380 structs for the requests and the objects of TDLib. They are too many for
+`Sexy.TDL` has 3753 structs for the requests and the objects of TDLib. They are too many for
 HexDocs, so look them up in the source: `deps/sexy/lib/tdl/method.ex` has the requests with their
 fields and the answer, `deps/sexy/lib/tdl/object.ex` all the rest.
 

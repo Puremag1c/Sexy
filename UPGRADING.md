@@ -3,8 +3,12 @@
 `"~> 0.15"` in your `mix.exs` doesn't let 1.0.0 in. Nothing changes for you until you ask for it
 with `"~> 1.0"`.
 
+**`"~> 1.0"` lets 1.1.0 in.** If you use `Sexy.TDL`, first do what stands under
+[Your app brings TDLib](#your-app-brings-tdlib).
+
 | Version | What is different for an app | Do |
 |---|---|---|
+| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [your app brings its own](#your-app-brings-tdlib). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: name the program before you update, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
 | **1.0.3** | Nothing. The docs say that `Sexy.TDL` is for building Telegram clients, and the example of one is in `examples/telegram_client` | Nothing |
 | **1.0.2** | The packages `base62` and `custom_base` don't come with Sexy any more. `Sexy.Utils.stringify_uuid/1` gives the same strings as before | If your code calls `Base62` itself, add `{:base62, "~> 1.2"}` to your own deps |
 | **1.0.1** | Nothing. New are rules for coding agents, three examples, and texts of the TDLib structs that say which ids are numbers | Nothing |
@@ -16,7 +20,7 @@ with `"~> 1.0"`.
 | **0.13.0** | HTTPoison is gone. `HTTPS_PROXY` is ignored. IPv4 only | Add HTTPoison to your own deps if you use it. Check that the server reaches Telegram |
 | **0.12.0** | A screen with an unknown field raises `KeyError`. A path to a file is `{:path, path}` | Move parameters of Telegram into `params:`. Run your tests |
 | **0.11.1** | `proxy:` of `Sexy.TDL.open/3` is the path of the config, not `true` | TDLib only: pass the path |
-| **0.11.0** | TDLib 1.8.66, its binary is downloaded | TDLib only: drop `:tdlib_binary`, run your tests |
+| **0.11.0** | TDLib 1.8.66, its binary is downloaded (until 1.1.0) | TDLib only: run your tests |
 | **0.10.0** | A list in `send/2` answers with a list. Failures are maps, not exceptions. No token, no start | Look where you match on `:ok` |
 | **0.9.14** | `Sexy.Bot.Screen` is gone, use `Sexy.Bot.build/1`. `send_dice/2` takes an emoji, `send_chat_action/2` Telegram's words | See the CHANGELOG |
 
@@ -24,6 +28,10 @@ The same by call, for those that take or answer something else than they did:
 
 | Call | Before | Now | Since |
 |---|---|---|---|
+| `Sexy.TDL` without a path in `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` | downloads TDLib | doesn't start, and says what to do | 1.1.0 |
+| `{:recv, _}` for what Sexy has no struct for | dropped | a map with strings for keys | 1.1.0 |
+| `mix sexy.tdl.install` | downloads TDLib | fails, and says what to do | 1.1.0 |
+| `Sexy.TDL.Binary.target()` | the name of the platform | gone | 1.1.0 |
 | The answer of every call | `%{"ok" => true, "result" => %{"message_id" => 7}}` | `%{ok: true, result: %{message_id: 7}}` | 1.0.0 |
 | `set_commands` | a text | a text, or a list of maps | 1.0.0 |
 | `Sexy.Utils.Bot.parse_comand_and_query` | the only name | `parse_command_and_query`, the old name works | 1.0.0 |
@@ -59,6 +67,66 @@ The same by call, for those that take or answer something else than they did:
 | `Sexy.TDL.open(name, ...)` twice | `{:ok, pid}` | `{:error, {:already_started, pid}}` | 0.10.0 |
 
 ---
+
+# Upgrading to 1.1.0
+
+A bot needs nothing. All of this is about `Sexy.TDL`.
+
+## Your app brings TDLib
+
+* **Before:** Sexy downloaded a ready program at the first start, or `mix sexy.tdl.install` did.
+* **Now:** your app has the program and names it, in `config :sexy, :tdlib_binary` or in
+  `SEXY_TDLIB_PATH`. Without it `Sexy.TDL` doesn't start, so an app that has it among its children
+  doesn't start either. If yours names one already, there is nothing to do here.
+* **Do:** one of the two, before you update. 1.0 knows both names as well, so you can try it there.
+
+**Go on with the program that you have.** Sexy 1.0 has put it into the cache of the user who runs the
+app. Copy it from there and name it. It is TDLib 1.8.66, and it works with 1.1.0:
+
+```sh
+cp ~/.cache/sexy/tdlib_json_cli-1.8.66-* /opt/tdlib_json_cli   # Linux
+cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-* ./tdlib_json_cli   # Mac
+export SEXY_TDLIB_PATH=/opt/tdlib_json_cli   # or where you have put it
+```
+
+**Or get TDLib from where you trust it:** [the commands](guides/tdl-quickstart.md#get-tdlib) for
+Homebrew, Debian and Telegram's source. The accounts stay logged in, as long as each keeps its
+`database_directory`.
+
+In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. [These lines](guides/tdl-quickstart.md#docker)
+take its place, the `COPY` and the `SEXY_TDLIB_PATH` that you have stay as they are.
+
+If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
+
+## What has no struct reaches your app
+
+* **Before:** an event that Sexy had no struct for was dropped, with a warning in the log.
+* **Now:** your receiver gets it as TDLib has sent it, a map with strings for keys:
+  `{:recv, %{"@type" => "updateSomethingNew"}}`. The log names each such type once in a session.
+* **Do:** look at every receiver of TDLib's events. Its last clause for them has to take anything,
+  or such an event crashes it:
+
+  ```elixir
+  def handle_info({:recv, _other}, state), do: {:noreply, state}
+  ```
+
+## The structs of a newer TDLib
+
+They are made from TDLib 1.8.72. Telegram has changed these since 1.8.66:
+
+| Before | Now |
+|---|---|
+| `Object.MessageGiftedTon` | `Object.MessageGiftedGrams` |
+| `Object.StoryAreaPosition` | `Object.AreaPosition` |
+| `export_date` of `Object.ReceivedGift`, `MessageUpgradedGift` and `UpgradeGiftResult` | `mint_date` |
+| `minimum_price` of `Object.UpgradedGiftValueInfo` | `min_price` |
+| `gift_id` of `Method.SearchGiftsForResale` | `gift_ids`, a list |
+| `custom_description` of `Method.SetMessageSenderBotVerification`, a text | an `Object.FormattedText` |
+| `Object.InputStoryAreaTypeFoundVenue`, `Method.GetUpgradedGiftWithdrawalUrl` | gone |
+
+* **Do:** nothing, unless your code names one of them. Where it matches on a struct or makes one, the
+  compiler says so. A TDLib that is older than 1.8.72 still sends the old names: an object comes as a
+  map then, a field is left out.
 
 # Upgrading to 1.0.0
 
@@ -390,17 +458,16 @@ session with `Sexy.TDL.close/1` in a remote shell and copy the folder first.
 
 ## A wrong path to the TDLib program stops the start
 
-For apps with `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH`. The others have nothing to do.
+For apps with `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH`. Since 1.1.0
+[that is every app with TDLib](#your-app-brings-tdlib).
 
 * **Before:** `Sexy.TDL` started with any path. If there was no program, each `open/3` failed.
 * **Now:** `Sexy.TDL` doesn't start and names the path, so an app that has it among its children
-  doesn't start either. And the program in Sexy's cache is compared with its checksum at each
-  start: another one that somebody has put there by hand is replaced.
+  doesn't start either.
 * **Do:** look where a path is set, `grep -rnE 'tdlib_binary|SEXY_TDLIB_PATH' . --exclude-dir=deps --exclude-dir=_build`,
   and that the file is there and may be run.
-  - A path that is wrong on purpose, so that tests don't download the program: name one that
-    exists, `/bin/cat` for example, as long as they open no session.
-  - A build of your own in Sexy's cache: give its path instead.
+  - A path that is wrong on purpose, for tests: name one that exists, `/bin/cat` for example, as
+    long as they open no session.
 
 ## The application `:sexy` has to run
 
@@ -882,12 +949,9 @@ and regenerates the TDLib types for **TDLib 1.8.66**. No Bot API changes.
   macOS), verifying its sha256 against `priv/tdlib/manifest.json`. A
   configured path stays authoritative — it is used as-is and never falls
   back to auto-download.
-* **Do (recommended):** delete `:tdlib_binary` from config, keep
-  `:tdlib_data_root`. First start needs outbound HTTPS to github.com;
-  prefetch with `mix sexy.tdl.install` where that's a problem.
-  `SEXY_TDLIB_PATH` overrides without a config change.
-* **Do (own build):** keep `:tdlib_binary` pointing at your binary — but
-  rebuild it from TDLib 1.8.66 (see below).
+* **Do:** keep `:tdlib_binary` pointing at your binary, but rebuild it from TDLib 1.8.66 (see
+  below). The download is gone again since 1.1.0:
+  [Your app brings TDLib](#your-app-brings-tdlib).
 
 ## TDLib 1.8.66 types
 
@@ -898,7 +962,7 @@ and regenerates the TDLib types for **TDLib 1.8.66**. No Bot API changes.
 * The shipped binary and the structs are generated from the **same TDLib
   commit**. An old self-built binary speaks the old schema and will produce
   events the new structs don't model — upgrade the binary together with the
-  library (simplest: drop `:tdlib_binary` and let it auto-download).
+  library.
 * TDLib 1.8.66 reports a frozen account with `updateFreezeState`, and refuses
   requests and messages with `FROZEN_METHOD_INVALID`. Canary one session before
   rolling a fleet.

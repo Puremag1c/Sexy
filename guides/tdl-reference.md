@@ -6,24 +6,21 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 
 ## Configuration
 
-One application-level key, optional:
+`Sexy.TDL` has to know where the program `tdlib_json_cli` is. Your app names it:
 
 ```elixir
 config :sexy,
-  tdlib_binary: "/usr/local/bin/tdlib_json_cli"  # omit to auto-download a prebuilt binary
+  tdlib_binary: "/opt/tdlib_json_cli"
 ```
+
+Without that key the environment variable `SEXY_TDLIB_PATH` counts. How to get the program:
+[Get TDLib](tdl-quickstart.md#get-tdlib). If neither is set, or if the path leads to no program,
+`Sexy.TDL` doesn't start, and the error says what to do. Sexy starts the program
+with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
+start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
 (`mix sexy.tdl.setup` also writes `:tdlib_data_root`, the root of the folders below. Sexy
 doesn't read it: it is for your app, and the example that the task prints uses it.)
-
-Without `:tdlib_binary`, `Sexy.TDL` downloads the platform binary pinned in
-`priv/tdlib/manifest.json` at startup into the user cache (sha256-verified at
-each start; `SEXY_TDLIB_PATH` env overrides, `mix sexy.tdl.install` prefetches
-or brings it [into an image](tdl-quickstart.md#docker) — see `Sexy.TDL.Binary`).
-A configured path is authoritative: if it leads to no program, `Sexy.TDL`
-doesn't start, and nothing is downloaded instead. Sexy starts the binary
-with one argument, TDLib's log level (0, off). A wrapper script has to pass it on and to
-start the program with `exec`: `exec tdlib_json_cli "$@"`.
 
 Per-session paths come from the `SetTdlibParameters` config you pass to `open/3`
 (`Sexy.TDL.default_config/0`):
@@ -209,7 +206,11 @@ def handle_info({:system_event, type, details}, state), do: ...
 
 A deserialized TDLib object — a `Sexy.TDL.Object.*` struct, with nested `@type` objects
 recursively converted (e.g. `%Sexy.TDL.Object.UpdateNewMessage{message: %...Message{}}`).
-Unknown `@type`s that have no matching struct are logged and dropped.
+
+If your TDLib is newer than the structs, some of its objects have none. They come as TDLib has
+sent them, a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`, also
+inside of a struct. So a receiver needs a last clause that takes any `{:recv, _other}`. The log
+names each such type once in a session.
 
 A refused request is answered with `%Sexy.TDL.Object.Error{code: code, message: text}`,
 which carries the request's `@extra`. A message that could not be sent comes later, as

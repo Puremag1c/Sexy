@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.0
+
+Bots stay as they are.
+
+**If you use `Sexy.TDL`, do something before you update:** Sexy doesn't download TDLib any more, your app brings its own. `"~> 1.0"` in your `mix.exs` lets this version in, and without a TDLib the app doesn't start. To go on with the one that Sexy has downloaded takes two lines: [Your app brings TDLib](UPGRADING.md#your-app-brings-tdlib).
+
+### Changed
+
+- **Breaking for `Sexy.TDL`:** TDLib is your app's own, from Homebrew, from Debian or from Telegram's source. Until now Sexy downloaded a ready program of 50 MB that its author had built, and you had to trust that. Now it brings the source of the small program between the two instead, `c_src/tdlib_json_cli.c`, one file that you compile with your TDLib. [Get TDLib](guides/tdl-quickstart.md#get-tdlib) has the commands. Whoever names a program of their own already, in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, goes on as before.
+- What Sexy has no struct for reaches your app, as a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. Until now such an event was dropped. So your TDLib may be newer than the structs. **Your receiver needs a last clause for any `{:recv, _other}`.**
+- The structs are those of TDLib 1.8.72, 3753 in place of 3380. Telegram has renamed a few on the way, for gifts and stories: [the list](UPGRADING.md#the-structs-of-a-newer-tdlib).
+
+### Removed
+
+- `mix sexy.tdl.install`. In a Dockerfile it fails now, and says what takes its place.
+- `Sexy.TDL.Binary.target/0`, and the checksums in `Sexy.TDL.Binary.manifest/0`.
+
 ## 1.0.3
 
 Your code stays as it is.

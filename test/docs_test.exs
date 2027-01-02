@@ -272,9 +272,6 @@ defmodule Sexy.DocsTest do
   test "the rules name what there is, and the number of the structs is right" do
     rules = File.read!("usage-rules.md")
 
-    for [path] <- Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, rules, capture: :all_but_first),
-        do: assert(File.exists?(path), path)
-
     for [module, name] <-
           Regex.scan(~r/\b(Sexy[\w.]*)\.([a-z]\w*)/, rules, capture: :all_but_first),
         module = Module.concat([module]) do
@@ -288,6 +285,28 @@ defmodule Sexy.DocsTest do
 
     for page <- ["usage-rules.md", "README.md", "examples/telegram_client/README.md"],
         do: assert(File.read!(page) =~ "#{structs} structs", page)
+  end
+
+  # The commands run in an app, which has of Sexy what the package brings.
+  test "what the pages name in deps/sexy is in the package" do
+    files = Mix.Project.config()[:package][:files]
+    pages = ["README.md", "usage-rules.md" | Path.wildcard("{guides/*,examples/*/README}.md")]
+
+    named =
+      for page <- pages,
+          [path] <-
+            Regex.scan(~r/deps\/sexy\/([\w\/.-]+\w)/, File.read!(page), capture: :all_but_first) do
+        assert File.exists?(path) and Enum.any?(files, &String.starts_with?(path, &1)),
+               "#{page} names #{path}"
+
+        path
+      end
+
+    assert "c_src/tdlib_json_cli.c" in named and "c_src" in named
+
+    # CI runs the commands of the guide, so the README has the same.
+    [compile] = Regex.run(~r/^cc .*$/m, File.read!("README.md"))
+    assert File.read!("guides/tdl-quickstart.md") =~ compile
   end
 
   # Context7 leaves these pages out by their names, and shows the rules next to every answer.
