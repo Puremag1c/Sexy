@@ -4,7 +4,7 @@ defmodule Mix.Tasks.Sexy.Tdl.GenerateTypesTest do
   # Each struct nested in one module makes the compiler carry all the earlier ones
   # along: 1200 took 2.2 GB and 33 s, side by side they take 0.2 GB and 8 s.
   test "the shipped structs are not nested in one module" do
-    for {file, count} <- [{"object", 2370}, {"method", 1010}] do
+    for {file, count} <- [{"object", 2614}, {"method", 1139}] do
       source = File.read!("lib/tdl/#{file}.ex")
       refute source =~ ~r/^[ \t]+defmodule /m
       # and the parent itself
