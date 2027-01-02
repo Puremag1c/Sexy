@@ -33,8 +33,8 @@ apt-get install -y tdlib-dev
 cc deps/sexy/c_src/tdlib_json_cli.c -ltdjson -o tdlib_json_cli
 ```
 
-Anywhere else compile TDLib too, from Telegram's source. That takes about 20 minutes, once. The
-result is a single file with TDLib inside, `build/tdlib_json_cli`:
+Anywhere else compile TDLib too, from Telegram's source. That takes about 20 minutes, once, and
+makes a single file with TDLib inside:
 
 ```sh
 # Ubuntu
@@ -43,7 +43,11 @@ sudo apt-get install -y git cmake g++ gperf libssl-dev zlib1g-dev
 git clone --depth 1 --branch v1.8.72 https://github.com/tdlib/td
 cmake -S deps/sexy/c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
 cmake --build build --parallel "$(nproc)"
+cp build/tdlib_json_cli tdlib_json_cli
 ```
+
+On Alpine the packages are `git cmake make g++ gperf openssl-dev zlib-dev linux-headers`. For other
+systems [Telegram's page](https://tdlib.github.io/td/build.html) names them.
 
 Then name the program in the environment of your app:
 

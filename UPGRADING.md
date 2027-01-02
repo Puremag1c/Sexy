@@ -99,6 +99,9 @@ Homebrew, Debian and Telegram's source. The accounts stay logged in, as long as 
 In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. [These lines](guides/tdl-quickstart.md#docker)
 take its place, the `COPY` and the `SEXY_TDLIB_PATH` that you have stay as they are.
 
+Tests that start the app but open no session need no TDLib. Any program will do there:
+`config :sexy, tdlib_binary: "/bin/cat"` in `config/test.exs`.
+
 If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
 
 ## What has no struct reaches your app

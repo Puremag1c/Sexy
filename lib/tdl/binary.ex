@@ -70,7 +70,7 @@ defmodule Sexy.TDL.Binary do
   end
 
   defp no_program(path) do
-    "#{path} is no program that can be run. " <>
+    "#{inspect(path)} is no program that can be run. " <>
       "This path comes from config :sexy, :tdlib_binary or from SEXY_TDLIB_PATH"
   end
 end
