@@ -25,7 +25,7 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     on_exit(fn ->
       Mix.shell(shell)
       System.put_env(before)
-      for key <- [:build_tdlib, :tdlib_binary], do: Application.delete_env(:sexy, key)
+      for key <- [:tdlib, :tdlib_binary], do: Application.delete_env(:sexy, key)
     end)
   end
 
@@ -34,16 +34,44 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     assert [:tdlib_json_cli, :app] = Enum.take(Mix.Project.config()[:compilers], -2)
   end
 
-  # Such as config :sexy, tdlib_binary: "/bin/cat" in config/test.exs.
-  test "an app that names a program gets none made", %{tmp_dir: tmp} do
-    header(tmp)
-    Application.put_env(:sexy, :build_tdlib, true)
-    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
-    assert make(tmp) == :noop
-    refute_received {:mix_shell, _, _}
+  describe "without config :sexy, tdlib: true" do
+    # Also one that runs where TDLib is, or that has asked for it before.
+    test "a bot gets nothing made, and hears nothing of it", %{tmp_dir: tmp} do
+      header(tmp)
+
+      for no <- [nil, false] do
+        Application.put_env(:sexy, :tdlib, no)
+        File.mkdir_p!(Path.dirname(program(tmp)))
+        File.write!(program(tmp), "the one from before")
+
+        assert make(tmp, [tmp]) == :noop
+        refute_received {:mix_shell, _, _}
+        refute File.exists?(program(tmp))
+      end
+    end
+
+    test "a path there is an error that says where it goes", %{tmp_dir: tmp} do
+      Application.put_env(:sexy, :tdlib, "/opt/tdlib_json_cli")
+      error = assert_raise Mix.Error, fn -> make(tmp, [tmp]) end
+      assert error.message =~ ~s("/opt/tdlib_json_cli") and error.message =~ "tdlib_binary:"
+    end
   end
 
-  describe "with the TDLib of this machine" do
+  # The one line is enough. With both, such as /bin/cat in config/test.exs, it counts more.
+  test "an app that names a program gets none made", %{tmp_dir: tmp} do
+    header(tmp)
+    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+
+    for line <- [nil, true] do
+      Application.put_env(:sexy, :tdlib, line)
+      assert make(tmp, [tmp]) == :noop
+      refute_received {:mix_shell, _, _}
+    end
+  end
+
+  describe "with config :sexy, tdlib: true, where TDLib is" do
+    setup do: Application.put_env(:sexy, :tdlib, true)
+
     test "it compiles the program", %{tmp_dir: tmp} do
       header(tmp)
       compiler(tmp, ~S(echo "echo made by: cc $*" > "$last"; chmod +x "$last"))
@@ -58,21 +86,6 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       assert text =~ tmp
     end
 
-    # A bot needs none.
-    test "it does nothing and says nothing if there is none", %{tmp_dir: tmp} do
-      assert make(tmp, ["/nonexistent"]) == :noop
-      refute_received {:mix_shell, _, _}
-      refute File.exists?(program(tmp))
-    end
-
-    # Or the command that the log names for it would change nothing.
-    test "a program whose TDLib is gone goes too", %{tmp_dir: tmp} do
-      File.mkdir_p!(Path.dirname(program(tmp)))
-      File.write!(program(tmp), "the one from before")
-      assert make(tmp, ["/nonexistent"]) == :noop
-      refute File.exists?(program(tmp))
-    end
-
     # Of a path dependency, for example: that one Mix doesn't compile from scratch.
     test "what is left of the priv of Sexy 1.0 is no obstacle", %{tmp_dir: tmp} do
       header(tmp)
@@ -84,24 +97,18 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       assert File.exists?(program(tmp))
     end
 
-    test "it says why the compiler can't, and Sexy is compiled all the same", %{tmp_dir: tmp} do
+    # And builds none for 20 minutes, which nobody has asked for here.
+    test "if the compiler can't, that is an error that says why", %{tmp_dir: tmp} do
       header(tmp)
-      compiler(tmp, ~S(echo "ld: library 'tdjson' not found"; echo half > "$last"; exit 1))
-
-      assert make(tmp, [tmp]) == :noop
-
-      assert_received {:mix_shell, :error, [text]}
-      assert text =~ "ld: library 'tdjson' not found" and text =~ tmp
-      assert text =~ "mix deps.compile sexy --force" and text =~ "build_tdlib: true"
-      refute File.exists?(program(tmp))
+      compiler(tmp, ~S(echo "ld: library 'tdjson' not found"; exit 1))
+      error = assert_raise Mix.Error, fn -> make(tmp, [tmp]) end
+      assert error.message =~ "ld: library 'tdjson' not found" and error.message =~ tmp
     end
 
     test "it says so if there is no compiler", %{tmp_dir: tmp} do
       header(tmp)
       System.put_env("PATH", Path.join(tmp, "bin"))
-      assert make(tmp, [tmp]) == :noop
-      assert_received {:mix_shell, :error, [text]}
-      assert text =~ ~r/cc: .*not found/
+      assert_raise Mix.Error, ~r/cc: .*not found/, fn -> make(tmp, [tmp]) end
     end
 
     test "CC names another compiler, as for make", %{tmp_dir: tmp} do
@@ -115,9 +122,9 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     end
   end
 
-  describe "with config :sexy, build_tdlib: true" do
+  describe "with config :sexy, tdlib: true, where no TDLib is" do
     setup %{tmp_dir: tmp} do
-      Application.put_env(:sexy, :build_tdlib, true)
+      Application.put_env(:sexy, :tdlib, true)
       stand_in(tmp, "git", ~S(echo "git $*" >> "$HOME/log"; test "$1" != init || mkdir -p "$3"))
       cmake(tmp)
       %{work: Path.join(tmp, "my app/_build/dev/tdlib")}
@@ -125,11 +132,13 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
 
     test "it builds the TDLib that the structs are made from, and once only", context do
       %{tmp_dir: tmp, work: work} = context
-      # One of the machine doesn't count.
-      header(tmp)
 
-      assert make(tmp) == :ok
+      assert make(tmp, ["/nonexistent"]) == :ok
       assert runs?(program(tmp))
+      # Who has it in another place, or could have installed it, hears that before the 20 minutes.
+      assert_received {:mix_shell, :info, [text]}
+      assert text =~ "/opt/homebrew, /usr/local" and text =~ "10 to 20 minutes"
+      assert text =~ "tdl-quickstart.html#get-tdlib"
       # 400 MB.
       refute File.exists?(work)
 
@@ -140,23 +149,20 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       assert compile =~ ~r{--build #{work}/.*, #{System.schedulers_online()} at a time}
 
       # Another environment of Mix, and the next project.
-      assert make(tmp, [tmp], "test") == :ok
+      assert make(tmp, [], "test") == :ok
       assert runs?(program(tmp, "test"))
       assert length(log(tmp)) == 5
       assert [_] = Path.wildcard(Path.join(cache(), "*"))
     end
 
-    # The flag may stand in config/prod.exs alone.
-    test "an environment without the flag leaves the program of the others alone", context do
-      %{tmp_dir: tmp} = context
-      assert make(tmp, [tmp], "prod") == :ok
+    # The line may stand in config/prod.exs alone.
+    test "an environment without it leaves the program of the others alone", %{tmp_dir: tmp} do
+      assert make(tmp, [], "prod") == :ok
 
-      Application.delete_env(:sexy, :build_tdlib)
-      header(tmp)
-      compiler(tmp, ~S(echo "needs the TDLib of the machine" > "$last"))
-      assert make(tmp, [tmp], "dev") == :ok
+      Application.delete_env(:sexy, :tdlib)
+      assert make(tmp, [], "dev") == :noop
 
-      assert File.read!(program(tmp, "dev")) =~ "of the machine"
+      refute File.exists?(program(tmp, "dev"))
       assert runs?(program(tmp, "prod"))
     end
 
@@ -186,6 +192,7 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
         capture_io(fn ->
           error = assert_raise Mix.Error, fn -> make(tmp) end
           assert error.message =~ "cmake ended with status 1"
+          assert error.message =~ "brew install tdlib"
           assert error.message =~ "libssl-dev" and error.message =~ "apk add"
           assert error.message =~ "CMAKE_BUILD_PARALLEL_LEVEL=1"
 

@@ -8,7 +8,7 @@ with `"~> 1.0"`.
 
 | Version | What is different for an app | Do |
 |---|---|---|
-| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [it takes the one of your system or builds one](#tdlib-is-no-longer-downloaded). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: install it before you update, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
+| **1.1.0** | Bots: nothing. `Sexy.TDL` **doesn't download TDLib any more**, [it takes the one of your system or builds one, if you ask for it](#tdlib-is-no-longer-downloaded). [What has no struct](#what-has-no-struct-reaches-your-app) reaches the app as a map. The structs are [those of TDLib 1.8.72](#the-structs-of-a-newer-tdlib) | TDLib only: `config :sexy, tdlib: true` before you update, or the app doesn't start. Give your receiver a last clause for any `{:recv, _other}` |
 | **1.0.3** | Nothing. The docs say that `Sexy.TDL` is for building Telegram clients, and the example of one is in `examples/telegram_client` | Nothing |
 | **1.0.2** | The packages `base62` and `custom_base` don't come with Sexy any more. `Sexy.Utils.stringify_uuid/1` gives the same strings as before | If your code calls `Base62` itself, add `{:base62, "~> 1.2"}` to your own deps |
 | **1.0.1** | Nothing. New are rules for coding agents, three examples, and texts of the TDLib structs that say which ids are numbers | Nothing |
@@ -28,7 +28,7 @@ The same by call, for those that take or answer something else than they did:
 
 | Call | Before | Now | Since |
 |---|---|---|---|
-| `Sexy.TDL` without a path in `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` | downloads TDLib | runs the program that Sexy has made. If there is none, it doesn't start, and says what to do | 1.1.0 |
+| `Sexy.TDL` without a path in `config :sexy, :tdlib_binary` or `SEXY_TDLIB_PATH` | downloads TDLib | runs the program that Sexy has made for `config :sexy, tdlib: true`. If there is none, it doesn't start, and says what to do | 1.1.0 |
 | `{:recv, _}` for what Sexy has no struct for | dropped | a map with strings for keys | 1.1.0 |
 | `mix sexy.tdl.install` | downloads TDLib | fails, and says what to do | 1.1.0 |
 | `Sexy.TDL.Binary.find()`, `resolve!()`, `ensure_installed()` without a path | look into Sexy's cache, the last one downloads | look for the program that Sexy has made. Without one: `:error`, raises, `{:error, message}` | 1.1.0 |
@@ -76,17 +76,25 @@ A bot needs nothing. All of this is about `Sexy.TDL`.
 ## TDLib is no longer downloaded
 
 * **Before:** Sexy downloaded a ready program at the first start, or `mix sexy.tdl.install` did.
-* **Now:** Sexy makes that program itself while it is compiled, with the TDLib of your system or with one
-  that it builds from Telegram's source. Without it `Sexy.TDL` doesn't start, so an app that has it among
-  its children doesn't start either. If yours names a program in `config :sexy, :tdlib_binary` or in
-  `SEXY_TDLIB_PATH`, that one runs as before, and there is nothing to do here, except in a Dockerfile that
-  calls `mix sexy.tdl.install`: see below.
+* **Now:** Sexy makes that program itself while it is compiled, if your app asks for it with
+  `config :sexy, tdlib: true`. It takes the TDLib of your system, or builds one from Telegram's source.
+  Without the program `Sexy.TDL` doesn't start, so an app that has it among its children doesn't start
+  either. If yours names a program in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, that one runs
+  as before, and there is nothing to do here, except in a Dockerfile that calls `mix sexy.tdl.install`: see
+  below.
 * **Do:** one of the two, before `mix deps.update sexy`.
 
-**Install TDLib** where the app is compiled and where it runs: [the commands](guides/tdl-quickstart.md#get-tdlib)
-for a Mac and for Debian, and the line in the config for the rest. The accounts stay logged in, as long as
-each keeps its `database_directory`. The new program takes JSON only. If your app sends it a line like
-`verbose 2`, send `%Sexy.TDL.Method.SetLogVerbosityLevel{new_verbosity_level: 2}` instead.
+**Ask for TDLib** in `config/config.exs`:
+
+```elixir
+config :sexy, tdlib: true
+```
+
+On a Mac and on Debian [install it](guides/tdl-quickstart.md#get-tdlib) first, where the app is compiled and
+where it runs. Anywhere else Sexy builds it then, in 10 to 20 minutes, once, and that takes
+[a few tools](guides/tdl-quickstart.md#without-a-package). The accounts stay logged in, as long as each keeps
+its `database_directory`. The new program takes JSON only. If your app sends it a line like `verbose 2`, send
+`%Sexy.TDL.Method.SetLogVerbosityLevel{new_verbosity_level: 2}` instead.
 
 **Or go on with the program that you have.** Sexy 1.0 has put it into the cache of the user who runs the
 app. Copy it from there and name it, 1.0 takes the name too. It is TDLib 1.8.66, and it works with 1.1.0, on
@@ -104,14 +112,16 @@ export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. Take it out, and then do one
 of the two:
 
-* **Install TDLib there:** [these lines](guides/tdl-quickstart.md#docker). Those of the first stage stand
-  before `RUN mix deps.compile`, the old one stood after it. Take out the `COPY` of the old program and the
-  `SEXY_TDLIB_PATH` too, or that one still counts more than the program that Sexy makes.
-* **Or keep the old program.** The last image that you have built with 1.0 has it. Copy it from there, and
-  leave `SEXY_TDLIB_PATH` as it is: `COPY --from=my_app:1.0 /opt/tdlib_json_cli /opt/tdlib_json_cli`.
+* **With `tdlib: true` in the config:** [these lines](guides/tdl-quickstart.md#docker). Those of the first
+  stage stand before `RUN mix deps.compile`, the old one stood after it. Take out the `COPY` of the old
+  program and the `SEXY_TDLIB_PATH` too, or that one still counts more than the program that Sexy makes.
+* **Or keep the old program,** without `tdlib: true`. The last image that you have built with 1.0 has it.
+  Copy it from there, and leave `SEXY_TDLIB_PATH` as it is:
+  `COPY --from=my_app:1.0 /opt/tdlib_json_cli /opt/tdlib_json_cli`.
 
 Tests that start the app but open no session need no TDLib. Any program will do there, and Sexy makes none
-for them then: `config :sexy, tdlib_binary: "/bin/cat"` in `config/test.exs`.
+for them then, also with `tdlib: true` in `config.exs`: `config :sexy, tdlib_binary: "/bin/cat"` in
+`config/test.exs`.
 
 If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
 

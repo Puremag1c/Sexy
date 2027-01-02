@@ -4,13 +4,14 @@ defmodule Sexy.TDL do
 
   ## Setup
 
+  Ask for TDLib in `config/config.exs`. Sexy takes the one of your system, from Homebrew for
+  example, or builds one: [Get TDLib](tdl-quickstart.md#get-tdlib).
+
+      config :sexy, tdlib: true
+
   Add to your supervision tree:
 
       children = [Sexy.TDL]
-
-  TDLib comes from your system, from Homebrew for example, and Sexy makes the small program that
-  runs it while it is compiled. Where there is no package, Sexy builds TDLib too:
-  [Get TDLib](tdl-quickstart.md#get-tdlib).
 
   ## Opening sessions
 

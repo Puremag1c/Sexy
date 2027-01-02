@@ -9,8 +9,9 @@ defmodule Sexy.TDL.BinaryTest do
     env = System.get_env("SEXY_TDLIB_PATH")
     Application.delete_env(:sexy, :tdlib_binary)
     System.delete_env("SEXY_TDLIB_PATH")
-    # There is one if this machine has TDLib.
+    # There is one if this Sexy is compiled with tdlib: true, as in CI.
     made = Application.app_dir(:sexy, "priv/tdlib_json_cli")
+    File.mkdir_p!(Path.dirname(made))
     there = File.exists?(made)
     if there, do: File.rename!(made, made <> ".aside")
 
@@ -61,9 +62,11 @@ defmodule Sexy.TDL.BinaryTest do
   test "without a program Sexy.TDL doesn't start, and says how to get TDLib" do
     Process.flag(:trap_exit, true)
     assert {:error, {%RuntimeError{message: message}, _}} = Sexy.TDL.start_link()
-    assert message =~ "mix deps.compile sexy --force"
+    assert message =~ "config :sexy, tdlib: true" and message =~ "config/config.exs"
     assert message =~ ":tdlib_binary" and message =~ "SEXY_TDLIB_PATH"
     assert message =~ Binary.get_tdlib()
+    # A line that Mix has seen changes nothing any more.
+    assert message =~ "mix deps.compile sexy --force"
     assert_raise RuntimeError, ~r/SEXY_TDLIB_PATH/, &Binary.resolve!/0
     assert Binary.find() == :error
   end

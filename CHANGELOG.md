@@ -4,15 +4,15 @@
 
 Bots stay as they are.
 
-**If you use `Sexy.TDL`, install TDLib before you update:** Sexy doesn't download it any more. `"~> 1.0"` in your `mix.exs` lets this version in, and without TDLib the app doesn't start. To go on with the one that Sexy has downloaded takes two lines: [TDLib is no longer downloaded](UPGRADING.md#tdlib-is-no-longer-downloaded).
+**If you use `Sexy.TDL`, put `config :sexy, tdlib: true` into `config.exs` before you update:** Sexy doesn't download TDLib any more. `"~> 1.0"` in your `mix.exs` lets this version in, and without TDLib the app doesn't start. To go on with the one that Sexy has downloaded takes two lines: [TDLib is no longer downloaded](UPGRADING.md#tdlib-is-no-longer-downloaded).
 
 ### Added
 
-- `config :sexy, build_tdlib: true` builds TDLib from Telegram's source while Sexy is compiled, for a system that has no package of it. It takes 10 to 20 minutes, once. [Without a package](guides/tdl-quickstart.md#without-a-package).
+- `config :sexy, tdlib: true` gets TDLib ready while Sexy is compiled. It takes the one of your system, from Homebrew or from Debian. If there is none, it builds one from Telegram's source, in 10 to 20 minutes, once. Without this line Sexy leaves TDLib alone: a bot needs none. [Get TDLib](guides/tdl-quickstart.md#get-tdlib).
 
 ### Changed
 
-- **Breaking for `Sexy.TDL`:** TDLib comes from your system, from Homebrew or from Debian. Until now Sexy downloaded a ready program of 50 MB that its author had built, and you had to trust that. Now Sexy makes the small program between the two while it is compiled, from one file that you can read, `c_src/tdlib_json_cli.c`. [Get TDLib](guides/tdl-quickstart.md#get-tdlib) has the commands. Whoever names a program of their own already, in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, goes on as before. The new program takes JSON only, no line like `verbose 2`: TDLib's method `setLogVerbosityLevel` does that.
+- **Breaking for `Sexy.TDL`:** TDLib comes only if the app asks for it, with the line above. Until now Sexy downloaded a ready program of 50 MB that its author had built, and you had to trust that. Now TDLib is that of your system or of Telegram's source, and the small program between it and Sexy is made on your machine from one file that you can read, `c_src/tdlib_json_cli.c`. Whoever names a program of their own already, in `config :sexy, :tdlib_binary` or in `SEXY_TDLIB_PATH`, goes on as before. The new program takes JSON only, no line like `verbose 2`: TDLib's method `setLogVerbosityLevel` does that.
 - What Sexy has no struct for reaches your app, as a map with strings for keys: `{:recv, %{"@type" => "updateSomethingNew"}}`. Until now such an event was dropped. So your TDLib may be newer than the structs. **Your receiver needs a last clause for any `{:recv, _other}`.** The log names each such type once, at the level `info`. It was a warning each time.
 - The structs are those of TDLib 1.8.72, 3753 in place of 3380. Telegram has renamed a few on the way, for gifts and stories: [the list](UPGRADING.md#the-structs-of-a-newer-tdlib). A TDLib that is older than the structs ignores a new field of a request, without an error.
 - If the program can't start, the log says which one it is, also if it ends without a word.

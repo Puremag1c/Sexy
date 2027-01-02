@@ -1,5 +1,5 @@
-# tdlib_json_cli with TDLib inside, one file, for a system that has no package of TDLib:
-# `config :sexy, build_tdlib: true` does this, with Telegram's source in the folder TD.
+# tdlib_json_cli with TDLib inside, one file. `config :sexy, tdlib: true` does this on a system
+# that has no TDLib, with Telegram's source in the folder TD.
 #
 #     cmake -S c_src -B build -D TD="$PWD/td" -D CMAKE_BUILD_TYPE=Release
 #     cmake --build build

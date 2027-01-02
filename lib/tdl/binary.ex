@@ -2,8 +2,8 @@ defmodule Sexy.TDL.Binary do
   @moduledoc """
   Finds the program `tdlib_json_cli`, which runs TDLib for `Sexy.TDL`.
 
-  Sexy makes it while it is compiled, with the TDLib of the machine. With
-  `config :sexy, build_tdlib: true` it builds TDLib too, from Telegram's source. See
+  With `config :sexy, tdlib: true` Sexy makes it while it is compiled, with the TDLib of the
+  machine or with one that it builds from Telegram's source. See
   [Get TDLib](tdl-quickstart.md#get-tdlib).
 
   The first of these counts:
@@ -20,9 +20,6 @@ defmodule Sexy.TDL.Binary do
     "tdlib_version" => "1.8.72",
     "tdlib_commit" => "54c71aa51458b0e4ab6cab2fda1fb61a35ccf607"
   }
-
-  # Where Sexy looks for a TDLib while it is compiled.
-  @places ~w(/opt/homebrew /usr/local /usr /home/linuxbrew/.linuxbrew)
 
   @doc "Path to the program. Raises with instructions if there is none."
   @spec resolve!() :: String.t()
@@ -51,15 +48,14 @@ defmodule Sexy.TDL.Binary do
   @spec manifest() :: map()
   def manifest, do: @manifest
 
-  @doc false
-  def places, do: @places
-
   # Also for those who come from 1.0, which downloaded it: to them it is news.
   @doc false
   def get_tdlib do
-    "Since 1.1.0 Sexy downloads no TDLib. It takes the one of your system, or builds one: " <>
-      "https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib. How to go on with the one that " <>
-      "Sexy 1.0 has downloaded: " <>
+    "Put config :sexy, tdlib: true into config/config.exs, and Sexy takes the TDLib of your " <>
+      "system while it is compiled, or builds one: " <>
+      "https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib. Or name a program of your own in " <>
+      "config :sexy, :tdlib_binary or in SEXY_TDLIB_PATH, the one that Sexy 1.0 has downloaded " <>
+      "for example. Since 1.1.0 it downloads none: " <>
       "https://hexdocs.pm/sexy/upgrading.html#tdlib-is-no-longer-downloaded"
   end
 
@@ -76,10 +72,8 @@ defmodule Sexy.TDL.Binary do
   end
 
   defp no_path do
-    "there is no program tdlib_json_cli. Sexy makes it while it is compiled, if TDLib is in one " <>
-      "of these places then: #{Enum.join(@places, ", ")}. Install TDLib and run " <>
-      "mix deps.compile sexy --force, once for each MIX_ENV. Or name a program of your own in " <>
-      "config :sexy, :tdlib_binary or in SEXY_TDLIB_PATH. " <> get_tdlib()
+    "there is no program tdlib_json_cli. #{get_tdlib()}. If the line with tdlib: true is there " <>
+      "already: mix deps.compile sexy --force"
   end
 
   defp program?(path) do

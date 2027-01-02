@@ -6,9 +6,10 @@ Elixir, and TDLib, Telegram's own library for clients.
 
 ## Run it
 
-You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org), and TDLib: on a Mac
-`brew install tdlib`, [elsewhere](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib) another package or
-a line in the config.
+You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org). TDLib comes with
+`config :sexy, tdlib: true` in `config/config.exs`: Sexy takes the one of your system or builds one, which
+takes 10 to 20 minutes, once. On a Mac `brew install tdlib` saves you that,
+[elsewhere](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib) another package.
 
 ```sh
 mix deps.get

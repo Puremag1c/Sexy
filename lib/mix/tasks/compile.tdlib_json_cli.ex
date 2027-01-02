@@ -1,14 +1,17 @@
 defmodule Mix.Tasks.Compile.TdlibJsonCli do
-  # The last step of compiling Sexy: the program that runs TDLib for Sexy.TDL. It is made with
-  # the TDLib of this machine, or, if the app has `config :sexy, build_tdlib: true`, with one
-  # that is built here from Telegram's source.
+  # The last step of compiling Sexy, for an app that has `config :sexy, tdlib: true`: the program
+  # that runs TDLib for Sexy.TDL. It is made with the TDLib of this machine, or, if there is
+  # none, with one that is built here from Telegram's source.
   @moduledoc false
   use Mix.Task.Compiler
 
   alias Sexy.TDL.Binary
 
   # With this Mix compiles Sexy again when the app changes it.
-  Application.compile_env(:sexy, :build_tdlib)
+  Application.compile_env(:sexy, :tdlib)
+
+  @places ~w(/opt/homebrew /usr/local /usr /home/linuxbrew/.linuxbrew)
+  @packages "https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib"
 
   # Words that every terminal can show. No repository that a hook of git is about, the app's for
   # example. And a repository of Telegram's kind, also when git makes another one by default.
@@ -17,28 +20,41 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
   @env [{"LC_ALL", "C"}, {"GIT_DEFAULT_HASH", "sha1"} | Enum.map(@hook, &{&1, nil})]
 
   @impl true
-  def run(_args), do: make(Mix.Project.app_path(), Binary.places())
+  def run(_args), do: make(Mix.Project.app_path(), @places)
 
   # Each environment of Mix has a program of its own, in _build. So the package of Sexy must have
   # no priv: Mix would link that into all of them.
   @doc false
   def make(app_path, places) do
     priv = Path.join(app_path, "priv")
-    # The program of an earlier compile may need a TDLib that is gone.
+    # The program of an earlier compile may need a TDLib that is gone, or nobody needs it now.
     File.rm_rf!(priv)
-    File.mkdir_p!(priv)
 
-    program = Path.join(priv, "tdlib_json_cli")
-    header = "include/td/telegram/td_json_client.h"
-    place = Enum.find(places, &File.exists?(Path.join(&1, header)))
+    if wanted?() do
+      File.mkdir_p!(priv)
+      program = Path.join(priv, "tdlib_json_cli")
+      header = "include/td/telegram/td_json_client.h"
+      place = Enum.find(places, &File.exists?(Path.join(&1, header)))
+      if place, do: compile(place, program), else: take_built(app_path, program)
+    else
+      :noop
+    end
+  end
 
-    cond do
-      # The app has one of its own, or /bin/cat in its tests.
-      Application.get_env(:sexy, :tdlib_binary) -> :noop
-      Application.get_env(:sexy, :build_tdlib) -> take_built(app_path, program)
-      place -> compile(place, program)
-      # Without a word, because a bot needs none.
-      true -> :noop
+  # A bot needs none. An app that names a program has one: its own, or /bin/cat in its tests.
+  defp wanted? do
+    case Application.get_env(:sexy, :tdlib) do
+      true ->
+        !Application.get_env(:sexy, :tdlib_binary)
+
+      no when no in [nil, false] ->
+        false
+
+      other ->
+        Mix.raise(
+          "config :sexy, tdlib: takes true or false, not #{inspect(other)}. " <>
+            "If that is a program of your own, name it with tdlib_binary: instead"
+        )
     end
   end
 
@@ -52,17 +68,12 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
         Mix.shell().info("Compiled tdlib_json_cli with the TDLib in #{place}")
 
       {said, _} ->
-        File.rm(program)
-
-        Mix.shell().error("""
-        There is a TDLib in #{place}, but tdlib_json_cli isn't compiled, and Sexy.TDL needs it:
+        Mix.raise("""
+        There is a TDLib in #{place}, but tdlib_json_cli isn't compiled with it:
 
         #{said}
-        When that is repaired: mix deps.compile sexy --force
-        Or let Sexy build a TDLib that fits: config :sexy, build_tdlib: true
+        Repair that, and run mix compile again. Or remove this TDLib, and Sexy builds one.
         """)
-
-        :noop
     end
   end
 
@@ -74,10 +85,12 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
     work = Path.expand("../../tdlib", app_path)
 
     unless runs?(kept) do
-      Mix.shell().info(
-        "Building TDLib #{version} from Telegram's source. That takes 10 to 20 minutes, " <>
-          "but only once: the program stays in #{kept}"
-      )
+      Mix.shell().info("""
+      There is no TDLib in #{Enum.join(@places, ", ")}.
+      Building TDLib #{version} from Telegram's source. That takes 10 to 20 minutes, but only
+      once: the program stays in #{kept}
+      A package is quicker, if your system has one: #{@packages}
+      """)
 
       build(Path.join(work, name), commit, kept)
     end
@@ -159,7 +172,10 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
     Mix.raise("""
     TDLib isn't built: #{reason}
 
-    It takes these packages:
+    If your system has a package of TDLib, install that, and there is nothing to build. On a Mac
+    it is brew install tdlib, and for the others see #{@packages}
+
+    The build takes these packages:
 
         Debian, Ubuntu: apt-get install git cmake make g++ gperf libssl-dev zlib1g-dev
         Alpine:         apk add git cmake make g++ gperf openssl-dev zlib-dev linux-headers

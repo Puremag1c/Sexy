@@ -25,8 +25,8 @@ jobs:
       - run: mix deps.get
       - run: mix hex.audit --check-unused-ignores
 
-  # `config :sexy, build_tdlib: true`, which takes too long for every push.
-  build_tdlib:
+  # `config :sexy, tdlib: true` where no TDLib is, which takes too long for every push.
+  tdlib_from_source:
     name: TDLib from source
     runs-on: ubuntu-latest
     env:
@@ -40,10 +40,10 @@ jobs:
       - name: The commands of the guide
         run: sed -n '/^# Ubuntu/,/^```/p' guides/tdl-quickstart.md | sed '/^```/d' | sh -ex
       - run: mix deps.get
-      - name: With the flag
+      - name: The line of the guide
         run: |
           mkdir config
-          printf 'import Config\nconfig :sexy, build_tdlib: true\n' > config/config.exs
+          printf 'import Config\nconfig :sexy, tdlib: true\n' > config/config.exs
           mix compile
       - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
       - run: mix test --only tdlib

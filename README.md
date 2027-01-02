@@ -65,6 +65,8 @@ defp deps do
 end
 ```
 
+A bot needs nothing else. TDLib comes in only [if you ask for it](#1-get-tdlib).
+
 ### 2. Start in your supervision tree
 
 ```elixir
@@ -157,15 +159,21 @@ That's it. Sexy sends the new message, deletes the old one, and saves state via 
 
 ### 1. Get TDLib
 
-TDLib is Telegram's own library. On a Mac, or on Ubuntu with Homebrew:
+TDLib is Telegram's own library. Ask for it in `config/config.exs`:
+
+```elixir
+config :sexy, tdlib: true
+```
+
+Sexy takes the TDLib of your system. If there is none, it builds one from Telegram's source, which takes 10 to
+20 minutes, once. On a Mac, or on Ubuntu with Homebrew, this saves you the time:
 
 ```sh
 brew install tdlib
 ```
 
-[Debian](guides/tdl-quickstart.md#get-tdlib) has a package too. Anywhere else Sexy builds TDLib from
-Telegram's source, with [one line in the config](guides/tdl-quickstart.md#without-a-package). If your project
-was compiled before TDLib was there: `mix deps.compile sexy --force`.
+[Debian](guides/tdl-quickstart.md#get-tdlib) has a package too. If you have a program with TDLib already, only
+[name it](guides/tdl-quickstart.md#a-program-of-your-own).
 
 ### 2. Add to supervision tree
 

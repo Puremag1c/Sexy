@@ -107,7 +107,13 @@ jobs:
       - run: mix local.hex --force
       - run: mix local.rebar --force
       - run: mix deps.get
-      - run: mix compile
+      - name: The line of the guide
+        run: |
+          mkdir config
+          printf 'import Config\nconfig :sexy, tdlib: true\n' > config/config.exs
+          mix compile | tee compile.log
+          # And not one that Sexy has built from source.
+          grep 'Compiled tdlib_json_cli with the TDLib in' compile.log
       - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
       - run: mix test --only tdlib
 

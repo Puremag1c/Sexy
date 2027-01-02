@@ -6,13 +6,13 @@ with the [TDLib Quick Start](tdl-quickstart.md).
 
 ## Configuration
 
-`Sexy.TDL` runs a program, `tdlib_json_cli`. Sexy makes it while it is compiled, with the TDLib of the
-system: [Get TDLib](tdl-quickstart.md#get-tdlib). Two keys of `config :sexy` change that:
+`Sexy.TDL` runs a program, `tdlib_json_cli`. One of two keys of `config :sexy` says where it comes from, and
+[Get TDLib](tdl-quickstart.md#get-tdlib) has the commands:
 
 | Key | |
 |---|---|
-| `build_tdlib: true` | Sexy builds TDLib too, from Telegram's source. It counts while Sexy is compiled, so it belongs in `config.exs` |
-| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. Without this key the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
+| `tdlib: true` | Sexy makes it, with the TDLib of the system or with one that it builds from Telegram's source. That happens while Sexy is compiled, so this key belongs in `config.exs` |
+| `tdlib_binary: "/opt/tdlib_json_cli"` | The path of a program of your own. With this key Sexy makes none. Without it the environment variable `SEXY_TDLIB_PATH` counts, and then the program that Sexy has made |
 
 If there is no program, or if your path leads to none, `Sexy.TDL` doesn't start, and the error says what to
 do. Sexy starts the program with one argument, TDLib's log level (0, off). A wrapper script has to pass it on
