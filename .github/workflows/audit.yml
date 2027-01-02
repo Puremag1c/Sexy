@@ -45,5 +45,5 @@ jobs:
           mkdir config
           printf 'import Config\nconfig :sexy, build_tdlib: true\n' > config/config.exs
           mix compile
-      - run: ls -l priv/tdlib_json_cli
+      - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
       - run: mix test --only tdlib

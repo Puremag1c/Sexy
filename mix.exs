@@ -44,7 +44,8 @@ defmodule Sexy.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib c_src priv/tdlib guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
+      # No priv: see Mix.Tasks.Compile.TdlibJsonCli.
+      files: ~w(lib c_src guides mix.exs README.md CHANGELOG.md UPGRADING.md LICENSE
                 usage-rules.md examples/*/{README.md,mix.exs,config,lib,priv,test}
                 examples/stars_shop/.formatter.exs examples/many_bots/.formatter.exs
                 examples/telegram_client/.formatter.exs)

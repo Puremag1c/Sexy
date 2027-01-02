@@ -1,7 +1,8 @@
 # What comes after the first `mix compile`, in ../app
 set -ex
 cd ../app
-ls -l deps/sexy/priv
+ls -l _build/dev/lib/sexy/priv
+test ! -e deps/sexy/priv
 mix run ../try.exs
 echo "== a second mix compile"
 mix compile

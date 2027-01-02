@@ -23,9 +23,6 @@ erl_crash.dump
 sexy-*.tar
 
 
-# The program for TDLib, made when Sexy is compiled (mix compile.tdlib_json_cli).
-/priv/tdlib_json_cli*
-
 # Dialyzer PLT files (rebuilt in CI)
 /priv/plts/*.plt
 /priv/plts/*.plt.hash

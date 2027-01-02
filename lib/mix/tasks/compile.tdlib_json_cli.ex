@@ -5,74 +5,85 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
   @moduledoc false
   use Mix.Task.Compiler
 
+  alias Sexy.TDL.Binary
+
   # With this Mix compiles Sexy again when the app changes it.
   Application.compile_env(:sexy, :build_tdlib)
 
-  @program "priv/tdlib_json_cli"
+  # Words that every terminal can show. No repository that a hook of git is about, the app's for
+  # example. And a repository of Telegram's kind, also when git makes another one by default.
+  @hook ~w(GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
+           GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH)
+  @env [{"LC_ALL", "C"}, {"GIT_DEFAULT_HASH", "sha1"} | Enum.map(@hook, &{&1, nil})]
 
   @impl true
-  def run(_args) do
-    if Application.get_env(:sexy, :build_tdlib),
-      do: build_tdlib(Path.join(Mix.Project.build_path(), "tdlib")),
-      else: take_tdlib(~w(/opt/homebrew /usr/local /usr /home/linuxbrew/.linuxbrew))
-  end
+  def run(_args), do: make(Mix.Project.app_path(), Binary.places())
 
-  # Without a TDLib it says nothing: a bot needs none.
+  # Each environment of Mix has a program of its own, in _build. So the package of Sexy must have
+  # no priv: Mix would link that into all of them.
   @doc false
-  def take_tdlib(places) do
+  def make(app_path, places) do
+    priv = Path.join(app_path, "priv")
+    # The program of an earlier compile may need a TDLib that is gone.
+    File.rm_rf!(priv)
+    File.mkdir_p!(priv)
+
+    program = Path.join(priv, "tdlib_json_cli")
     header = "include/td/telegram/td_json_client.h"
     place = Enum.find(places, &File.exists?(Path.join(&1, header)))
 
-    case place && compile(place) do
-      nil ->
-        :noop
+    cond do
+      # The app has one of its own, or /bin/cat in its tests.
+      Application.get_env(:sexy, :tdlib_binary) -> :noop
+      Application.get_env(:sexy, :build_tdlib) -> take_built(app_path, program)
+      place -> compile(place, program)
+      # Without a word, because a bot needs none.
+      true -> :noop
+    end
+  end
 
-      :ok ->
+  defp compile(place, program) do
+    libraries = ["-I#{place}/include", "-L#{place}/lib", "-Wl,-rpath,#{place}/lib", "-ltdjson"]
+    args = ["c_src/tdlib_json_cli.c" | libraries] ++ ["-o", program]
+    cc = ["-c", ~S(${CC:-cc} "$@"), "sh" | args]
+
+    case System.cmd("/bin/sh", cc, stderr_to_stdout: true, env: @env) do
+      {_, 0} ->
         Mix.shell().info("Compiled tdlib_json_cli with the TDLib in #{place}")
 
-      {:error, reason} ->
+      {said, _} ->
+        File.rm(program)
+
         Mix.shell().error("""
         There is a TDLib in #{place}, but tdlib_json_cli isn't compiled, and Sexy.TDL needs it:
 
-        #{reason}
-
+        #{said}
         When that is repaired: mix deps.compile sexy --force
+        Or let Sexy build a TDLib that fits: config :sexy, build_tdlib: true
         """)
 
         :noop
     end
   end
 
-  defp compile(place) do
-    new = new(@program)
-    libraries = ["-I#{place}/include", "-L#{place}/lib", "-Wl,-rpath,#{place}/lib", "-ltdjson"]
-    args = ["c_src/tdlib_json_cli.c" | libraries] ++ ["-o", new]
-
-    case System.cmd("/bin/sh", ["-c", ~S(${CC:-cc} "$@"), "sh" | args], stderr_to_stdout: true) do
-      {_, 0} ->
-        File.rename!(new, @program)
-
-      {said, _} ->
-        File.rm(new)
-        {:error, said}
-    end
-  end
-
-  @doc false
-  def build_tdlib(folder) do
-    %{"tdlib_version" => version, "tdlib_commit" => commit} = Sexy.TDL.Binary.manifest()
-    kept = Path.join(:filename.basedir(:user_cache, "sexy"), name(version, commit))
+  defp take_built(app_path, program) do
+    %{"tdlib_version" => version, "tdlib_commit" => commit} = Binary.manifest()
+    name = name(version, commit)
+    kept = Path.join(:filename.basedir(:user_cache, "sexy"), name)
+    # _build/dev/tdlib, for example
+    work = Path.expand("../../tdlib", app_path)
 
     unless runs?(kept) do
       Mix.shell().info(
-        "Building TDLib #{version} from Telegram's source. That takes about 20 minutes, " <>
+        "Building TDLib #{version} from Telegram's source. That takes 10 to 20 minutes, " <>
           "but only once: the program stays in #{kept}"
       )
 
-      build(folder, commit, kept)
+      build(Path.join(work, name), commit, kept)
     end
 
-    copy(kept, @program)
+    File.rm_rf!(work)
+    File.cp!(kept, program)
     Mix.shell().info("Took tdlib_json_cli with TDLib #{version} from #{kept}")
   end
 
@@ -94,40 +105,57 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
   end
 
   defp build(folder, commit, kept) do
+    # If nothing can be written there, it is better to hear it now than in 20 minutes.
+    new = "#{kept}.#{System.pid()}"
+    File.mkdir_p!(Path.dirname(kept))
+    File.touch!(new)
+    File.rm!(new)
+
     [td, build] = for name <- ["td", "build"], do: Path.join(folder, name)
+    unless File.dir?(td), do: fetch(folder, td, commit)
 
-    command("git", ["init", "--quiet", td])
-    command("git", ["-C", td, "fetch", "--depth", "1", "https://github.com/tdlib/td", commit])
-    command("git", ["-C", td, "checkout", "--quiet", "--force", "FETCH_HEAD"])
-
-    command(
-      "cmake",
-      ["-S", "c_src", "-B", build, "-D", "TD=#{td}"] ++ ~w(-D CMAKE_BUILD_TYPE=Release)
-    )
-
-    command("cmake", ["--build", build])
+    release = ["-D", "TD=#{td}", "-D", "CMAKE_BUILD_TYPE=Release"]
+    command(folder, "cmake", ["-S", "c_src", "-B", build | release])
+    command(folder, "cmake", ["--build", build])
 
     program = Path.join(build, "tdlib_json_cli")
-    unless runs?(program), do: failed("#{program} doesn't run")
-    File.mkdir_p!(Path.dirname(kept))
-    copy(program, kept)
-    File.rm_rf!(folder)
+    unless runs?(program), do: failed(folder, "#{program} doesn't run")
+    # In one step: another mix may be at it too, that of the editor for example.
+    File.cp!(program, new)
+    File.rename!(new, kept)
   end
 
-  defp command(name, args) do
-    program = System.find_executable(name) || failed("there is no #{name}")
-    # In a hook of git these lead to the repository of the app.
-    hook = for name <- ~w(GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR), do: {name, nil}
+  # It gets its name when all of it is there. What a stopped try has left is no good to go on
+  # with: git takes a damaged repository for none and looks for another one further up, where the
+  # app has its own. That is also why each call names the repository.
+  defp fetch(folder, td, commit) do
+    part = "#{td}.part"
+    File.rm_rf!(part)
+    command(folder, "git", ["init", "--quiet", part])
+
+    git = ["--git-dir", "#{part}/.git", "--work-tree", part]
+    source = "https://github.com/tdlib/td"
+    command(folder, "git", git ++ ["fetch", "--depth", "1", source, commit])
+    command(folder, "git", git ++ ["checkout", "--quiet", "FETCH_HEAD"])
+    File.rename!(part, td)
+  end
+
+  defp command(folder, name, args) do
+    program = System.find_executable(name) || failed(folder, "there is no #{name}")
     jobs = "CMAKE_BUILD_PARALLEL_LEVEL"
-    env = [{jobs, System.get_env(jobs, "#{System.schedulers_online()}")} | hook]
+    env = [{jobs, System.get_env(jobs, "#{System.schedulers_online()}")} | @env]
 
     case System.cmd(program, args, into: IO.stream(), stderr_to_stdout: true, env: env) do
-      {_, 0} -> :ok
-      {_, status} -> failed("#{name} ended with status #{status}, and above is what it said")
+      {_, 0} ->
+        :ok
+
+      {_, status} ->
+        failed(folder, "#{name} ended with status #{status}, and above is what it said")
     end
   end
 
-  defp failed(reason) do
+  @spec failed(String.t(), String.t()) :: no_return()
+  defp failed(folder, reason) do
     Mix.raise("""
     TDLib isn't built: #{reason}
 
@@ -140,16 +168,8 @@ defmodule Mix.Tasks.Compile.TdlibJsonCli do
     If the compiler was killed, the memory was too small. Less at a time needs less of it:
     CMAKE_BUILD_PARALLEL_LEVEL=1 mix compile
 
-    The next mix compile goes on from here.
+    The next mix compile goes on from here. If it stops at the same place again, start over:
+    rm -rf "#{folder}"
     """)
   end
-
-  defp copy(from, to) do
-    File.cp!(from, new(to))
-    File.rename!(new(to), to)
-  end
-
-  # What is written there takes its place in one step. Another mix, that of the editor for
-  # example, may be at it too, and an app may be running the one that is there.
-  defp new(path), do: "#{path}.#{System.pid()}"
 end

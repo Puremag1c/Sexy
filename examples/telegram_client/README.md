@@ -7,8 +7,8 @@ Elixir, and TDLib, Telegram's own library for clients.
 ## Run it
 
 You need an `api_id` and an `api_hash` from [my.telegram.org](https://my.telegram.org), and TDLib: on a Mac
-`brew install tdlib`, [elsewhere](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib) it is a package too,
-or a line in the config.
+`brew install tdlib`, [elsewhere](https://hexdocs.pm/sexy/tdl-quickstart.html#get-tdlib) another package or
+a line in the config.
 
 ```sh
 mix deps.get

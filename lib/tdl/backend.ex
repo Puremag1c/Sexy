@@ -360,7 +360,8 @@ defmodule Sexy.TDL.Backend do
 
     Logger.error(
       "#{name}: TDLib didn't start: #{reason}. The program: #{Sexy.TDL.Binary.resolve!()}. " <>
-        "If Sexy has made it, an update of TDLib needs a new one: mix deps.compile sexy --force"
+        "If Sexy has made it, the TDLib that it was made with has to be on this machine too. " <>
+        "After an update of TDLib: mix deps.compile sexy --force, once for each MIX_ENV"
     )
   end
 

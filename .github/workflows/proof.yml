@@ -65,7 +65,7 @@ jobs:
       - run: /home/linuxbrew/.linuxbrew/bin/brew install tdlib
       - run: sh .github/proof/app.sh
       - run: cd ../app && mix compile
-      - run: ldd ../app/deps/sexy/priv/tdlib_json_cli
+      - run: ldd ../app/_build/dev/lib/sexy/priv/tdlib_json_cli
       - run: sh .github/proof/journey.sh
   docker_debian:
     name: Docker, the lines of the guide
@@ -106,6 +106,16 @@ jobs:
           docker run --rm my_app id
           docker run --rm -e SECRET_KEY_BASE="$(openssl rand -base64 48)" -e PHX_HOST=localhost \
             my_app /app/bin/my_app eval "$(cat ../sexy/.github/proof/try.exs)"
+      - name: The old program, copied from the last image
+        run: |
+          mkdir old new && echo "the old program" > old/tdlib_json_cli
+          printf 'FROM debian:trixie-slim\nCOPY tdlib_json_cli /opt/tdlib_json_cli\n' > old/Dockerfile
+          docker build -q -t my_app:1.0 old
+          line=$(grep -o 'COPY --from=my_app:1.0 [^`]*' sexy/UPGRADING.md)
+          printf 'FROM debian:trixie-slim\n%s\n' "$line" > new/Dockerfile
+          cat new/Dockerfile
+          docker build -q -t my_app:1.1 new
+          docker run --rm my_app:1.1 cat /opt/tdlib_json_cli
   docker_alpine:
     name: Docker, the flag on Alpine
     runs-on: ubuntu-latest

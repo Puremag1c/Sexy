@@ -157,7 +157,7 @@ That's it. Sexy sends the new message, deletes the old one, and saves state via 
 
 ### 1. Get TDLib
 
-TDLib is Telegram's own library. On a Mac:
+TDLib is Telegram's own library. On a Mac, or on Ubuntu with Homebrew:
 
 ```sh
 brew install tdlib
@@ -554,4 +554,4 @@ Sexy.Utils.Object           Message struct + type detection
 
 MIT. The structs in `lib/tdl/object.ex` and `lib/tdl/method.ex` and their descriptions are made from
 the schema of [TDLib](https://github.com/tdlib/td), which is under the Boost Software License 1.0:
-`priv/tdlib/LICENSE_1_0.txt`.
+`lib/tdl/LICENSE_1_0.txt`.

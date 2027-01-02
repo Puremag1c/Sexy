@@ -14,7 +14,7 @@
     "A payment may come twice, so credit it once. Hand over the goods in `handle_successful_payment/1` only.",
     "Save Telegram's `telegram_payment_charge_id` in a column with a unique index, by `Repo.insert_all(Payment, [row], on_conflict: :nothing, conflict_target: :charge_id)`: `{1, _}` is a new payment and `{0, _}` a repeat.",
     "`Repo.insert/2` says `{:ok, _}` to a repeat too. What the payment gives goes into the same transaction, and only after `{1, _}`.",
-    "Sexy takes the TDLib of the system, and looks for it only while it is compiled. Once TDLib is installed or updated, run `mix deps.compile sexy --force`.",
+    "Sexy takes the TDLib of the system, and looks for it only while it is compiled. Once TDLib is installed or updated, run `mix deps.compile sexy --force`, once for each `MIX_ENV`.",
     "Where there is no package of TDLib, `config :sexy, build_tdlib: true` in `config.exs` builds it from source.",
     "The 3753 structs of TDLib are not on HexDocs. Look them up in the source, don't guess a name or a field.",
     "Requests are in `deps/sexy/lib/tdl/method.ex`. All that goes into them and all that comes back is in `deps/sexy/lib/tdl/object.ex`."

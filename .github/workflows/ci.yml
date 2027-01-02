@@ -108,7 +108,7 @@ jobs:
       - run: mix local.rebar --force
       - run: mix deps.get
       - run: mix compile
-      - run: ls -l priv/tdlib_json_cli
+      - run: ls -l _build/test/lib/sexy/priv/tdlib_json_cli
       - run: mix test --only tdlib
 
   # Each example is an app of its own that takes Sexy from Hex. Here it takes this one instead.

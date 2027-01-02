@@ -13,10 +13,10 @@ Install [TDLib](https://core.telegram.org/tdlib), and Sexy does the rest: while 
 the small program that runs TDLib for it, from
 [one file in C](https://github.com/Puremag1c/Sexy/blob/master/c_src/tdlib_json_cli.c).
 
-On a Mac with Apple silicon, from macOS 15 on:
+With [Homebrew](https://brew.sh), on a Mac with Apple silicon from macOS 15 on, or on Ubuntu from 24.04 on:
 
 ```sh
-# Mac
+# Mac, and Ubuntu with Homebrew
 brew install tdlib
 ```
 
@@ -29,24 +29,32 @@ apt-get update
 apt-get install -y gcc tdlib-dev
 ```
 
-Sexy looks for TDLib only while it is compiled. If your project was compiled before TDLib was there, and
-after every update of TDLib, such as `brew upgrade`, have it look again:
+Sexy looks for TDLib only while it is compiled, in `/opt/homebrew`, `/usr/local`, `/usr` and
+`/home/linuxbrew/.linuxbrew`. If your project was compiled before TDLib was there, and after every update of
+TDLib, such as `brew upgrade`, have it look again, once for each `MIX_ENV`:
 
 ```sh
 mix deps.compile sexy --force
+MIX_ENV=test mix deps.compile sexy --force
 ```
+
+A release has the program in it, but not TDLib. Install that on the server too, on Debian the package
+`libtdjson1` from the same place.
 
 ### Without a package
 
-Where there is none, as on Ubuntu and on Alpine, Sexy builds TDLib from Telegram's source. Say so in
-`config/config.exs`. In `runtime.exs` it comes too late:
+Ubuntu itself has none, and Alpine neither. There Sexy builds TDLib from Telegram's source. Say so in
+`config/config.exs`, not in `runtime.exs`, which is read too late for it:
 
 ```elixir
+import Config
+
 config :sexy, build_tdlib: true
 ```
 
-The next `mix compile` takes about 20 minutes then, but only once: the program, with TDLib inside, stays in
-`~/.cache/sexy`, on a Mac in `~/Library/Caches/sexy`, also for your other projects. The tools for it:
+The next `mix compile` takes 10 to 20 minutes then, but only once: the program stays in `~/.cache/sexy`, on a
+Mac in `~/Library/Caches/sexy`, also for your other projects. Let your CI keep that folder too. TDLib is
+inside the program, so a server needs none. The tools for it:
 
 ```sh
 # Ubuntu

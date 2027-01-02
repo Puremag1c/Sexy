@@ -101,12 +101,17 @@ cp ~/Library/Caches/sexy/tdlib_json_cli-1.8.66-*-*-???????????? tdlib_json_cli
 export SEXY_TDLIB_PATH="$PWD/tdlib_json_cli"
 ```
 
-In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. Take it out, and with it the
-`COPY` of that file and the `SEXY_TDLIB_PATH`, which would still count more than the program that Sexy makes.
-[These lines](guides/tdl-quickstart.md#docker) come in their place.
+In a Dockerfile `RUN mix sexy.tdl.install --to /opt/tdlib_json_cli` fails now. Take it out, and then do one
+of the two:
 
-Tests that start the app but open no session need no TDLib. Any program will do there:
-`config :sexy, tdlib_binary: "/bin/cat"` in `config/test.exs`.
+* **Install TDLib there:** [these lines](guides/tdl-quickstart.md#docker). Those of the first stage stand
+  before `RUN mix deps.compile`, the old one stood after it. Take out the `COPY` of the old program and the
+  `SEXY_TDLIB_PATH` too, or that one still counts more than the program that Sexy makes.
+* **Or keep the old program.** The last image that you have built with 1.0 has it. Copy it from there, and
+  leave `SEXY_TDLIB_PATH` as it is: `COPY --from=my_app:1.0 /opt/tdlib_json_cli /opt/tdlib_json_cli`.
+
+Tests that start the app but open no session need no TDLib. Any program will do there, and Sexy makes none
+for them then: `config :sexy, tdlib_binary: "/bin/cat"` in `config/test.exs`.
 
 If you can't do it now, stay with 1.0: `{:sexy, "~> 1.0.3"}`.
 

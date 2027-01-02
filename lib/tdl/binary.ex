@@ -15,6 +15,15 @@ defmodule Sexy.TDL.Binary do
   If there is none, or if your path leads to no program, `Sexy.TDL` doesn't start.
   """
 
+  # Telegram's tag v1.8.72. lib/tdl/object.ex and lib/tdl/method.ex are made from it.
+  @manifest %{
+    "tdlib_version" => "1.8.72",
+    "tdlib_commit" => "54c71aa51458b0e4ab6cab2fda1fb61a35ccf607"
+  }
+
+  # Where Sexy looks for a TDLib while it is compiled.
+  @places ~w(/opt/homebrew /usr/local /usr /home/linuxbrew/.linuxbrew)
+
   @doc "Path to the program. Raises with instructions if there is none."
   @spec resolve!() :: String.t()
   def resolve!, do: path() || raise(no_path())
@@ -40,11 +49,10 @@ defmodule Sexy.TDL.Binary do
   `"tdlib_commit"`. Yours may be another one, see [Get TDLib](tdl-quickstart.md#get-tdlib).
   """
   @spec manifest() :: map()
-  def manifest do
-    Application.app_dir(:sexy, "priv/tdlib/manifest.json")
-    |> File.read!()
-    |> Jason.decode!()
-  end
+  def manifest, do: @manifest
+
+  @doc false
+  def places, do: @places
 
   # Also for those who come from 1.0, which downloaded it: to them it is news.
   @doc false
@@ -68,9 +76,10 @@ defmodule Sexy.TDL.Binary do
   end
 
   defp no_path do
-    "there is no program tdlib_json_cli. Sexy makes it while it is compiled, if it finds TDLib " <>
-      "then. Install TDLib and run mix deps.compile sexy --force, or name a program of your own " <>
-      "in config :sexy, :tdlib_binary or in SEXY_TDLIB_PATH. " <> get_tdlib()
+    "there is no program tdlib_json_cli. Sexy makes it while it is compiled, if TDLib is in one " <>
+      "of these places then: #{Enum.join(@places, ", ")}. Install TDLib and run " <>
+      "mix deps.compile sexy --force, once for each MIX_ENV. Or name a program of your own in " <>
+      "config :sexy, :tdlib_binary or in SEXY_TDLIB_PATH. " <> get_tdlib()
   end
 
   defp program?(path) do

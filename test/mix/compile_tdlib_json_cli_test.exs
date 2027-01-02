@@ -7,24 +7,25 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
   alias Mix.Tasks.Compile.TdlibJsonCli
 
   @moduletag :tmp_dir
-  @program "priv/tdlib_json_cli"
+  @git System.find_executable("git")
 
   setup %{tmp_dir: tmp} do
-    # What the package of Sexy has for it, in a place where the program does no harm.
+    # What the package of Sexy has for it. The app is next to it, in a folder with a space.
     File.cp_r!("c_src", Path.join(tmp, "c_src"))
-    for folder <- ["bin", "priv"], do: File.mkdir!(Path.join(tmp, folder))
+    File.mkdir!(Path.join(tmp, "bin"))
 
     shell = Mix.shell()
     Mix.shell(Mix.Shell.Process)
 
     env = %{"PATH" => "#{tmp}/bin:/usr/bin:/bin", "HOME" => tmp, "XDG_CACHE_HOME" => nil}
-    others = ["CC", "GIT_DIR", "GIT_INDEX_FILE"]
+    others = ~w(CC CMAKE_BUILD_PARALLEL_LEVEL GIT_DIR GIT_INDEX_FILE GIT_DEFAULT_HASH)
     before = Map.new(others ++ Map.keys(env), &{&1, System.get_env(&1)})
     System.put_env(env)
 
     on_exit(fn ->
       Mix.shell(shell)
       System.put_env(before)
+      for key <- [:build_tdlib, :tdlib_binary], do: Application.delete_env(:sexy, key)
     end)
   end
 
@@ -33,48 +34,72 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     assert [:tdlib_json_cli, :app] = Enum.take(Mix.Project.config()[:compilers], -2)
   end
 
+  # Such as config :sexy, tdlib_binary: "/bin/cat" in config/test.exs.
+  test "an app that names a program gets none made", %{tmp_dir: tmp} do
+    header(tmp)
+    Application.put_env(:sexy, :build_tdlib, true)
+    Application.put_env(:sexy, :tdlib_binary, "/bin/cat")
+    assert make(tmp) == :noop
+    refute_received {:mix_shell, _, _}
+  end
+
   describe "with the TDLib of this machine" do
     test "it compiles the program", %{tmp_dir: tmp} do
       header(tmp)
       compiler(tmp, ~S(echo "echo made by: cc $*" > "$last"; chmod +x "$last"))
 
-      assert in_package(tmp, fn -> TdlibJsonCli.take_tdlib(["/nonexistent", tmp]) end) == :ok
+      assert make(tmp, ["/nonexistent", tmp]) == :ok
 
-      {said, 0} = System.cmd("/bin/sh", [Path.join(tmp, @program)])
+      {said, 0} = System.cmd("/bin/sh", [program(tmp)])
       assert said =~ "cc c_src/tdlib_json_cli.c -I#{tmp}/include -L#{tmp}/lib"
       # Where the system doesn't look, as in /home/linuxbrew.
       assert said =~ "-Wl,-rpath,#{tmp}/lib -ltdjson"
       assert_received {:mix_shell, :info, [text]}
       assert text =~ tmp
-      assert File.ls!(Path.join(tmp, "priv")) == ["tdlib_json_cli"]
     end
 
     # A bot needs none.
     test "it does nothing and says nothing if there is none", %{tmp_dir: tmp} do
-      compiler(tmp, "exit 1")
-      assert in_package(tmp, fn -> TdlibJsonCli.take_tdlib([tmp]) end) == :noop
+      assert make(tmp, ["/nonexistent"]) == :noop
       refute_received {:mix_shell, _, _}
-      assert File.ls!(Path.join(tmp, "priv")) == []
+      refute File.exists?(program(tmp))
+    end
+
+    # Or the command that the log names for it would change nothing.
+    test "a program whose TDLib is gone goes too", %{tmp_dir: tmp} do
+      File.mkdir_p!(Path.dirname(program(tmp)))
+      File.write!(program(tmp), "the one from before")
+      assert make(tmp, ["/nonexistent"]) == :noop
+      refute File.exists?(program(tmp))
+    end
+
+    # Of a path dependency, for example: that one Mix doesn't compile from scratch.
+    test "what is left of the priv of Sexy 1.0 is no obstacle", %{tmp_dir: tmp} do
+      header(tmp)
+      compiler(tmp, ~S(echo > "$last"))
+      priv = Path.dirname(program(tmp))
+      File.mkdir_p!(Path.dirname(priv))
+      File.ln_s!("../../../../deps/sexy/priv", priv)
+      assert make(tmp, [tmp]) == :ok
+      assert File.exists?(program(tmp))
     end
 
     test "it says why the compiler can't, and Sexy is compiled all the same", %{tmp_dir: tmp} do
       header(tmp)
       compiler(tmp, ~S(echo "ld: library 'tdjson' not found"; echo half > "$last"; exit 1))
-      File.write!(Path.join(tmp, @program), "the one from before")
 
-      assert in_package(tmp, fn -> TdlibJsonCli.take_tdlib([tmp]) end) == :noop
+      assert make(tmp, [tmp]) == :noop
 
       assert_received {:mix_shell, :error, [text]}
       assert text =~ "ld: library 'tdjson' not found" and text =~ tmp
-      assert text =~ "mix deps.compile sexy --force"
-      assert File.read!(Path.join(tmp, @program)) == "the one from before"
-      assert File.ls!(Path.join(tmp, "priv")) == ["tdlib_json_cli"]
+      assert text =~ "mix deps.compile sexy --force" and text =~ "build_tdlib: true"
+      refute File.exists?(program(tmp))
     end
 
     test "it says so if there is no compiler", %{tmp_dir: tmp} do
       header(tmp)
       System.put_env("PATH", Path.join(tmp, "bin"))
-      assert in_package(tmp, fn -> TdlibJsonCli.take_tdlib([tmp]) end) == :noop
+      assert make(tmp, [tmp]) == :noop
       assert_received {:mix_shell, :error, [text]}
       assert text =~ ~r/cc: .*not found/
     end
@@ -84,113 +109,172 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
       compiler(tmp, "exit 1")
       stand_in(tmp, "other", ~S(test "$1" = -static && shift && echo "$*" > "$HOME/log"))
       System.put_env("CC", "other -static")
-      File.write!(Path.join(tmp, "#{@program}.#{System.pid()}"), "")
 
-      assert in_package(tmp, fn -> TdlibJsonCli.take_tdlib([tmp]) end) == :ok
+      assert make(tmp, [tmp]) == :ok
       assert ["c_src/tdlib_json_cli.c -I" <> _] = log(tmp)
     end
   end
 
   describe "with config :sexy, build_tdlib: true" do
     setup %{tmp_dir: tmp} do
-      stand_in(tmp, "git", ~S"""
-      echo "git $*" >> "$HOME/log"
-      echo "${GIT_DIR-none} ${GIT_INDEX_FILE-none}" >> "$HOME/repository"
-      """)
-
+      Application.put_env(:sexy, :build_tdlib, true)
+      stand_in(tmp, "git", ~S(echo "git $*" >> "$HOME/log"; test "$1" != init || mkdir -p "$3"))
       cmake(tmp)
-      %{build: Path.join(tmp, "my app/_build/dev/tdlib"), commit: manifest()["tdlib_commit"]}
+      %{work: Path.join(tmp, "my app/_build/dev/tdlib")}
     end
 
     test "it builds the TDLib that the structs are made from, and once only", context do
-      %{tmp_dir: tmp, build: build, commit: commit} = context
+      %{tmp_dir: tmp, work: work} = context
+      # One of the machine doesn't count.
+      header(tmp)
 
-      assert build(context) == :ok
-      assert runs?(Path.join(tmp, @program))
-      # A gigabyte.
-      refute File.exists?(build)
+      assert make(tmp) == :ok
+      assert runs?(program(tmp))
+      # 400 MB.
+      refute File.exists?(work)
 
       assert [_init, fetch, _checkout, configure, compile] = log(tmp)
+      commit = Sexy.TDL.Binary.manifest()["tdlib_commit"]
       assert fetch =~ ~r{fetch .*https://github.com/tdlib/td #{commit}$}
-      assert configure =~ "-S c_src -B #{build}/build -D TD=#{build}/td"
-      assert compile =~ "--build #{build}/build, #{System.schedulers_online()} at a time"
+      assert configure =~ ~r{-S c_src -B #{work}/[^/]+/build -D TD=#{work}/[^/]+/td }
+      assert compile =~ ~r{--build #{work}/.*, #{System.schedulers_online()} at a time}
 
-      # What the other environments of Mix do, and the next project.
-      File.rm!(Path.join(tmp, @program))
-      assert build(context) == :ok
-      assert runs?(Path.join(tmp, @program))
+      # Another environment of Mix, and the next project.
+      assert make(tmp, [tmp], "test") == :ok
+      assert runs?(program(tmp, "test"))
       assert length(log(tmp)) == 5
-      assert File.ls!(Path.join(tmp, "priv")) == ["tdlib_json_cli"]
+      assert [_] = Path.wildcard(Path.join(cache(), "*"))
+    end
+
+    # The flag may stand in config/prod.exs alone.
+    test "an environment without the flag leaves the program of the others alone", context do
+      %{tmp_dir: tmp} = context
+      assert make(tmp, [tmp], "prod") == :ok
+
+      Application.delete_env(:sexy, :build_tdlib)
+      header(tmp)
+      compiler(tmp, ~S(echo "needs the TDLib of the machine" > "$last"))
+      assert make(tmp, [tmp], "dev") == :ok
+
+      assert File.read!(program(tmp, "dev")) =~ "of the machine"
+      assert runs?(program(tmp, "prod"))
     end
 
     # After an update of the system, say, when its OpenSSL is another one.
-    test "it builds again what doesn't run any more", %{tmp_dir: tmp} = context do
-      assert build(context) == :ok
+    test "it builds again what doesn't run any more", %{tmp_dir: tmp} do
+      assert make(tmp) == :ok
       assert [kept] = Path.wildcard(Path.join(cache(), "*"))
       File.write!(kept, "exit 127")
 
-      assert build(context) == :ok
-      assert runs?(Path.join(tmp, @program))
+      assert make(tmp) == :ok
+      assert runs?(program(tmp))
       assert length(log(tmp)) == 10
     end
 
-    test "another version of TDLib or of the program is another build", context do
-      assert build(context) == :ok
-      File.write!(Path.join(context.tmp_dir, "c_src/tdlib_json_cli.c"), "/* a new one */")
-      assert build(context) == :ok
+    test "another version of TDLib or of the program is another build", %{tmp_dir: tmp} do
+      assert make(tmp) == :ok
+      File.write!(Path.join(tmp, "c_src/tdlib_json_cli.c"), "/* a new one */")
+      assert make(tmp) == :ok
       assert length(Path.wildcard(Path.join(cache(), "*"))) == 2
     end
 
     test "a build that fails is an error that says what it takes, and the next one goes on",
-         %{tmp_dir: tmp, build: build} = context do
-      stand_in(tmp, "cmake", "echo 'Could NOT find gperf'; exit 1")
+         %{tmp_dir: tmp, work: work} do
+      stand_in(tmp, "cmake", ~S(mkdir -p "$4"; echo 'Could NOT find gperf'; exit 1))
 
       said =
         capture_io(fn ->
-          error = assert_raise Mix.Error, fn -> build(context) end
+          error = assert_raise Mix.Error, fn -> make(tmp) end
           assert error.message =~ "cmake ended with status 1"
           assert error.message =~ "libssl-dev" and error.message =~ "apk add"
           assert error.message =~ "CMAKE_BUILD_PARALLEL_LEVEL=1"
+
+          # The way out of a folder that is no good any more.
+          assert [_, folder] = Regex.run(~r/start over:\nrm -rf "(.*)"/, error.message)
+          assert Path.dirname(folder) == work and File.dir?(folder)
+          # What the compiler has done until then.
+          File.write!(Path.join(folder, "build/half"), "")
         end)
 
       assert said =~ "Could NOT find gperf"
-      assert File.ls!(Path.join(tmp, "priv")) == []
+      refute File.exists?(program(tmp))
 
-      # What the compiler has done until then.
-      File.mkdir_p!(build)
-      File.write!(Path.join(build, "half"), "")
-      cmake(tmp, ~S(test -f "$2/../half" || exit 1))
-      assert build(context) == :ok
+      cmake(tmp, ~S(test -f "$2/half" || exit 1))
+      assert make(tmp) == :ok
+      assert runs?(program(tmp))
+      assert Enum.count(log(tmp), &(&1 =~ "git")) == 3
     end
 
-    test "it names the tool that is missing", %{tmp_dir: tmp} = context do
+    test "it names the tool that is missing", %{tmp_dir: tmp} do
       File.rm!(Path.join(tmp, "bin/git"))
       System.put_env("PATH", Path.join(tmp, "bin"))
-      assert_raise Mix.Error, ~r/there is no git/, fn -> build(context) end
+      assert_raise Mix.Error, ~r/there is no git/, fn -> make(tmp) end
     end
 
-    test "on a small machine it takes as many at a time as you say", context do
+    # As a user without a home, in a container.
+    test "if the program can't be kept, it says so before the build", %{tmp_dir: tmp} do
+      caches = Path.dirname(cache())
+      File.mkdir_p!(Path.dirname(caches))
+      File.write!(caches, "")
+      assert_raise File.Error, ~r/#{cache()}/, fn -> make(tmp) end
+      refute File.exists?(Path.join(tmp, "log"))
+    end
+
+    test "on a small machine it takes as many at a time as you say", %{tmp_dir: tmp} do
       System.put_env("CMAKE_BUILD_PARALLEL_LEVEL", "1")
-      on_exit(fn -> System.delete_env("CMAKE_BUILD_PARALLEL_LEVEL") end)
-      assert build(context) == :ok
-      assert List.last(log(context.tmp_dir)) =~ ", 1 at a time"
+      assert make(tmp) == :ok
+      assert List.last(log(tmp)) =~ ", 1 at a time"
     end
 
-    # It moved HEAD there, and threw away what was staged.
-    test "in a hook of git it keeps away from the repository of the app", context do
-      System.put_env(%{"GIT_DIR" => "/app/.git", "GIT_INDEX_FILE" => "/app/.git/index"})
-      assert build(context) == :ok
+    # It moved HEAD there, and uncommitted work was gone.
+    test "it keeps away from the repository of the app", %{tmp_dir: tmp, work: work} do
+      app = Path.join(tmp, "my app")
+      repository(app, %{".gitignore" => "/_build/", "app.ex" => "committed"})
+      File.write!(Path.join(app, "app.ex"), "not committed")
+      File.write!(Path.join(app, "new.ex"), "staged")
+      git(app, ~w(add new.ex))
+      before = {git(app, ~w(rev-parse HEAD)), git(app, ~w(status --porcelain))}
 
-      assert context.tmp_dir |> Path.join("repository") |> File.read!() |> String.split("\n") ==
-               ["none none", "none none", "none none", ""]
+      # The real git, with a repository that is made here in place of Telegram's.
+      telegram = Path.join(tmp, "telegram")
+      commit = repository(telegram, %{"td.cpp" => ""})
+
+      stand_in(tmp, "git", """
+      test -e "$HOME/online" || test "$1" = init || exit 1
+      for a; do
+        shift
+        case "$a" in
+          https:*) a="#{telegram}" ;;
+          #{Sexy.TDL.Binary.manifest()["tdlib_commit"]}) a="#{commit}" ;;
+        esac
+        set -- "$@" "$a"
+      done
+      exec "#{@git}" "$@"
+      """)
+
+      # The first try stops, and a power cut does the rest: git takes this repository for none.
+      capture_io(fn -> assert_raise Mix.Error, fn -> make(tmp) end end)
+      assert [head] = Path.wildcard("#{work}/*/td.part/.git/HEAD", match_dot: true)
+      File.write!(head, "")
+      File.write!(Path.join(tmp, "online"), "")
+
+      # And the next one is in a hook of git, of somebody who wants another kind of repository.
+      hook = %{"GIT_DIR" => "#{app}/.git", "GIT_INDEX_FILE" => "#{app}/.git/index"}
+      System.put_env(Map.put(hook, "GIT_DEFAULT_HASH", "sha256"))
+      capture_io(fn -> assert make(tmp) == :ok end)
+      for {name, _} <- hook, do: System.delete_env(name)
+
+      assert {git(app, ~w(rev-parse HEAD)), git(app, ~w(status --porcelain))} == before
+      assert File.read!(Path.join(app, "app.ex")) == "not committed"
+      refute File.exists?(Path.join(app, "td.cpp"))
     end
   end
 
-  defp build(context),
-    do: in_package(context.tmp_dir, fn -> TdlibJsonCli.build_tdlib(context.build) end)
+  defp make(tmp, places \\ [], env \\ "dev"),
+    do: File.cd!(tmp, fn -> TdlibJsonCli.make(sexy(tmp, env), places) end)
 
-  defp in_package(tmp, fun), do: File.cd!(tmp, fun)
-  defp manifest, do: Sexy.TDL.Binary.manifest()
+  defp sexy(tmp, env), do: Path.join(tmp, "my app/_build/#{env}/lib/sexy")
+  defp program(tmp, env \\ "dev"), do: Path.join(sexy(tmp, env), "priv/tdlib_json_cli")
   defp cache, do: :filename.basedir(:user_cache, "sexy")
   defp log(tmp), do: tmp |> Path.join("log") |> File.read!() |> String.split("\n", trim: true)
 
@@ -225,5 +309,20 @@ defmodule Mix.Tasks.Compile.TdlibJsonCliTest do
     path = Path.join([tmp, "bin", name])
     File.write!(path, "#!/bin/sh\n" <> source <> "\n")
     File.chmod!(path, 0o755)
+  end
+
+  # Gives the commit.
+  defp repository(path, files) do
+    File.mkdir_p!(path)
+    for {name, text} <- files, do: File.write!(Path.join(path, name), text)
+    git(path, ~w(init --quiet))
+    git(path, ~w(add .))
+    git(path, ~w(-c user.name=x -c user.email=x@example.com commit --quiet -m x))
+    String.trim(git(path, ~w(rev-parse HEAD)))
+  end
+
+  defp git(path, args) do
+    {said, 0} = System.cmd(@git, args, cd: path, stderr_to_stdout: true)
+    said
   end
 end

@@ -8,7 +8,7 @@ Bots stay as they are.
 
 ### Added
 
-- `config :sexy, build_tdlib: true` builds TDLib from Telegram's source while Sexy is compiled, for a system that has no package of it. It takes about 20 minutes, once. [Without a package](guides/tdl-quickstart.md#without-a-package).
+- `config :sexy, build_tdlib: true` builds TDLib from Telegram's source while Sexy is compiled, for a system that has no package of it. It takes 10 to 20 minutes, once. [Without a package](guides/tdl-quickstart.md#without-a-package).
 
 ### Changed
 

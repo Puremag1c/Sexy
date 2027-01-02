@@ -90,7 +90,7 @@ defmodule Sexy.TDL.BinaryTest do
 
   test "manifest/0 names the TDLib that the structs are made from" do
     assert %{"tdlib_version" => version, "tdlib_commit" => commit} = Binary.manifest()
-    assert version =~ ~r/^\d+\.\d+\.\d+$/
+    assert File.read!("guides/tdl-quickstart.md") =~ "made from the schema of TDLib #{version}:"
     assert commit =~ ~r/^[0-9a-f]{40}$/
   end
 end

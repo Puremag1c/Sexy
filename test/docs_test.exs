@@ -312,11 +312,12 @@ defmodule Sexy.DocsTest do
     assert "guides/tdl-quickstart.md" in named
   end
 
-  # Sexy makes the program in priv, on the machine of the app. One from here is no good there.
-  test "the package has the source of the program for TDLib, and never the program itself" do
+  # Sexy makes the program on the machine of the app, in the priv of each _build. With a priv in
+  # the package Mix would link that one into all of them, and they would share one program.
+  test "the package has the source of the program for TDLib, and no priv" do
     files = Mix.Project.config()[:package][:files]
     assert "c_src" in files
-    assert for("priv" <> _ = path <- files, do: path) == ["priv/tdlib"]
+    assert for("priv" <> _ = path <- files, do: path) == []
   end
 
   # Context7 leaves these pages out by their names, and shows the rules next to every answer.
