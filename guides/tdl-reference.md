@@ -106,8 +106,9 @@ longer: it first passes on all that TDLib has said. Many sessions close side by 
 its children with it, the receiver of the events too if it is one of them. The log has an error
 that names it, `my_account: the session has stopped by itself`, and if the program can't start,
 another one with its path and with what it has said: a library that the system lacks, for example. One
-that ended without a word may be made for another system: run it by hand, and the shell says so. For
-your app to hear of it, monitor the session's pid from a process outside:
+that ended without a word may be made for another system: run it by hand, and the shell says so. Behind
+a proxy the reason may be in a `{:proxy_event, text}`. For your app to hear of it, monitor the session's
+pid from a process outside:
 
 ```elixir
 {:ok, pid} = Sexy.TDL.open("my_account", config, app_pid: self())
